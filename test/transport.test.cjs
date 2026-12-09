@@ -1,0 +1,54 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createServer } = require('node:http');
+const { once } = require('node:events');
+const { endpoint, models, complete, HttpError } = require('../out/transport');
+
+async function withServer(t, handle) {
+  const http = createServer(handle);
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  t.after(() => { http.closeAllConnections(); http.close(); });
+  return {base: 'http://127.0.0.1:' + http.address().port + '/v1/', key: 'test'};
+}
+test('restrict origins, credentials and redirects', async t => {
+  for (const value of ['https://localhost.example', 'file:///tmp', 'http://user@localhost', 'http://localhost?url=x', 'http://[::2]']) {
+    assert.throws(() => endpoint(value));
+  }
+  assert.equal(endpoint('http://[::1]:123/v1/'), 'http://[::1]:123/v1');
+  let count = 0;
+  const s = await withServer(t, (_, res) => { count++; res.writeHead(307, {Location:'/elsewhere'}); res.end(); });
+  await assert.rejects(models(s, AbortSignal.timeout(1000)));
+  assert.equal(count, 1);
+});
+test('stream Unicode across byte and frame boundaries and retain whitespace', async t => {
+  const s = await withServer(t, (req, res) => {
+    assert.equal(req.headers.authorization, 'Bearer test');
+    if (req.url === '/v1/models') return res.end('{"data":[{"id":"model"}]}');
+    assert.equal(req.url, '/v1/completions');
+    const bytes = Buffer.from(':ping\r\ndata: {"choices":[{"text":"\\t雪"}]}\r\n\r\ndata: {"choices":[{"text":"☃ "}]}\n\ndata: [DONE]\n\n');
+    const i = bytes.indexOf('雪');
+    res.write(bytes.subarray(0, i + 1));
+    setImmediate(() => res.end(bytes.subarray(i + 1)));
+  });
+  assert.deepEqual(await models(s, AbortSignal.timeout(1000)), ['model']);
+  const parts = await Array.fromAsync(complete(s,'model','prompt', AbortSignal.timeout(1000)));
+  assert.deepEqual(parts, ['\t雪', '☃ ']);
+});
+test('aborting a live request closes the worker connection', async t => {
+  let closed;
+  const s = await withServer(t, (_, res) => {
+    closed = once(res, 'close');
+    res.write('data: {"choices":[{"text":"a"}]}\n\n');
+  });
+  const abort = new AbortController();
+  const stream = complete(s, 'm', 'p', abort.signal);
+  assert.equal((await stream.next()).value, 'a');
+  abort.abort();
+  await assert.rejects(stream.next(), {name:'AbortError'});
+  await closed;
+});
+test('errors never disclose server bodies, prompts or credentials', async t => {
+  const s = await withServer(t, (_, res) => { res.writeHead(401); res.end('private'); });
+  await assert.rejects(models(s, AbortSignal.timeout(1000)), e => e instanceof HttpError && e.status === 401 && !e.message.includes('private'));
+});

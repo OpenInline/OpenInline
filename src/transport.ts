@@ -1,0 +1,101 @@
+/** Only a user-chosen loopback origin may receive source code or a bearer token. */
+export function endpoint(input: string): string {
+  const url = new URL(input);
+  if (!["http:", "https:"].includes(url.protocol) ||
+      !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error("Expected an HTTP(S) loopback URL ending in /v1.");
+  }
+  return url.href.replace(/\/+$/, "");
+}
+
+export interface Server {
+  base: string;
+  key?: string;
+}
+
+export class HttpError extends Error {
+  constructor(readonly status: number) {
+    super(`Local server returned HTTP ${status}`);
+  }
+}
+
+async function request(server: Server, path: string, signal: AbortSignal, body?: object) {
+  const headers = new Headers();
+  if (server.key) headers.set("Authorization", "Bearer " + server.key);
+  if (body) headers.set("Content-Type", "application/json");
+  const res = await fetch(endpoint(server.base) + path, {
+    method: body ? "POST" : "GET", body: JSON.stringify(body),
+    headers, redirect: "error", signal,
+  });
+  if (!res.ok || !res.body) {
+    await res.body?.cancel();
+    throw new HttpError(res.status);
+  }
+  return res.body;
+}
+
+// Bound both list responses and SSE streams, even for a misconfigured server.
+async function* chunks(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if ((bytes += value.length) > 1024 * 1024) throw new Error("Response too large");
+      yield decoder.decode(value, { stream: true });
+    }
+    yield decoder.decode();
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+export async function models(server: Server, signal: AbortSignal): Promise<string[]> {
+  let json = "";
+  for await (const part of chunks(await request(server, "/models", signal))) json += part;
+  const data: unknown = JSON.parse(json).data;
+  if (!Array.isArray(data)) throw new Error("Invalid models response");
+  return data.map(m => m?.id).filter(id => typeof id === "string" && id.length > 0);
+}
+
+function choice(data: string): { text: string; done: boolean } {
+  if (data.trim() === "[DONE]") return { text: "", done: true };
+  const message = JSON.parse(data);
+  const item = message.choices?.[0];
+  if (message.error || (!item && !message.usage)) throw new Error("Invalid completion response");
+  if (!item) return { text: "", done: false };
+  if (typeof item.text !== "string" && !item.finish_reason) throw new Error("Expected text completion");
+  return { text: item.text ?? "", done: item.finish_reason != null };
+}
+
+export async function* complete(
+  server: Server, model: string, prompt: string, signal: AbortSignal,
+) {
+  const stream = await request(server, "/completions", signal, {
+    model, prompt, stream: true, max_tokens: 128, temperature: 0.1,
+  });
+  let pending = "";
+  for await (const part of chunks(stream)) {
+    pending += part;
+    // Some compatible servers ignore stream=true and return one JSON object.
+    if (pending.trimStart().startsWith("{")) continue;
+    let end: number;
+    while ((end = pending.indexOf("\n")) >= 0) {
+      const line = pending.slice(0, end).trimEnd();
+      pending = pending.slice(end + 1);
+      if (!line.startsWith("data:")) continue;
+      const { text, done } = choice(line.slice(5).trimStart());
+      if (text) yield text;
+      if (done) return;
+    }
+  }
+  if (pending.trimStart().startsWith("{")) {
+    yield choice(pending).text;
+    return;
+  }
+  if (pending.trim() !== "data: [DONE]") throw new Error("Incomplete completion stream");
+}
