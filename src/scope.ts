@@ -1,0 +1,55 @@
+import { realpath, stat } from "node:fs/promises";
+import { basename, isAbsolute, relative, sep } from "node:path";
+
+export const maxFileBytes = 512 * 1024;
+
+export function inside(root: string, file: string): boolean {
+  const local = relative(root, file);
+  return !!local && !isAbsolute(local) && local.endsWith(".go") &&
+    !local.split(sep).some(part => part.startsWith(".") || part === "vendor");
+}
+
+export async function permitted(root: string, file: string) {
+  if (!inside(root, file)) return false;
+  try {
+    const [workspace, target] = await Promise.all([realpath(root), realpath(file)]);
+    // Reject aliases to avoid bypassing file exclusions.
+    if (!inside(workspace, target) || relative(root, file) !== relative(workspace, target)) return false;
+    const info = await stat(target);
+    return info.isFile() && info.size <= maxFileBytes;
+  } catch {
+    return false;
+  }
+}
+
+export function relatedSource(path: string, source: string, line: number) {
+  const lines = source.split(/\r?\n/);
+  if (line < 0 || line >= lines.length) return;
+  // Small Go files often contain both the type and its methods.
+  if (Buffer.byteLength(source) <= 2048) return { name: basename(path), text: source };
+  let start = line;
+  while (start > 0 && line - start < 20 && !/^(?:type|func|var|const)\s/.test(lines[start]!)) start--;
+  let end = line + 1;
+  while (end < lines.length && end - start < 80 && !/^\S/.test(lines[end]!)) end++;
+  if (lines[end]?.startsWith("}")) end++;
+  const text = lines.slice(start, end).join("\n");
+  if (Buffer.byteLength(text) <= 3072) return { name: basename(path), text };
+}
+
+/** Receiver and its explicit type are useful even in an incomplete selector. */
+export function anchors(left: string): number[] {
+  const selector = /([\p{L}_][\p{L}\p{N}_]*)\.[\p{L}\p{N}_]*$/u.exec(left);
+  const result: number[] = [];
+  if (selector) {
+    result.push(selector.index);
+    const typed = new RegExp("\\b" + selector[1] + "\\s+\\*?([A-Z]\\w*)", "g");
+    const decl = [...left.matchAll(typed)].at(-1);
+    if (decl) result.push(decl.index! + decl[0].lastIndexOf(decl[1]!));
+  }
+  const line = left.slice(left.lastIndexOf("\n") + 1);
+  for (const match of [...line.matchAll(/\b[A-Z]\w*\b/g)].reverse()) {
+    if (result.length === 2) break;
+    result.push(left.length - line.length + match.index!);
+  }
+  return [...new Set(result)];
+}
