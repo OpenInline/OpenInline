@@ -25,9 +25,9 @@ OpenInline suggests Go code as you type in VS Code. A local model reads both sid
 
 *Recorded in VS Code with Qwen2.5-Coder 3B Base on oMLX. Playback is paced for readability.* [Still image](assets/completion.png)
 
-- **Go context across files.** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
-- **Suggestion reuse.** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept or **Esc** to dismiss.
-- **Local by default.** OpenInline requires no account and collects no telemetry. Once the server and model are installed, you can work offline.
+- **[Go context across files](https://docs.openinline.dev/configuration/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
+- **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept or **Esc** to dismiss.
+- **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. Once the server and model are installed, you can work offline.
 
 Go is enabled by default. [Enable additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) for TypeScript, JavaScript, Python, Java and more.
 
