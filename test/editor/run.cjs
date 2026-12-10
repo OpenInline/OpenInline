@@ -220,7 +220,8 @@ async function run() {
   }
 }
 run()
-  .finally(() => fs.rmSync(temp, { recursive: true, force: true }))
+  // Windows can hold Chromium cache files briefly after the editor exits.
+  .finally(() => fs.rmSync(temp, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 }))
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;
