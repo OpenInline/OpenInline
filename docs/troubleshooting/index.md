@@ -12,7 +12,16 @@ Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a tr
 | Select model | Choose an ID or enter `openInline.model` manually. Markdown can also use its own `openInline.markdownModel`. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
 | Warming up or Generating | Wait for the model to load or the request to finish. Check server activity if this repeats. |
-| Disconnected | Check the endpoint, credentials and API response below. |
+| Timed out | The request exceeded its time limit. For a [larger model](#no-suggestions-after-switching-models), check the generation timeout. |
+| HTTP error code | The server replied with an error. Check the code and server logs. |
+| Invalid response | Check the [API format](../providers/compatible.md#api-contract) and whether the stream ended early. |
+| Disconnected | Check that the server is reachable from the extension host. |
+
+## No suggestions after switching models
+
+**Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 1,500 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
+
+Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/index.md) to confirm.
 
 ## Connection and authentication
 

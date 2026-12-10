@@ -6,6 +6,7 @@
 - Choose a separate writing model with `openInline.markdownModel` or leave it blank to use the code model. Adjust the 24-token Markdown limit with `openInline.markdownMaxTokens`.
 - Markdown suggestions normally stop after one sentence. OpenInline recognizes common abbreviations and numbered list markers, preserves periods in fenced code and filters repetitive suggestions.
 - Skip Go suggestions that repeat the next nonblank line, including when you have already typed part of a function declaration.
+- Distinguish timeouts, HTTP errors and invalid responses from lost connections in the status bar.
 
 ## 0.2.0 (preview)
 

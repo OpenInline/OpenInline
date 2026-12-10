@@ -1,7 +1,7 @@
 import * as vs from "vscode";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
 import type { Rules } from "./languages";
-import { endpoint, HttpError, models } from "./transport";
+import { endpoint, failureStatus, HttpError, models, type RequestResult } from "./transport";
 export const section = "openInline";
 export const secretName = (base: string) => section + ".token." + base;
 
@@ -84,7 +84,7 @@ export function modelFor(cfg: ReturnType<typeof settings>, rules?: Rules) {
 export function registerCommands(
   ctx: vs.ExtensionContext,
   stats: () => void,
-  connection: (ok: boolean) => void,
+  connection: (result: RequestResult) => void,
 ) {
   const command = (name: string, action: () => unknown) =>
     ctx.subscriptions.push(
@@ -92,7 +92,7 @@ export function registerCommands(
         try {
           await action();
         } catch (err) {
-          if (["check", "selectModel"].includes(name)) connection(false);
+          if (["check", "selectModel"].includes(name)) connection(failureStatus(err));
           void vs.window.showErrorMessage(
             "OpenInline — " +
               (err instanceof HttpError

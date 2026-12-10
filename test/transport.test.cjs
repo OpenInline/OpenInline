@@ -2,7 +2,14 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createServer } = require("node:http");
 const { once } = require("node:events");
-const { endpoint, models, complete, HttpError } = require("../out/transport");
+const {
+  endpoint,
+  models,
+  complete,
+  HttpError,
+  failureStatus,
+  ResponseError,
+} = require("../out/transport");
 
 async function withServer(t, handle) {
   const http = createServer(handle);
@@ -95,4 +102,12 @@ test("reject malformed response frames without disclosing the body", async (t) =
     Array.fromAsync(complete(s, "local", "prompt", AbortSignal.timeout(1000))),
     /Invalid completion response/,
   );
+});
+
+test("request status distinguishes failures without exposing error details", () => {
+  assert.equal(failureStatus(new HttpError(503)), "HTTP 503");
+  assert.equal(failureStatus(new DOMException("slow", "TimeoutError")), "Timed out");
+  assert.equal(failureStatus(new ResponseError("server text")), "Invalid response");
+  assert.equal(failureStatus(new SyntaxError("payload")), "Invalid response");
+  assert.equal(failureStatus(new TypeError("network details")), "Disconnected");
 });

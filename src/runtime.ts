@@ -1,7 +1,7 @@
 import * as vs from "vscode";
 import { readPower, type Power } from "./power";
 import { modelFor, settings, secretName, section } from "./settings";
-import { warmUp } from "./transport";
+import { failureStatus, type RequestResult, warmUp } from "./transport";
 import { rulesFor } from "./languages";
 import { Metrics } from "./metrics";
 
@@ -17,7 +17,7 @@ export class Runtime {
   private warmed = new Set<string>();
   private epoch = 0;
   private active = 0;
-  private failed = false;
+  private failure?: ReturnType<typeof failureStatus>;
   constructor(
     private secrets: vs.SecretStorage,
     private reset: () => void,
@@ -37,7 +37,7 @@ export class Runtime {
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
     if (this.active) return "Generating";
     if (this.warm) return "Warming up";
-    if (this.failed) return "Disconnected";
+    if (this.failure) return this.failure;
     return this.config.autoTrigger ? "Enabled" : "Manual";
   }
   private supportedEditor() {
@@ -49,7 +49,7 @@ export class Runtime {
     this.bar.text =
       (this.active || this.warm
         ? "$(sync~spin) "
-        : this.failed || !this.config
+        : this.failure || !this.config
           ? "$(warning) "
           : "$(code) ") +
       "OpenInline: " +
@@ -84,25 +84,25 @@ export class Runtime {
       if (this.panel.webview.html !== html) this.panel.webview.html = html;
     }
   }
-  connection(ok: boolean) {
-    this.failed = !ok;
+  connection(result: RequestResult) {
+    this.failure = result === true ? undefined : result;
     this.render();
   }
   start() {
     const epoch = this.epoch;
     this.active++;
     this.render();
-    return (ok?: boolean) => {
+    return (result?: RequestResult) => {
       if (epoch !== this.epoch) return;
       this.active--;
-      if (ok !== undefined) this.failed = !ok;
-      this.render();
+      if (result === undefined) this.render();
+      else this.connection(result);
     };
   }
   reload(secret = false) {
     this.epoch++;
     this.active = 0;
-    this.failed = false;
+    this.failure = undefined;
     clearInterval(this.timer);
     this.warm?.controller.abort();
     this.warm = undefined;
@@ -181,10 +181,10 @@ export class Runtime {
         );
         if (!controller.signal.aborted) {
           this.warmed.add(model);
-          this.failed = false;
+          this.failure = undefined;
         }
-      } catch {
-        if (!controller.signal.aborted) this.failed = true;
+      } catch (error) {
+        if (!controller.signal.aborted) this.failure = failureStatus(error);
       } finally {
         if (this.warm?.controller === controller) {
           this.warm = undefined;

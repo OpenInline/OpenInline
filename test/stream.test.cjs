@@ -163,7 +163,7 @@ test("generation records distinct transport failures and both cancellation phase
   }
   respond = (signal) =>
     new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
-  await assert.rejects(invoke(new AbortController()));
+  await assert.rejects(invoke(new AbortController()), { name: "TimeoutError" });
   assert.equal(metrics.timeouts, 1);
   const early = new AbortController();
   const pending = invoke(early);

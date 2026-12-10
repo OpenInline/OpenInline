@@ -8,6 +8,7 @@ import { DocumentReader } from "./document";
 import { permitted } from "./scope";
 import { Session, type Reuse } from "./session";
 import { modelFor, registerCommands, secretName } from "./settings";
+import { failureStatus } from "./transport";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -235,10 +236,10 @@ class Provider implements vs.InlineCompletionItemProvider {
         };
       }
       return [item];
-    } catch {
+    } catch (error) {
       if (current()) {
         if (stats) stats.errors++;
-        end?.(false);
+        end?.(failureStatus(error));
         end = undefined;
       }
       return [];
@@ -258,7 +259,7 @@ export function activate(ctx: vs.ExtensionContext) {
   registerCommands(
     ctx,
     () => runtime.dashboard(),
-    (ok) => runtime.connection(ok),
+    (result) => runtime.connection(result),
   );
   let registration: vs.Disposable | undefined;
   let registered = "";

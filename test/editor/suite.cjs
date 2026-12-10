@@ -35,6 +35,10 @@ exports.run = async () => {
     const request = JSON.parse(body);
     requests.push(request);
     res.on("close", () => closed++);
+    if (request.model === "busy") {
+      res.writeHead(503).end();
+      return;
+    }
     res.writeHead(200, { "content-type": "text/event-stream" });
     if (typing) {
       lastRequest = performance.now();
@@ -225,8 +229,14 @@ exports.run = async () => {
     reply = " z";
     await change("timeoutMs", 150);
     await cmd("openInline.trigger");
-    await until(() => state() === "Disconnected", "timed out");
+    await until(() => state() === "Timed out", "timed out");
     hold = false;
+    await change("timeoutMs", 1500);
+    await change("model", "busy");
+    await change("warmUpModel", true);
+    await until(() => state() === "HTTP 503", "server busy during warm-up");
+    await change("warmUpModel", false);
+    await change("model", "smoke");
     await cmd("openInline.check");
     assert.equal(modelLists, 1);
     await until(() => state() === "Manual", "connection recovered");
