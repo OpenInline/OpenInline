@@ -292,6 +292,12 @@ exports.run = async () => {
         return;
       }
       await until(() => requests.length > before, name + " request");
+      if (expected === null) {
+        await until(() => state() === "Manual", name + " finished");
+        assert.equal(offers(), priorOffers, name);
+        assert.equal(doc.getText(), left + right, name);
+        return;
+      }
       await until(() => offers() > priorOffers, name + " offer");
       assert.ok(!requests.at(-1).prompt.includes("<|file_sep|>"));
       await sleep(200);
@@ -375,6 +381,14 @@ exports.run = async () => {
       await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
       await change("multiline", "auto");
     }
+    await sample("repeat.go", "go", goSamples["repeat.go"], "drawFrame()\n}", null);
+    await sample(
+      "partial.go",
+      "go",
+      goSamples["partial.go"],
+      "intFrame() {\n\tdrawFrame()\n}",
+      null,
+    );
     await sample("off.md", "markdown", "See the |", "guide.");
     await change("maxTokens", 73);
     await change("multiline", "multiline");

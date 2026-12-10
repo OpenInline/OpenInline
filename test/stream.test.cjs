@@ -255,3 +255,32 @@ test("Markdown discards a loop across chunks and closes the stream", async (t) =
   assert.equal(closed, true);
   assert.match(stats.html(true), /Stop · repetition<\/dt><dd>1/);
 });
+
+test("Go filters a repeated next line at the cursor or after a typed prefix", () => {
+  for (const mode of ["auto", "adaptive", "multiline", "singleLine"]) {
+    for (const [left, right, raw] of [
+      ["func f() {\n\t", "\n\n\tflush()\n}", "flush()\n}"],
+      ["func f() {\n", " \r\n \t\r\n\tflush()  \r\n}", "    flush()\r\n}"],
+      ["func f() {\n\t", "\n\tflush()\n}", "\n    flush()\n}"],
+      ["func Bui", "\n\nfunc Build() int {\n\treturn 1\n}", "ld() int {\n\treturn 1\n}"],
+      ["\tn :=", "\n\tn := len(data)\n", "len(data)"],
+    ]) {
+      for (const parts of [[raw], [...raw]]) {
+        assert.equal(replay({ left, right }, parts, mode), "");
+      }
+    }
+  }
+});
+
+test("Go keeps useful code and waits for the end of a matching line", () => {
+  const gap = { left: "func f() int {\n\t", right: "\n\treturn size\n}" };
+  assert.equal(processGo(gap, "return size").stop, false);
+  assert.equal(processGo(gap, "return size\n").reason, "suffix");
+  assert.equal(replay(gap, ["return size", "Hint"]), "return sizeHint");
+  assert.equal(replay(gap, ["\n  return size", "Hint"]), "\n  return sizeHint");
+  assert.equal(replay(gap, ["size++\n\treturn size\n}"]), "size++");
+  const nested = "if ready {\n\t\treturn size\n\t}";
+  assert.equal(replay(gap, [nested]), nested);
+  const header = { left: "func Bu", right: "\n\treturn 1\n}" };
+  assert.equal(replay(header, ["ild() int {\n\treturn 1\n}"]), "ild() int {");
+});

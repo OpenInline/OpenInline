@@ -176,8 +176,21 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
   }
   const indent = indentation(gap.left);
   if (text.startsWith(indent)) text = text.slice(indent.length);
-  const next = right.match(/^\n+([^\n]+)/)?.[1];
-  if (next?.trim()) {
+  // Compare the first nonblank suggestion line as it would appear in the editor.
+  const next = right.match(/^(?:[ \t]*\n)+([^\n]+)/)?.[1]?.trimEnd();
+  if (next) {
+    const code = next.trimStart();
+    const body = text.replace(/^(?:[ \t]*\n)+/, "");
+    const first = body.split("\n", 1)[0]!;
+    if (code.length > 2 && first.trim()) {
+      const prefix = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
+      const line = body === text ? prefix + restoreSpacing(gap, first) : first;
+      if (line.trim() === code) {
+        // An unfinished stream may still extend a matching identifier.
+        const complete = body.includes("\n") || !!reason;
+        return { text: "", stop: complete, reason: complete ? ("suffix" as const) : undefined };
+      }
+    }
     const repeated = "\n" + next;
     const cut = text.indexOf(repeated + "\n");
     const trimmed = text.trimEnd();
@@ -187,8 +200,8 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
       overlap >= 0 &&
       // A truncated prefix can omit the enclosing function. Don't consume
       // a closing brace needed by a block opened in the suggestion itself.
-      !(next.trim() === "}" && braceDepth(text.slice(0, overlap)) > 0) &&
-      (next.trim().length > 2 || braceDepth(gap.left + text.slice(0, overlap) + right) === 0)
+      !(code === "}" && braceDepth(text.slice(0, overlap)) > 0) &&
+      (code.length > 2 || braceDepth(gap.left + text.slice(0, overlap) + right) === 0)
     ) {
       text = text.slice(0, overlap);
       if (cut >= 0) reason = "suffix";
