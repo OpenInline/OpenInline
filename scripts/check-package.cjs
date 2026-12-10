@@ -25,6 +25,8 @@ assert.match(xml, /Microsoft\.VisualStudio\.Code\.PreRelease" Value="true"/);
 assert.match(xml, /<Icon>extension\/assets\/open-cursor\.png<\/Icon>/);
 assert.equal(manifest.preview, true);
 assert.equal(manifest.name, "openinline");
+assert.equal(manifest.publisher, "nick-rose-gh");
+assert.match(xml, /<Identity\b[^>]*\bPublisher="nick-rose-gh"/);
 assert.equal(manifest.icon, icon);
 const png = read(icon);
 assert.deepEqual(png, readFileSync(icon));
