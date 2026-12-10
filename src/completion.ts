@@ -44,6 +44,7 @@ function pythonEnd(lines: string[], base: string) {
 
 export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
   if (rules === "go") return processGo(gap, raw, mode);
+  if (mode === "adaptive") mode = "auto";
 
   let reason: StopReason | undefined = special.test(raw)
     ? "marker"

@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -235,7 +235,7 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Reuse matching streams and recent suggestions as you type."
+          "description": "Reuse a matching stream or up to four suggestions in the active file for up to 15 seconds."
         },
         "openInline.prefixCharacters": {
           "type": "integer",
@@ -285,11 +285,13 @@
           "description": "Choose when to stop a suggestion.",
           "enum": [
             "auto",
+            "adaptive",
             "singleLine",
             "multiline"
           ],
           "enumDescriptions": [
             "Use language-specific stopping rules, including balanced Go blocks at the end of the file.",
+            "Prefer one complete line in a Go expression. Use automatic stopping for other languages and multiline constructs.",
             "Stop at the first line break.",
             "Allow lines after a completed block. Stop at model markers or repeated code."
           ]

@@ -86,3 +86,75 @@ test("a failed worker is evicted and its error reaches the owner", async () => {
   assert.equal(await s.suggest(gap, fresh().signal, async () => "recovered"), "recovered");
   s.clear();
 });
+
+test("only four recent positions survive, and hits refresh their order", async () => {
+  const s = new Session();
+  let count = 0;
+  const ask = (left, historyVersion = 2) =>
+    s.suggest({ ...gap, left, historyVersion }, fresh().signal, async () => String(++count));
+  for (const letter of "abcd") {
+    await ask(letter);
+    s.move();
+  }
+  assert.equal(await ask("a"), "1");
+  assert.equal(await ask("e"), "5");
+  assert.equal(await ask("b"), "6");
+  assert.equal(await ask("a"), "1");
+  s.move();
+  assert.equal(await ask("a", 3), "7");
+  s.clear();
+  assert.equal(s.available, false);
+  assert.equal(await ask("a"), "8");
+  s.clear();
+});
+
+test("history expires from generation and never matches a partial edit or changed suffix", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = new Session();
+  let calls = 0;
+  const ask = (patch = {}, reuse = true) =>
+    s.suggest(
+      { ...gap, historyVersion: 0, ...patch },
+      fresh().signal,
+      async () => {
+        calls++;
+        return "hello";
+      },
+      undefined,
+      reuse,
+    );
+  await ask();
+  s.move();
+  assert.equal(s.matches({ ...gap, historyVersion: 0, left: "return h" }), false);
+  assert.equal(s.matches({ ...gap, historyVersion: 0, right: "changed" }), false);
+  t.mock.timers.tick(14000);
+  await ask();
+  assert.equal(calls, 1);
+  s.move();
+  t.mock.timers.tick(1000);
+  assert.equal(s.available, false);
+  await ask();
+  s.move();
+  await ask({}, false);
+  assert.equal(s.available, false);
+  assert.equal(calls, 3);
+});
+
+test("movement cancels an unfinished job without discarding previous positions", async () => {
+  const s = new Session();
+  const origin = { ...gap, historyVersion: 1 };
+  await s.suggest(origin, fresh().signal, async () => "one");
+  let release, network;
+  const pending = s.suggest({ ...origin, left: "other" }, fresh().signal, (signal) => {
+    network = signal;
+    return new Promise((r) => {
+      release = r;
+    });
+  });
+  s.move();
+  assert.ok(network.aborted);
+  release("stale");
+  assert.equal(await pending, "");
+  assert.equal(await s.suggest(origin, fresh().signal, async () => "wrong"), "one");
+  s.clear();
+});

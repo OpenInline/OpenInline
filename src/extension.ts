@@ -31,7 +31,7 @@ class Provider implements vs.InlineCompletionItemProvider {
       !editor.selection.active.isEqual(this.cursor.pos)
     ) {
       this.revision++;
-      this.session.clear();
+      this.session.move();
       this.cursor = undefined;
     }
   }
@@ -133,13 +133,18 @@ class Provider implements vs.InlineCompletionItemProvider {
         doc.languageId,
         cfg,
         selected?.text,
-        view.generation,
+        view.whole && !selected ? null : view.generation,
         view.start,
       ]);
-      const snapshot = { scope, left, right };
+      const snapshot = {
+        scope,
+        left,
+        right,
+        historyVersion: selected ? undefined : view.whole ? 0 : version,
+      };
       if (mayReuse) {
         if (!this.session.matches(snapshot)) {
-          this.session.clear();
+          this.session.move();
           if (delay) await debounce(delay);
         }
         if (
@@ -160,11 +165,21 @@ class Provider implements vs.InlineCompletionItemProvider {
         cancel.signal,
         async (signal, progress) => {
           const start = performance.now();
+          // A very long identifier may hide an operator before the read
+          // window. Only responsive sizing needs to inspect the rest of that line.
+          const currentLine =
+            cfg.context === "responsive" &&
+            !cfg.prefixCharacters &&
+            range.start.character > view.left.length
+              ? doc.lineAt(range.start.line).text.slice(0, range.start.character) +
+                (selected?.text ?? "")
+              : undefined;
           const gap = windowFor(
             { left, right },
             cfg.context,
             cfg.prefixCharacters,
             cfg.suffixCharacters,
+            currentLine,
           );
           const [snippets, key] = await Promise.all([
             rules === "go" &&
@@ -266,7 +281,11 @@ export function activate(ctx: vs.ExtensionContext) {
     ),
     { dispose: () => registration?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {
-      if (e.contentChanges.length && rulesFor(e.document.languageId, runtime.config))
+      if (
+        e.contentChanges.length &&
+        (rulesFor(e.document.languageId, runtime.config) ||
+          /^(?:go\.(?:mod|sum|work)|go\.work\.sum)$/.test(basename(e.document.fileName)))
+      )
         provider.invalidate(e.document, e.contentChanges);
     }),
     vs.workspace.onDidCloseTextDocument((doc) => {

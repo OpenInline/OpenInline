@@ -30,8 +30,8 @@ VS Code SecretStorage keeps a separate key for each normalized API base. To remo
 
 ## Local storage
 
-- The completion cache holds one suggestion and its document context for up to 15 seconds after generation. Disable `openInline.completionCache` to prevent reuse.
-- OpenInline can reuse definition locations for up to 15 seconds while you type a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
+- The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them. Disable `openInline.completionCache` to prevent reuse.
+- OpenInline can reuse definition locations for up to 15 seconds while you type or correct a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
 - Optional metrics retain session counters and up to 100 samples per timing category. They contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
 
 OpenInline writes no prompt logs or project index to disk. Optional battery checks run on the extension host. Power information stays on that host.

@@ -84,6 +84,13 @@ export class DocumentReader {
       right = doc.getText(range.with(range.end, doc.positionAt(end)));
     }
     this.state = { doc, units, bytes, version: doc.version, cursor, start, eol: doc.eol };
-    return { left, right, cursor, start, generation: this.generation };
+    return {
+      left,
+      right,
+      cursor,
+      start,
+      whole: !start && end === units,
+      generation: this.generation,
+    };
   }
 }

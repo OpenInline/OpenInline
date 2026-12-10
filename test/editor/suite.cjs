@@ -368,6 +368,15 @@ exports.run = async () => {
         "work()\n}",
       );
     }
+    if (
+      extension.packageJSON.contributes.configuration.properties[
+        "openInline.multiline"
+      ].enum.includes("adaptive")
+    ) {
+      await change("multiline", "adaptive");
+      await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
+      await change("multiline", "auto");
+    }
     await sample("before.ts", "typescript", "const n = 1 +|;", "2");
     await change("additionalLanguages", true);
     await sample(
@@ -392,6 +401,8 @@ exports.run = async () => {
       "max(a, b);\n static int bad()",
       "max",
     );
+    await sample("view.tsx", "typescriptreact", "const title = <h1>{user.|}</h1>;", "name", "name");
+    await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
     await sample("before.css", "css", "a { color: |; }", "red");
     await change("genericLanguages", ["css"]);
     await sample("styles.css", "css", "a { color: |; }", "red", "red");

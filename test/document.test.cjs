@@ -89,3 +89,13 @@ test("typed continuations can reuse a window but remote changes cannot", () => {
   reader.changed(doc, []);
   assert.notEqual(read(250003).generation, different.generation);
 });
+
+test("a long identifier does not hide the operator used for responsive sizing", () => {
+  const left = "return a + " + "b".repeat(15000);
+  const view = fixture(left).read(left.length);
+  assert.equal(view.left.length, 8192);
+  assert.deepEqual(
+    windowFor(view, "responsive", 0, 0, left),
+    windowFor({ left, right: "" }, "responsive"),
+  );
+});

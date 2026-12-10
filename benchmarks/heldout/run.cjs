@@ -42,10 +42,16 @@ function summarize(rows) {
 }
 async function main() {
   const rows = JSON.parse(fs.readFileSync(0, "utf8"));
-  if (rows.length !== 512 || !process.argv[3])
-    throw Error("Expected 512 cases, a loopback API base and a model ID");
+  const flags = process.argv.slice(4);
+  if (rows.length !== 512 || !process.argv[3] || flags.some((f) => f !== "--adaptive"))
+    throw Error("Expected 512 cases, a loopback API base, a model ID and optional --adaptive");
   const server = { base: endpoint(process.argv[2]), key: process.env.OPENINLINE_BENCH_KEY };
-  const opts = { model: process.argv[3], temperature: 0.1, maxTokens: 128, multiline: "auto" };
+  const opts = {
+    model: process.argv[3],
+    temperature: 0.1,
+    maxTokens: 128,
+    multiline: flags.includes("--adaptive") ? "adaptive" : "auto",
+  };
   if (!(await models(server, AbortSignal.timeout(5000))).includes(opts.model))
     throw Error("Model is not listed");
   async function trial(row, timeout) {
@@ -97,7 +103,13 @@ async function main() {
   for (const kind of new Set(rows.map((r) => r.kind)))
     byKind[kind] = summarize(samples.filter((r) => r.kind === kind));
   const summary = summarize(samples);
-  console.log(JSON.stringify({ model: opts.model, summary, byKind, samples }, null, 2));
+  console.log(
+    JSON.stringify(
+      { model: opts.model, multiline: opts.multiline, summary, byKind, samples },
+      null,
+      2,
+    ),
+  );
   if (summary.error) process.exitCode = 1;
 }
 main().catch((e) => {

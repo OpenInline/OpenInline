@@ -188,7 +188,7 @@ Run **OpenInline: Open Settings** or use the `openInline.` prefix in User Settin
 | `enabled` | `true` | Enable suggestions and allow model warm-up. |
 | `autoTrigger` | `true` | Request suggestions as you type. |
 | `debounceMs` | `0` | Wait 0–2000 ms before a new automatic request. Manual requests and matching suggestions skip the delay. |
-| `multiline` | `auto` | `auto` uses language-specific stopping rules, including completed Go blocks at the end of the file. `singleLine` stops at the first line break. `multiline` allows more lines after a block. |
+| `multiline` | `auto` | `auto` follows language rules. `adaptive` favors one complete line inside a Go expression. `singleLine` always stops at a line break. `multiline` allows more lines after a block. |
 | `maxTokens` | `128` | Limit each suggestion to 1–1024 new tokens. |
 | `temperature` | `0.1` | Sampling temperature from 0 to 2. Use 0 for greedy decoding where supported. |
 
@@ -223,7 +223,7 @@ Limits use UTF-16 code units. Related declarations and template markers are addi
 
 | Setting | Default | Behavior |
 |---|---|---|
-| `completionCache` | `true` | Reuse a matching stream or a completed suggestion for up to 15 seconds as you type. |
+| `completionCache` | `true` | Reuse a matching stream or up to four recent suggestions in the active file for up to 15 seconds. |
 | `timeoutMs` | `1500` | Cancel generation after 100–10000 ms, excluding debounce and lookup time. |
 | `warmUpModel` | `false` | Send a one-token request to load the model when you open an enabled language. Server charges may apply. |
 | `pauseOnBattery` | `false` | Pause on battery or unknown power. OpenInline checks the extension host every 30 seconds. |

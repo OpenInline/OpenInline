@@ -1,5 +1,5 @@
 export type Template = "qwen" | "starcoder" | "custom";
-export type Multiline = "auto" | "singleLine" | "multiline";
+export type Multiline = "auto" | "adaptive" | "singleLine" | "multiline";
 export type Preset = "compact" | "responsive" | "balanced" | "extended";
 export interface Gap {
   left: string;
@@ -22,10 +22,11 @@ export function windowFor(
   preset: Preset,
   prefixCharacters = 0,
   suffixCharacters = 0,
+  currentLine?: string,
 ): Gap {
   // At a new statement the model must infer intent from surrounding code.
   // Inside an expression the local syntax already constrains the next token.
-  const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
+  const line = currentLine ?? gap.left.slice(gap.left.lastIndexOf("\n") + 1);
   const starting = /^[ \t]*[\p{L}_\p{N}]*$/u.test(line);
   const [prefix, suffix] = limits[preset === "responsive" && starting ? "balanced" : preset];
   return {
@@ -118,6 +119,24 @@ function topLevelEnd(left: string, text: string) {
   }
 }
 
+// In the middle of an expression, favor one complete line. A fresh line,
+// an open construct or an empty suffix can legitimately need several lines.
+function completeLine(left: string, first: string) {
+  const prefix = left.slice(left.lastIndexOf("\n") + 1);
+  if (!prefix.trim() || !first.trim()) return false;
+  const line = (prefix + first).trimEnd();
+  if (/[,({[.:=;&|+*\-\/%^<>!]$/.test(line)) return false;
+  if (
+    left.includes("\x60") ||
+    first.includes("\x60") ||
+    line.includes("/*") ||
+    left.lastIndexOf("/*") > left.lastIndexOf("*/")
+  )
+    return false;
+  if (/^\s*(?:if|else|for|switch|select|func|case|type|const|var)\b/.test(line)) return false;
+  return balance(line, "(", ")") <= 0 && balance(line, "[", "]") <= 0 && braceDepth(line) <= 0;
+}
+
 export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
   const marker = raw.search(special);
   let reason: StopReason | undefined =
@@ -126,6 +145,12 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
   const right = gap.right.replace(/\r\n?/g, "\n");
   const tail = right.split("\n", 1)[0]!;
   const newline = text.indexOf("\n");
+  if (mode === "adaptive") {
+    mode =
+      newline >= 0 && !tail.trim() && right.trim() && completeLine(gap.left, text.slice(0, newline))
+        ? "singleLine"
+        : "auto";
+  }
   if (newline >= 0 && mode === "singleLine") {
     text = text.slice(0, newline);
     reason = "line";
@@ -159,6 +184,9 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
       cut >= 0 ? cut : trimmed.endsWith(repeated) ? trimmed.length - repeated.length : -1;
     if (
       overlap >= 0 &&
+      // A truncated prefix can omit the enclosing function. Don't consume
+      // a closing brace needed by a block opened in the suggestion itself.
+      !(next.trim() === "}" && braceDepth(text.slice(0, overlap)) > 0) &&
       (next.trim().length > 2 || braceDepth(gap.left + text.slice(0, overlap) + right) === 0)
     ) {
       text = text.slice(0, overlap);
