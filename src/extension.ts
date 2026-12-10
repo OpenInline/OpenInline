@@ -268,10 +268,12 @@ export function activate(ctx: vs.ExtensionContext) {
     const key = JSON.stringify(languages);
     if (key === registered) return;
     registration?.dispose();
-    registration = vs.languages.registerInlineCompletionItemProvider(
-      languages.map((language) => ({ language, scheme: "file" })),
-      provider,
-    );
+    registration = languages.length
+      ? vs.languages.registerInlineCompletionItemProvider(
+          languages.map((language) => ({ language, scheme: "file" })),
+          provider,
+        )
+      : undefined;
     registered = key;
   }
   register();

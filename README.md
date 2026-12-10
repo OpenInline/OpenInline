@@ -30,7 +30,7 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 - **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept or **Esc** to dismiss.
 - **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
 
-Go is enabled by default. Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) for short suggestions in documentation, notes and reports. [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) include TypeScript, JavaScript, Python and Java.
+Go is enabled by default. Click **OpenInline** in the status bar to [switch models](https://docs.openinline.dev/configuration/#quick-settings) or turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) for short suggestions in documentation, notes and reports. [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) include TypeScript, JavaScript, Python and Java.
 
 ## Get started
 

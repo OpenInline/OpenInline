@@ -1,6 +1,7 @@
 import { extname } from "node:path";
 
 export interface LanguageOptions {
+  code: boolean;
   markdown: boolean;
   additionalLanguages: boolean;
   genericLanguages: string[];
@@ -27,9 +28,10 @@ const extensions = new Map<string, string[]>([
 ]);
 
 export function languageIds(options?: LanguageOptions) {
-  const ids = new Set(["go"]);
+  const ids = new Set<string>();
+  if (options?.code !== false) ids.add("go");
   if (options?.markdown) ids.add("markdown");
-  if (options?.additionalLanguages) {
+  if (options?.code !== false && options?.additionalLanguages) {
     for (const language of extensions.keys()) ids.add(language);
     for (const id of options.genericLanguages) if (id !== "markdown") ids.add(id);
   }
@@ -37,8 +39,13 @@ export function languageIds(options?: LanguageOptions) {
 }
 
 export function rulesFor(language: string, options?: LanguageOptions): Rules | undefined {
-  if (language === "go") return "go";
-  if (language === "markdown") return options?.markdown ? "markdown" : undefined;
+  if (language === "markdown" ? !options?.markdown : options?.code === false) return;
+  return supportedRules(language, options);
+}
+
+// Keep quick settings accessible even when suggestions for this editor are off.
+export function supportedRules(language: string, options?: LanguageOptions): Rules | undefined {
+  if (language === "go" || language === "markdown") return language;
   if (!options?.additionalLanguages) return;
   switch (language) {
     case "javascriptreact":

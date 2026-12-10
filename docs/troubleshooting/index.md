@@ -8,7 +8,9 @@ Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a tr
 | --- | --- |
 | No OpenInline item | Focus a supported file. Check workspace trust and [language settings](../configuration/index.md#languages-and-file-types). Virtual workspaces are unsupported. |
 | Invalid settings | Check User Settings for invalid types, ranges, endpoint permissions, language IDs or [template placeholders](../models/index.md#custom-templates). |
-| Disabled or Manual | Click **Disabled** to enable. In manual mode trigger a completion or set `autoTrigger` to true. |
+| Disabled | Click **OpenInline** and turn on **Autocomplete**. |
+| Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
+| Manual | Trigger a completion or turn on **Suggest while typing**. |
 | Select model | Choose an ID or enter `openInline.model` manually. Markdown can also use its own `openInline.markdownModel`. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
 | Warming up or Generating | Wait for the model to load or the request to finish. Check server activity if this repeats. |

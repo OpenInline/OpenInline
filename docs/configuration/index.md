@@ -2,6 +2,18 @@
 
 Run **OpenInline: Open Settings** or paste the keys you need into **Preferences: Open User Settings (JSON)**. OpenInline ignores workspace overrides for `openInline.*`.
 
+## Quick settings
+
+Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Changes take effect immediately. The menu stays open while you toggle switches. Press ++esc++ to close the menu.
+
+- **Autocomplete** pauses or resumes all suggestions without changing your language choices.
+- **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
+- **Suggest while typing** switches between automatic and manual requests.
+- **Default model** applies to code and, by default, Markdown. Choose **Markdown model** for a separate writing model or select **Use default model** to clear the override.
+- **Request timeout** changes the generation limit for both models. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
+
+Opening the menu does not query the server. Choose either model entry to request the server’s model list. The menu also links to the performance dashboard and full settings.
+
 ## Automatic or manual
 
 By default, OpenInline requests suggestions while you type. For explicit requests only, keep the provider enabled and turn off automatic triggering.
@@ -14,7 +26,7 @@ By default, OpenInline requests suggestions while you type. For explicit request
 }
 ```
 
-**OpenInline: Trigger Completion** invokes VS Code’s inline providers, so another extension may also respond. **OpenInline: Toggle Autocomplete** or a click on the status bar changes `enabled` globally. Disabling suggestions also prevents model warm-up. Manual mode alone still permits optional warm-up.
+**OpenInline: Trigger Completion** invokes VS Code’s inline providers, so another extension may also respond. **OpenInline: Toggle Autocomplete** changes `openInline.enabled` globally and keeps your `openInline.code` and `openInline.markdown` choices. Disabling suggestions also prevents model warm-up. Manual mode alone still permits optional warm-up.
 
 ## When to stop a suggestion
 
@@ -109,6 +121,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 
 | Command | ID | Use it to |
 | --- | --- | --- |
+| Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
 | Open Settings | `openInline.settings` | Inspect user preferences |
 | Select Model | `openInline.selectModel` | Choose the default model for code and Markdown |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |

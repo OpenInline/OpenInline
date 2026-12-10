@@ -6,7 +6,7 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 
 | Stage | Source in [src/](https://github.com/nick-rose-gh/OpenInline/tree/main/src) | Responsibility |
 | --- | --- | --- |
-| Activate | `extension.ts`, `runtime.ts`, `settings.ts`, `power.ts` | Register providers and commands, read machine settings, manage the status bar, power checks and warm-up |
+| Activate | `extension.ts`, `runtime.ts`, `settings.ts`, `quickSettings.ts`, `power.ts` | Register providers and commands, read machine settings, manage the status bar, power checks and warm-up |
 | Check eligibility | `languages.ts`, `scope.ts`, `document.ts`, `context.ts` | Check file type, workspace boundaries, exclusions and size. Read the text near the cursor. |
 | Check for reuse | `session.ts` | Cancel stale requests. Look for a matching stream or a recent suggestion in the active editor. |
 | Build a prompt | `fim.ts`, `context.ts` | Trim the text to the configured limits, look up optional Go declarations and apply the template |

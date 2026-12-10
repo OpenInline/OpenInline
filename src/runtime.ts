@@ -2,7 +2,7 @@ import * as vs from "vscode";
 import { readPower, type Power } from "./power";
 import { modelFor, settings, secretName, section } from "./settings";
 import { failureStatus, type RequestResult, warmUp } from "./transport";
-import { rulesFor } from "./languages";
+import { rulesFor, supportedRules } from "./languages";
 import { Metrics } from "./metrics";
 
 export class Runtime {
@@ -23,7 +23,7 @@ export class Runtime {
     private reset: () => void,
   ) {
     this.bar.name = "OpenInline";
-    this.bar.command = "openInline.toggle";
+    this.bar.command = "openInline.quickSettings";
     this.reload();
   }
   get paused() {
@@ -32,7 +32,10 @@ export class Runtime {
   get state() {
     if (!this.config) return "Invalid settings";
     if (!this.config.enabled) return "Disabled";
-    if (!modelFor(this.config, this.supportedEditor())) return "Select model";
+    const rules = this.supportedEditor();
+    if (rules === "markdown" ? !this.config.markdown : !this.config.code)
+      return rules === "markdown" ? "Markdown off" : "Code off";
+    if (!modelFor(this.config, rules)) return "Select model";
     if (this.paused)
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
     if (this.active) return "Generating";
@@ -42,7 +45,7 @@ export class Runtime {
   }
   private supportedEditor() {
     const doc = vs.window.activeTextEditor?.document;
-    return doc && rulesFor(doc.languageId, this.config);
+    return doc && supportedRules(doc.languageId, this.config);
   }
   private render() {
     const state = this.state;
@@ -57,7 +60,7 @@ export class Runtime {
     this.bar.tooltip =
       "OpenInline — " +
       state +
-      ". Click to toggle autocomplete." +
+      ". Click for quick settings." +
       (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
     if (this.supportedEditor()) this.bar.show();
     else this.bar.hide();
@@ -150,7 +153,8 @@ export class Runtime {
   }
   focus() {
     const cfg = this.config;
-    const rules = this.supportedEditor();
+    const doc = vs.window.activeTextEditor?.document;
+    const rules = doc && rulesFor(doc.languageId, cfg);
     const model = cfg && rules && modelFor(cfg, rules);
     if (this.warm && this.warm.model !== model) {
       this.warm.controller.abort();

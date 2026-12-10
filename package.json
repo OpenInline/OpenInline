@@ -58,6 +58,11 @@
   "contributes": {
     "commands": [
       {
+        "command": "openInline.quickSettings",
+        "title": "Quick Settings",
+        "category": "OpenInline"
+      },
+      {
         "command": "openInline.selectModel",
         "title": "Select Model",
         "category": "OpenInline"
@@ -100,6 +105,12 @@
           "type": "boolean",
           "default": true,
           "description": "Enable inline suggestions in supported languages.",
+          "scope": "machine"
+        },
+        "openInline.code": {
+          "type": "boolean",
+          "default": true,
+          "description": "Suggest code in Go and any additional programming languages you have enabled. Markdown has its own switch.",
           "scope": "machine"
         },
         "openInline.markdown": {

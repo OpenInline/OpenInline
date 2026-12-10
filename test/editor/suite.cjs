@@ -400,6 +400,10 @@ exports.run = async () => {
       null,
     );
     await sample("off.md", "markdown", "See the |", "guide.");
+    assert.equal(state(), "Markdown off");
+    await change("code", false);
+    await sample("length.go", "go", goSamples["length.go"], "items)");
+    assert.equal(state(), "Code off");
     await change("maxTokens", 73);
     await change("multiline", "multiline");
     await change("markdown", true);
@@ -428,6 +432,9 @@ exports.run = async () => {
     await change("multiline", "auto");
     await sample("before.ts", "typescript", "const n = 1 +|;", "2");
     await change("additionalLanguages", true);
+    await sample("off.ts", "typescript", "const n = 1 +|;", "2");
+    assert.equal(state(), "Code off");
+    await change("code", true);
     await sample(
       "index.ts",
       "typescript",

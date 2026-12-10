@@ -27,6 +27,7 @@ function host() {
   const vs = {
     ConfigurationTarget: { Global: 1 },
     StatusBarAlignment: { Right: 2 },
+    QuickPickItemKind: { Separator: -1 },
     commands: {
       registerCommand: (id, f) => (commands[id] = f),
       executeCommand: (...args) => calls.push(args),
@@ -67,7 +68,10 @@ function host() {
       delete: async (k) => keys.delete(k),
     },
   };
-  const settings = load("settings", { vscode: vs });
+  const settings = load("settings", {
+    vscode: vs,
+    "./quickSettings": load("quickSettings", { vscode: vs }),
+  });
   const invoke = (id) => commands["openInline." + id]();
   return { settings, vs, ctx, global, workspace, keys, commands, inputs, messages, calls, invoke };
 }
@@ -75,7 +79,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
   const h = host(),
     cfg = h.settings.settings(),
     props = manifest.contributes.configuration.properties;
-  assert.equal(Object.keys(props).length, 27);
+  assert.equal(Object.keys(props).length, 28);
   for (const [name, s] of Object.entries(props)) {
     assert.equal(s.scope, "machine");
     assert.ok(s.description.length > 15);
@@ -94,6 +98,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
   }
   Object.assign(h.workspace, {
     endpoint: "https://example.invalid/v1",
+    code: false,
     markdown: true,
     markdownModel: "workspace-model",
     markdownMaxTokens: 900,
@@ -299,4 +304,142 @@ test("warm-up follows the active editor and skips already warmed models", async 
   doc.languageId = "go";
   rt.focus();
   assert.equal(rt.state, "Select model");
+});
+
+function menuHost() {
+  const h = host();
+  let pick;
+  h.vs.window.createQuickPick = () =>
+    (pick = {
+      selectedItems: [],
+      onDidHide(fn) {
+        this.hide = fn;
+      },
+      onDidAccept(fn) {
+        this.accept = fn;
+      },
+      show() {},
+      dispose() {
+        this.closed = true;
+      },
+      choose(key) {
+        const item = this.items.find((r) => r.toggle === key || r.action === key);
+        assert.ok(item, key);
+        this.activeItems = [item];
+        return this.accept();
+      },
+    });
+  h.settings.registerCommands(
+    h.ctx,
+    () => {},
+    (state) => h.calls.push(state),
+  );
+  return Object.assign(h, {
+    open() {
+      const done = h.invoke("quickSettings");
+      return Object.assign(pick, { done });
+    },
+  });
+}
+
+test("quick settings keeps independent switches open without fetching models", async (t) => {
+  const h = menuHost();
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw Error("unexpected fetch");
+  });
+  const menu = h.open();
+  for (const key of ["markdown", "code", "autoTrigger", "enabled"]) await menu.choose(key);
+  assert.deepEqual(h.global, { markdown: true, code: false, autoTrigger: false, enabled: false });
+  assert.match(menu.title, /disabled/);
+  await menu.choose("enabled");
+  assert.equal(h.global.enabled, true);
+  assert.equal(h.global.code, false);
+  assert.equal(menu.items.find((x) => x.toggle === "markdown").description, "On");
+  assert.equal(menu.closed, undefined);
+  menu.hide();
+  await menu.done;
+  assert.equal(menu.closed, true);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("model pickers preserve the other model, support fallback and reject a stale server", async (t) => {
+  const h = menuHost();
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "coder" }, { id: "writer" }] }),
+  );
+  async function choose(key, id) {
+    const menu = h.open();
+    h.vs.window.showQuickPick = async (items) => items.find((x) => x.id === id);
+    await menu.choose(key);
+    await menu.done;
+    assert.ok(menu.closed);
+  }
+  await choose("model", "coder");
+  await choose("markdownModel", "writer");
+  assert.deepEqual(h.global, { model: "coder", markdownModel: "writer" });
+  await choose("markdownModel", undefined);
+  assert.equal(h.global.markdownModel, "writer");
+  await choose("markdownModel", "");
+  assert.deepEqual(h.global, { model: "coder", markdownModel: "" });
+  const menu = h.open();
+  h.vs.window.showQuickPick = async (items) => {
+    h.global.endpoint = "http://localhost:8081/v1";
+    return items.at(-1);
+  };
+  await menu.choose("model");
+  await menu.done;
+  assert.equal(h.global.model, "coder");
+});
+
+test("quick timeout uses the manifest bounds and leaves cancelled changes alone", async () => {
+  const h = menuHost();
+  for (const value of ["5000", undefined]) {
+    let valid;
+    h.vs.window.showInputBox = async (opts) => {
+      valid = opts.validateInput;
+      return value;
+    };
+    const menu = h.open();
+    await menu.choose("timeoutMs");
+    await menu.done;
+    for (const invalid of ["", "99", "10001", "2.5", "1e3"]) assert.ok(valid(invalid));
+    for (const ms of ["100", "5000", "10000"]) assert.equal(valid(ms), undefined);
+    assert.equal(h.global.timeoutMs, 5000);
+  }
+});
+
+test("disabled editors keep quick settings available without warming either model", async (t) => {
+  const h = host(),
+    calls = [];
+  Object.assign(h.global, { model: "coder", code: false, markdown: false, warmUpModel: true });
+  const bar = {
+    show() {
+      this.visible = true;
+    },
+    hide() {
+      this.visible = false;
+    },
+    dispose() {},
+  };
+  h.vs.window.createStatusBarItem = () => bar;
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": { warmUp: async (_, model) => calls.push(model) },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  assert.equal(bar.command, "openInline.quickSettings");
+  assert.equal(rt.state, "Code off");
+  assert.ok(bar.visible);
+  h.vs.window.activeTextEditor.document.languageId = "markdown";
+  rt.focus();
+  assert.equal(rt.state, "Markdown off");
+  assert.ok(bar.visible);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, []);
+  h.global.markdown = true;
+  rt.reload();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["coder"]);
 });
