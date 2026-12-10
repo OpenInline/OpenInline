@@ -21,6 +21,7 @@ export interface Server {
   allowRemote?: boolean;
 }
 
+export class ResponseError extends Error {}
 export class HttpError extends Error {
   constructor(readonly status: number) {
     super(`Server returned HTTP ${status}`);
@@ -54,7 +55,7 @@ async function* chunks(stream: ReadableStream<Uint8Array>) {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      if ((bytes += value.length) > 1024 * 1024) throw new Error("Response too large");
+      if ((bytes += value.length) > 1024 * 1024) throw new ResponseError("Response too large");
       yield decoder.decode(value, { stream: true });
     }
     yield decoder.decode();
@@ -76,10 +77,11 @@ function choice(data: string): { text: string; done: boolean } {
   if (data.trim() === "[DONE]") return { text: "", done: true };
   const message = JSON.parse(data);
   const item = message.choices?.[0];
-  if (message.error || (!item && !message.usage)) throw new Error("Invalid completion response");
+  if (message.error || (!item && !message.usage))
+    throw new ResponseError("Invalid completion response");
   if (!item) return { text: "", done: false };
   if (typeof item.text !== "string" && !item.finish_reason)
-    throw new Error("Expected text completion");
+    throw new ResponseError("Expected text completion");
   return { text: item.text ?? "", done: item.finish_reason != null };
 }
 
@@ -116,7 +118,7 @@ export async function* complete(
     yield choice(pending).text;
     return;
   }
-  if (pending.trim() !== "data: [DONE]") throw new Error("Incomplete completion stream");
+  if (pending.trim() !== "data: [DONE]") throw new ResponseError("Incomplete completion stream");
 }
 
 export async function warmUp(server: Server, model: string, signal: AbortSignal) {

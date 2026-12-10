@@ -48,6 +48,7 @@ test("shared rules respect FIM markers, suffixes, nesting, and all line modes", 
   assert.deepEqual(complete("generic", "return a +", ";\n}", "b;\n}\nmore"), {
     text: " b",
     stop: true,
+    reason: "line",
   });
   assert.equal(complete("generic", "a.", "", "name<|file_sep|>other.rs").text, "name");
   assert.equal(complete("generic", "f(", ")", "g(x)").text, "g(x)");
@@ -67,6 +68,7 @@ test("Python keeps indentation once and stops at dedent, including streamed bran
   assert.deepEqual(py("    if x:\n        a()\n    else:\n        b()\n    more()"), {
     text: "if x:\n        a()\n    else:\n        b()",
     stop: true,
+    reason: "block",
   });
   assert.equal(complete("python", "if a:\n", "", "    pass").text, "    pass");
   assert.equal(complete("python", "a[", "]", "::-1]").text, "::-1");
@@ -75,6 +77,7 @@ test("Java and JS preserve argument lists and reject unrelated declarations", ()
   for (const rule of ["java", "javascript", "typescript"]) {
     assert.deepEqual(complete(rule, "return obj.", "(original);", "calculate(other);"), {
       text: "calculate",
+      reason: "suffix",
       stop: true,
     });
     assert.equal(complete(rule, "return obj.", "(original);", "cal").stop, false);
@@ -105,11 +108,16 @@ test("the original Go entry points are unchanged for all modes", () => {
   const { finish, boundary } = require("../out/fim");
   const gap = { left: "package p\nfunc f() {\n\t", right: "\n}\n" };
   for (const raw of ["\treturn 1", "\tif x {\n\t\tg()\n\t}\n}", "x<|fim_pad|>", "}\n\nfunc g() {"])
-    for (const mode of ["auto", "singleLine", "multiline"])
-      assert.deepEqual(processCompletion(gap, raw, mode, "go"), {
-        text: finish(gap, raw, mode),
-        stop: boundary(gap, raw, mode),
-      });
+    for (const mode of ["auto", "singleLine", "multiline"]) {
+      const { text, stop } = processCompletion(gap, raw, mode, "go");
+      assert.deepEqual(
+        { text, stop },
+        {
+          text: finish(gap, raw, mode),
+          stop: boundary(gap, raw, mode),
+        },
+      );
+    }
 });
 test("empty call suffixes preserve method chains and partial calls keep streaming", () => {
   for (const lang of ["typescript", "javascript", "python", "java"]) {

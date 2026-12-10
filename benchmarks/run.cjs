@@ -1,7 +1,8 @@
 // Only these synthetic examples are sent. Never read editor settings or project files.
 const { execFileSync } = require("node:child_process");
-const { complete, models, endpoint } = require("../out/transport");
-const { promptFor, finish, boundary, windowFor } = require("../out/fim");
+const { models, endpoint } = require("../out/transport");
+const { generate } = require("../out/generation");
+const { promptFor, windowFor } = require("../out/fim");
 const cases = [
   ["Sum(a,b int) int", "return a +", " b"],
   ["Square(n int) int", "return n *", " n"],
@@ -45,17 +46,22 @@ async function run() {
     if (!expected) throw Error("Broken reference");
     const prompt = promptFor(gap, "qwen", [], "bench.go");
     const start = performance.now();
-    let raw = "",
-      first = null;
+    let first = null;
     const elapsed = () => Math.round((performance.now() - start) * 10) / 10;
     try {
-      for await (const text of complete(server, model, prompt, AbortSignal.timeout(30000))) {
-        if (text) first ??= elapsed();
-        raw += text;
-        if (boundary(gap, raw)) break;
-      }
+      const result = await generate(
+        server,
+        { model, maxTokens: 128, temperature: 0.1, multiline: "auto" },
+        prompt,
+        AbortSignal.timeout(30000),
+        gap,
+        "go",
+        () => {},
+        (event) => {
+          if (event === "first") first = elapsed();
+        },
+      );
       const ms = elapsed();
-      const result = finish(gap, raw);
       const actual = format(gap.left + result + gap.right);
       return {
         ms,

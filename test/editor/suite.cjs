@@ -20,7 +20,9 @@ exports.run = async () => {
   let reply = " b",
     hold = false,
     closed = 0;
-  let modelLists = 0;
+  let modelLists = 0,
+    typing = false,
+    lastRequest = 0;
   const server = createServer(async (req, res) => {
     if (req.url === "/v1/models") {
       modelLists++;
@@ -33,6 +35,14 @@ exports.run = async () => {
     requests.push(request);
     res.on("close", () => closed++);
     res.writeHead(200, { "content-type": "text/event-stream" });
+    if (typing) {
+      lastRequest = performance.now();
+      const text = request.prompt.includes("return va<|fim_suffix|>") ? "lue" : "alue";
+      res.write("data: " + JSON.stringify({ choices: [{ text }] }) + "\n\n");
+      await sleep(300);
+      res.end("data: [DONE]\n\n");
+      return;
+    }
     res.write("data: " + JSON.stringify({ choices: [{ text: reply }] }) + "\n\n");
     if (!hold) res.end("data: [DONE]\n\n");
   });
@@ -128,8 +138,11 @@ exports.run = async () => {
     await typeLast();
     await until(() => requests.length > before, "pending stream");
     assert.equal(extension.exports.status(), "Generating");
+    const timeouts = () => extension.exports.metrics().match(/\btimeouts (\d+)/)?.[1];
+    const priorTimeouts = timeouts();
     move(new vs.Position(0, 0));
     await until(() => closed >= before + 1, "aborted stream");
+    assert.equal(timeouts(), priorTimeouts, "moving the cursor should cancel before timeout");
     await cmd("editor.action.inlineSuggest.commit");
     assert.equal(doc.getText(), original);
     assert.ok(
@@ -279,6 +292,79 @@ exports.run = async () => {
       await cmd("undo");
       await until(() => doc.getText() === left + right, name + " undo");
       await cmd("editor.action.inlineSuggest.hide");
+    }
+    if (process.env.OPENINLINE_EDITOR_BENCH === "1") {
+      // Keep the response open while the user types into a matching preview.
+      // Record scheduler-dependent reuse without making CI depend on timings.
+      const uri = vs.Uri.joinPath(folder, "typing.go");
+      const prefix =
+        "package demo\n" + "// context\n".repeat(35000) + "func F(value int) int {\n\treturn ";
+      await writeFile(uri.fsPath, prefix + "\n}\n");
+      const file = await vs.workspace.openTextDocument(uri);
+      const ed = await vs.window.showTextDocument(file);
+      const pos = file.positionAt(prefix.length);
+      await cmd("workbench.action.focusActiveEditorGroup");
+      await change("definitions", false);
+      await change("autoTrigger", true);
+      await sleep(300);
+      const rows = [];
+      for (const [delay, pause] of [
+        [0, 25],
+        [20, 35],
+        [50, 65],
+        [150, 100],
+      ]) {
+        await change("debounceMs", delay);
+        ed.selection = new vs.Selection(pos, pos);
+        await sleep(200);
+        const first = requests.length;
+        typing = true;
+        await cmd("type", { text: "v" });
+        await until(() => requests.length > first, "typing benchmark request");
+        await sleep(pause);
+        const start = lastRequest;
+        const offers = () => Number(/\boffered (\d+)/.exec(extension.exports.metrics())[1]);
+        const previous = offers();
+        const typedAt = performance.now();
+        await cmd("type", { text: "a" });
+        for (let i = 0; i < 250 && offers() === previous; i++) await sleep(8);
+        assert.ok(offers() > previous, "missing typed-through suggestion");
+        const offeredAfterMs = Math.round(performance.now() - typedAt);
+        await sleep(120);
+        await cmd("editor.action.inlineSuggest.commit");
+        await until(() => file.getText().startsWith(prefix + "value\n"), "typed-through insertion");
+        rows.push({
+          debounceMs: delay,
+          pauseMs: pause,
+          offeredAfterMs,
+          requests: requests.length - first,
+          firstToLastRequestMs: Math.round(lastRequest - start),
+        });
+        typing = false;
+        await cmd("editor.action.inlineSuggest.hide");
+        await ed.edit((e) => e.delete(new vs.Range(pos, pos.translate(0, 5))));
+        await sleep(200 + delay);
+      }
+      await change("autoTrigger", false);
+      await change("debounceMs", 0);
+      await change("definitions", true);
+      console.log("Typing benchmark", JSON.stringify(rows));
+    }
+    if (extension.packageJSON.version !== "0.1.0") {
+      await sample(
+        "length.go",
+        "go",
+        "package demo\nfunc F(items []int) int {\n\treturn len(|)\n}\n",
+        "items)\n}",
+        "items",
+      );
+      await sample(
+        "block.go",
+        "go",
+        "package demo\nfunc G() {\n\t|",
+        "work()\n}\n\nfunc extra() {\n}",
+        "work()\n}",
+      );
     }
     await sample("before.ts", "typescript", "const n = 1 +|;", "2");
     await change("additionalLanguages", true);

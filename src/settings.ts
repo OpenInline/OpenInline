@@ -4,18 +4,28 @@ import { endpoint, HttpError, models } from "./transport";
 export const section = "openInline";
 export const secretName = (base: string) => section + ".token." + base;
 
+// The packaged manifest is the source of truth for numeric bounds and presets.
+const properties: Record<
+  string,
+  { type: string; minimum?: number; maximum?: number; enum?: string[] }
+> = require("../package.json").contributes.configuration.properties;
+
 // Never use a workspace override for authorization, credentials or prompts.
 export function read<T>(name: string): T {
   const entry = vs.workspace.getConfiguration(section).inspect<T>(name)!;
   const value = entry.globalValue ?? entry.defaultValue!;
   if (typeof value !== typeof entry.defaultValue) throw Error("Invalid setting");
-  return value;
-}
-function number(name: string, min: number, max: number) {
-  const n = read<number>(name);
-  if (!Number.isFinite(n) || n < min || n > max || (name !== "temperature" && !Number.isInteger(n)))
+  const spec = properties[section + "." + name]!;
+  if (
+    typeof value === "number" &&
+    (!Number.isFinite(value) ||
+      (spec.minimum !== undefined && value < spec.minimum) ||
+      (spec.maximum !== undefined && value > spec.maximum) ||
+      (spec.type === "integer" && !Number.isInteger(value)))
+  )
     throw Error("Invalid numeric setting");
-  return n;
+  if (spec.enum && !spec.enum.includes(String(value))) throw Error("Invalid preset");
+  return value;
 }
 export function destination() {
   const allowRemote = read<boolean>("allowRemoteEndpoint");
@@ -26,12 +36,6 @@ export function settings() {
     customTemplate = read<string>("customTemplate"),
     multiline = read<Multiline>("multiline"),
     context = read<Preset>("context");
-  if (
-    !["qwen", "starcoder", "custom"].includes(template) ||
-    !["auto", "singleLine", "multiline"].includes(multiline) ||
-    !["compact", "responsive", "balanced", "extended"].includes(context)
-  )
-    throw Error("Invalid preset");
   if (template === "custom") validateTemplate(customTemplate);
   const exclude = read<string[]>("exclude");
   if (!Array.isArray(exclude) || !exclude.every((x) => typeof x === "string"))
@@ -59,13 +63,13 @@ export function settings() {
     completionCache: read<boolean>("completionCache"),
     pauseOnBattery: read<boolean>("pauseOnBattery"),
     warmUpModel: read<boolean>("warmUpModel"),
-    lookupMs: number("lookupMs", 1, 200),
-    timeoutMs: number("timeoutMs", 100, 10000),
-    debounceMs: number("debounceMs", 0, 2000),
-    maxTokens: number("maxTokens", 1, 1024),
-    temperature: number("temperature", 0, 2),
-    prefixCharacters: number("prefixCharacters", 0, 32768),
-    suffixCharacters: number("suffixCharacters", 0, 16384),
+    lookupMs: read<number>("lookupMs"),
+    timeoutMs: read<number>("timeoutMs"),
+    debounceMs: read<number>("debounceMs"),
+    maxTokens: read<number>("maxTokens"),
+    temperature: read<number>("temperature"),
+    prefixCharacters: read<number>("prefixCharacters"),
+    suffixCharacters: read<number>("suffixCharacters"),
   };
 }
 

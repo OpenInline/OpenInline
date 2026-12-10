@@ -1,10 +1,10 @@
 import {
-  boundary,
-  finish,
+  processGo,
   restoreSpacing,
   special,
   repeatsTail,
   type Gap,
+  type StopReason,
   type Multiline,
 } from "./fim";
 import type { Rules } from "./languages";
@@ -43,9 +43,13 @@ function pythonEnd(lines: string[], base: string) {
 }
 
 export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
-  if (rules === "go") return { text: finish(gap, raw, mode), stop: boundary(gap, raw, mode) };
+  if (rules === "go") return processGo(gap, raw, mode);
 
-  let stop = special.test(raw) || raw.length > 4096;
+  let reason: StopReason | undefined = special.test(raw)
+    ? "marker"
+    : raw.length > 4096
+      ? "limit"
+      : undefined;
   let text = raw.split(special, 1)[0]!.replace(/\r\n?/g, "\n");
   const before = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
   const blank = !before.trim();
@@ -54,7 +58,7 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
   const firstBreak = text.indexOf("\n");
   if (firstBreak >= 0 && (mode === "singleLine" || (mode === "auto" && !blank && tail.trim()))) {
     text = text.slice(0, firstBreak);
-    stop = true;
+    reason = "line";
   }
   if (blank && mode !== "singleLine") text = text.replace(/^(?:[ \t]*\n)+/, "");
   const lines = text.split("\n");
@@ -69,14 +73,14 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
     const end = pythonEnd(lines, before);
     if (end !== undefined) {
       lines.length = end;
-      stop = true;
+      reason = "block";
     }
   }
   const next = right.match(/^\n+([^\n]+)/)?.[1];
   if (next?.trim()) {
     const repeated = lines.findIndex((line, i) => i > 0 && line.trimEnd() === next.trimEnd());
     if (repeated > 0 && (next.trim().length > 1 || indent(next).length < indent(before).length)) {
-      if (repeated < lines.length - 1) stop = true;
+      if (repeated < lines.length - 1) reason = "suffix";
       lines.length = repeated;
     }
   }
@@ -85,7 +89,10 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
   // belong to the last call of a chain, so let suffix matching handle those.
   if (rules !== "generic" && /\.$/.test(before) && /^\s*\(\s*[^\s)]/.test(tail)) {
     const name = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\([^()\n]*\)\s*;?$/u.exec(text);
-    if (name) return { text: name[1]!, stop: stop || text.endsWith(";") };
+    if (name) {
+      if (text.endsWith(";")) reason = "suffix";
+      return { text: name[1]!, stop: !!reason, reason };
+    }
   }
   if (
     mode === "auto" &&
@@ -104,9 +111,9 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
       !["else", "catch", "finally", "while"].some((word) => word.startsWith(text.slice(end).trim()))
     ) {
       text = text.slice(0, text[end] === ";" ? end + 1 : end);
-      stop = true;
+      reason = "block";
     }
   }
   if (repeatsTail(text, tail)) text = text.slice(0, -tail.length).trimEnd();
-  return { text: restoreSpacing(gap, text), stop };
+  return { text: restoreSpacing(gap, text), stop: !!reason, reason };
 }

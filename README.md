@@ -108,7 +108,7 @@ We ran 12 short Go examples three times each on an M5 Ultra Mac Studio with 256 
 
 Times run from the start of the request to the end of the suggestion. They exclude editor rendering, cross-file lookup and formatting. A match means the formatted code was identical to the reference. The benchmark doesn’t test program behavior. [See the full results and reproduce the benchmark](benchmarks/README.md).
 
-To measure your own setup, enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**. Latency covers the last 100 suggestions, including debounce and reuse. The acceptance rate counts fully accepted suggestions as a share of all suggestions returned, including any VS Code hides.
+To measure your own setup, enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**. The dashboard separates time to first text from suggestion latency and shows fresh, cached and reused requests. Each timing covers up to 100 recent samples. Check the cancellation, definition lookup and stopping counters to see where work is spent. The acceptance rate counts fully accepted suggestions as a share of all suggestions returned, including any VS Code hides.
 
 <details>
 <summary>View the performance dashboard</summary>
@@ -178,7 +178,7 @@ Run **OpenInline: Open Settings** or use the `openInline.` prefix in User Settin
 |---|---|---|
 | `enabled` | `true` | Enable suggestions and allow model warm-up. |
 | `autoTrigger` | `true` | Request suggestions as you type. |
-| `debounceMs` | `0` | Wait 0–2000 ms after typing. Manual requests skip the delay. |
+| `debounceMs` | `0` | Wait 0–2000 ms before a new automatic request. Manual requests and matching suggestions skip the delay. |
 | `multiline` | `auto` | `auto` uses language-specific stopping rules, including completed Go blocks at the end of the file. `singleLine` stops at the first line break. `multiline` allows more lines after a block. |
 | `maxTokens` | `128` | Limit each suggestion to 1–1024 new tokens. |
 | `temperature` | `0.1` | Sampling temperature from 0 to 2. Use 0 for greedy decoding where supported. |
@@ -191,7 +191,7 @@ Run **OpenInline: Open Settings** or use the `openInline.` prefix in User Settin
 | `additionalLanguages` | `false` | Enable the [additional languages](#additional-languages) and any generic language IDs below. |
 | `genericLanguages` | `[]` | Extra VS Code language IDs to use with generic rules. |
 | `definitions` | `true` | Include related code from up to two other Go files. Turn off for current-file context only. |
-| `lookupMs` | `20` | Wait 1–200 ms for definitions before continuing without them. |
+| `lookupMs` | `20` | Wait 1–200 ms for definitions. A visible Go file can supply context if lookup times out. |
 | `context` | `responsive` | Select the context limits below. |
 | `prefixCharacters` | `0` | Override the preset before the cursor, up to 32768. Zero keeps the preset. |
 | `suffixCharacters` | `0` | Override the preset after the cursor, up to 16384. Zero keeps the preset. |

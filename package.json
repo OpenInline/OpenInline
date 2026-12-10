@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -171,15 +171,15 @@
           "scope": "machine"
         },
         "openInline.lookupMs": {
-          "type": "number",
+          "type": "integer",
           "default": 20,
-          "description": "Milliseconds to wait for Go definitions before continuing without them.",
+          "description": "Milliseconds to wait for Go definitions before using available fallback context.",
           "scope": "machine",
           "minimum": 1,
           "maximum": 200
         },
         "openInline.timeoutMs": {
-          "type": "number",
+          "type": "integer",
           "default": 1500,
           "description": "Cancel generation after this many milliseconds. Excludes typing delay and definition lookup.",
           "scope": "machine",
@@ -205,7 +205,7 @@
           "type": "integer",
           "default": 0,
           "scope": "machine",
-          "description": "Milliseconds to wait after typing. Manual requests skip this delay.",
+          "description": "Milliseconds to wait before new automatic requests. Manual requests and matching suggestions skip this delay.",
           "minimum": 0,
           "maximum": 2000
         },

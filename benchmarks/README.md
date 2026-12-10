@@ -17,6 +17,12 @@ node -p 'require("./result.json").summary'
 
 If the server requires a key, set `OPENINLINE_BENCH_KEY` in your environment. Check the model ID in the results before sharing them. For editor rendering and Tab acceptance, use the [editor tests](../CONTRIBUTING.md#editor-tests).
 
+## Editor typing benchmark
+
+Run `OPENINLINE_EDITOR_BENCH=1 npm run test:editor` from a POSIX shell to add a typing replay to the [packaged editor tests](../CONTRIBUTING.md#editor-tests). On PowerShell, set `$env:OPENINLINE_EDITOR_BENCH = "1"` before running `npm run test:editor`.
+
+The replay opens a temporary Go file with 35,000 comment lines. A loopback fixture streams the rest of `value` after you type `v` and holds the stream open for 300 ms. The test types `a`, accepts the suggestion and checks the resulting code at four debounce settings and typing intervals. It reports request count, time from the second keystroke to the next provider offer (polled every 8 ms), and the interval between the first and last request. A single request has a zero interval. This interval does not measure time to visible text. Scheduler timing varies across editor versions and machines.
+
 ## Reading the results
 
 The runner makes one unscored warm-up request, then repeats the examples in order. It uses Qwen markers, responsive context, 128 new tokens, temperature 0.1 and a 30-second timeout. It skips cross-file lookup and suggestion reuse. Server caching and sampling can affect repeat runs.

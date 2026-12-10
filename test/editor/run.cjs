@@ -104,7 +104,7 @@ async function run() {
       ...(windows ? [windowsCli(binary)] : []),
       ...flags,
       "--install-extension",
-      path.resolve("openinline.vsix"),
+      path.resolve(process.env.OPENINLINE_TEST_VSIX || "openinline.vsix"),
       "--force",
     ],
     {

@@ -10,7 +10,7 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 | Select Model or Check Connection | `GET /models` without source code. |
 | Optional model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode. |
 
-Requests use the configured API base and its saved bearer token, if present. Canceling a request closes the stream. The server may continue processing it.
+Requests use the configured API base and its saved bearer token, if present. With reuse enabled, a cancelled request can stay open for up to 80 ms so a matching edit can reuse it. Otherwise OpenInline closes the stream. The server may continue processing it.
 
 ## Which files can contribute code
 
@@ -31,7 +31,7 @@ VS Code SecretStorage keeps a separate key for each normalized API base. To remo
 ## Local storage
 
 - The completion cache holds one suggestion and its document context for up to 15 seconds after generation. Disable `openInline.completionCache` to prevent reuse.
-- Definition lookups use a separate memory cache cleared on edits and relevant file or configuration changes.
-- Optional metrics retain session counters and up to 100 latency samples. Turn off `openInline.metrics` or reload the window to clear them.
+- OpenInline can reuse definition locations for up to 15 seconds while you type a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
+- Optional metrics retain session counters and up to 100 samples per timing category. They contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
 
 OpenInline writes no prompt logs or project index to disk. Optional battery checks run on the extension host. Power information stays on that host.

@@ -22,6 +22,10 @@ export class Session {
   private job?: Job;
   private lease = 0;
 
+  get available() {
+    return !!this.job;
+  }
+
   clear() {
     this.lease++;
     if (!this.job) return;
@@ -56,6 +60,20 @@ export class Session {
     return job;
   }
 
+  matches(now: Snapshot) {
+    const job = this.job;
+    if (!job) return false;
+    const old = job.origin;
+    const typed = now.left.slice(old.left.length);
+    return (
+      now.scope === old.scope &&
+      now.right === old.right &&
+      now.left.startsWith(old.left) &&
+      job.preview.startsWith(typed) &&
+      !(job.settled && typed === job.preview)
+    );
+  }
+
   async suggest(
     now: Snapshot,
     signal: AbortSignal,
@@ -70,13 +88,7 @@ export class Session {
     if (job) {
       const old = job.origin;
       typed = now.left.slice(old.left.length);
-      if (
-        now.scope !== old.scope ||
-        now.right !== old.right ||
-        !now.left.startsWith(old.left) ||
-        !job.preview.startsWith(typed) ||
-        (job.settled && typed === job.preview)
-      ) {
+      if (!this.matches(now)) {
         this.clear();
         job = undefined;
         typed = "";
@@ -95,9 +107,14 @@ export class Session {
           this.clear();
           return;
         }
-        active.orphan = setTimeout(() => {
-          if (lease === this.lease) this.clear();
-        }, 12);
+        // Give useful partial text one short handoff window. Jobs with no
+        // text get only a brief grace period for identical re-requests.
+        active.orphan = setTimeout(
+          () => {
+            if (lease === this.lease) this.clear();
+          },
+          active.preview ? 80 : 12,
+        );
       };
       signal.addEventListener("abort", stop, { once: true });
     });
