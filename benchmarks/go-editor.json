@@ -1,0 +1,1986 @@
+{
+  "metadata": {
+    "extension": "0.1.1",
+    "commit": "a61cbbf1c5522fb7c6c56830a06c1a160acd04b4",
+    "model": "Qwen/Qwen2.5-Coder-3B",
+    "revision": "09d9bc5d376b0cfa0100a0694ea7de7232525803",
+    "precision": "BF16",
+    "server": "oMLX 0.8.5",
+    "hardware": "M5 Ultra Mac Studio, 256 GB",
+    "context": "responsive",
+    "multiline": "auto",
+    "temperature": 0.1,
+    "maxTokens": 128,
+    "timeoutMs": 1500,
+    "go": "1.27.5",
+    "scope": "public",
+    "editor": "VS Code 1.148.0",
+    "goExtension": "0.58.0",
+    "lookupMs": 20
+  },
+  "summary": {
+    "n": 158,
+    "offered": 158,
+    "exact": 100,
+    "formatted": 103,
+    "parse": 142,
+    "error": 0,
+    "ms50": 207.5,
+    "ms95": 1085.7,
+    "buildEligible": 69,
+    "built": 58
+  },
+  "byKind": {
+    "block": {
+      "n": 32,
+      "offered": 32,
+      "exact": 17,
+      "formatted": 17,
+      "parse": 28,
+      "error": 0,
+      "ms50": 306.1,
+      "ms95": 1085.7
+    },
+    "fragment": {
+      "n": 30,
+      "offered": 30,
+      "exact": 23,
+      "formatted": 23,
+      "parse": 26,
+      "error": 0,
+      "ms50": 183.2,
+      "ms95": 1128.1
+    },
+    "indented": {
+      "n": 26,
+      "offered": 26,
+      "exact": 19,
+      "formatted": 19,
+      "parse": 25,
+      "error": 0,
+      "ms50": 191.3,
+      "ms95": 371.4
+    },
+    "line": {
+      "n": 42,
+      "offered": 42,
+      "exact": 25,
+      "formatted": 25,
+      "parse": 39,
+      "error": 0,
+      "ms50": 198.0,
+      "ms95": 553.1
+    },
+    "partial": {
+      "n": 28,
+      "offered": 28,
+      "exact": 16,
+      "formatted": 19,
+      "parse": 24,
+      "error": 0,
+      "ms50": 190.6,
+      "ms95": 1057.6
+    }
+  },
+  "samples": [
+    {
+      "id": 41,
+      "kind": "line",
+      "ms": 195.153,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 17,
+      "build": "pass"
+    },
+    {
+      "id": 42,
+      "kind": "block",
+      "ms": 359.863,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 68,
+      "build": "pass"
+    },
+    {
+      "id": 43,
+      "kind": "block",
+      "ms": 330.02,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 108
+    },
+    {
+      "id": 44,
+      "kind": "indented",
+      "ms": 134.326,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 40
+    },
+    {
+      "id": 45,
+      "kind": "block",
+      "ms": 1050.356,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 534
+    },
+    {
+      "id": 46,
+      "kind": "line",
+      "ms": 388.899,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 98,
+      "build": "pass"
+    },
+    {
+      "id": 47,
+      "kind": "indented",
+      "ms": 137.363,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 9,
+      "build": "pass"
+    },
+    {
+      "id": 48,
+      "kind": "line",
+      "ms": 202.082,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 11
+    },
+    {
+      "id": 49,
+      "kind": "block",
+      "ms": 90.546,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 12
+    },
+    {
+      "id": 50,
+      "kind": "block",
+      "ms": 373.82,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 142
+    },
+    {
+      "id": 51,
+      "kind": "indented",
+      "ms": 344.447,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 85
+    },
+    {
+      "id": 52,
+      "kind": "indented",
+      "ms": 95.373,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 9,
+      "build": "pass"
+    },
+    {
+      "id": 53,
+      "kind": "line",
+      "ms": 178.716,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 19,
+      "build": "pass"
+    },
+    {
+      "id": 54,
+      "kind": "block",
+      "ms": 258.201,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 97
+    },
+    {
+      "id": 55,
+      "kind": "line",
+      "ms": 232.932,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 21,
+      "build": "pass"
+    },
+    {
+      "id": 56,
+      "kind": "indented",
+      "ms": 212.74,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 73
+    },
+    {
+      "id": 57,
+      "kind": "block",
+      "ms": 343.147,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 53
+    },
+    {
+      "id": 58,
+      "kind": "line",
+      "ms": 153.1,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 28,
+      "build": "pass"
+    },
+    {
+      "id": 59,
+      "kind": "indented",
+      "ms": 227.711,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 60
+    },
+    {
+      "id": 60,
+      "kind": "line",
+      "ms": 359.87,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 58
+    },
+    {
+      "id": 61,
+      "kind": "line",
+      "ms": 280.888,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 75,
+      "build": "pass"
+    },
+    {
+      "id": 62,
+      "kind": "partial",
+      "ms": 155.164,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 13
+    },
+    {
+      "id": 63,
+      "kind": "fragment",
+      "ms": 110.556,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 9
+    },
+    {
+      "id": 64,
+      "kind": "block",
+      "ms": 353.507,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 96
+    },
+    {
+      "id": 65,
+      "kind": "fragment",
+      "ms": 152.791,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 10
+    },
+    {
+      "id": 66,
+      "kind": "line",
+      "ms": 167.936,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 13
+    },
+    {
+      "id": 67,
+      "kind": "block",
+      "ms": 444.982,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 63,
+      "build": "fail"
+    },
+    {
+      "id": 68,
+      "kind": "fragment",
+      "ms": 153.349,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 11
+    },
+    {
+      "id": 69,
+      "kind": "indented",
+      "ms": 347.298,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 64,
+      "build": "pass"
+    },
+    {
+      "id": 70,
+      "kind": "line",
+      "ms": 151.503,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 47
+    },
+    {
+      "id": 71,
+      "kind": "block",
+      "ms": 469.97,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 97,
+      "build": "pass"
+    },
+    {
+      "id": 72,
+      "kind": "partial",
+      "ms": 1101.149,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 507,
+      "build": "fail"
+    },
+    {
+      "id": 73,
+      "kind": "line",
+      "ms": 124.32,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 26,
+      "build": "pass"
+    },
+    {
+      "id": 74,
+      "kind": "partial",
+      "ms": 155.903,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 10
+    },
+    {
+      "id": 75,
+      "kind": "line",
+      "ms": 233.492,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 51,
+      "build": "pass"
+    },
+    {
+      "id": 76,
+      "kind": "indented",
+      "ms": 152.128,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 42,
+      "build": "pass"
+    },
+    {
+      "id": 77,
+      "kind": "fragment",
+      "ms": 183.189,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 46
+    },
+    {
+      "id": 78,
+      "kind": "block",
+      "ms": 337.979,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 71
+    },
+    {
+      "id": 79,
+      "kind": "indented",
+      "ms": 371.384,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 37,
+      "build": "pass"
+    },
+    {
+      "id": 80,
+      "kind": "line",
+      "ms": 212.984,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 11,
+      "build": "pass"
+    },
+    {
+      "id": 81,
+      "kind": "block",
+      "ms": 306.107,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 68
+    },
+    {
+      "id": 82,
+      "kind": "block",
+      "ms": 234.968,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 32
+    },
+    {
+      "id": 83,
+      "kind": "fragment",
+      "ms": 204.954,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 12
+    },
+    {
+      "id": 84,
+      "kind": "line",
+      "ms": 136.301,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 11
+    },
+    {
+      "id": 85,
+      "kind": "fragment",
+      "ms": 135.25,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 13,
+      "build": "pass"
+    },
+    {
+      "id": 86,
+      "kind": "fragment",
+      "ms": 222.59,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 22,
+      "build": "pass"
+    },
+    {
+      "id": 87,
+      "kind": "indented",
+      "ms": 162.35,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 15
+    },
+    {
+      "id": 88,
+      "kind": "indented",
+      "ms": 177.814,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 15,
+      "build": "pass"
+    },
+    {
+      "id": 89,
+      "kind": "partial",
+      "ms": 96.013,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 23
+    },
+    {
+      "id": 90,
+      "kind": "partial",
+      "ms": 202.727,
+      "offered": true,
+      "exact": false,
+      "formatted": true,
+      "parse": true,
+      "characters": 19
+    },
+    {
+      "id": 91,
+      "kind": "partial",
+      "ms": 226.46,
+      "offered": true,
+      "exact": false,
+      "formatted": true,
+      "parse": true,
+      "characters": 18,
+      "build": "pass"
+    },
+    {
+      "id": 92,
+      "kind": "fragment",
+      "ms": 440.613,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 121
+    },
+    {
+      "id": 93,
+      "kind": "fragment",
+      "ms": 235.077,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 27
+    },
+    {
+      "id": 94,
+      "kind": "fragment",
+      "ms": 194.422,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 43,
+      "build": "pass"
+    },
+    {
+      "id": 95,
+      "kind": "partial",
+      "ms": 182.186,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 11
+    },
+    {
+      "id": 96,
+      "kind": "indented",
+      "ms": 299.804,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 93
+    },
+    {
+      "id": 97,
+      "kind": "block",
+      "ms": 209.992,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 60,
+      "build": "pass"
+    },
+    {
+      "id": 98,
+      "kind": "indented",
+      "ms": 211.643,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 36
+    },
+    {
+      "id": 99,
+      "kind": "indented",
+      "ms": 163.351,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 59
+    },
+    {
+      "id": 100,
+      "kind": "block",
+      "ms": 339.485,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 31,
+      "build": "pass"
+    },
+    {
+      "id": 101,
+      "kind": "partial",
+      "ms": 235.358,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 14
+    },
+    {
+      "id": 102,
+      "kind": "line",
+      "ms": 177.343,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 17,
+      "build": "pass"
+    },
+    {
+      "id": 103,
+      "kind": "partial",
+      "ms": 180.796,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 18
+    },
+    {
+      "id": 104,
+      "kind": "line",
+      "ms": 185.731,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 36,
+      "build": "pass"
+    },
+    {
+      "id": 105,
+      "kind": "line",
+      "ms": 234.693,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 23,
+      "build": "pass"
+    },
+    {
+      "id": 106,
+      "kind": "line",
+      "ms": 211.127,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 50
+    },
+    {
+      "id": 107,
+      "kind": "line",
+      "ms": 106.4,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 28
+    },
+    {
+      "id": 108,
+      "kind": "fragment",
+      "ms": 151.712,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 17,
+      "build": "pass"
+    },
+    {
+      "id": 109,
+      "kind": "line",
+      "ms": 553.072,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 171,
+      "build": "fail"
+    },
+    {
+      "id": 110,
+      "kind": "indented",
+      "ms": 93.577,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 18
+    },
+    {
+      "id": 111,
+      "kind": "block",
+      "ms": 196.062,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 31
+    },
+    {
+      "id": 112,
+      "kind": "partial",
+      "ms": 821.119,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 333
+    },
+    {
+      "id": 113,
+      "kind": "line",
+      "ms": 1101.738,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 466
+    },
+    {
+      "id": 114,
+      "kind": "fragment",
+      "ms": 538.89,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 210,
+      "build": "pass"
+    },
+    {
+      "id": 115,
+      "kind": "block",
+      "ms": 243.912,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 54,
+      "build": "pass"
+    },
+    {
+      "id": 116,
+      "kind": "fragment",
+      "ms": 192.205,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 26
+    },
+    {
+      "id": 117,
+      "kind": "fragment",
+      "ms": 359.388,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 11,
+      "build": "fail"
+    },
+    {
+      "id": 118,
+      "kind": "line",
+      "ms": 263.22,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 74
+    },
+    {
+      "id": 119,
+      "kind": "line",
+      "ms": 1127.296,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 502
+    },
+    {
+      "id": 120,
+      "kind": "block",
+      "ms": 297.883,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 67,
+      "build": "pass"
+    },
+    {
+      "id": 121,
+      "kind": "fragment",
+      "ms": 1174.298,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 458
+    },
+    {
+      "id": 122,
+      "kind": "partial",
+      "ms": 188.929,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 14
+    },
+    {
+      "id": 123,
+      "kind": "block",
+      "ms": 202.416,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 65,
+      "build": "pass"
+    },
+    {
+      "id": 124,
+      "kind": "indented",
+      "ms": 64.313,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 6
+    },
+    {
+      "id": 125,
+      "kind": "partial",
+      "ms": 217.68,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 34,
+      "build": "pass"
+    },
+    {
+      "id": 126,
+      "kind": "line",
+      "ms": 127.92,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 35,
+      "build": "pass"
+    },
+    {
+      "id": 127,
+      "kind": "line",
+      "ms": 272.989,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 63
+    },
+    {
+      "id": 128,
+      "kind": "partial",
+      "ms": 190.649,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 8,
+      "build": "fail"
+    },
+    {
+      "id": 129,
+      "kind": "line",
+      "ms": 176.048,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 11
+    },
+    {
+      "id": 130,
+      "kind": "indented",
+      "ms": 1131.674,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 399,
+      "build": "fail"
+    },
+    {
+      "id": 131,
+      "kind": "line",
+      "ms": 103.444,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 25
+    },
+    {
+      "id": 132,
+      "kind": "partial",
+      "ms": 1057.565,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 557,
+      "build": "fail"
+    },
+    {
+      "id": 133,
+      "kind": "block",
+      "ms": 194.769,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 23,
+      "build": "pass"
+    },
+    {
+      "id": 134,
+      "kind": "block",
+      "ms": 461.774,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 132
+    },
+    {
+      "id": 135,
+      "kind": "partial",
+      "ms": 149.573,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 46
+    },
+    {
+      "id": 136,
+      "kind": "line",
+      "ms": 331.104,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 20,
+      "build": "pass"
+    },
+    {
+      "id": 137,
+      "kind": "fragment",
+      "ms": 141.835,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 7,
+      "build": "pass"
+    },
+    {
+      "id": 138,
+      "kind": "line",
+      "ms": 198.021,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 37
+    },
+    {
+      "id": 139,
+      "kind": "line",
+      "ms": 189.92,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 25
+    },
+    {
+      "id": 140,
+      "kind": "partial",
+      "ms": 123.681,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 12
+    },
+    {
+      "id": 141,
+      "kind": "indented",
+      "ms": 171.376,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 56,
+      "build": "pass"
+    },
+    {
+      "id": 142,
+      "kind": "fragment",
+      "ms": 277.64,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 12
+    },
+    {
+      "id": 143,
+      "kind": "line",
+      "ms": 204.915,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 37
+    },
+    {
+      "id": 144,
+      "kind": "block",
+      "ms": 1085.703,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 433
+    },
+    {
+      "id": 145,
+      "kind": "fragment",
+      "ms": 244.843,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 10
+    },
+    {
+      "id": 146,
+      "kind": "fragment",
+      "ms": 97.425,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 22,
+      "build": "pass"
+    },
+    {
+      "id": 147,
+      "kind": "block",
+      "ms": 194.912,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 15,
+      "build": "fail"
+    },
+    {
+      "id": 148,
+      "kind": "line",
+      "ms": 193.958,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 28
+    },
+    {
+      "id": 149,
+      "kind": "line",
+      "ms": 105.843,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 27
+    },
+    {
+      "id": 150,
+      "kind": "partial",
+      "ms": 138.623,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 18
+    },
+    {
+      "id": 151,
+      "kind": "partial",
+      "ms": 264.571,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 25
+    },
+    {
+      "id": 152,
+      "kind": "block",
+      "ms": 328.063,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 99
+    },
+    {
+      "id": 153,
+      "kind": "fragment",
+      "ms": 225.427,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 40
+    },
+    {
+      "id": 154,
+      "kind": "partial",
+      "ms": 319.143,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 95,
+      "build": "pass"
+    },
+    {
+      "id": 155,
+      "kind": "line",
+      "ms": 195.031,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 28,
+      "build": "pass"
+    },
+    {
+      "id": 156,
+      "kind": "block",
+      "ms": 299.013,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 56
+    },
+    {
+      "id": 157,
+      "kind": "indented",
+      "ms": 191.26,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 24,
+      "build": "pass"
+    },
+    {
+      "id": 158,
+      "kind": "block",
+      "ms": 339.535,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 123
+    },
+    {
+      "id": 159,
+      "kind": "fragment",
+      "ms": 1128.131,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 468,
+      "build": "fail"
+    },
+    {
+      "id": 160,
+      "kind": "partial",
+      "ms": 200.311,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 24
+    },
+    {
+      "id": 161,
+      "kind": "line",
+      "ms": 327.52,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 60,
+      "build": "pass"
+    },
+    {
+      "id": 162,
+      "kind": "fragment",
+      "ms": 160.412,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 5
+    },
+    {
+      "id": 163,
+      "kind": "partial",
+      "ms": 140.678,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 21,
+      "build": "pass"
+    },
+    {
+      "id": 164,
+      "kind": "fragment",
+      "ms": 110.562,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 23,
+      "build": "pass"
+    },
+    {
+      "id": 165,
+      "kind": "partial",
+      "ms": 207.539,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 28
+    },
+    {
+      "id": 166,
+      "kind": "fragment",
+      "ms": 228.742,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 38
+    },
+    {
+      "id": 167,
+      "kind": "block",
+      "ms": 220.878,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 31
+    },
+    {
+      "id": 168,
+      "kind": "fragment",
+      "ms": 119.942,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 12
+    },
+    {
+      "id": 169,
+      "kind": "line",
+      "ms": 313.14,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 81,
+      "build": "pass"
+    },
+    {
+      "id": 170,
+      "kind": "partial",
+      "ms": 84.114,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 13,
+      "build": "pass"
+    },
+    {
+      "id": 171,
+      "kind": "line",
+      "ms": 185.338,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 32
+    },
+    {
+      "id": 172,
+      "kind": "indented",
+      "ms": 210.295,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 23
+    },
+    {
+      "id": 173,
+      "kind": "block",
+      "ms": 213.963,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 32
+    },
+    {
+      "id": 174,
+      "kind": "block",
+      "ms": 281.557,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 109
+    },
+    {
+      "id": 175,
+      "kind": "line",
+      "ms": 135.704,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 27
+    },
+    {
+      "id": 176,
+      "kind": "fragment",
+      "ms": 170.939,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 9,
+      "build": "pass"
+    },
+    {
+      "id": 177,
+      "kind": "partial",
+      "ms": 143.106,
+      "offered": true,
+      "exact": false,
+      "formatted": true,
+      "parse": true,
+      "characters": 6,
+      "build": "pass"
+    },
+    {
+      "id": 178,
+      "kind": "partial",
+      "ms": 200.57,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 36
+    },
+    {
+      "id": 179,
+      "kind": "partial",
+      "ms": 196.108,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 32
+    },
+    {
+      "id": 180,
+      "kind": "indented",
+      "ms": 185.961,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 17,
+      "build": "pass"
+    },
+    {
+      "id": 181,
+      "kind": "indented",
+      "ms": 274.719,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 44,
+      "build": "pass"
+    },
+    {
+      "id": 182,
+      "kind": "line",
+      "ms": 320.986,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 92
+    },
+    {
+      "id": 183,
+      "kind": "line",
+      "ms": 186.642,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 70,
+      "build": "pass"
+    },
+    {
+      "id": 184,
+      "kind": "indented",
+      "ms": 94.253,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 15,
+      "build": "pass"
+    },
+    {
+      "id": 185,
+      "kind": "line",
+      "ms": 357.216,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 87,
+      "build": "fail"
+    },
+    {
+      "id": 186,
+      "kind": "fragment",
+      "ms": 158.627,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 11
+    },
+    {
+      "id": 187,
+      "kind": "fragment",
+      "ms": 175.512,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 34
+    },
+    {
+      "id": 188,
+      "kind": "partial",
+      "ms": 185.21,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 9,
+      "build": "pass"
+    },
+    {
+      "id": 189,
+      "kind": "indented",
+      "ms": 337.686,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 54,
+      "build": "pass"
+    },
+    {
+      "id": 190,
+      "kind": "fragment",
+      "ms": 212.692,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 19,
+      "build": "pass"
+    },
+    {
+      "id": 191,
+      "kind": "block",
+      "ms": 1120.279,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": false,
+      "characters": 471
+    },
+    {
+      "id": 192,
+      "kind": "block",
+      "ms": 348.858,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 54,
+      "build": "pass"
+    },
+    {
+      "id": 193,
+      "kind": "block",
+      "ms": 279.666,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 93,
+      "build": "pass"
+    },
+    {
+      "id": 194,
+      "kind": "indented",
+      "ms": 222.342,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 21
+    },
+    {
+      "id": 195,
+      "kind": "fragment",
+      "ms": 169.9,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 11
+    },
+    {
+      "id": 196,
+      "kind": "partial",
+      "ms": 289.932,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 21,
+      "build": "pass"
+    },
+    {
+      "id": 197,
+      "kind": "line",
+      "ms": 469.345,
+      "offered": true,
+      "exact": false,
+      "formatted": false,
+      "parse": true,
+      "characters": 107,
+      "build": "fail"
+    },
+    {
+      "id": 198,
+      "kind": "indented",
+      "ms": 204.452,
+      "offered": true,
+      "exact": true,
+      "formatted": true,
+      "parse": true,
+      "characters": 44
+    }
+  ],
+  "basic": [
+    {
+      "id": 0,
+      "ms": 65.851,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 1,
+      "ms": 42.788,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 2,
+      "ms": 74.673,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 3,
+      "ms": 71.635,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 4,
+      "ms": 146.404,
+      "exact": true,
+      "passed": true
+    }
+  ],
+  "cross": [
+    {
+      "id": 5,
+      "ms": 149.301,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 6,
+      "ms": 145.447,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 7,
+      "ms": 59.784,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 8,
+      "ms": 148.752,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 9,
+      "ms": 149.508,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 10,
+      "ms": 186.258,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 11,
+      "ms": 151.167,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 12,
+      "ms": 150.181,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 13,
+      "ms": 148.013,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 14,
+      "ms": 156.538,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 15,
+      "ms": 149.206,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 16,
+      "ms": 149.947,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 17,
+      "ms": 150.207,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 18,
+      "ms": 158.437,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 19,
+      "ms": 148.611,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 20,
+      "ms": 147.673,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 21,
+      "ms": 149.242,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 22,
+      "ms": 148.962,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 23,
+      "ms": 148.276,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 24,
+      "ms": 148.929,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 25,
+      "ms": 148.801,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 26,
+      "ms": 176.741,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 27,
+      "ms": 148.236,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 28,
+      "ms": 149.868,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 29,
+      "ms": 150.354,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 30,
+      "ms": 149.324,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 31,
+      "ms": 148.534,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 32,
+      "ms": 150.035,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 33,
+      "ms": 148.472,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 34,
+      "ms": 149.701,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 35,
+      "ms": 155.811,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 36,
+      "ms": 154.066,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 37,
+      "ms": 152.833,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 38,
+      "ms": 152.616,
+      "exact": false,
+      "passed": true
+    },
+    {
+      "id": 39,
+      "ms": 150.203,
+      "exact": true,
+      "passed": true
+    },
+    {
+      "id": 40,
+      "ms": 151.129,
+      "exact": true,
+      "passed": true
+    }
+  ]
+}

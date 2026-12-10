@@ -2,11 +2,10 @@ import * as vs from "vscode";
 import { basename } from "node:path";
 import { ContextIndex, excluded } from "./context";
 import { languageIds, rulesFor } from "./languages";
-import { processCompletion } from "./completion";
+import { runRequest } from "./generation";
 import { promptFor, windowFor } from "./fim";
 import { maxFileBytes, permitted } from "./scope";
-import { Session } from "./session";
-import { complete } from "./transport";
+import { Session, type Reuse } from "./session";
 import { registerCommands, secretName } from "./settings";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -18,6 +17,22 @@ class Provider implements vs.InlineCompletionItemProvider {
   readonly runtime: Runtime;
   private credential?: Thenable<string | undefined>;
   private activeUri?: string;
+  private cursor?: { version: number; pos: vs.Position };
+
+  moved(editor: vs.TextEditor) {
+    // Moving within the same version cannot be a typed-through edit. Some
+    // editor versions leave the old provider token live until the next request.
+    if (
+      editor === vs.window.activeTextEditor &&
+      this.cursor?.version === editor.document.version &&
+      this.activeUri === editor.document.uri.toString() &&
+      !editor.selection.active.isEqual(this.cursor.pos)
+    ) {
+      this.revision++;
+      this.session.clear();
+      this.cursor = undefined;
+    }
+  }
   constructor(private readonly secrets: vs.SecretStorage) {
     this.runtime = new Runtime(secrets, () => {
       this.credential = undefined;
@@ -42,8 +57,9 @@ class Provider implements vs.InlineCompletionItemProvider {
     }
   }
 
-  invalidate(doc?: vs.TextDocument) {
-    this.index.clear();
+  invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
+    if (doc && changes && doc.uri.toString() === this.activeUri) this.index.changed(doc, changes);
+    else this.index.clear();
     // An edit to the active file may be a typed-through suggestion. Session
     // compares both complete sides of the cursor before reusing anything.
     if (doc && doc.uri.toString() === this.activeUri) return;
@@ -80,53 +96,82 @@ class Provider implements vs.InlineCompletionItemProvider {
     let end: ReturnType<Runtime["start"]> | undefined;
     const stats = cfg.metrics ? this.runtime.stats : undefined;
     let eligible = false;
+    const debounce = async (ms: number) => {
+      try {
+        await sleep(ms, undefined, { signal: cancel.signal });
+      } catch (error) {
+        if (stats && cancel.signal.aborted) stats.debounced++;
+        throw error;
+      }
+    };
     try {
-      if (
-        excluded(doc, folder, cfg.exclude) ||
-        !(await permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId)) ||
-        !current()
-      )
-        return [];
+      const delay = manual ? 0 : cfg.debounceMs;
+      const mayReuse = cfg.completionCache && this.session.available;
+      if (delay && !mayReuse) await debounce(delay);
+      if (!current()) return [];
       const selected = context.selectedCompletionInfo;
       if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
       const range = selected?.range ?? new vs.Range(pos, pos);
+      if (
+        doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end) > maxFileBytes ||
+        excluded(doc, folder, cfg.exclude)
+      )
+        return [];
+      // A matching job can skip the delay, but never skip authorization.
+      if (
+        !mayReuse &&
+        (!(await permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId)) || !current())
+      )
+        return [];
       const source = doc.getText();
       if (Buffer.byteLength(source) > maxFileBytes) return [];
       const offset = doc.offsetAt(range.start);
       const left = source.slice(0, offset) + (selected?.text ?? "");
       const right = source.slice(doc.offsetAt(range.end));
-      this.activeUri = doc.uri.toString();
-      eligible = true;
-      if (stats) stats.calls++;
-      if (!manual && cfg.debounceMs)
-        await sleep(cfg.debounceMs, undefined, { signal: cancel.signal });
-      if (!current()) return [];
-      end = this.runtime.start();
-      const gap = windowFor(
-        { left, right },
-        cfg.context,
-        cfg.prefixCharacters,
-        cfg.suffixCharacters,
-      );
+      const uri = doc.uri.toString();
       const scope = JSON.stringify([
         folder.uri.toString(),
-        this.activeUri,
+        uri,
         doc.languageId,
         cfg,
         selected?.text,
       ]);
-
+      const snapshot = { scope, left, right };
+      if (mayReuse) {
+        if (!this.session.matches(snapshot)) {
+          this.session.clear();
+          if (delay) await debounce(delay);
+        }
+        if (
+          !current() ||
+          !(await permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId)) ||
+          !current()
+        )
+          return [];
+      }
+      this.activeUri = uri;
+      this.cursor = { version, pos };
+      eligible = true;
+      if (stats) stats.calls++;
+      end = this.runtime.start();
+      let reuse: Reuse = "fresh";
       const suggestion = await this.session.suggest(
-        { scope, left, right },
+        snapshot,
         cancel.signal,
         async (signal, progress) => {
           const start = performance.now();
+          const gap = windowFor(
+            { left, right },
+            cfg.context,
+            cfg.prefixCharacters,
+            cfg.suffixCharacters,
+          );
           const [snippets, key] = await Promise.all([
             rules === "go" &&
             cfg.definitions &&
             !selected &&
             (cfg.template !== "custom" || cfg.customTemplate.includes("{{context}}"))
-              ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs)
+              ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs, stats)
               : [],
             this.apiKey(cfg.base),
           ]);
@@ -144,32 +189,19 @@ class Provider implements vs.InlineCompletionItemProvider {
             stats.contextMs += ready - start;
             stats.bytes += Buffer.byteLength(prompt);
           }
-          const timeout = new AbortController();
-          const timer = setTimeout(() => timeout.abort(), cfg.timeoutMs);
-          let raw = "",
-            suggestionText = "";
-          try {
-            const request = AbortSignal.any([signal, timeout.signal]);
-            for await (const part of complete(
-              { base: cfg.base, key, allowRemote: cfg.allowRemote },
-              cfg.model,
-              prompt,
-              request,
-              cfg,
-            )) {
-              raw += part.slice(0, 4097 - raw.length);
-              const result = processCompletion(gap, raw, cfg.multiline, rules);
-              suggestionText = result.text;
-              progress(suggestionText);
-              if (result.stop) break;
-            }
-            return suggestionText;
-          } finally {
-            clearTimeout(timer);
-            if (stats) stats.networkMs += performance.now() - ready;
-          }
+          return runRequest(
+            { base: cfg.base, key, allowRemote: cfg.allowRemote },
+            cfg,
+            prompt,
+            signal,
+            gap,
+            rules,
+            progress,
+            stats,
+          );
         },
         (kind) => {
+          reuse = kind;
           if (stats) stats[kind]++;
         },
         cfg.completionCache,
@@ -178,7 +210,7 @@ class Provider implements vs.InlineCompletionItemProvider {
       end(true);
       end = undefined;
       if (!suggestion.trim()) return [];
-      if (stats) stats.offer(performance.now() - started);
+      if (stats) stats.offer(performance.now() - started, reuse, suggestion.length);
       const item = new vs.InlineCompletionItem((selected?.text ?? "") + suggestion, range);
       if (stats) {
         item.command = {
@@ -235,7 +267,10 @@ export function activate(ctx: vs.ExtensionContext) {
     { dispose: () => registration?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {
       if (e.contentChanges.length && rulesFor(e.document.languageId, runtime.config))
-        provider.invalidate(e.document);
+        provider.invalidate(e.document, e.contentChanges);
+    }),
+    vs.workspace.onDidCloseTextDocument((doc) => {
+      if (doc.languageId === "go") reset();
     }),
     vs.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("openInline")) {
@@ -248,6 +283,7 @@ export function activate(ctx: vs.ExtensionContext) {
         reset();
     }),
     vs.workspace.onDidChangeWorkspaceFolders(reset),
+    vs.window.onDidChangeTextEditorSelection((e) => provider.moved(e.textEditor)),
     vs.window.onDidChangeActiveTextEditor(() => {
       reset();
       runtime.focus();

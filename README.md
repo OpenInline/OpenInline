@@ -86,10 +86,10 @@ In VS Code, add these entries to your User Settings.
 
 ### oMLX
 
-On Apple silicon, download [Qwen2.5-Coder 3B Base BF16](https://huggingface.co/Qwen/Qwen2.5-Coder-3B) (6.2 GB) into its own folder under `~/Models`, then start oMLX.
+On Apple silicon, we recommend [MLX Community’s 8-bit Qwen2.5-Coder 3B Base](https://huggingface.co/mlx-community/Qwen2.5-Coder-3B-8bit) (3.3 GB). Download it into its own folder under `~/Models`, then start oMLX.
 
 ```sh
-hf download Qwen/Qwen2.5-Coder-3B --local-dir "$HOME/Models/Qwen2.5-Coder-3B"
+hf download mlx-community/Qwen2.5-Coder-3B-8bit --local-dir "$HOME/Models/Qwen2.5-Coder-3B-8bit"
 omlx serve --base-path "$HOME/.openinline-omlx" --model-dir "$HOME/Models" --host 127.0.0.1 --port 8000
 ```
 
@@ -99,16 +99,25 @@ Other servers can work if they stream raw FIM completions at `POST /v1/completio
 
 ## Performance
 
-We ran 12 short Go examples three times each on an M5 Ultra Mac Studio with 256 GB of memory. Both servers used Qwen2.5-Coder 3B Base, one request at a time, with no speculative decoding.
+We tested **670 Go completions across 153 repositories** using the official [Qwen2.5-Coder 3B Base](https://huggingface.co/Qwen/Qwen2.5-Coder-3B) BF16 model on oMLX. Tests ran on an M5 Ultra Mac Studio with 256 GB of memory and no speculative decoding.
 
-| Server | Model format | Median | p95 | Matches after `gofmt` |
-|---|---|---:|---:|---:|
-| [llama.cpp](benchmarks/llama.json) | Q8_0 GGUF | 19.9 ms | 27.7 ms | 36/36 |
-| [oMLX](benchmarks/original.json) | BF16 | 45.4 ms | 53.4 ms | 36/36 |
+| Go workload | Median | p95 | Matched after `gofmt` |
+|---|---:|---:|---:|
+| [Current file](benchmarks/heldout.json) | 218.5 ms | 1091.6 ms | 238/512 |
+| [VS Code with gopls](benchmarks/go-editor.json) | 207.5 ms | 1085.7 ms | 103/158 |
+| [Rapid typing (editor subset)](benchmarks/go-typing.json) | 175.9 ms | 1103.9 ms | 34/48 |
 
-Times run from the start of the request to the end of the suggestion. They exclude editor rendering, cross-file lookup and formatting. A match means the formatted code was identical to the reference. The benchmark doesn’t test program behavior. [See the full results and reproduce the benchmark](benchmarks/README.md).
+On the same 512 current-file gaps, [MLX Community Q8](benchmarks/README.md#public-mlx-checkpoints) cut median latency by **14%** and p95 by **30%**, with 243 matches.
 
-To measure your own setup, enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**. Latency covers the last 100 suggestions, including debounce and reuse. The acceptance rate counts fully accepted suggestions as a share of all suggestions returned, including any VS Code hides.
+| Go workload | Median | p95 | Matched after `gofmt` |
+|---|---:|---:|---:|
+| Current file | 188.8 ms | 760.1 ms | 243/512 |
+| VS Code with gopls | 183.4 ms | 767.9 ms | 105/158 |
+| Rapid typing (editor subset) | 130.8 ms | 672.2 ms | 35/48 |
+
+Timings exclude rendering. [Full results and methodology](benchmarks/README.md).
+
+To measure your own setup, enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**.
 
 <details>
 <summary>View the performance dashboard</summary>
@@ -178,7 +187,7 @@ Run **OpenInline: Open Settings** or use the `openInline.` prefix in User Settin
 |---|---|---|
 | `enabled` | `true` | Enable suggestions and allow model warm-up. |
 | `autoTrigger` | `true` | Request suggestions as you type. |
-| `debounceMs` | `0` | Wait 0–2000 ms after typing. Manual requests skip the delay. |
+| `debounceMs` | `0` | Wait 0–2000 ms before a new automatic request. Manual requests and matching suggestions skip the delay. |
 | `multiline` | `auto` | `auto` uses language-specific stopping rules, including completed Go blocks at the end of the file. `singleLine` stops at the first line break. `multiline` allows more lines after a block. |
 | `maxTokens` | `128` | Limit each suggestion to 1–1024 new tokens. |
 | `temperature` | `0.1` | Sampling temperature from 0 to 2. Use 0 for greedy decoding where supported. |
@@ -191,7 +200,7 @@ Run **OpenInline: Open Settings** or use the `openInline.` prefix in User Settin
 | `additionalLanguages` | `false` | Enable the [additional languages](#additional-languages) and any generic language IDs below. |
 | `genericLanguages` | `[]` | Extra VS Code language IDs to use with generic rules. |
 | `definitions` | `true` | Include related code from up to two other Go files. Turn off for current-file context only. |
-| `lookupMs` | `20` | Wait 1–200 ms for definitions before continuing without them. |
+| `lookupMs` | `20` | Wait 1–200 ms for definitions. A visible Go file can supply context if lookup times out. |
 | `context` | `responsive` | Select the context limits below. |
 | `prefixCharacters` | `0` | Override the preset before the cursor, up to 32768. Zero keeps the preset. |
 | `suffixCharacters` | `0` | Override the preset after the cursor, up to 16384. Zero keeps the preset. |
@@ -257,7 +266,7 @@ The default server address is local. Remote HTTPS requires explicit permission. 
 
 **Why use a base model?** These examples send raw FIM markers to a model trained to fill gaps in code. A chat template can turn the same request into a conversation and produce explanations or code fences.
 
-**How much memory do I need?** The downloads above are about 3.3 GB for Q8_0 and 6.2 GB for BF16. Allow extra memory for the server, context cache, editor and operating system. Start with Q8_0 and the `compact` context preset if memory is tight.
+**How much memory do I need?** Both example downloads are about 3.3 GB. In our [Q8 benchmark](benchmarks/README.md#public-mlx-checkpoints), the oMLX server peaked at 4.81 GB. Allow extra memory for longer contexts, VS Code and the operating system. Try the `compact` context preset if memory is tight.
 
 ## Troubleshooting
 

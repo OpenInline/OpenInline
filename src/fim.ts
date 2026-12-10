@@ -67,11 +67,12 @@ export function promptFor(
   return `${context}<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
 }
 
+const tokens =
+  /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
 // Ignore braces inside Go comments, raw strings, interpreted strings and runes.
 function balance(source: string, open: string, close: string) {
   let depth = 0;
-  const tokens =
-    /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
+
   for (const [token] of source.matchAll(tokens)) {
     if (token === open) depth++;
     if (token === close) depth--;
@@ -97,33 +98,84 @@ export function repeatsTail(text: string, tail: string): boolean {
 }
 
 export const special = /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\/s>/;
-export function finish(gap: Gap, raw: string, mode: Multiline = "auto"): string {
-  if (mode === "singleLine") raw = raw.split(/[\r\n]/, 1)[0]!;
-  let text = raw.split(special, 1)[0]!.replace(/\r\n/g, "\n");
-  if (gap.right.trim()) text = text.split(/(?<=\n})\n+func\s/, 1)[0]!;
+export type StopReason = "marker" | "line" | "block" | "suffix" | "limit" | "server";
+
+// Inspect the first complete Go block even if a server batches subsequent
+// declarations in the same event. Ignore delimiters inside comments and literals.
+function topLevelEnd(left: string, text: string) {
+  if (!text.includes("\n}") && !(left.endsWith("\n") && text.startsWith("}"))) return;
+  const source = left + text;
+  let depth = 0;
+  for (const token of source.matchAll(tokens)) {
+    if (token[0] === "{") depth++;
+    if (
+      token[0] === "}" &&
+      --depth === 0 &&
+      token.index! >= left.length &&
+      source[token.index! - 1] === "\n"
+    )
+      return token.index! + 1 - left.length;
+  }
+}
+
+export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
+  const marker = raw.search(special);
+  let reason: StopReason | undefined =
+    marker >= 0 ? "marker" : raw.length > 4096 ? "limit" : undefined;
+  let text = raw.slice(0, marker < 0 ? 4096 : Math.min(marker, 4096)).replace(/\r\n?/g, "\n");
+  const right = gap.right.replace(/\r\n?/g, "\n");
+  const tail = right.split("\n", 1)[0]!;
+  const newline = text.indexOf("\n");
+  if (newline >= 0 && mode === "singleLine") {
+    text = text.slice(0, newline);
+    reason = "line";
+  } else if (newline >= 0 && tail.trim() && repeatsTail(text.slice(0, newline).trimEnd(), tail)) {
+    // The server echoed the remainder of the current line, then kept going.
+    text = text.slice(0, newline);
+    reason = "suffix";
+  }
+  if (mode === "auto" && !right.trim()) {
+    const end = topLevelEnd(gap.left, text);
+    if (end !== undefined) {
+      text = text.slice(0, end);
+      reason = "block";
+    }
+  }
+  if (right.trim()) {
+    const declaration = text.search(/(?<=\n})\n+func\s/);
+    if (declaration >= 0) {
+      text = text.slice(0, declaration);
+      reason = "block";
+    }
+  }
   const indent = indentation(gap.left);
-  text = text.trimEnd();
   if (text.startsWith(indent)) text = text.slice(indent.length);
-  // A closing brace may belong to a generated block even if the next line
-  // in the file also starts with a brace. Keep it when the file needs both.
-  const right = gap.right.replace(/\r\n/g, "\n");
-  const lineEnd = right.indexOf("\n");
-  const tail = lineEnd < 0 ? right : right.slice(0, lineEnd);
-  if (repeatsTail(text, tail)) text = text.slice(0, -tail.length).trimEnd();
   const next = right.match(/^\n+([^\n]+)/)?.[1];
   if (next?.trim()) {
     const repeated = "\n" + next;
-    const overlap = text.endsWith(repeated)
-      ? text.length - repeated.length
-      : text.indexOf(repeated + "\n");
+    const cut = text.indexOf(repeated + "\n");
+    const trimmed = text.trimEnd();
+    const overlap =
+      cut >= 0 ? cut : trimmed.endsWith(repeated) ? trimmed.length - repeated.length : -1;
     if (
       overlap >= 0 &&
       (next.trim().length > 2 || braceDepth(gap.left + text.slice(0, overlap) + right) === 0)
     ) {
-      text = text.slice(0, overlap).trimEnd();
+      text = text.slice(0, overlap);
+      if (cut >= 0) reason = "suffix";
     }
   }
-  return restoreSpacing(gap, text);
+  text = text.trimEnd();
+  if (repeatsTail(text, tail)) text = text.slice(0, -tail.length).trimEnd();
+  return { text: restoreSpacing(gap, text), stop: !!reason, reason };
+}
+
+export function finish(gap: Gap, raw: string, mode?: Multiline) {
+  return processGo(gap, raw, mode).text;
+}
+
+export function boundary(gap: Gap, raw: string, mode?: Multiline) {
+  return processGo(gap, raw, mode).stop;
 }
 
 export function restoreSpacing(gap: Gap, text: string) {
@@ -139,22 +191,6 @@ export function restoreSpacing(gap: Gap, text: string) {
       text = " " + text;
   }
   return text.trim() ? text : "";
-}
-
-export function boundary(gap: Gap, text: string, mode: Multiline = "auto") {
-  if (mode === "singleLine" && /[\r\n]/.test(text)) return true;
-  if (special.test(text) || text.length > 4096) return true;
-  // A second top-level declaration is outside the current function gap.
-  if (/\n}\n+func\s/.test(text) && gap.right.trim()) return true;
-  // Wait for an unambiguous repeated line before ending a stream early.
-  const first = gap.right.match(/^\n+([^\n]{6,})/)?.[1];
-  if (first && text.includes("\n" + first + "\n")) return true;
-  return (
-    mode !== "multiline" &&
-    !gap.right.trim() &&
-    /\n}\s*$/.test(text) &&
-    braceDepth(gap.left + text) === 0
-  );
 }
 
 export function validateTemplate(value: string) {

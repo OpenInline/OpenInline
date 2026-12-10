@@ -1,0 +1,187 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { processGo } = require("../out/fim");
+const { generate } = require("../out/generation");
+const { Metrics } = require("../out/metrics");
+const { Session } = require("../out/session");
+
+function replay(gap, parts, mode = "auto") {
+  let raw = "",
+    result;
+  for (const part of parts) {
+    raw += part;
+    result = processGo(gap, raw, mode);
+    if (result.stop) break;
+  }
+  return result.text;
+}
+test("Go stops are independent of batching, line endings and marker splits", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    for (const [left, right, raw, want] of [
+      ["func f() {\n\t", "", "work()\n}\n\nfunc extra() {\n}", "work()\n}"],
+      ["func f() {\n\t", "", "s := `a\n}\nb`\n}\nfunc extra() {}", "s := `a\n}\nb`\n}"],
+      [
+        "func f() {\n\t",
+        "\n}\n",
+        "if ok {\n\t\twork()\n\t}\n}\n\nfunc extra() {}",
+        "if ok {\n\t\twork()\n\t}",
+      ],
+      ["return len(", ")\n}", "items)\n}", "items"],
+      ["return len(", ")\n}", "get(items))\n}", "get(items)"],
+      ["return len(", ")\n}", "get(items)", "get(items)"],
+      ["func f() {\n\t", "\n\treturn nil\n}", "work()\n\treturn nil\n}", "work()"],
+      ["return a +", "\n}", "b<|endoftext|>unrelated", " b"],
+    ]) {
+      const convert = (s) => s.replaceAll("\n", eol);
+      const gap = { left: convert(left), right: convert(right) },
+        full = convert(raw);
+      for (let i = 0; i <= full.length; i++)
+        assert.equal(
+          replay(gap, [full.slice(0, i), full.slice(i)]),
+          want,
+          JSON.stringify({ raw, i, eol }),
+        );
+      assert.equal(replay(gap, [...full]), want);
+    }
+  }
+});
+test("CRLF repeated lines stop early, multiline mode allows another function at EOF", () => {
+  assert.equal(
+    processGo(
+      { left: "func f() {\r\n\t", right: "\r\n\treturn nil\r\n}" },
+      "work()\n\treturn nil\n",
+    ).reason,
+    "suffix",
+  );
+  const text = "g()\n}\nfunc other() {}";
+  assert.equal(replay({ left: "func f(){\n", right: "" }, [text], "multiline"), text);
+});
+test("shared generation reports actual received characters and closes a locally stopped stream", async (t) => {
+  const observed = [],
+    raw = "items)\n}";
+  let closed = false;
+  t.mock.method(
+    global,
+    "fetch",
+    async () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(
+              new TextEncoder().encode(
+                "data: " + JSON.stringify({ choices: [{ text: raw }] }) + "\n\n",
+              ),
+            );
+          },
+          cancel() {
+            closed = true;
+          },
+        }),
+      ),
+  );
+  const result = await generate(
+    { base: "http://localhost/v1" },
+    { model: "test", maxTokens: 64, temperature: 0, multiline: "auto" },
+    "test",
+    new AbortController().signal,
+    { left: "return len(", right: ")\n}" },
+    "go",
+    () => {},
+    (...args) => observed.push(args),
+  );
+  assert.equal(result, "items");
+  assert.equal(closed, true);
+  assert.deepEqual(observed, [
+    ["first", raw.length],
+    ["suffix", 0],
+  ]);
+});
+test("metrics keep per-path timing windows and aggregate counts only", () => {
+  const m = new Metrics();
+  for (let i = 0; i < 110; i++) m.first(i);
+  m.offer(15, "stream", 3);
+  m.offer(9, "cache", 4);
+  m.stopped("marker");
+  assert.equal(m.offeredChars, 7);
+  assert.match(m.html(true), /59[.]0 ms/);
+  assert.match(m.html(true), /Stop · marker<\/dt><dd>1/);
+  assert.doesNotMatch(m.html(false), /Stop · marker|59[.]0 ms/);
+});
+test("preview survives ordinary reattachment but divergent edits abort immediately", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = new Session(),
+    a = new AbortController(),
+    b = new AbortController();
+  const snap = { left: "v", right: "", scope: "file" };
+  let network;
+  const first = s.suggest(snap, a.signal, (signal, progress) => {
+    network = signal;
+    progress("alue");
+    return new Promise(() => {});
+  });
+  a.abort();
+  await first;
+  t.mock.timers.tick(50);
+  assert.equal(network.aborted, false);
+  const second = s.suggest({ ...snap, left: "va" }, b.signal, () => assert.fail("restarted"));
+  t.mock.timers.tick(90);
+  assert.equal(network.aborted, false);
+  b.abort();
+  await second;
+  assert.equal(
+    await s.suggest({ ...snap, left: "vx" }, new AbortController().signal, async () => "unrelated"),
+    "unrelated",
+  );
+  assert.ok(network.aborted);
+  s.clear();
+});
+
+test("generation records distinct transport failures and both cancellation phases", async (t) => {
+  const { runRequest } = require("../out/generation");
+  const metrics = new Metrics();
+  let respond;
+  t.mock.method(global, "fetch", async (_, options) => respond(options.signal));
+  const invoke = (controller) =>
+    runRequest(
+      { base: "http://localhost/v1" },
+      { model: "test", timeoutMs: 50, maxTokens: 16, temperature: 0, multiline: "auto" },
+      "test",
+      controller.signal,
+      { left: "", right: "" },
+      "go",
+      () => {},
+      metrics,
+    );
+  for (const [status, counter] of [
+    [401, "authErrors"],
+    [502, "httpErrors"],
+    [200, "invalidResponses"],
+  ]) {
+    respond = () => new Response("data: broken\n\n", { status });
+    await assert.rejects(invoke(new AbortController()));
+    assert.equal(metrics[counter], 1);
+  }
+  respond = (signal) =>
+    new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  await assert.rejects(invoke(new AbortController()));
+  assert.equal(metrics.timeouts, 1);
+  const early = new AbortController();
+  const pending = invoke(early);
+  early.abort();
+  await assert.rejects(pending);
+  assert.equal(metrics.abortedBeforeText, 1);
+  const late = new AbortController();
+  respond = (signal) =>
+    new Response(
+      new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode('data: {"choices":[{"text":"abc"}]}\n\n'));
+          signal.addEventListener("abort", () => c.error(signal.reason));
+          setImmediate(() => late.abort());
+        },
+      }),
+    );
+  await assert.rejects(invoke(late));
+  assert.equal(metrics.abortedAfterText, 1);
+  assert.equal(metrics.generatedChars, 3);
+});

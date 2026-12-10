@@ -96,6 +96,8 @@ async function run() {
     path.join(workspace, "sum.go"),
     "package demo\n\nfunc Sum(a, b int) int {\n\treturn a +\n}\n",
   );
+  for (const [name, source] of Object.entries(require("./go-samples.cjs")))
+    fs.writeFileSync(path.join(workspace, name), source.replace("|", ""));
   const env = { ...process.env, HOME: temp };
   delete env.ELECTRON_RUN_AS_NODE;
   const install = spawnSync(
@@ -104,7 +106,7 @@ async function run() {
       ...(windows ? [windowsCli(binary)] : []),
       ...flags,
       "--install-extension",
-      path.resolve("openinline.vsix"),
+      path.resolve(process.env.OPENINLINE_TEST_VSIX || "openinline.vsix"),
       "--force",
     ],
     {
@@ -218,7 +220,8 @@ async function run() {
   }
 }
 run()
-  .finally(() => fs.rmSync(temp, { recursive: true, force: true }))
+  // Windows can hold Chromium cache files briefly after the editor exits.
+  .finally(() => fs.rmSync(temp, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 }))
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;

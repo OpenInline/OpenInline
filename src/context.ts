@@ -34,14 +34,93 @@ async function locate(doc: vs.TextDocument, position: vs.Position, command: stri
   }
 }
 
+// Cache locations, never file contents or permission decisions. Matching a
+// receiver after another keystroke still rechecks the target on disk.
+type Lookup = { uri: string; receiver: number; links: vs.Location[]; expires: number };
+type Counts = { lookupTimeouts: number; lookupHits: number };
 export class ContextIndex {
-  private cache = new Map<string, Snippet[]>();
+  private cache = new Map<string, Lookup>();
+  private pending = new Map<string, Promise<vs.Location[]>>();
   private epoch = 0;
-  private pending = 0;
+  private nextProbe = 0;
+  private pool = { busy: 0 };
+  private cooldown = 5000;
 
+  // Only a single edit inside the member name preserves the receiver and its
+  // declaration offsets. Replacing the dot, receiver or surrounding code resets it.
+  changed(doc: vs.TextDocument, changes: readonly vs.TextDocumentContentChangeEvent[]) {
+    const edit = changes[0];
+    this.epoch++;
+    this.pending.clear();
+    if (!this.cache.size) return;
+    if (
+      changes.length !== 1 ||
+      !edit ||
+      edit.rangeLength !== 0 ||
+      !/^[\p{L}\p{N}_]+$/u.test(edit.text)
+    ) {
+      this.cache.clear();
+      return;
+    }
+    const pos = edit.range.start;
+    const prefix = doc.lineAt(pos.line).text.slice(Math.max(0, pos.character - 512), pos.character);
+    const receiver = /[\p{L}_][\p{L}\p{N}_]*\.[\p{L}\p{N}_]*$/u.exec(prefix);
+    const start = receiver ? edit.rangeOffset - prefix.length + receiver.index : -1;
+    for (const [key, entry] of this.cache) {
+      if (entry.uri !== doc.uri.toString() || entry.receiver !== start) this.cache.delete(key);
+    }
+  }
   clear() {
     this.epoch++;
     this.cache.clear();
+    this.pending.clear();
+  }
+
+  private resolve(doc: vs.TextDocument, offsets: number[], key: string, stats?: Counts) {
+    const cached = this.cache.get(key);
+    if (cached && cached.expires > Date.now()) {
+      if (stats) stats.lookupHits++;
+      return Promise.resolve(cached.links);
+    }
+    const existing = this.pending.get(key);
+    if (existing) return existing;
+    // VS Code's execute commands accept no cancellation token. When saturated,
+    // use visible siblings and allow a single recovery probe after a cooldown.
+    const pool = this.pool;
+    const probe = pool.busy >= 3;
+    if (probe && Date.now() < this.nextProbe) return Promise.resolve([]);
+    if (pool.busy >= 2) this.nextProbe = Date.now() + this.cooldown;
+    if (probe) this.cooldown = Math.min(this.cooldown * 2, 60000);
+    const epoch = this.epoch;
+    const commands = ["vscode.executeTypeDefinitionProvider", "vscode.executeDefinitionProvider"];
+    pool.busy++;
+    const work = Promise.all(
+      offsets.flatMap((offset) => commands.map((cmd) => locate(doc, doc.positionAt(offset), cmd))),
+    )
+      .then((groups) => {
+        // Once a probe completes, ignore the stranded calls from the old pool.
+        if (probe && this.pool === pool) {
+          this.pool = { busy: 0 };
+          this.cooldown = 5000;
+        }
+        const links = groups.flat();
+        if (this.epoch === epoch && links.length && this.pending.get(key) === work) {
+          if (this.cache.size >= 16) this.cache.delete(this.cache.keys().next().value!);
+          this.cache.set(key, {
+            uri: doc.uri.toString(),
+            receiver: offsets[0]!,
+            links,
+            expires: Date.now() + 15000,
+          });
+        }
+        return links;
+      })
+      .finally(() => {
+        pool.busy--;
+        if (this.pending.get(key) === work) this.pending.delete(key);
+      });
+    this.pending.set(key, work);
+    return work;
   }
 
   async gather(
@@ -51,96 +130,93 @@ export class ContextIndex {
     offset: number,
     extra: string[],
     budget: number,
+    stats?: Counts,
   ): Promise<Snippet[]> {
-    const offsets = anchors(left);
-    if (!offsets.length || this.pending >= 3) return [];
-    const epoch = this.epoch;
-    const version = doc.version;
-    const key = JSON.stringify([doc.uri.toString(), version, offset, extra]);
-    const hit = this.cache.get(key);
-    if (hit) return hit;
-    let timer: NodeJS.Timeout | undefined;
-    this.pending++;
-    const lookup = this.lookup(
-      doc,
-      folder,
-      left,
-      offsets.map((i) => offset - left.length + i),
-      extra,
-    )
-      .then((found) => {
-        if (this.epoch !== epoch || doc.version !== version) return [];
-        if (this.cache.size >= 16) this.cache.delete(this.cache.keys().next().value!);
-        this.cache.set(key, found);
-        return found;
-      })
-      .catch(() => [])
-      .finally(() => this.pending--);
-    try {
-      return await Promise.race([
-        lookup,
-        new Promise<Snippet[]>((resolve) => {
-          timer = setTimeout(() => resolve([]), budget);
-        }),
-      ]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  private async lookup(
-    doc: vs.TextDocument,
-    folder: vs.WorkspaceFolder,
-    left: string,
-    offsets: number[],
-    extra: string[],
-  ) {
-    const commands = ["vscode.executeTypeDefinitionProvider", "vscode.executeDefinitionProvider"];
-    const links = await Promise.all(
-      offsets.flatMap((offset) => commands.map((cmd) => locate(doc, doc.positionAt(offset), cmd))),
-    );
+    const offsets = anchors(left).map((i) => offset - left.length + i);
+    if (!offsets.length) return [];
+    const epoch = this.epoch,
+      version = doc.version;
+    const current = () => this.epoch === epoch && doc.version === version && !doc.isClosed;
+    const key = JSON.stringify([doc.uri.toString(), offsets]);
+    const links = this.resolve(doc, offsets, key, stats);
     const files = new Map<string, Snippet>();
-    const add = async (uri: vs.Uri, line: number) => {
+    const backup = new Map<string, Snippet>();
+    let done = false;
+    const add = async (uri: vs.Uri, line: number, into = files) => {
       if (
+        done ||
+        !current() ||
         uri.scheme !== "file" ||
         uri.fsPath === doc.uri.fsPath ||
-        files.has(uri.fsPath) ||
+        into.has(uri.fsPath) ||
         vs.workspace.getWorkspaceFolder(uri)?.uri.fsPath !== folder.uri.fsPath ||
-        !(await permitted(folder.uri.fsPath, uri.fsPath))
+        !(await permitted(folder.uri.fsPath, uri.fsPath)) ||
+        done ||
+        !current()
       )
         return;
       const target = await vs.workspace.openTextDocument(uri);
-      if (excluded(target, folder, extra) || target.languageId !== "go") return;
+      if (done || !current() || excluded(target, folder, extra) || target.languageId !== "go")
+        return;
       const source = target.getText();
       if (Buffer.byteLength(source) > maxFileBytes) return;
       const snippet = relatedSource(uri.fsPath, source, line);
-      if (snippet && !left.includes(snippet.text)) files.set(uri.fsPath, snippet);
+      if (snippet && !left.includes(snippet.text)) into.set(uri.fsPath, snippet);
     };
-    for (const loc of links.flat()) {
-      if (files.size >= 2) break;
-      await add(loc.uri, loc.range.start.line);
-    }
-    // A visible declaration can fill in when gopls is still starting.
-    if (!files.size) {
-      for (const { document: other } of vs.window.visibleTextEditors) {
-        if (
-          other === doc ||
-          other.languageId !== "go" ||
-          dirname(other.fileName) !== dirname(doc.fileName)
-        )
-          continue;
-        const text = other.getText();
-        const pkg = /^package\s+(\w+)/m.exec(text)?.[1];
-        if (!pkg || pkg !== /^package\s+(\w+)/m.exec(doc.getText())?.[1]) continue;
-        const decl = [...text.matchAll(/^type\s+(\w+)/gm)].find((m) =>
-          offsets.some((i) => doc.getText().slice(i).match(/^\w+/)?.[0] === m[1]),
+    const fallback = async () => {
+      const siblings = vs.window.visibleTextEditors
+        .map((e) => e.document)
+        .filter(
+          (other) =>
+            other !== doc &&
+            other.languageId === "go" &&
+            dirname(other.fileName) === dirname(doc.fileName),
         );
-        if (decl) {
-          await add(other.uri, other.positionAt(decl.index!).line);
-          break;
+      if (!siblings.length) return;
+      const source = doc.getText();
+      const pkg = /^package\s+(\w+)/m.exec(source)?.[1];
+      const names = new Set(offsets.map((i) => source.slice(i).match(/^\w+/)?.[0]));
+      for (const other of siblings) {
+        if (!pkg || done || !current()) return;
+        const text = other.getText();
+        if (Buffer.byteLength(text) > maxFileBytes || pkg !== /^package\s+(\w+)/m.exec(text)?.[1])
+          continue;
+        for (const decl of text.matchAll(/^type\s+(\w+)/gm)) {
+          if (names.has(decl[1])) {
+            await add(other.uri, other.positionAt(decl.index!).line, backup);
+            if (backup.size) return;
+          }
         }
       }
+    };
+    // Prepare a visible fallback in parallel so a slow provider cannot consume
+    // the whole budget. Prefer provider results when they arrive in time.
+    let timer: NodeJS.Timeout | undefined;
+    const visible = fallback().catch(() => {});
+    const lookup = links
+      .then(async (locations) => {
+        for (const loc of locations) {
+          if (done || !current() || files.size >= 2) break;
+          await add(loc.uri, loc.range.start.line);
+        }
+        if (!files.size) await visible;
+      })
+      .catch(() => {});
+    try {
+      await Promise.race([
+        lookup,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(() => {
+            if (stats) stats.lookupTimeouts++;
+            if (this.pending.get(key) === links) this.pending.delete(key);
+            resolve();
+          }, budget);
+        }),
+      ]);
+      return current() ? [...(files.size ? files : backup).values()] : [];
+    } finally {
+      done = true;
+      clearTimeout(timer);
     }
-    return [...files.values()];
   }
 }

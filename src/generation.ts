@@ -1,0 +1,91 @@
+import { processCompletion } from "./completion";
+import type { Gap, Multiline, StopReason } from "./fim";
+import type { Rules } from "./languages";
+import type { Metrics } from "./metrics";
+import { complete, HttpError, ResponseError, type Server } from "./transport";
+
+export interface GenerationOptions {
+  model: string;
+  maxTokens: number;
+  temperature: number;
+  multiline: Multiline;
+}
+
+// Shared by the editor and benchmark. A local stop closes the underlying stream.
+export async function generate(
+  server: Server,
+  options: GenerationOptions,
+  prompt: string,
+  signal: AbortSignal,
+  gap: Gap,
+  rules: Rules,
+  progress: (text: string) => void,
+  observe?: (event: "first" | "chunk" | StopReason, chars: number) => void,
+) {
+  let raw = "",
+    text = "";
+  for await (const part of complete(server, options.model, prompt, signal, options)) {
+    if (!part) continue;
+    observe?.(raw ? "chunk" : "first", part.length);
+    raw += part.slice(0, 4097 - raw.length);
+    const result = processCompletion(gap, raw, options.multiline, rules);
+    text = result.text;
+    progress(text);
+    if (result.stop) {
+      observe?.(result.reason ?? "suffix", 0);
+      return text;
+    }
+  }
+  observe?.("server", 0);
+  return text;
+}
+
+export async function runRequest(
+  server: Server,
+  options: GenerationOptions & { timeoutMs: number },
+  prompt: string,
+  signal: AbortSignal,
+  gap: Gap,
+  rules: Rules,
+  progress: (text: string) => void,
+  stats?: Metrics,
+) {
+  const ready = performance.now();
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), options.timeoutMs);
+  let received = false;
+  try {
+    return await generate(
+      server,
+      options,
+      prompt,
+      AbortSignal.any([signal, timeout.signal]),
+      gap,
+      rules,
+      progress,
+      (event, n) => {
+        if (event === "first") {
+          received = true;
+          stats?.first(performance.now() - ready);
+        }
+        if (stats) {
+          stats.generatedChars += n;
+          if (event !== "first" && event !== "chunk") stats.stopped(event);
+        }
+      },
+    );
+  } catch (error) {
+    if (stats) {
+      if (signal.aborted) stats[received ? "abortedAfterText" : "abortedBeforeText"]++;
+      else if (timeout.signal.aborted) stats.timeouts++;
+      else if (error instanceof HttpError)
+        stats[[401, 403].includes(error.status) ? "authErrors" : "httpErrors"]++;
+      else if (error instanceof ResponseError || error instanceof SyntaxError)
+        stats.invalidResponses++;
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    if (stats) stats.networkMs += performance.now() - ready;
+  }
+}

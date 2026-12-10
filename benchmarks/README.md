@@ -1,10 +1,118 @@
 # Go completion benchmarks
 
-The [benchmark runner](run.cjs) sends 12 short Go examples to a local server. It uses OpenInline's prompt builder, streaming client and stopping rules. It reads no project code or editor settings.
+OpenInline 0.1.1 was tested on two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
+
+## Test setup
+
+- M5 Ultra Mac Studio, 256 GB memory, macOS, Node.js 22.16.0 and Go 1.27.5.
+- Stock oMLX 0.8.5 on loopback with one generation slot, server cache disabled and no speculative decoding. The model was warm before scoring.
+- Official [Qwen2.5-Coder 3B Base BF16](https://huggingface.co/Qwen/Qwen2.5-Coder-3B/tree/09d9bc5d376b0cfa0100a0694ea7de7232525803). All 11 local files matched the upstream snapshot, including both weight shards. No fine-tune or adapter was loaded.
+- OpenInline used the Qwen template, responsive context, automatic stopping, a 128-token limit, temperature 0.1 and a 1,500 ms generation timeout. Each gap was scored once. Sampling, hardware and server load can change results.
+
+## Current-file completions
+
+We removed code at 512 positions in 348 files from 119 repositories and asked OpenInline to fill each gap. The [512 results](heldout.json) include timings, stop reasons and scores, without source code or suggestions. The model returned text for every gap. First text arrived in a median of 96.5 ms. The complete suggestion took at most 250 ms in 320 cases and at most 500 ms in 432 cases.
+
+| Missing code | Cases | Exact | After `gofmt` | Parsed | Median | p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Rest of an identifier and line | 93 | 53 | 53 | 80 | 209.0 ms | 1081.9 ms |
+| Rest of a partially typed line | 85 | 42 | 45 | 72 | 194.2 ms | 1054.1 ms |
+| Line after indentation | 118 | 57 | 58 | 105 | 224.3 ms | 1091.7 ms |
+| Whole line including indentation | 123 | 56 | 57 | 109 | 215.5 ms | 1086.3 ms |
+| Multiline block | 93 | 25 | 25 | 80 | 327.5 ms | 1110.8 ms |
+| **All gaps** | **512** | **233** | **238** | **446** | **218.5 ms** | **1091.6 ms** |
+
+Exact matches preserve whitespace. The formatted comparison runs `gofmt` on each complete file and checks equality with the formatted original. Parsed means `gofmt` accepted the file. Parsing does not establish that the package builds or behaves correctly.
+
+The slowest 43 requests took at least one second. None matched the formatted reference. Multiline blocks were the hardest category, with 25 matches in 93 cases. These are observations from this run. The suite does not measure what developers would accept.
+
+### Reproduce the 512 cases
+
+The [gap list](heldout/gaps.tsv) records the source pair ID, character offset, length and kind for each case. It comes from an earlier Go completion study. That study partitioned [Go Fix SFT](https://huggingface.co/datasets/sumpterc/go-fix-sft/tree/2437eac046ed6318d9b42d332b54ca516bdb5959) by repository, using 421 gaps from the upstream train partition and 91 from its test partition. None of the 119 repositories appears in the study’s editor training or validation sets. We cannot rule out prior exposure during Qwen training.
+
+Use Python 3.11 or later with Polars, the Hugging Face CLI, Node.js 22 or 24 and Go. Start the [oMLX example](../README.md#omlx) and replace `MODEL_ID` with the ID from your server. Run these commands from the repository root in a POSIX shell. Use a directory outside the project for the downloaded files.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+DATA="$HOME/.cache/openinline/go-fix-sft"
+hf download sumpterc/go-fix-sft --repo-type dataset \
+  --revision 2437eac046ed6318d9b42d332b54ca516bdb5959 \
+  'examples/split=train/data_0.parquet' 'examples/split=test/data_0.parquet' \
+  --local-dir "$DATA"
+python3 -m venv "$DATA/venv"
+"$DATA/venv/bin/python" -m pip install polars==2.2.0
+"$DATA/venv/bin/python" benchmarks/heldout/reconstruct.py "$DATA" | \
+  node benchmarks/heldout/run.cjs http://127.0.0.1:8000/v1 MODEL_ID > result.json
+node -p 'require("./result.json").summary'
+```
+
+The [extractor](heldout/reconstruct.py) verifies both Parquet checksums and the original file hashes. The [runner](heldout/run.cjs) sends only the benchmark prompts to a loopback endpoint. Set `OPENINLINE_BENCH_KEY` if needed. It uses the extension’s prompt construction, streaming and stopping code. Timing starts after prompt construction and ends when the server finishes or OpenInline stops the stream. It excludes initial model loading, editor scheduling, definition lookup and grading. Percentiles use nearest rank. The runner never executes a suggestion.
+
+## VS Code provider replay
+
+The [editor run](go-editor.json) covered 158 gaps from 34 public Go repositories in VS Code 1.148.0 with the Go extension 0.58.0 and gopls. We exposed the packaged provider to a temporary benchmark command in an isolated profile. Each file was replayed in a scratch workspace, with a 20 ms definition budget. The original repositories were used separately for build checks. This measures the provider from invocation to response, including eligibility checks and context lookup. It excludes editor scheduling and rendering.
+
+| Scenario | Offers | Exact | After `gofmt` | Parsed | Built | Median | p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Single request | 158/158 | 100 | 103 | 142 | 58/69 | 207.5 ms | 1085.7 ms |
+| [Rapid typing](go-typing.json) | 48/48 | 34 | 34 | 42 | 16/21 | 175.9 ms | 1103.9 ms |
+
+For builds, the reference package had to compile offline and include the target file. The 69 eligible gaps came from 22 package directories. We checked each insertion in isolation, with dependencies fixed and cgo disabled. A build does not prove functional correctness.
+
+- **Rapid typing.** We issued four provider calls 80 ms apart, typing one more reference character on each step and cancelling the previous call. The table scores and times only the final call. Across the 48 sequences, 124 earlier calls were still pending when cancelled. No cancelled call returned a late suggestion.
+- **Cancellation and reuse.** All 18 deliberate cancellations at 35 ms returned without a late suggestion. In 24 separate checks, typing the first character of a completed suggestion returned the expected remainder in all 24 cases, with a 0.4 ms median.
+- **Behavior checks.** All five basic fixtures and 36 cross-file fixtures passed their Go tests. Of the cross-file completions, 22 matched the reference exactly and 14 used an equivalent accessor method. These small generated fixtures are separate from the 158 public-code gaps.
+
+The original editor replay workspace and offline module cache are external to the repository. The records above support auditing the results. The synthetic [editor typing benchmark](#editor-typing-benchmark) below exercises cancellation and reuse without that workspace.
+
+## Public MLX checkpoints
+
+We replayed the same gaps with the published MLX Community [8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-3B-8bit/tree/131c6c203ff7de21c9307668d102dd6f539dd4f0) and [4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-3B-4bit/tree/529a507eac8bcf5117c34fd5a4e31922ccab9e47) conversions of Qwen2.5-Coder 3B Base. Both use groups of 64 weights. We verified the downloaded files against the pinned revisions and loaded each checkpoint unchanged in its own oMLX process. The BF16 rows repeat the baseline above.
+
+### Current file
+
+| Model | Offers | Peak server memory | Median first text | Median | p95 | Matched after `gofmt` | Parsed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BF16 | 512/512 | 7.80 GB | 96.5 ms | 218.5 ms | 1091.6 ms | 238/512 | 446/512 |
+| Q8 | 512/512 | 4.81 GB | 89.2 ms | 188.8 ms | 760.1 ms | 243/512 | 447/512 |
+| Q4 | 467/512 | 3.39 GB | 84.5 ms | 171.1 ms | 638.4 ms | 77/512 | 199/512 |
+
+Q8 reduced median latency by 14% and p95 by 30% relative to BF16. It returned a formatted match within 250 ms on 235 gaps, compared with 209 for BF16 and 77 for Q4. On the 232 gaps both Q8 and BF16 matched, median latency fell from 193.1 to 165.0 ms. Q8 gained 11 matches and lost six. One pass provides little evidence of an accuracy improvement.
+
+### VS Code with gopls
+
+| Model | Workload | Offers | Median | p95 | Matched after `gofmt` | Built |
+|---|---|---:|---:|---:|---:|---:|
+| BF16 | VS Code | 158/158 | 207.5 ms | 1085.7 ms | 103/158 | 58/69 |
+| Q8 | VS Code | 158/158 | 183.4 ms | 767.9 ms | 105/158 | 60/69 |
+| Q4 | VS Code | 141/158 | 164.9 ms | 659.2 ms | 29/158 | 13/69 |
+| BF16 | Rapid typing | 48/48 | 175.9 ms | 1103.9 ms | 34/48 | 16/21 |
+| Q8 | Rapid typing | 48/48 | 130.8 ms | 672.2 ms | 35/48 | 16/21 |
+| Q4 | Rapid typing | 48/48 | 156.0 ms | 629.0 ms | 16/48 | 9/21 |
+
+Q8 delivered 97 formatted matches within 250 ms in VS Code, up from 81 with BF16. Both passed all 41 basic and cross-file fixtures. Q4 passed 17. Its lower median included 17 empty responses in VS Code, and only 13 of 69 eligible requests produced a suggestion that built. For this Go workload, we recommend Q8 over Q4.
+
+### Reproduce the comparison
+
+Download either checkpoint into its own oMLX model directory. Use the ID listed by your server in the [512-case runner](#reproduce-the-512-cases).
+
+```sh
+hf download mlx-community/Qwen2.5-Coder-3B-8bit --revision 131c6c203ff7de21c9307668d102dd6f539dd4f0 --local-dir "$HOME/Models/Qwen2.5-Coder-3B-8bit"
+hf download mlx-community/Qwen2.5-Coder-3B-4bit --revision 529a507eac8bcf5117c34fd5a4e31922ccab9e47 --local-dir "$HOME/Models/Qwen2.5-Coder-3B-4bit"
+```
+
+The [Q8](mlx-q8.json) and [Q4](mlx-q4.json) records use the same case IDs as BF16. Each timing includes requests with no suggestion. Missing suggestions count as misses and cannot pass a build. These results compare complete downloads. The tokenizers differ in their end-of-text settings, so the comparison cannot isolate the effect of bit width.
+
+Weight files total 6.17 GB for BF16, 3.28 GB for Q8 and 1.74 GB for Q4. We [sampled the oMLX process](mlx-memory.json) every 250 ms from startup through warm-up and the first 64 current-file requests in a separate run per model. Peak memory is the highest macOS physical footprint observed, in decimal GB. It excludes VS Code and other processes. Allow additional RAM for the rest of the system and longer contexts.
+
+## Short server comparison
+
+The [12-example runner](run.cjs) is a quick compatibility check for different server configurations. Its short prompts are much easier than the source-file gaps above. Use the larger suites to estimate typical completion times.
 
 For TypeScript, Node.js, Python and Java, see the [additional completion samples](languages/README.md).
 
-## Run the benchmark
+### Run the short comparison
 
 Install Node.js 22 or 24 and Go with `gofmt` on your PATH. Start a [local server](../README.md#server-examples) that supports `GET /models` and `POST /completions`. Run the following from the repository root, substituting your API base, model ID and number of passes (1–100).
 
@@ -17,7 +125,7 @@ node -p 'require("./result.json").summary'
 
 If the server requires a key, set `OPENINLINE_BENCH_KEY` in your environment. Check the model ID in the results before sharing them. For editor rendering and Tab acceptance, use the [editor tests](../CONTRIBUTING.md#editor-tests).
 
-## Reading the results
+### Reading the short comparison
 
 The runner makes one unscored warm-up request, then repeats the examples in order. It uses Qwen markers, responsive context, 128 new tokens, temperature 0.1 and a 30-second timeout. It skips cross-file lookup and suggestion reuse. Server caching and sampling can affect repeat runs.
 
@@ -25,7 +133,7 @@ The runner makes one unscored warm-up request, then repeats the examples in orde
 - `first` measures time to the first nonempty text chunk. `ms` measures time to the end of the stream or a local stopping point. Both exclude editor scheduling, rendering and formatting.
 - `p50` and `p95` use nearest-rank percentiles for successful requests. `over1500` counts requests beyond the default editor timeout. Check `errors` before comparing timings.
 
-## Results
+### Short comparison results
 
 December 9, 2026 · M5 Ultra Mac Studio · 256 GB · One request at a time · No MTP head
 
@@ -48,8 +156,8 @@ Each row covers three passes over the same 12 examples. All 36 requests per conf
 - **MLX-LM** 0.32.3.dev8+g0d4d3d04f served the public MLX 4-bit model with `python -m mlx_lm.server --model /path/to/model --host 127.0.0.1 --port 18634`. The server accepted `default_model` even though it listed the model path.
 - **Ollama** 0.40.18 used the llama.cpp GGUF. The first Modelfile contained `FROM /path/to/model.gguf`. The second used `FROM coder`, `TEMPLATE """{{ .Prompt }}"""` and `PARAMETER repeat_penalty 1` on separate lines. Both configurations often returned a whole function instead of the missing expression.
 
-## Earlier context experiment
+## Editor typing benchmark
 
-A separate [158-gap evaluation](go-results.json) compared context presets using a custom Qwen2.5-Coder 3B Go model and an experimental oMLX adapter with two-token prediction. It included context lookup and transport time. The public benchmark above uses different prompts, models and timing boundaries.
+Run `OPENINLINE_EDITOR_BENCH=1 npm run test:editor` from a POSIX shell to add a typing replay to the [packaged editor tests](../CONTRIBUTING.md#editor-tests). On PowerShell, set `$env:OPENINLINE_EDITOR_BENCH = "1"` before running `npm run test:editor`.
 
-With responsive context, 112 of 158 completions matched after formatting, 61 of 69 packages built, and all 36 cross-file checks passed. Median latency was 140 ms and p95 was 262 ms. The original evaluation harness and model are outside this repository.
+The replay opens a temporary Go file with 35,000 comment lines. A loopback fixture streams the rest of `value` after you type `v` and holds the stream open for 300 ms. The test types `a`, accepts the suggestion and checks the resulting code at four debounce settings and typing intervals. It reports request count, time from the second keystroke to the next provider offer (polled every 8 ms), and the interval between the first and last request. A single request has a zero interval. This interval does not measure time to visible text. Scheduler timing varies across editor versions and machines.

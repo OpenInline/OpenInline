@@ -108,6 +108,8 @@ test("every contributed option is machine-scoped and uses the schema default", (
     { genericLanguages: [2] },
     { autoTrigger: "false" },
     { maxTokens: 1.2 },
+    { lookupMs: 2.5 },
+    { timeoutMs: 150.2 },
     { template: "custom" },
     { multiline: "always" },
     { context: "x" },

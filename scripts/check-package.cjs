@@ -35,6 +35,22 @@ assert.equal(png.readUInt32BE(16), png.readUInt32BE(20));
 assert.ok(png.readUInt32BE(16) >= 128);
 assert.equal(manifest.license, "MIT");
 assert.equal(manifest.version, require("../package.json").version);
+assert.ok(
+  read("changelog.md")
+    .toString()
+    .includes("## " + manifest.version + " (preview)"),
+);
+const readme = read("readme.md").toString();
+for (const match of readme.matchAll(/(?:srcset|src)="([^"]+)"/g))
+  assert.match(match[1], /^https:\/\//);
+for (const asset of [
+  "openinline-light.png",
+  "openinline-dark.png",
+  "dashboard.png",
+  "openinline-demo.gif",
+])
+  assert.ok(readme.includes("/assets/" + asset), asset);
+assert.ok(readme.includes("itemName=" + manifest.publisher + "." + manifest.name));
 assert.deepEqual(manifest.dependencies ?? {}, {});
 assert.deepEqual(read("LICENSE.txt"), readFileSync("LICENSE"));
 for (const module of modules) assert.deepEqual(read(module), readFileSync(module));
