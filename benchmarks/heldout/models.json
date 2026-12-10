@@ -1,0 +1,52 @@
+{
+  "q15": {
+    "repo": "mlx-community/Qwen2.5-Coder-1.5B-8bit",
+    "revision": "3f5e9928d58e9fc4071265862aa220cfd4258ab8",
+    "weightBytes": 1640414038,
+    "template": "qwen",
+    "metric": "phys_footprint",
+    "intervalMs": 250,
+    "samples": 1031,
+    "peakBytes": 3273575040
+  },
+  "q3": {
+    "repo": "mlx-community/Qwen2.5-Coder-3B-8bit",
+    "revision": "131c6c203ff7de21c9307668d102dd6f539dd4f0",
+    "weightBytes": 3279142142,
+    "template": "qwen",
+    "metric": "phys_footprint",
+    "intervalMs": 250,
+    "samples": 1176,
+    "peakBytes": 4836249368
+  },
+  "q7": {
+    "repo": "mlx-community/Qwen2.5-Coder-7B-8bit",
+    "revision": "e7a14c151ced7fe168489d7eaf6c6525c9181c12",
+    "weightBytes": 8091987725,
+    "template": "qwen",
+    "metric": "phys_footprint",
+    "intervalMs": 250,
+    "samples": 1599,
+    "peakBytes": 9677560936
+  },
+  "ibm3": {
+    "repo": "mlx-community/granite-3b-code-base-8bit",
+    "revision": "6e2b4e99b1edf432f45f6d4e389941b161be7d93",
+    "weightBytes": 3701422549,
+    "template": "starcoder",
+    "metric": "phys_footprint",
+    "intervalMs": 250,
+    "samples": 1681,
+    "peakBytes": 5776330688
+  },
+  "cpp15": {
+    "repo": "ggml-org/Qwen2.5-Coder-1.5B-Q8_0-GGUF",
+    "revision": "8be1b8a895a84beea772817caaa71eba6b6e0d07",
+    "weightBytes": 1646573056,
+    "template": "qwen",
+    "metric": "rss",
+    "intervalMs": 250,
+    "samples": 992,
+    "peakBytes": 2067333120
+  }
+}

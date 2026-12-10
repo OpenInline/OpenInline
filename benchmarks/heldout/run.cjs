@@ -75,12 +75,13 @@ async function main() {
   if (
     rows.length !== 512 ||
     !process.argv[3] ||
-    flags.some((f) => !["--adaptive", "--follow-ups"].includes(f))
+    flags.some((f) => !["--adaptive", "--follow-ups", "--starcoder"].includes(f))
   )
     throw Error(
-      "Expected 512 cases, a loopback API base, a model ID and optional --adaptive or --follow-ups",
+      "Expected 512 cases, a loopback API base, a model ID and optional --adaptive, --follow-ups or --starcoder",
     );
   const server = { base: endpoint(process.argv[2]), key: process.env.OPENINLINE_BENCH_KEY };
+  const template = flags.includes("--starcoder") ? "starcoder" : "qwen";
   const opts = {
     model: process.argv[3],
     temperature: 0.1,
@@ -91,7 +92,7 @@ async function main() {
     throw Error("Model is not listed");
   async function trial(row, timeout) {
     const gap = windowFor(row, "responsive"),
-      prompt = promptFor(gap, "qwen", [], row.file);
+      prompt = promptFor(gap, template, [], row.file);
     const result = { id: row.id, kind: row.kind, first: null, text: "" };
     const signal = AbortSignal.timeout(timeout),
       start = performance.now();
@@ -141,7 +142,15 @@ async function main() {
   const summary = summarize(samples);
   console.log(
     JSON.stringify(
-      { model: opts.model, multiline: opts.multiline, summary, byKind, samples, followUpSamples },
+      {
+        model: opts.model,
+        template,
+        multiline: opts.multiline,
+        summary,
+        byKind,
+        samples,
+        followUpSamples,
+      },
       null,
       2,
     ),

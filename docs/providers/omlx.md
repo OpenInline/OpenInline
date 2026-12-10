@@ -4,22 +4,14 @@ Install [oMLX](https://github.com/jundot/omlx) with its command-line tools and t
 
 ## Choose a checkpoint
 
-Start with **Qwen2.5-Coder 3B Base 8-bit**. On our [512 Go gaps](../performance/results.md#openinline-011-preview), it returned suggestions faster than BF16 at the median and matched a similar number of references. The 4-bit download saved memory but matched only 77 references.
-
-| Checkpoint | Weight files | Peak server memory | Matches after `gofmt` |
-| --- | ---: | ---: | ---: |
-| Official BF16 | 6.17 GB | 7.80 GB | 238/512 |
-| MLX Community Q8 | 3.28 GB | 4.81 GB | 243/512 |
-| MLX Community Q4 | 1.74 GB | 3.39 GB | 77/512 |
-
-These measurements come from OpenInline 0.1.1 with the server’s prefix cache off. We sampled memory during startup, warm-up and the first 64 gaps. The process footprint includes the loaded weights. Leave room for macOS, VS Code and other apps. Longer prompts and additional models can increase memory use.
+Start with **Qwen2.5-Coder 1.5B Base 8-bit** for a small download and fast suggestions. It uses the default `qwen` template. If you can wait longer for a suggestion, try [7B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit). In our [Go comparison](../performance/results.md#base-model-comparison), peak server memory rose from 3.27 to 9.68 GB. Both use [Apache 2.0](../models/index.md#model-licenses).
 
 ## Prepare the model directory
 
-Download the [8-bit model](https://huggingface.co/mlx-community/Qwen2.5-Coder-3B-8bit) into its own folder. Pass the parent directory to `--model-dir`.
+Download the [8-bit model](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit) into its own folder. Pass the parent directory to `--model-dir`.
 
 ```sh
-hf download mlx-community/Qwen2.5-Coder-3B-8bit --local-dir "$HOME/Models/Qwen2.5-Coder-3B-8bit"
+hf download mlx-community/Qwen2.5-Coder-1.5B-8bit --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-8bit"
 ```
 
 ## Launch and connect
@@ -48,7 +40,7 @@ omlx serve --base-path "$HOME/.openinline-omlx-editor" --model-dir "$HOME/Models
   --host 127.0.0.1 --port 8000 --max-concurrent-requests 1 --no-cache
 ```
 
-On 512 Go gaps with one request slot, median completion time fell from 263 ms with a 2 GB SSD cache to 189 ms with caching off. When we revisited identical prompts across four files, the SSD cache returned the first text in 48 ms instead of 109 ms. [Compare the server runs](../performance/results.md#server-comparison).
+We tested caching separately on the research-licensed Qwen2.5-Coder 3B with one slot and 512 Go gaps. Median completion time fell from 263 ms with a 2 GB SSD cache to 189 ms with caching off. When we revisited identical prompts across four files, the SSD cache returned the first text in 48 ms instead of 109 ms. [Compare the server runs](../performance/results.md#server-comparison).
 
 `--no-cache` disables oMLX’s paged cache, which can store prompt state on disk. [OpenInline can still reuse suggestions](../performance/index.md#context-and-reuse) in memory.
 
@@ -58,4 +50,4 @@ To switch back, stop the test server and restart the original command. If other 
 
 oMLX 0.8.5 can [copy tokens from earlier in the prompt](https://github.com/jundot/omlx/blob/f7a8136f5166d33813c5a663e4cd8fbfc7806c01/omlx/patches/mlx_lm_mtp/context_copy.py) to propose a continuation in supported Lightning MTP and DFlash configurations. The model checks those tokens before returning them.
 
-Qwen2.5-Coder 3B Base has no built-in multi-token prediction (MTP) head. This oMLX build has no standalone context-copy switch for it. Our oMLX tests used ordinary decoding. For n-gram drafting with this model family, see the [llama.cpp setup](llama-cpp.md#optional-server-tuning).
+Qwen2.5-Coder 1.5B Base has no built-in multi-token prediction (MTP) head. This oMLX build has no standalone context-copy switch for it. Our oMLX tests used ordinary decoding. For n-gram drafting with this model family, see the [llama.cpp setup](llama-cpp.md#optional-server-tuning).

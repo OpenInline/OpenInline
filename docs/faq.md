@@ -16,9 +16,13 @@ No. Your server loads and runs the model. **OpenInline: Select Model** lists the
 
 ### How much memory do I need?
 
-In our Qwen2.5-Coder 3B tests with extra prompt caching off, llama.cpp peaked at 3.78 GB RSS and oMLX at 4.84 GB physical footprint. These are different measures of server memory. See [how to budget for your setup](providers/index.md#how-much-memory-do-i-need) before choosing a model.
+With Qwen2.5-Coder 1.5B Base and extra prompt caching off, llama.cpp peaked at 2.07 GB RSS and oMLX at 3.27 GB physical footprint. These are different measures of server memory. See [how to budget for your setup](providers/index.md#how-much-memory-do-i-need) before choosing a model.
 
 ## Servers and models
+
+### Can I use OpenInline at work?
+
+OpenInline is MIT licensed. For commercial use, the Apache 2.0 options include Qwen2.5-Coder 1.5B and 7B Base and IBM Granite 3B Code Base. Qwen2.5-Coder **3B** requires a separate commercial license. Check the [model terms](models/index.md#model-licenses) and your organization’s rules for source code.
 
 ### Can I use Ollama, LM Studio or another existing server?
 
@@ -30,11 +34,11 @@ The example base model learned to fill gaps between a prefix and suffix. A chat 
 
 ### Which model and quantization should I choose?
 
-Start with Qwen2.5-Coder 3B Base in Q8_0 for llama.cpp or 8-bit for oMLX. In our [oMLX comparison](providers/omlx.md#choose-a-checkpoint), 8-bit was faster than BF16 at the median and matched a similar number of Go references. The 4-bit checkpoint used less memory but matched far fewer.
+Start with Qwen2.5-Coder 1.5B Base in Q8_0 for llama.cpp or 8-bit for oMLX. In our [Go tests](performance/results.md#base-model-comparison), 7B matched more references overall, while 1.5B returned more matches within 250 ms. Use the [base model with the correct FIM template](models/index.md#match-the-template).
 
 ### Does OpenInline support speculative decoding?
 
-Yes, if your server handles drafting and verification and returns [standard text completions](providers/compatible.md#api-contract). There’s no extension setting to change. We tested [n-gram drafting in llama.cpp](providers/llama-cpp.md#optional-server-tuning) and measured its [effect on latency](performance/results.md#llamacpp-drafting-and-memory).
+Yes, if your server handles drafting and verification and returns [standard text completions](providers/compatible.md#api-contract). There’s no extension setting to change. We tested [n-gram drafting in llama.cpp](providers/llama-cpp.md#optional-server-tuning) with Qwen2.5-Coder 3B and measured its [effect on latency](performance/results.md#llamacpp-drafting-and-memory).
 
 ## Using VS Code
 

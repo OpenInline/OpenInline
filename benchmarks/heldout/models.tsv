@@ -1,0 +1,3591 @@
+run	suite	id	offered	exact	matched	parsed	timeout	build	total_ms
+q15	heldout	0	1	0	0	0	0		69.278
+q15	heldout	1	1	1	1	1	0		142.444
+q15	heldout	2	1	0	0	0	0		467.01
+q15	heldout	3	1	1	1	1	0		117.391
+q15	heldout	4	1	0	0	1	0		154.794
+q15	heldout	5	1	1	1	1	0		106.925
+q15	heldout	6	1	1	1	1	0		168.708
+q15	heldout	7	1	0	0	1	0		169.462
+q15	heldout	8	1	1	1	1	0		71.552
+q15	heldout	9	1	0	0	1	0		161.904
+q15	heldout	10	1	0	0	1	0		140.11
+q15	heldout	11	1	1	1	1	0		165.086
+q15	heldout	12	1	0	0	1	0		137.98
+q15	heldout	13	1	0	0	1	0		164.53
+q15	heldout	14	1	0	0	1	0		373.994
+q15	heldout	15	1	1	1	1	0		173.595
+q15	heldout	16	1	1	1	1	0		68.435
+q15	heldout	17	1	0	0	1	0		134.253
+q15	heldout	18	1	1	1	1	0		139.282
+q15	heldout	19	1	1	1	1	0		157.878
+q15	heldout	20	1	0	0	1	0		162.021
+q15	heldout	21	0	0	0	0	0		63.64
+q15	heldout	22	1	0	0	1	0		67.966
+q15	heldout	23	1	0	0	1	0		172.045
+q15	heldout	24	1	0	0	1	0		76.98
+q15	heldout	25	1	0	0	1	0		160.499
+q15	heldout	26	1	1	1	1	0		137.009
+q15	heldout	27	1	1	1	1	0		147.847
+q15	heldout	28	1	0	0	1	0		269.322
+q15	heldout	29	1	0	0	1	0		168.792
+q15	heldout	30	1	1	1	1	0		127.687
+q15	heldout	31	1	1	1	1	0		153.292
+q15	heldout	32	1	1	1	1	0		164.958
+q15	heldout	33	1	1	1	1	0		153.197
+q15	heldout	34	1	1	1	1	0		162.017
+q15	heldout	35	1	0	0	1	0		165.612
+q15	heldout	36	1	1	1	1	0		110.367
+q15	heldout	37	1	1	1	1	0		149.898
+q15	heldout	38	1	0	0	1	0		160.943
+q15	heldout	39	1	1	1	1	0		142.599
+q15	heldout	40	1	0	0	1	0		166.549
+q15	heldout	41	1	0	0	1	0		207.295
+q15	heldout	42	1	1	1	1	0		142.622
+q15	heldout	43	1	1	1	1	0		135.73
+q15	heldout	44	1	0	1	1	0		81.271
+q15	heldout	45	1	1	1	1	0		162.418
+q15	heldout	46	1	0	0	1	0		145.679
+q15	heldout	47	1	0	0	1	0		270.495
+q15	heldout	48	1	0	0	1	0		257.302
+q15	heldout	49	1	1	1	1	0		144.228
+q15	heldout	50	1	0	0	1	0		238.199
+q15	heldout	51	1	1	1	1	0		91.066
+q15	heldout	52	1	1	1	1	0		95.741
+q15	heldout	53	1	0	0	1	0		168.106
+q15	heldout	54	1	0	0	1	0		141.019
+q15	heldout	55	1	0	0	1	0		162.485
+q15	heldout	56	1	0	0	0	0		261.082
+q15	heldout	57	1	0	0	0	0		499.323
+q15	heldout	58	1	1	1	1	0		154.926
+q15	heldout	59	1	0	0	1	0		167.052
+q15	heldout	60	1	1	1	1	0		155.935
+q15	heldout	61	1	1	1	1	0		121.499
+q15	heldout	62	1	0	0	1	0		161.347
+q15	heldout	63	1	0	0	1	0		166.908
+q15	heldout	64	1	1	1	1	0		51.367
+q15	heldout	65	1	0	0	1	0		150.066
+q15	heldout	66	1	1	1	1	0		165.43
+q15	heldout	67	1	1	1	1	0		90.85
+q15	heldout	68	1	0	0	1	0		249.592
+q15	heldout	69	1	0	0	1	0		143.367
+q15	heldout	70	1	1	1	1	0		165.311
+q15	heldout	71	1	1	1	1	0		271.67
+q15	heldout	72	1	0	0	1	0		70.358
+q15	heldout	73	1	0	0	1	0		264.937
+q15	heldout	74	1	1	1	1	0		145.356
+q15	heldout	75	1	1	1	1	0		271.672
+q15	heldout	76	1	0	0	1	0		269.917
+q15	heldout	77	1	1	1	1	0		142.064
+q15	heldout	78	1	1	1	1	0		161.941
+q15	heldout	79	1	0	0	1	0		153.412
+q15	heldout	80	1	0	0	1	0		172.912
+q15	heldout	81	1	0	0	1	0		165.907
+q15	heldout	82	1	0	0	1	0		164.859
+q15	heldout	83	1	1	1	1	0		72.727
+q15	heldout	84	1	1	1	1	0		142.421
+q15	heldout	85	1	0	0	1	0		243.699
+q15	heldout	86	1	0	0	1	0		143.789
+q15	heldout	87	1	0	0	1	0		161.741
+q15	heldout	88	1	1	1	1	0		162.305
+q15	heldout	89	1	0	0	1	0		172.041
+q15	heldout	90	1	0	0	1	0		139.347
+q15	heldout	91	1	1	1	1	0		90.134
+q15	heldout	92	1	1	1	1	0		109.717
+q15	heldout	93	1	1	1	1	0		157.015
+q15	heldout	94	1	1	1	1	0		135.563
+q15	heldout	95	1	1	1	1	0		163.026
+q15	heldout	96	1	0	0	1	0		254.094
+q15	heldout	97	1	0	0	1	0		153.61
+q15	heldout	98	1	0	0	1	0		362.241
+q15	heldout	99	1	0	0	1	0		163.658
+q15	heldout	100	1	1	1	1	0		161.724
+q15	heldout	101	1	1	1	1	0		172.139
+q15	heldout	102	1	0	0	1	0		63.471
+q15	heldout	103	1	0	0	1	0		167.072
+q15	heldout	104	1	1	1	1	0		154.534
+q15	heldout	105	1	0	0	1	0		152.235
+q15	heldout	106	1	1	1	1	0		161.312
+q15	heldout	107	1	1	1	1	0		170.374
+q15	heldout	108	1	1	1	1	0		164.272
+q15	heldout	109	1	0	0	1	0		485.828
+q15	heldout	110	1	1	1	1	0		166.32
+q15	heldout	111	1	0	0	1	0		269.904
+q15	heldout	112	1	1	1	1	0		172.574
+q15	heldout	113	1	0	0	0	0		487.742
+q15	heldout	114	1	0	0	1	0		139.287
+q15	heldout	115	1	1	1	1	0		164.295
+q15	heldout	116	1	0	0	0	0		487.547
+q15	heldout	117	1	0	0	0	0		133.301
+q15	heldout	118	1	0	0	1	0		113.821
+q15	heldout	119	1	1	1	1	0		158.638
+q15	heldout	120	1	1	1	1	0		162.29
+q15	heldout	121	1	1	1	1	0		149.4
+q15	heldout	122	1	0	0	0	0		142.98
+q15	heldout	123	1	0	0	1	0		274.275
+q15	heldout	124	1	1	1	1	0		158.804
+q15	heldout	125	1	0	0	1	0		158.745
+q15	heldout	126	1	1	1	1	0		150.356
+q15	heldout	127	1	1	1	1	0		165.411
+q15	heldout	128	1	0	0	0	0		490.666
+q15	heldout	129	1	0	0	1	0		172.808
+q15	heldout	130	1	1	1	1	0		162.617
+q15	heldout	131	1	0	0	1	0		168.685
+q15	heldout	132	1	0	0	1	0		156.214
+q15	heldout	133	1	0	0	1	0		137.06
+q15	heldout	134	1	1	1	1	0		136.238
+q15	heldout	135	1	1	1	1	0		165.076
+q15	heldout	136	1	1	1	1	0		137.691
+q15	heldout	137	1	0	0	1	0		164.582
+q15	heldout	138	1	1	1	1	0		166.048
+q15	heldout	139	1	1	1	1	0		160.591
+q15	heldout	140	1	1	1	1	0		158.631
+q15	heldout	141	1	0	0	1	0		161.047
+q15	heldout	142	1	1	1	1	0		150.531
+q15	heldout	143	1	0	0	0	0		464.923
+q15	heldout	144	1	1	1	1	0		70.443
+q15	heldout	145	1	1	1	1	0		165.843
+q15	heldout	146	1	1	1	1	0		160.8
+q15	heldout	147	1	0	0	1	0		166.022
+q15	heldout	148	1	0	0	0	0		148.42
+q15	heldout	149	1	0	0	1	0		269.237
+q15	heldout	150	1	0	0	1	0		280.851
+q15	heldout	151	1	1	1	1	0		153.847
+q15	heldout	152	1	1	1	1	0		157.553
+q15	heldout	153	1	0	0	1	0		269.189
+q15	heldout	154	1	1	1	1	0		142.496
+q15	heldout	155	1	1	1	1	0		167.129
+q15	heldout	156	1	0	0	0	0		491.215
+q15	heldout	157	1	0	0	1	0		90.61
+q15	heldout	158	1	0	0	0	0		246.788
+q15	heldout	159	1	0	0	1	0		63.585
+q15	heldout	160	1	0	0	1	0		384.672
+q15	heldout	161	1	0	0	1	0		360.447
+q15	heldout	162	1	0	0	1	0		166.746
+q15	heldout	163	1	1	1	1	0		164.579
+q15	heldout	164	1	0	0	1	0		173.695
+q15	heldout	165	1	1	1	1	0		150.351
+q15	heldout	166	1	0	0	1	0		148.433
+q15	heldout	167	1	1	1	1	0		160.537
+q15	heldout	168	1	1	1	1	0		91.288
+q15	heldout	169	1	0	0	1	0		167.964
+q15	heldout	170	1	0	0	0	0		502.477
+q15	heldout	171	1	1	1	1	0		155.447
+q15	heldout	172	1	1	1	1	0		163.585
+q15	heldout	173	1	1	1	1	0		148.551
+q15	heldout	174	1	1	1	1	0		93.727
+q15	heldout	175	1	1	1	1	0		158.931
+q15	heldout	176	1	0	0	1	0		66.086
+q15	heldout	177	1	1	1	1	0		169.122
+q15	heldout	178	1	1	1	1	0		167.209
+q15	heldout	179	1	0	0	0	0		488.944
+q15	heldout	180	1	0	0	0	0		160.287
+q15	heldout	181	1	1	1	1	0		164.225
+q15	heldout	182	1	1	1	1	0		71.777
+q15	heldout	183	1	0	0	0	0		494.943
+q15	heldout	184	1	1	1	1	0		162.03
+q15	heldout	185	1	0	0	1	0		142.137
+q15	heldout	186	1	1	1	1	0		152.993
+q15	heldout	187	1	0	0	0	0		371.832
+q15	heldout	188	1	1	1	1	0		132.563
+q15	heldout	189	1	1	1	1	0		162.125
+q15	heldout	190	1	0	0	0	0		172.132
+q15	heldout	191	1	0	0	1	0		172.944
+q15	heldout	192	1	1	1	1	0		166.67
+q15	heldout	193	1	1	1	1	0		141.648
+q15	heldout	194	1	0	0	0	0		161.116
+q15	heldout	195	1	0	0	1	0		360.854
+q15	heldout	196	1	0	0	1	0		140.926
+q15	heldout	197	1	0	0	1	0		144.508
+q15	heldout	198	1	1	1	1	0		144.552
+q15	heldout	199	1	0	0	0	0		493.281
+q15	heldout	200	1	0	0	1	0		42.55
+q15	heldout	201	1	1	1	1	0		155.545
+q15	heldout	202	1	1	1	1	0		122.945
+q15	heldout	203	1	0	0	1	0		165.133
+q15	heldout	204	1	0	0	1	0		167.777
+q15	heldout	205	1	1	1	1	0		146.905
+q15	heldout	206	1	1	1	1	0		155.15
+q15	heldout	207	1	0	0	1	0		149.656
+q15	heldout	208	1	0	0	1	0		162.035
+q15	heldout	209	1	0	0	0	0		487.917
+q15	heldout	210	1	1	1	1	0		134.893
+q15	heldout	211	1	1	1	1	0		164.116
+q15	heldout	212	1	1	1	1	0		159.366
+q15	heldout	213	1	1	1	1	0		161.805
+q15	heldout	214	1	0	0	1	0		164.545
+q15	heldout	215	1	0	0	1	0		162.364
+q15	heldout	216	1	1	1	1	0		162.623
+q15	heldout	217	1	1	1	1	0		159.984
+q15	heldout	218	1	1	1	1	0		130.997
+q15	heldout	219	1	1	1	1	0		46.273
+q15	heldout	220	1	0	0	1	0		247.499
+q15	heldout	221	1	0	0	0	0		489.247
+q15	heldout	222	1	1	1	1	0		65.748
+q15	heldout	223	1	0	0	1	0		248.835
+q15	heldout	224	1	1	1	1	0		159.277
+q15	heldout	225	1	0	0	1	0		141.869
+q15	heldout	226	1	1	1	1	0		160.02
+q15	heldout	227	1	1	1	1	0		96.912
+q15	heldout	228	1	0	0	1	0		497.479
+q15	heldout	229	1	0	0	1	0		88.249
+q15	heldout	230	1	0	0	1	0		156.354
+q15	heldout	231	1	1	1	1	0		154.71
+q15	heldout	232	1	0	0	1	0		135.298
+q15	heldout	233	1	1	1	1	0		162.368
+q15	heldout	234	1	1	1	1	0		149.786
+q15	heldout	235	1	0	0	1	0		165.116
+q15	heldout	236	1	0	0	0	0		492.561
+q15	heldout	237	1	0	0	1	0		165.304
+q15	heldout	238	1	0	0	1	0		143.152
+q15	heldout	239	1	1	1	1	0		134.242
+q15	heldout	240	1	1	1	1	0		156.475
+q15	heldout	241	1	0	0	1	0		140.666
+q15	heldout	242	1	1	1	1	0		100.484
+q15	heldout	243	1	0	0	1	0		257.251
+q15	heldout	244	1	0	0	1	0		152.494
+q15	heldout	245	1	1	1	1	0		171.374
+q15	heldout	246	1	0	0	1	0		88.844
+q15	heldout	247	1	0	0	1	0		468.838
+q15	heldout	248	1	1	1	1	0		163.208
+q15	heldout	249	1	0	0	1	0		162.858
+q15	heldout	250	1	0	0	1	0		377.732
+q15	heldout	251	1	1	1	1	0		76.944
+q15	heldout	252	1	0	0	1	0		468.95
+q15	heldout	253	1	1	1	1	0		143.719
+q15	heldout	254	1	1	1	1	0		161.824
+q15	heldout	255	1	1	1	1	0		161.15
+q15	heldout	256	1	0	0	1	0		163.426
+q15	heldout	257	1	0	0	1	0		267.915
+q15	heldout	258	1	1	1	1	0		162.917
+q15	heldout	259	1	0	0	1	0		150.68
+q15	heldout	260	1	0	0	1	0		155.346
+q15	heldout	261	1	1	1	1	0		160.451
+q15	heldout	262	1	0	0	1	0		159.816
+q15	heldout	263	1	1	1	1	0		167.046
+q15	heldout	264	1	0	0	0	0		267.26
+q15	heldout	265	1	1	1	1	0		174.748
+q15	heldout	266	1	1	1	1	0		167.122
+q15	heldout	267	1	0	0	1	0		141.421
+q15	heldout	268	1	0	0	0	0		258.47
+q15	heldout	269	1	1	1	1	0		106.779
+q15	heldout	270	1	0	0	0	0		506.115
+q15	heldout	271	1	1	1	1	0		158.935
+q15	heldout	272	1	0	0	0	0		144.688
+q15	heldout	273	1	0	0	1	0		96.593
+q15	heldout	274	1	1	1	1	0		139.978
+q15	heldout	275	1	0	0	1	0		242.263
+q15	heldout	276	1	0	0	1	0		142.616
+q15	heldout	277	1	0	0	0	0		162.47
+q15	heldout	278	1	1	1	1	0		150.291
+q15	heldout	279	1	1	1	1	0		152.489
+q15	heldout	280	1	0	0	1	0		166.676
+q15	heldout	281	1	0	0	1	0		162.301
+q15	heldout	282	1	1	1	1	0		158.903
+q15	heldout	283	1	0	0	1	0		501.39
+q15	heldout	284	1	1	1	1	0		159.537
+q15	heldout	285	1	0	0	1	0		148.013
+q15	heldout	286	1	0	0	1	0		255.731
+q15	heldout	287	1	0	0	1	0		137.485
+q15	heldout	288	1	0	0	0	0		349.305
+q15	heldout	289	1	0	0	1	0		160.975
+q15	heldout	290	1	0	0	1	0		270.717
+q15	heldout	291	1	0	0	1	0		273.061
+q15	heldout	292	1	1	1	1	0		169.13
+q15	heldout	293	1	1	1	1	0		158.198
+q15	heldout	294	1	1	1	1	0		169.423
+q15	heldout	295	1	0	0	1	0		158.328
+q15	heldout	296	1	1	1	1	0		73.238
+q15	heldout	297	1	1	1	1	0		162.359
+q15	heldout	298	1	1	1	1	0		160.939
+q15	heldout	299	1	1	1	1	0		145.362
+q15	heldout	300	1	1	1	1	0		162.654
+q15	heldout	301	1	0	0	0	0		166.606
+q15	heldout	302	1	0	0	1	0		170.797
+q15	heldout	303	1	0	0	1	0		245.222
+q15	heldout	304	1	0	0	0	0		150.745
+q15	heldout	305	1	0	0	1	0		158.023
+q15	heldout	306	1	1	1	1	0		161.491
+q15	heldout	307	1	1	1	1	0		143.819
+q15	heldout	308	1	1	1	1	0		155.729
+q15	heldout	309	1	0	0	1	0		150.231
+q15	heldout	310	1	1	1	1	0		143.403
+q15	heldout	311	1	1	1	1	0		142.034
+q15	heldout	312	1	1	1	1	0		154.094
+q15	heldout	313	1	0	0	0	0		161.387
+q15	heldout	314	1	1	1	1	0		180.377
+q15	heldout	315	1	0	0	1	0		170.331
+q15	heldout	316	1	0	0	1	0		137.877
+q15	heldout	317	1	0	0	1	0		167.366
+q15	heldout	318	1	0	0	1	0		169.859
+q15	heldout	319	1	1	1	1	0		220.46
+q15	heldout	320	1	1	1	1	0		175.607
+q15	heldout	321	1	1	1	1	0		166.596
+q15	heldout	322	1	0	0	0	0		495.466
+q15	heldout	323	1	0	0	0	0		497.443
+q15	heldout	324	1	1	1	1	0		155.131
+q15	heldout	325	1	0	0	0	0		151.391
+q15	heldout	326	1	1	1	1	0		137.447
+q15	heldout	327	1	1	1	1	0		166.724
+q15	heldout	328	1	1	1	1	0		87.538
+q15	heldout	329	1	1	1	1	0		137.982
+q15	heldout	330	1	1	1	1	0		77.919
+q15	heldout	331	1	0	0	1	0		161.723
+q15	heldout	332	1	0	0	1	0		172.393
+q15	heldout	333	1	1	1	1	0		149.0
+q15	heldout	334	1	1	1	1	0		148.555
+q15	heldout	335	1	0	0	1	0		146.66
+q15	heldout	336	1	0	0	0	0		469.626
+q15	heldout	337	1	0	0	1	0		158.897
+q15	heldout	338	1	0	0	0	0		457.675
+q15	heldout	339	1	0	0	1	0		168.429
+q15	heldout	340	1	1	1	1	0		143.606
+q15	heldout	341	1	0	0	1	0		135.279
+q15	heldout	342	1	0	0	1	0		481.037
+q15	heldout	343	1	0	0	0	0		503.135
+q15	heldout	344	1	0	0	1	0		54.728
+q15	heldout	345	1	0	0	1	0		483.866
+q15	heldout	346	1	1	1	1	0		160.617
+q15	heldout	347	1	0	0	0	0		175.183
+q15	heldout	348	1	0	0	0	0		268.314
+q15	heldout	349	1	0	1	1	0		137.636
+q15	heldout	350	1	1	1	1	0		144.993
+q15	heldout	351	1	1	1	1	0		141.67
+q15	heldout	352	1	0	0	1	0		137.607
+q15	heldout	353	1	0	0	0	0		502.957
+q15	heldout	354	1	1	1	1	0		153.928
+q15	heldout	355	1	0	0	1	0		148.47
+q15	heldout	356	1	0	0	1	0		44.14
+q15	heldout	357	1	0	0	1	0		162.625
+q15	heldout	358	1	0	0	0	0		503.4
+q15	heldout	359	1	1	1	1	0		57.909
+q15	heldout	360	1	0	0	1	0		379.681
+q15	heldout	361	1	0	0	0	0		161.261
+q15	heldout	362	1	0	0	0	0		489.502
+q15	heldout	363	1	0	0	1	0		166.64
+q15	heldout	364	1	0	0	1	0		165.622
+q15	heldout	365	1	0	0	1	0		161.309
+q15	heldout	366	1	1	1	1	0		158.245
+q15	heldout	367	1	1	1	1	0		99.699
+q15	heldout	368	1	1	1	1	0		154.936
+q15	heldout	369	1	0	0	1	0		173.486
+q15	heldout	370	1	0	0	1	0		177.171
+q15	heldout	371	1	1	1	1	0		166.338
+q15	heldout	372	1	1	1	1	0		163.876
+q15	heldout	373	1	0	0	1	0		154.831
+q15	heldout	374	1	1	1	1	0		153.882
+q15	heldout	375	1	0	0	1	0		464.613
+q15	heldout	376	1	0	0	1	0		158.806
+q15	heldout	377	1	1	1	1	0		166.967
+q15	heldout	378	1	0	0	1	0		168.312
+q15	heldout	379	1	0	0	1	0		164.265
+q15	heldout	380	1	1	1	1	0		172.311
+q15	heldout	381	1	0	0	0	0		108.077
+q15	heldout	382	1	0	0	1	0		162.379
+q15	heldout	383	1	1	1	1	0		156.968
+q15	heldout	384	1	0	0	1	0		170.1
+q15	heldout	385	1	0	0	1	0		247.106
+q15	heldout	386	1	0	0	1	0		152.75
+q15	heldout	387	1	1	1	1	0		150.447
+q15	heldout	388	1	0	0	0	0		488.058
+q15	heldout	389	1	1	1	1	0		169.906
+q15	heldout	390	1	0	0	0	0		290.266
+q15	heldout	391	1	0	0	1	0		162.237
+q15	heldout	392	1	0	0	1	0		160.465
+q15	heldout	393	1	0	0	1	0		147.453
+q15	heldout	394	1	1	1	1	0		155.094
+q15	heldout	395	1	1	1	1	0		81.763
+q15	heldout	396	1	1	1	1	0		168.49
+q15	heldout	397	1	1	1	1	0		56.6
+q15	heldout	398	1	1	1	1	0		90.483
+q15	heldout	399	1	0	0	0	0		455.849
+q15	heldout	400	1	0	0	0	0		534.39
+q15	heldout	401	1	0	0	0	0		464.397
+q15	heldout	402	1	0	0	1	0		161.008
+q15	heldout	403	1	0	0	1	0		137.259
+q15	heldout	404	0	0	0	0	0		37.784
+q15	heldout	405	1	0	0	1	0		150.493
+q15	heldout	406	1	0	0	0	0		478.673
+q15	heldout	407	1	1	1	1	0		148.492
+q15	heldout	408	1	1	1	1	0		159.719
+q15	heldout	409	1	1	1	1	0		162.581
+q15	heldout	410	1	1	1	1	0		169.513
+q15	heldout	411	1	0	0	1	0		248.607
+q15	heldout	412	1	0	0	1	0		250.582
+q15	heldout	413	1	0	0	1	0		105.497
+q15	heldout	414	1	1	1	1	0		159.944
+q15	heldout	415	1	0	0	0	0		467.726
+q15	heldout	416	1	0	0	0	0		462.595
+q15	heldout	417	1	1	1	1	0		134.059
+q15	heldout	418	1	0	0	1	0		157.94
+q15	heldout	419	1	1	1	1	0		161.932
+q15	heldout	420	1	0	0	1	0		272.777
+q15	heldout	421	1	1	1	1	0		142.35
+q15	heldout	422	1	0	0	1	0		150.741
+q15	heldout	423	1	1	1	1	0		86.606
+q15	heldout	424	1	0	0	0	0		481.445
+q15	heldout	425	1	0	0	1	0		165.124
+q15	heldout	426	1	0	0	1	0		133.626
+q15	heldout	427	1	0	0	0	0		156.674
+q15	heldout	428	1	0	0	1	0		207.103
+q15	heldout	429	1	0	0	1	0		129.324
+q15	heldout	430	1	1	1	1	0		160.657
+q15	heldout	431	1	0	0	0	0		164.243
+q15	heldout	432	1	1	1	1	0		142.537
+q15	heldout	433	1	1	1	1	0		152.852
+q15	heldout	434	1	1	1	1	0		156.895
+q15	heldout	435	1	0	0	0	0		505.29
+q15	heldout	436	1	1	1	1	0		169.326
+q15	heldout	437	1	1	1	1	0		163.162
+q15	heldout	438	1	0	0	1	0		506.944
+q15	heldout	439	1	0	0	1	0		309.606
+q15	heldout	440	1	1	1	1	0		139.536
+q15	heldout	441	1	0	0	1	0		173.666
+q15	heldout	442	1	0	0	0	0		480.281
+q15	heldout	443	1	1	1	1	0		160.781
+q15	heldout	444	1	1	1	1	0		48.117
+q15	heldout	445	1	1	1	1	0		64.176
+q15	heldout	446	1	0	0	1	0		171.327
+q15	heldout	447	1	0	0	1	0		132.303
+q15	heldout	448	1	1	1	1	0		139.296
+q15	heldout	449	1	0	0	0	0		166.607
+q15	heldout	450	1	1	1	1	0		269.647
+q15	heldout	451	1	1	1	1	0		136.891
+q15	heldout	452	1	0	0	1	0		166.098
+q15	heldout	453	1	1	1	1	0		145.631
+q15	heldout	454	1	1	1	1	0		166.956
+q15	heldout	455	1	1	1	1	0		160.116
+q15	heldout	456	1	0	0	1	0		165.208
+q15	heldout	457	1	0	0	1	0		143.249
+q15	heldout	458	1	1	1	1	0		167.131
+q15	heldout	459	1	0	0	1	0		142.461
+q15	heldout	460	1	1	1	1	0		149.895
+q15	heldout	461	1	0	0	1	0		173.549
+q15	heldout	462	1	1	1	1	0		151.561
+q15	heldout	463	1	0	0	1	0		166.201
+q15	heldout	464	1	1	1	1	0		164.2
+q15	heldout	465	1	1	1	1	0		142.411
+q15	heldout	466	1	1	1	1	0		144.107
+q15	heldout	467	1	1	1	1	0		145.624
+q15	heldout	468	1	1	1	1	0		168.95
+q15	heldout	469	1	1	1	1	0		170.594
+q15	heldout	470	1	0	0	1	0		79.303
+q15	heldout	471	1	0	0	1	0		285.151
+q15	heldout	472	1	1	1	1	0		150.849
+q15	heldout	473	1	1	1	1	0		163.78
+q15	heldout	474	1	0	0	0	0		457.627
+q15	heldout	475	1	0	0	1	0		128.702
+q15	heldout	476	1	0	0	1	0		275.835
+q15	heldout	477	1	1	1	1	0		148.596
+q15	heldout	478	1	1	1	1	0		178.166
+q15	heldout	479	1	1	1	1	0		159.41
+q15	heldout	480	1	0	0	0	0		470.428
+q15	heldout	481	1	0	0	0	0		146.014
+q15	heldout	482	1	1	1	1	0		172.823
+q15	heldout	483	1	1	1	1	0		163.451
+q15	heldout	484	1	0	0	1	0		258.043
+q15	heldout	485	1	0	0	1	0		502.993
+q15	heldout	486	1	1	1	1	0		165.998
+q15	heldout	487	1	0	0	1	0		209.064
+q15	heldout	488	1	0	0	1	0		141.469
+q15	heldout	489	1	0	0	1	0		267.44
+q15	heldout	490	1	0	0	0	0		153.267
+q15	heldout	491	1	0	0	0	0		168.586
+q15	heldout	492	1	0	0	0	0		165.581
+q15	heldout	493	1	0	0	1	0		241.192
+q15	heldout	494	1	0	0	1	0		148.492
+q15	heldout	495	1	0	0	1	0		143.164
+q15	heldout	496	1	1	1	1	0		157.731
+q15	heldout	497	1	1	1	1	0		172.904
+q15	heldout	498	1	1	1	1	0		162.858
+q15	heldout	499	1	1	1	1	0		174.56
+q15	heldout	500	1	1	1	1	0		141.516
+q15	heldout	501	1	1	1	1	0		139.569
+q15	heldout	502	1	1	1	1	0		157.366
+q15	heldout	503	1	0	0	1	0		72.846
+q15	heldout	504	1	1	1	1	0		153.861
+q15	heldout	505	1	1	1	1	0		173.247
+q15	heldout	506	1	0	0	1	0		178.906
+q15	heldout	507	1	1	1	1	0		183.784
+q15	heldout	508	1	0	0	1	0		462.355
+q15	heldout	509	1	0	0	1	0		172.535
+q15	heldout	510	1	0	0	0	0		149.339
+q15	heldout	511	1	1	1	1	0		153.389
+q15	go-editor	41	1	1	1	1		pass	201.081
+q15	go-editor	42	1	1	1	1		pass	184.642
+q15	go-editor	43	1	1	1	1			250.7
+q15	go-editor	44	1	0	0	1			135.713
+q15	go-editor	45	1	0	0	1			370.026
+q15	go-editor	46	1	0	0	1		pass	399.032
+q15	go-editor	47	1	1	1	1		pass	163.199
+q15	go-editor	48	1	1	1	1			68.422
+q15	go-editor	49	1	0	0	1			148.659
+q15	go-editor	50	1	1	1	1			266.396
+q15	go-editor	51	1	0	0	1			379.846
+q15	go-editor	52	1	1	1	1		pass	148.08
+q15	go-editor	53	1	1	1	1		pass	181.699
+q15	go-editor	54	1	0	0	0			456.485
+q15	go-editor	55	1	1	1	1		pass	168.332
+q15	go-editor	56	1	1	1	1			100.196
+q15	go-editor	57	1	0	0	1			499.85
+q15	go-editor	58	1	0	0	1		fail	163.187
+q15	go-editor	59	1	1	1	1			165.494
+q15	go-editor	60	1	1	1	1			178.044
+q15	go-editor	61	1	1	1	1		pass	141.373
+q15	go-editor	62	1	0	0	0			166.492
+q15	go-editor	63	1	1	1	1			61.477
+q15	go-editor	64	1	0	0	1			166.41
+q15	go-editor	65	1	1	1	1			159.751
+q15	go-editor	66	1	1	1	1			134.66
+q15	go-editor	67	1	0	0	1		fail	166.577
+q15	go-editor	68	1	0	0	1			172.74
+q15	go-editor	69	1	0	0	1		fail	500.57
+q15	go-editor	70	1	0	0	1			71.112
+q15	go-editor	71	1	1	1	1		pass	288.068
+q15	go-editor	72	1	1	1	1		pass	90.45
+q15	go-editor	73	1	1	1	1		pass	138.002
+q15	go-editor	74	1	1	1	1			132.824
+q15	go-editor	75	1	0	0	1		pass	167.788
+q15	go-editor	76	1	0	0	1		pass	78.373
+q15	go-editor	77	1	1	1	1			170.49
+q15	go-editor	78	1	0	0	1			165.162
+q15	go-editor	79	1	0	0	1		pass	289.743
+q15	go-editor	80	1	1	1	1		pass	159.49
+q15	go-editor	81	1	1	1	1			150.918
+q15	go-editor	82	1	0	0	1			164.247
+q15	go-editor	83	1	1	1	1			158.749
+q15	go-editor	84	1	0	0	0			501.907
+q15	go-editor	85	1	1	1	1		pass	175.852
+q15	go-editor	86	1	1	1	1		pass	163.764
+q15	go-editor	87	1	1	1	1			166.106
+q15	go-editor	88	1	1	1	1		pass	99.01
+q15	go-editor	89	1	1	1	1			137.955
+q15	go-editor	90	1	0	1	1			154.856
+q15	go-editor	91	1	0	1	1		pass	165.87
+q15	go-editor	92	1	0	0	0			564.279
+q15	go-editor	93	1	0	0	1			158.855
+q15	go-editor	94	1	1	1	1		pass	166.955
+q15	go-editor	95	1	0	0	1			145.056
+q15	go-editor	96	1	1	1	1			213.503
+q15	go-editor	97	1	1	1	1		pass	95.799
+q15	go-editor	98	1	0	0	1			170.349
+q15	go-editor	99	1	1	1	1			77.783
+q15	go-editor	100	1	1	1	1		pass	164.95
+q15	go-editor	101	1	0	0	0			174.125
+q15	go-editor	102	1	1	1	1		pass	176.541
+q15	go-editor	103	1	1	1	1			144.679
+q15	go-editor	104	1	0	0	1		pass	91.448
+q15	go-editor	105	1	0	0	1		pass	155.729
+q15	go-editor	106	1	0	0	1			262.695
+q15	go-editor	107	1	0	0	1			62.854
+q15	go-editor	108	1	1	1	1		pass	173.167
+q15	go-editor	109	1	0	0	1		fail	174.469
+q15	go-editor	110	1	1	1	1			51.395
+q15	go-editor	111	1	1	1	1			153.709
+q15	go-editor	112	1	0	0	0			349.259
+q15	go-editor	113	1	0	0	0			496.343
+q15	go-editor	114	1	0	0	1		pass	276.533
+q15	go-editor	115	1	1	1	1		pass	185.973
+q15	go-editor	116	1	1	1	1			149.861
+q15	go-editor	117	1	0	0	0		fail	524.263
+q15	go-editor	118	1	0	0	1			61.367
+q15	go-editor	119	1	0	0	0			520.824
+q15	go-editor	120	1	1	1	1		pass	156.727
+q15	go-editor	121	1	1	1	1			143.063
+q15	go-editor	122	1	1	1	1			172.028
+q15	go-editor	123	1	0	0	0		fail	129.798
+q15	go-editor	124	1	1	1	1			49.953
+q15	go-editor	125	1	1	1	1		pass	117.372
+q15	go-editor	126	1	1	1	1		pass	65.159
+q15	go-editor	127	1	0	0	1			177.669
+q15	go-editor	128	1	0	0	1		fail	150.166
+q15	go-editor	129	1	0	0	1			145.085
+q15	go-editor	130	1	0	0	0		fail	512.204
+q15	go-editor	131	1	1	1	1			54.217
+q15	go-editor	132	1	0	0	1		pass	351.749
+q15	go-editor	133	1	0	0	1		pass	181.697
+q15	go-editor	134	1	1	1	1			196.364
+q15	go-editor	135	1	0	0	1			71.689
+q15	go-editor	136	1	0	0	1		fail	385.65
+q15	go-editor	137	1	1	1	1		pass	218.526
+q15	go-editor	138	1	0	0	1			154.485
+q15	go-editor	139	1	1	1	1			162.561
+q15	go-editor	140	1	0	0	1			149.992
+q15	go-editor	141	1	1	1	1		pass	131.834
+q15	go-editor	142	1	1	1	1			211.816
+q15	go-editor	143	1	1	1	1			173.503
+q15	go-editor	144	1	0	0	1			171.797
+q15	go-editor	145	1	1	1	1			187.952
+q15	go-editor	146	1	1	1	1		pass	135.378
+q15	go-editor	147	1	0	0	1		fail	259.253
+q15	go-editor	148	1	0	0	1			76.065
+q15	go-editor	149	1	1	1	1			136.251
+q15	go-editor	150	1	1	1	1			165.497
+q15	go-editor	151	1	1	1	1			168.009
+q15	go-editor	152	1	0	0	1			150.051
+q15	go-editor	153	1	0	0	1			181.487
+q15	go-editor	154	1	0	0	1		pass	497.837
+q15	go-editor	155	1	1	1	1		pass	162.681
+q15	go-editor	156	1	0	0	0			147.021
+q15	go-editor	157	1	0	0	0		fail	513.696
+q15	go-editor	158	1	1	1	1			238.448
+q15	go-editor	159	1	0	0	0		fail	564.685
+q15	go-editor	160	1	1	1	1			154.316
+q15	go-editor	161	1	1	1	1		pass	229.803
+q15	go-editor	162	1	1	1	1			128.222
+q15	go-editor	163	1	1	1	1		pass	167.729
+q15	go-editor	164	1	1	1	1		pass	131.032
+q15	go-editor	165	1	1	1	1			159.515
+q15	go-editor	166	1	0	0	1			165.588
+q15	go-editor	167	1	0	0	1			190.893
+q15	go-editor	168	1	1	1	1			159.076
+q15	go-editor	169	1	1	1	1		pass	148.847
+q15	go-editor	170	1	0	0	1		pass	63.535
+q15	go-editor	171	1	1	1	1			150.279
+q15	go-editor	172	1	1	1	1			182.975
+q15	go-editor	173	1	0	0	1			160.696
+q15	go-editor	174	1	1	1	1			140.52
+q15	go-editor	175	1	1	1	1			73.501
+q15	go-editor	176	1	1	1	1		pass	148.996
+q15	go-editor	177	1	0	1	1		pass	88.916
+q15	go-editor	178	1	0	0	1			153.535
+q15	go-editor	179	1	0	0	1			158.717
+q15	go-editor	180	1	1	1	1		pass	147.454
+q15	go-editor	181	1	1	1	1		pass	224.785
+q15	go-editor	182	1	0	0	0			491.008
+q15	go-editor	183	1	1	1	1		pass	89.141
+q15	go-editor	184	1	1	1	1		pass	53.169
+q15	go-editor	185	1	0	0	0		fail	183.801
+q15	go-editor	186	1	1	1	1			132.22
+q15	go-editor	187	1	0	0	1			159.483
+q15	go-editor	188	1	1	1	1		pass	153.604
+q15	go-editor	189	1	0	0	1		pass	168.72
+q15	go-editor	190	1	1	1	1		pass	163.462
+q15	go-editor	191	1	0	0	0			504.786
+q15	go-editor	192	1	0	0	1		pass	186.297
+q15	go-editor	193	1	1	1	1		pass	191.077
+q15	go-editor	194	1	1	1	1			172.372
+q15	go-editor	195	1	1	1	1			138.801
+q15	go-editor	196	1	1	1	1		pass	136.616
+q15	go-editor	197	1	0	0	0		fail	559.144
+q15	go-editor	198	1	1	1	1			164.152
+q15	go-typing	141	1	1	1	1		pass	0.429
+q15	go-typing	142	1	1	1	1			0.485
+q15	go-typing	143	1	1	1	1			160.623
+q15	go-typing	144	1	0	0	1			0.387
+q15	go-typing	145	1	1	1	1			0.45
+q15	go-typing	146	1	1	1	1		pass	0.483
+q15	go-typing	147	1	0	0	1		fail	32.741
+q15	go-typing	149	1	1	1	1			0.373
+q15	go-typing	150	1	1	1	1			83.135
+q15	go-typing	151	1	1	1	1			0.356
+q15	go-typing	152	1	0	0	1			0.371
+q15	go-typing	153	1	0	0	1			92.733
+q15	go-typing	154	1	0	0	1		pass	362.696
+q15	go-typing	155	1	1	1	1		pass	20.518
+q15	go-typing	156	1	0	0	0			0.35
+q15	go-typing	157	1	0	0	1		fail	510.028
+q15	go-typing	158	1	1	1	1			3.146
+q15	go-typing	159	1	0	0	0		fail	270.72
+q15	go-typing	160	1	1	1	1			0.37
+q15	go-typing	161	1	1	1	1		pass	94.661
+q15	go-typing	162	1	0	0	1			0.6
+q15	go-typing	163	1	1	1	1		pass	0.376
+q15	go-typing	164	1	1	1	1		pass	0.405
+q15	go-typing	165	1	1	1	1			78.583
+q15	go-typing	166	1	1	1	1			177.241
+q15	go-typing	167	1	0	0	1			0.37
+q15	go-typing	168	1	1	1	1			0.375
+q15	go-typing	169	1	1	1	1		pass	0.464
+q15	go-typing	170	1	0	0	1		fail	0.503
+q15	go-typing	171	1	1	1	1			0.399
+q15	go-typing	172	1	1	1	1			21.668
+q15	go-typing	173	1	0	0	1			0.419
+q15	go-typing	174	1	1	1	1			0.532
+q15	go-typing	175	1	1	1	1			0.445
+q15	go-typing	176	1	1	1	1		pass	0.377
+q15	go-typing	177	1	1	1	1		pass	0.593
+q15	go-typing	178	1	1	1	1			77.41
+q15	go-typing	179	1	0	0	1			0.369
+q15	go-typing	180	1	1	1	1		pass	61.686
+q15	go-typing	181	1	1	1	1		pass	91.072
+q15	go-typing	182	1	0	0	0			421.463
+q15	go-typing	183	1	1	1	1		pass	0.54
+q15	go-typing	184	1	1	1	1		pass	0.489
+q15	go-typing	185	1	0	0	0		fail	0.491
+q15	go-typing	186	1	1	1	1			0.53
+q15	go-typing	187	1	0	0	1			0.442
+q15	go-typing	188	1	1	1	1		pass	0.333
+q15	go-typing	189	1	0	0	1		pass	265.089
+q3	heldout	0	1	0	0	1	0		141.302
+q3	heldout	1	1	1	1	1	0		165.148
+q3	heldout	2	1	0	0	1	0		389.25
+q3	heldout	3	1	1	1	1	0		195.233
+q3	heldout	4	1	0	0	1	0		187.895
+q3	heldout	5	1	1	1	1	0		179.745
+q3	heldout	6	1	1	1	1	0		200.039
+q3	heldout	7	1	0	0	1	0		185.716
+q3	heldout	8	1	1	1	1	0		113.539
+q3	heldout	9	1	0	0	1	0		201.952
+q3	heldout	10	1	1	1	1	0		166.736
+q3	heldout	11	1	1	1	1	0		122.016
+q3	heldout	12	1	1	1	1	0		159.571
+q3	heldout	13	1	0	0	0	0		765.144
+q3	heldout	14	1	0	0	1	0		306.905
+q3	heldout	15	1	0	0	1	0		206.804
+q3	heldout	16	1	1	1	1	0		107.596
+q3	heldout	17	1	0	0	1	0		411.478
+q3	heldout	18	1	0	0	1	0		160.237
+q3	heldout	19	1	0	0	1	0		151.768
+q3	heldout	20	1	0	0	1	0		205.494
+q3	heldout	21	1	1	1	1	0		223.686
+q3	heldout	22	1	0	0	1	0		94.371
+q3	heldout	23	1	0	0	1	0		150.393
+q3	heldout	24	1	0	0	1	0		128.995
+q3	heldout	25	1	0	0	1	0		200.208
+q3	heldout	26	1	1	1	1	0		80.858
+q3	heldout	27	1	1	1	1	0		87.344
+q3	heldout	28	1	0	0	1	0		214.275
+q3	heldout	29	1	0	0	1	0		430.352
+q3	heldout	30	1	1	1	1	0		96.406
+q3	heldout	31	1	1	1	1	0		183.785
+q3	heldout	32	1	1	1	1	0		145.326
+q3	heldout	33	1	1	1	1	0		290.226
+q3	heldout	34	1	1	1	1	0		144.701
+q3	heldout	35	1	0	0	0	0		779.143
+q3	heldout	36	1	1	1	1	0		169.076
+q3	heldout	37	1	0	0	0	0		761.647
+q3	heldout	38	1	0	0	1	0		136.874
+q3	heldout	39	1	1	1	1	0		167.353
+q3	heldout	40	1	1	1	1	0		134.563
+q3	heldout	41	1	0	0	1	0		328.199
+q3	heldout	42	1	1	1	1	0		164.881
+q3	heldout	43	1	0	0	0	0		267.232
+q3	heldout	44	1	0	1	1	0		134.776
+q3	heldout	45	1	1	1	1	0		134.1
+q3	heldout	46	1	0	0	1	0		167.678
+q3	heldout	47	1	0	0	1	0		316.1
+q3	heldout	48	1	0	0	1	0		291.774
+q3	heldout	49	1	0	0	1	0		147.354
+q3	heldout	50	1	1	1	1	0		91.803
+q3	heldout	51	1	1	1	1	0		153.232
+q3	heldout	52	1	1	1	1	0		161.152
+q3	heldout	53	1	1	1	1	0		179.147
+q3	heldout	54	1	0	0	1	0		102.607
+q3	heldout	55	1	0	0	1	0		197.565
+q3	heldout	56	1	0	0	1	0		512.176
+q3	heldout	57	1	0	0	1	0		220.982
+q3	heldout	58	1	0	0	1	0		194.024
+q3	heldout	59	1	0	0	1	0		149.051
+q3	heldout	60	1	1	1	1	0		189.206
+q3	heldout	61	1	1	1	1	0		201.032
+q3	heldout	62	1	0	0	1	0		201.578
+q3	heldout	63	1	0	0	1	0		326.712
+q3	heldout	64	1	1	1	1	0		79.494
+q3	heldout	65	1	0	0	1	0		757.548
+q3	heldout	66	1	1	1	1	0		206.617
+q3	heldout	67	1	1	1	1	0		143.4
+q3	heldout	68	1	0	0	1	0		127.675
+q3	heldout	69	1	0	0	1	0		96.791
+q3	heldout	70	1	0	0	1	0		379.111
+q3	heldout	71	1	0	0	1	0		320.48
+q3	heldout	72	1	0	0	1	0		115.335
+q3	heldout	73	1	0	0	0	0		414.462
+q3	heldout	74	1	1	1	1	0		171.787
+q3	heldout	75	1	0	0	1	0		412.358
+q3	heldout	76	1	0	0	1	0		351.586
+q3	heldout	77	1	1	1	1	0		84.357
+q3	heldout	78	1	0	0	1	0		393.314
+q3	heldout	79	1	0	0	1	0		183.599
+q3	heldout	80	1	0	0	1	0		351.866
+q3	heldout	81	1	0	0	1	0		313.923
+q3	heldout	82	1	0	0	1	0		214.941
+q3	heldout	83	1	1	1	1	0		113.237
+q3	heldout	84	1	1	1	1	0		96.616
+q3	heldout	85	1	0	0	1	0		265.333
+q3	heldout	86	1	0	1	1	0		173.948
+q3	heldout	87	1	0	0	0	0		768.566
+q3	heldout	88	1	1	1	1	0		128.779
+q3	heldout	89	1	1	1	1	0		171.886
+q3	heldout	90	1	1	1	1	0		111.973
+q3	heldout	91	1	1	1	1	0		146.257
+q3	heldout	92	1	1	1	1	0		181.71
+q3	heldout	93	1	1	1	1	0		102.631
+q3	heldout	94	1	1	1	1	0		154.024
+q3	heldout	95	1	1	1	1	0		150.361
+q3	heldout	96	1	0	0	1	0		281.535
+q3	heldout	97	1	1	1	1	0		190.816
+q3	heldout	98	1	1	1	1	0		130.915
+q3	heldout	99	1	0	0	1	0		187.036
+q3	heldout	100	1	1	1	1	0		153.211
+q3	heldout	101	1	1	1	1	0		274.219
+q3	heldout	102	1	1	1	1	0		182.914
+q3	heldout	103	1	1	1	1	0		327.221
+q3	heldout	104	1	0	0	1	0		189.687
+q3	heldout	105	1	0	0	1	0		185.387
+q3	heldout	106	1	1	1	1	0		203.217
+q3	heldout	107	1	0	1	1	0		185.572
+q3	heldout	108	1	1	1	1	0		121.09
+q3	heldout	109	1	0	0	0	0		753.489
+q3	heldout	110	1	1	1	1	0		216.516
+q3	heldout	111	1	0	0	1	0		428.07
+q3	heldout	112	1	1	1	1	0		226.578
+q3	heldout	113	1	0	0	1	0		766.384
+q3	heldout	114	1	0	0	1	0		106.513
+q3	heldout	115	1	1	1	1	0		210.163
+q3	heldout	116	1	0	0	1	0		90.414
+q3	heldout	117	1	0	0	0	0		62.687
+q3	heldout	118	1	0	0	0	0		723.722
+q3	heldout	119	1	1	1	1	0		112.881
+q3	heldout	120	1	1	1	1	0		201.239
+q3	heldout	121	1	0	0	0	0		755.993
+q3	heldout	122	1	0	0	0	0		162.965
+q3	heldout	123	1	0	0	1	0		326.274
+q3	heldout	124	1	1	1	1	0		125.713
+q3	heldout	125	1	0	0	1	0		193.386
+q3	heldout	126	1	1	1	1	0		186.193
+q3	heldout	127	1	0	0	1	0		318.074
+q3	heldout	128	1	0	0	1	0		110.505
+q3	heldout	129	1	0	0	1	0		268.317
+q3	heldout	130	1	0	0	1	0		413.812
+q3	heldout	131	1	0	0	1	0		329.849
+q3	heldout	132	1	0	0	0	0		752.406
+q3	heldout	133	1	0	0	1	0		153.529
+q3	heldout	134	1	1	1	1	0		131.02
+q3	heldout	135	1	1	1	1	0		229.811
+q3	heldout	136	1	1	1	1	0		66.875
+q3	heldout	137	1	0	0	1	0		134.916
+q3	heldout	138	1	0	0	1	0		415.66
+q3	heldout	139	1	1	1	1	0		197.517
+q3	heldout	140	1	1	1	1	0		107.424
+q3	heldout	141	1	0	0	1	0		310.253
+q3	heldout	142	1	0	0	0	0		182.342
+q3	heldout	143	1	1	1	1	0		156.913
+q3	heldout	144	1	1	1	1	0		117.236
+q3	heldout	145	1	1	1	1	0		191.743
+q3	heldout	146	1	1	1	1	0		200.544
+q3	heldout	147	1	0	0	0	0		787.016
+q3	heldout	148	1	0	0	1	0		386.672
+q3	heldout	149	1	0	0	1	0		430.579
+q3	heldout	150	1	1	1	1	0		161.125
+q3	heldout	151	1	1	1	1	0		185.571
+q3	heldout	152	1	1	1	1	0		195.797
+q3	heldout	153	1	0	0	1	0		314.258
+q3	heldout	154	1	1	1	1	0		271.286
+q3	heldout	155	1	1	1	1	0		219.995
+q3	heldout	156	1	0	0	1	0		775.178
+q3	heldout	157	1	0	0	1	0		151.893
+q3	heldout	158	1	0	0	0	0		273.657
+q3	heldout	159	1	0	0	1	0		168.33
+q3	heldout	160	1	0	0	0	0		440.962
+q3	heldout	161	1	0	0	1	0		512.541
+q3	heldout	162	1	1	1	1	0		219.401
+q3	heldout	163	1	1	1	1	0		215.595
+q3	heldout	164	1	0	0	1	0		163.534
+q3	heldout	165	1	1	1	1	0		181.83
+q3	heldout	166	1	0	0	0	0		753.104
+q3	heldout	167	1	1	1	1	0		199.118
+q3	heldout	168	1	1	1	1	0		145.532
+q3	heldout	169	1	0	0	1	0		219.616
+q3	heldout	170	1	1	1	1	0		228.585
+q3	heldout	171	1	1	1	1	0		124.273
+q3	heldout	172	1	1	1	1	0		207.781
+q3	heldout	173	1	1	1	1	0		92.74
+q3	heldout	174	1	1	1	1	0		158.077
+q3	heldout	175	1	0	0	1	0		439.225
+q3	heldout	176	1	0	0	1	0		95.34
+q3	heldout	177	1	1	1	1	0		163.152
+q3	heldout	178	1	1	1	1	0		207.945
+q3	heldout	179	1	1	1	1	0		193.743
+q3	heldout	180	1	1	1	1	0		202.765
+q3	heldout	181	1	1	1	1	0		119.066
+q3	heldout	182	1	1	1	1	0		109.056
+q3	heldout	183	1	0	0	0	0		783.689
+q3	heldout	184	1	1	1	1	0		152.097
+q3	heldout	185	1	0	0	1	0		169.607
+q3	heldout	186	1	1	1	1	0		94.921
+q3	heldout	187	1	0	0	1	0		729.323
+q3	heldout	188	1	1	1	1	0		87.313
+q3	heldout	189	1	1	1	1	0		201.223
+q3	heldout	190	1	0	0	0	0		161.49
+q3	heldout	191	1	1	1	1	0		228.053
+q3	heldout	192	1	1	1	1	0		244.884
+q3	heldout	193	1	1	1	1	0		164.096
+q3	heldout	194	1	0	0	0	0		201.792
+q3	heldout	195	1	0	0	1	0		498.767
+q3	heldout	196	1	1	1	1	0		164.037
+q3	heldout	197	1	0	0	1	0		167.248
+q3	heldout	198	1	1	1	1	0		79.027
+q3	heldout	199	1	0	0	0	0		763.114
+q3	heldout	200	1	0	0	1	0		65.894
+q3	heldout	201	1	1	1	1	0		190.531
+q3	heldout	202	1	1	1	1	0		88.577
+q3	heldout	203	1	0	0	1	0		158.545
+q3	heldout	204	1	0	0	1	0		216.609
+q3	heldout	205	1	0	0	1	0		256.578
+q3	heldout	206	1	1	1	1	0		187.46
+q3	heldout	207	1	0	0	1	0		138.237
+q3	heldout	208	1	0	0	1	0		310.873
+q3	heldout	209	1	0	0	1	0		396.974
+q3	heldout	210	1	1	1	1	0		158.647
+q3	heldout	211	1	1	1	1	0		210.599
+q3	heldout	212	1	1	1	1	0		312.387
+q3	heldout	213	1	1	1	1	0		126.447
+q3	heldout	214	1	0	0	1	0		205.652
+q3	heldout	215	1	0	0	1	0		203.843
+q3	heldout	216	1	1	1	1	0		203.321
+q3	heldout	217	1	1	1	1	0		115.248
+q3	heldout	218	1	1	1	1	0		78.597
+q3	heldout	219	1	1	1	1	0		67.456
+q3	heldout	220	1	0	0	1	0		708.035
+q3	heldout	221	1	0	0	0	0		758.194
+q3	heldout	222	1	1	1	1	0		106.851
+q3	heldout	223	1	0	0	1	0		595.602
+q3	heldout	224	1	0	0	1	0		311.716
+q3	heldout	225	1	0	0	1	0		205.013
+q3	heldout	226	1	1	1	1	0		208.867
+q3	heldout	227	1	1	1	1	0		144.667
+q3	heldout	228	1	0	0	0	0		783.885
+q3	heldout	229	1	0	0	1	0		218.522
+q3	heldout	230	1	0	0	1	0		123.941
+q3	heldout	231	1	1	1	1	0		187.411
+q3	heldout	232	1	0	0	1	0		154.623
+q3	heldout	233	1	0	0	1	0		120.925
+q3	heldout	234	1	1	1	1	0		122.104
+q3	heldout	235	1	0	0	1	0		212.407
+q3	heldout	236	1	0	0	1	0		203.757
+q3	heldout	237	1	0	0	1	0		255.695
+q3	heldout	238	1	0	0	1	0		270.606
+q3	heldout	239	1	1	1	1	0		88.486
+q3	heldout	240	1	1	1	1	0		188.434
+q3	heldout	241	1	0	0	1	0		276.049
+q3	heldout	242	1	1	1	1	0		172.813
+q3	heldout	243	1	0	0	1	0		290.513
+q3	heldout	244	1	1	1	1	0		87.64
+q3	heldout	245	1	1	1	1	0		144.81
+q3	heldout	246	1	0	0	1	0		138.859
+q3	heldout	247	1	0	0	1	0		172.692
+q3	heldout	248	1	1	1	1	0		207.529
+q3	heldout	249	1	1	1	1	0		201.908
+q3	heldout	250	1	0	0	1	0		787.032
+q3	heldout	251	1	1	1	1	0		115.067
+q3	heldout	252	1	0	0	0	0		726.996
+q3	heldout	253	1	1	1	1	0		85.229
+q3	heldout	254	1	0	0	1	0		303.859
+q3	heldout	255	1	1	1	1	0		161.595
+q3	heldout	256	1	0	0	1	0		314.0
+q3	heldout	257	1	1	1	1	0		124.183
+q3	heldout	258	1	1	1	1	0		199.682
+q3	heldout	259	1	0	0	1	0		390.068
+q3	heldout	260	1	1	1	1	0		186.889
+q3	heldout	261	1	1	1	1	0		199.755
+q3	heldout	262	1	0	0	1	0		196.53
+q3	heldout	263	1	1	1	1	0		216.605
+q3	heldout	264	1	0	0	1	0		308.128
+q3	heldout	265	1	1	1	1	0		273.761
+q3	heldout	266	1	1	1	1	0		172.84
+q3	heldout	267	1	0	0	1	0		270.999
+q3	heldout	268	1	1	1	1	0		130.426
+q3	heldout	269	1	1	1	1	0		162.444
+q3	heldout	270	1	0	0	1	0		567.085
+q3	heldout	271	1	1	1	1	0		104.051
+q3	heldout	272	1	0	0	0	0		115.491
+q3	heldout	273	1	0	0	1	0		148.788
+q3	heldout	274	1	1	1	1	0		163.555
+q3	heldout	275	1	0	0	1	0		122.236
+q3	heldout	276	1	0	0	1	0		113.025
+q3	heldout	277	1	0	0	0	0		199.598
+q3	heldout	278	1	1	1	1	0		105.651
+q3	heldout	279	1	1	1	1	0		105.25
+q3	heldout	280	1	0	0	1	0		191.971
+q3	heldout	281	1	1	1	1	0		216.919
+q3	heldout	282	1	1	1	1	0		194.104
+q3	heldout	283	1	1	1	1	0		174.669
+q3	heldout	284	1	1	1	1	0		197.642
+q3	heldout	285	1	0	0	1	0		113.592
+q3	heldout	286	1	0	0	1	0		281.353
+q3	heldout	287	1	0	0	1	0		157.472
+q3	heldout	288	1	0	0	0	0		481.875
+q3	heldout	289	1	0	0	1	0		167.63
+q3	heldout	290	1	0	0	1	0		211.829
+q3	heldout	291	1	0	0	1	0		428.593
+q3	heldout	292	1	0	0	0	0		220.989
+q3	heldout	293	1	1	1	1	0		197.62
+q3	heldout	294	1	0	0	1	0		177.655
+q3	heldout	295	1	0	0	1	0		198.739
+q3	heldout	296	1	1	1	1	0		155.441
+q3	heldout	297	1	1	1	1	0		215.064
+q3	heldout	298	1	1	1	1	0		144.427
+q3	heldout	299	1	1	1	1	0		74.034
+q3	heldout	300	1	1	1	1	0		206.842
+q3	heldout	301	1	0	0	0	0		123.004
+q3	heldout	302	1	0	0	1	0		330.31
+q3	heldout	303	1	0	0	0	0		723.97
+q3	heldout	304	1	0	0	0	0		81.063
+q3	heldout	305	1	0	0	0	0		762.324
+q3	heldout	306	1	1	1	1	0		103.243
+q3	heldout	307	1	1	1	1	0		161.696
+q3	heldout	308	1	1	1	1	0		193.689
+q3	heldout	309	1	0	0	1	0		186.648
+q3	heldout	310	1	1	1	1	0		70.897
+q3	heldout	311	1	1	1	1	0		161.832
+q3	heldout	312	1	1	1	1	0		190.052
+q3	heldout	313	1	0	0	0	0		772.357
+q3	heldout	314	1	1	1	1	0		237.816
+q3	heldout	315	1	1	1	1	0		328.814
+q3	heldout	316	1	0	0	1	0		76.689
+q3	heldout	317	1	0	0	0	0		215.625
+q3	heldout	318	1	0	0	1	0		221.782
+q3	heldout	319	1	1	1	1	0		198.725
+q3	heldout	320	1	1	1	1	0		145.549
+q3	heldout	321	1	1	1	1	0		216.479
+q3	heldout	322	1	0	0	1	0		783.278
+q3	heldout	323	1	1	1	1	0		152.078
+q3	heldout	324	1	1	1	1	0		193.397
+q3	heldout	325	1	0	0	1	0		186.991
+q3	heldout	326	1	0	0	1	0		717.228
+q3	heldout	327	1	0	0	0	0		329.141
+q3	heldout	328	1	1	1	1	0		133.613
+q3	heldout	329	1	1	1	1	0		106.783
+q3	heldout	330	1	0	0	0	0		200.995
+q3	heldout	331	1	0	0	1	0		182.624
+q3	heldout	332	1	1	1	1	0		184.095
+q3	heldout	333	1	0	0	1	0		173.538
+q3	heldout	334	1	1	1	1	0		180.092
+q3	heldout	335	1	0	0	1	0		171.501
+q3	heldout	336	1	0	0	1	0		178.168
+q3	heldout	337	1	0	1	1	0		197.096
+q3	heldout	338	1	0	0	0	0		713.713
+q3	heldout	339	1	0	0	1	0		152.38
+q3	heldout	340	1	1	1	1	0		81.509
+q3	heldout	341	1	1	1	1	0		180.501
+q3	heldout	342	1	1	1	1	0		209.757
+q3	heldout	343	1	0	0	0	0		241.541
+q3	heldout	344	1	0	0	1	0		119.304
+q3	heldout	345	1	0	0	1	0		786.026
+q3	heldout	346	1	1	1	1	0		195.82
+q3	heldout	347	1	0	0	0	0		235.649
+q3	heldout	348	1	0	0	0	0		774.728
+q3	heldout	349	1	0	1	1	0		66.327
+q3	heldout	350	1	0	0	1	0		96.611
+q3	heldout	351	1	1	1	1	0		161.397
+q3	heldout	352	1	0	0	1	0		71.937
+q3	heldout	353	1	0	0	0	0		795.755
+q3	heldout	354	1	1	1	1	0		109.212
+q3	heldout	355	1	0	0	0	0		749.184
+q3	heldout	356	1	0	0	1	0		64.372
+q3	heldout	357	1	0	0	1	0		368.478
+q3	heldout	358	1	0	0	1	0		246.201
+q3	heldout	359	1	1	1	1	0		89.842
+q3	heldout	360	1	0	0	1	0		430.988
+q3	heldout	361	1	0	0	1	0		192.141
+q3	heldout	362	1	0	0	1	0		763.521
+q3	heldout	363	1	0	0	1	0		171.528
+q3	heldout	364	1	0	0	1	0		212.715
+q3	heldout	365	1	1	1	1	0		127.526
+q3	heldout	366	1	0	0	1	0		137.663
+q3	heldout	367	1	1	1	1	0		150.043
+q3	heldout	368	1	1	1	1	0		192.427
+q3	heldout	369	1	0	0	1	0		337.922
+q3	heldout	370	1	1	1	1	0		217.823
+q3	heldout	371	1	1	1	1	0		215.436
+q3	heldout	372	1	1	1	1	0		154.133
+q3	heldout	373	1	1	1	1	0		186.113
+q3	heldout	374	1	1	1	1	0		191.184
+q3	heldout	375	1	0	0	1	0		162.421
+q3	heldout	376	1	0	0	1	0		192.651
+q3	heldout	377	1	1	1	1	0		120.664
+q3	heldout	378	1	0	0	1	0		324.381
+q3	heldout	379	1	0	0	1	0		320.653
+q3	heldout	380	1	0	0	1	0		333.942
+q3	heldout	381	1	0	0	1	0		190.832
+q3	heldout	382	1	1	1	1	0		229.94
+q3	heldout	383	1	1	1	1	0		190.084
+q3	heldout	384	1	0	0	1	0		196.721
+q3	heldout	385	1	1	1	1	0		109.299
+q3	heldout	386	1	0	0	1	0		175.938
+q3	heldout	387	1	1	1	1	0		187.183
+q3	heldout	388	1	0	0	1	0		206.927
+q3	heldout	389	1	1	1	1	0		220.663
+q3	heldout	390	1	0	0	1	0		251.03
+q3	heldout	391	1	0	0	1	0		777.6
+q3	heldout	392	1	0	0	1	0		525.521
+q3	heldout	393	1	0	0	1	0		179.158
+q3	heldout	394	1	1	1	1	0		189.933
+q3	heldout	395	1	1	1	1	0		140.983
+q3	heldout	396	1	1	1	1	0		158.674
+q3	heldout	397	1	0	0	1	0		92.534
+q3	heldout	398	1	1	1	1	0		178.353
+q3	heldout	399	1	0	0	0	0		709.549
+q3	heldout	400	1	0	0	0	0		776.679
+q3	heldout	401	1	0	0	1	0		123.097
+q3	heldout	402	1	0	0	1	0		130.847
+q3	heldout	403	1	0	0	1	0		86.67
+q3	heldout	404	1	0	0	1	0		102.363
+q3	heldout	405	1	0	0	0	0		758.99
+q3	heldout	406	1	0	0	0	0		739.717
+q3	heldout	407	1	1	1	1	0		179.166
+q3	heldout	408	1	0	0	1	0		310.684
+q3	heldout	409	1	1	1	1	0		313.88
+q3	heldout	410	1	1	1	1	0		221.524
+q3	heldout	411	1	0	0	1	0		275.878
+q3	heldout	412	1	0	0	1	0		159.2
+q3	heldout	413	1	0	0	1	0		225.505
+q3	heldout	414	1	1	1	1	0		205.703
+q3	heldout	415	1	0	0	1	0		195.946
+q3	heldout	416	1	0	0	0	0		716.861
+q3	heldout	417	1	1	1	1	0		102.509
+q3	heldout	418	1	1	1	1	0		108.083
+q3	heldout	419	1	0	0	0	0		778.654
+q3	heldout	420	1	0	0	1	0		285.485
+q3	heldout	421	1	1	1	1	0		96.087
+q3	heldout	422	1	0	0	1	0		208.733
+q3	heldout	423	1	1	1	1	0		133.286
+q3	heldout	424	1	0	0	1	0		211.047
+q3	heldout	425	1	0	0	1	0		239.606
+q3	heldout	426	1	0	0	1	0		250.536
+q3	heldout	427	1	0	0	0	0		300.434
+q3	heldout	428	1	1	1	1	0		129.315
+q3	heldout	429	1	0	0	1	0		101.542
+q3	heldout	430	1	0	0	1	0		126.829
+q3	heldout	431	1	0	0	1	0		312.108
+q3	heldout	432	1	1	1	1	0		128.016
+q3	heldout	433	1	1	1	1	0		178.571
+q3	heldout	434	1	1	1	1	0		198.922
+q3	heldout	435	1	0	0	0	0		330.413
+q3	heldout	436	1	1	1	1	0		171.722
+q3	heldout	437	1	1	1	1	0		137.318
+q3	heldout	438	1	0	0	1	0		172.99
+q3	heldout	439	0	0	0	0	0		111.497
+q3	heldout	440	1	0	0	0	0		163.476
+q3	heldout	441	1	0	0	1	0		229.341
+q3	heldout	442	1	0	0	1	0		281.951
+q3	heldout	443	1	1	1	1	0		210.533
+q3	heldout	444	1	1	1	1	0		75.019
+q3	heldout	445	1	1	1	1	0		111.413
+q3	heldout	446	1	0	0	1	0		224.474
+q3	heldout	447	1	0	0	1	0		57.82
+q3	heldout	448	1	1	1	1	0		85.831
+q3	heldout	449	1	0	0	0	0		124.875
+q3	heldout	450	1	1	1	1	0		420.816
+q3	heldout	451	1	0	0	0	0		713.518
+q3	heldout	452	1	0	0	1	0		254.099
+q3	heldout	453	1	1	1	1	0		169.705
+q3	heldout	454	1	1	1	1	0		141.071
+q3	heldout	455	1	1	1	1	0		203.331
+q3	heldout	456	1	0	0	1	0		215.237
+q3	heldout	457	1	0	0	1	0		278.921
+q3	heldout	458	1	1	1	1	0		153.608
+q3	heldout	459	1	1	1	1	0		162.13
+q3	heldout	460	1	1	1	1	0		184.367
+q3	heldout	461	1	1	1	1	0		164.729
+q3	heldout	462	1	1	1	1	0		182.375
+q3	heldout	463	1	0	0	1	0		218.009
+q3	heldout	464	1	1	1	1	0		177.14
+q3	heldout	465	1	1	1	1	0		163.281
+q3	heldout	466	1	1	1	1	0		94.077
+q3	heldout	467	1	1	1	1	0		111.384
+q3	heldout	468	1	1	1	1	0		139.03
+q3	heldout	469	1	1	1	1	0		155.285
+q3	heldout	470	1	0	0	1	0		122.686
+q3	heldout	471	1	0	0	1	0		450.452
+q3	heldout	472	1	1	1	1	0		186.578
+q3	heldout	473	1	0	0	1	0		196.937
+q3	heldout	474	1	0	0	1	0		261.885
+q3	heldout	475	1	0	0	1	0		100.452
+q3	heldout	476	1	0	0	1	0		338.754
+q3	heldout	477	1	1	1	1	0		174.208
+q3	heldout	478	1	1	1	1	0		152.023
+q3	heldout	479	1	0	0	1	0		136.551
+q3	heldout	480	1	0	0	0	0		725.05
+q3	heldout	481	1	0	0	0	0		175.813
+q3	heldout	482	1	1	1	1	0		229.038
+q3	heldout	483	1	1	1	1	0		122.132
+q3	heldout	484	1	0	0	0	0		763.982
+q3	heldout	485	1	0	0	1	0		157.481
+q3	heldout	486	1	1	1	1	0		133.501
+q3	heldout	487	1	1	1	1	0		227.865
+q3	heldout	488	1	0	0	1	0		167.603
+q3	heldout	489	1	1	1	1	0		147.429
+q3	heldout	490	1	0	0	0	0		184.269
+q3	heldout	491	1	0	0	0	0		177.801
+q3	heldout	492	1	0	0	0	0		212.07
+q3	heldout	493	1	0	0	1	0		172.168
+q3	heldout	494	1	0	0	1	0		175.355
+q3	heldout	495	1	0	0	1	0		451.912
+q3	heldout	496	1	1	1	1	0		147.472
+q3	heldout	497	1	0	0	1	0		224.869
+q3	heldout	498	1	0	0	1	0		212.144
+q3	heldout	499	1	1	1	1	0		233.663
+q3	heldout	500	1	1	1	1	0		99.462
+q3	heldout	501	1	1	1	1	0		93.084
+q3	heldout	502	1	1	1	1	0		192.244
+q3	heldout	503	1	0	0	1	0		184.51
+q3	heldout	504	1	1	1	1	0		195.074
+q3	heldout	505	1	1	1	1	0		146.596
+q3	heldout	506	1	0	0	1	0		263.7
+q3	heldout	507	1	1	1	1	0		185.079
+q3	heldout	508	1	0	0	1	0		705.236
+q3	heldout	509	1	0	0	0	0		796.888
+q3	heldout	510	1	0	0	0	0		132.245
+q3	heldout	511	1	0	0	1	0		184.108
+q3	go-editor	41	1	1	1	1		pass	224.194
+q3	go-editor	42	1	1	1	1		pass	237.485
+q3	go-editor	43	1	1	1	1			240.054
+q3	go-editor	44	1	0	0	1			102.803
+q3	go-editor	45	1	0	0	0			721.104
+q3	go-editor	46	1	0	0	1		pass	321.16
+q3	go-editor	47	1	1	1	1		pass	121.711
+q3	go-editor	48	1	1	1	1			187.016
+q3	go-editor	49	1	0	0	1			67.979
+q3	go-editor	50	1	1	1	1			276.665
+q3	go-editor	51	1	0	0	1			334.173
+q3	go-editor	52	1	1	1	1		pass	86.06
+q3	go-editor	53	1	1	1	1		pass	241.946
+q3	go-editor	54	1	0	0	1			185.079
+q3	go-editor	55	1	1	1	1		pass	219.024
+q3	go-editor	56	1	1	1	1			151.935
+q3	go-editor	57	1	0	0	1			224.162
+q3	go-editor	58	1	0	0	1		pass	132.587
+q3	go-editor	59	1	1	1	1			214.925
+q3	go-editor	60	1	1	1	1			240.229
+q3	go-editor	61	1	1	1	1		pass	159.845
+q3	go-editor	62	1	0	0	0			136.32
+q3	go-editor	63	1	1	1	1			97.003
+q3	go-editor	64	1	0	0	1			269.466
+q3	go-editor	65	1	1	1	1			131.524
+q3	go-editor	66	1	1	1	1			72.498
+q3	go-editor	67	1	0	0	1		fail	309.211
+q3	go-editor	68	1	1	1	1			134.064
+q3	go-editor	69	1	1	1	1		pass	222.894
+q3	go-editor	70	1	0	0	1			113.435
+q3	go-editor	71	1	1	1	1		pass	343.633
+q3	go-editor	72	1	1	1	1		pass	142.113
+q3	go-editor	73	1	1	1	1		pass	97.89
+q3	go-editor	74	1	1	1	1			149.753
+q3	go-editor	75	1	0	0	1		pass	225.965
+q3	go-editor	76	1	1	1	1		pass	113.691
+q3	go-editor	77	1	1	1	1			157.466
+q3	go-editor	78	1	0	0	1			318.406
+q3	go-editor	79	1	1	1	1		pass	258.986
+q3	go-editor	80	1	1	1	1		pass	201.25
+q3	go-editor	81	1	0	0	1			288.19
+q3	go-editor	82	1	0	0	1			208.541
+q3	go-editor	83	1	1	1	1			194.596
+q3	go-editor	84	1	1	1	1			121.82
+q3	go-editor	85	1	1	1	1		pass	117.725
+q3	go-editor	86	1	1	1	1		pass	209.851
+q3	go-editor	87	1	1	1	1			138.039
+q3	go-editor	88	1	1	1	1		pass	158.101
+q3	go-editor	89	1	1	1	1			75.533
+q3	go-editor	90	1	0	1	1			188.208
+q3	go-editor	91	1	0	1	1		pass	199.454
+q3	go-editor	92	1	0	0	0			385.049
+q3	go-editor	93	1	0	0	1			203.827
+q3	go-editor	94	1	1	1	1		pass	161.063
+q3	go-editor	95	1	0	0	1			99.091
+q3	go-editor	96	1	1	1	1			249.842
+q3	go-editor	97	1	1	1	1		pass	145.556
+q3	go-editor	98	1	0	0	1			194.308
+q3	go-editor	99	1	1	1	1			121.625
+q3	go-editor	100	1	1	1	1		pass	206.238
+q3	go-editor	101	1	1	1	1			221.228
+q3	go-editor	102	1	1	1	1		pass	152.955
+q3	go-editor	103	1	1	1	1			169.135
+q3	go-editor	104	1	0	0	1		pass	142.646
+q3	go-editor	105	1	0	0	1		pass	207.812
+q3	go-editor	106	1	0	0	1			163.198
+q3	go-editor	107	1	0	0	1			75.931
+q3	go-editor	108	1	1	1	1		pass	129.955
+q3	go-editor	109	1	0	0	1		fail	425.862
+q3	go-editor	110	1	1	1	1			76.548
+q3	go-editor	111	1	1	1	1			189.455
+q3	go-editor	112	1	0	0	0			269.343
+q3	go-editor	113	1	0	0	0			792.283
+q3	go-editor	114	1	0	0	1		pass	332.624
+q3	go-editor	115	1	1	1	1		pass	205.036
+q3	go-editor	116	1	1	1	1			185.01
+q3	go-editor	117	1	0	0	1		fail	244.666
+q3	go-editor	118	1	0	0	1			172.336
+q3	go-editor	119	1	0	0	0			798.009
+q3	go-editor	120	1	1	1	1		pass	181.711
+q3	go-editor	121	1	0	0	0			820.138
+q3	go-editor	122	1	1	1	1			164.683
+q3	go-editor	123	1	0	0	0		fail	249.705
+q3	go-editor	124	1	0	0	1			53.462
+q3	go-editor	125	1	1	1	1		pass	181.59
+q3	go-editor	126	1	1	1	1		pass	96.701
+q3	go-editor	127	1	0	0	1			228.086
+q3	go-editor	128	1	0	0	1		fail	179.105
+q3	go-editor	129	1	1	1	1			211.86
+q3	go-editor	130	1	0	0	0		fail	804.125
+q3	go-editor	131	1	1	1	1			82.491
+q3	go-editor	132	1	0	0	1		pass	603.88
+q3	go-editor	133	1	0	0	1		pass	168.609
+q3	go-editor	134	1	1	1	1			311.084
+q3	go-editor	135	1	1	1	1			111.354
+q3	go-editor	136	1	1	1	1		pass	215.062
+q3	go-editor	137	1	1	1	1		pass	126.762
+q3	go-editor	138	1	1	1	1			221.963
+q3	go-editor	139	1	1	1	1			155.199
+q3	go-editor	140	1	1	1	1			94.072
+q3	go-editor	141	1	1	1	1		pass	122.634
+q3	go-editor	142	1	1	1	1			271.608
+q3	go-editor	143	1	1	1	1			170.692
+q3	go-editor	144	1	0	0	0			739.687
+q3	go-editor	145	1	1	1	1			236.161
+q3	go-editor	146	1	1	1	1		pass	77.811
+q3	go-editor	147	1	0	0	1		fail	185.243
+q3	go-editor	148	1	0	0	1			178.499
+q3	go-editor	149	1	1	1	1			83.649
+q3	go-editor	150	1	1	1	1			126.957
+q3	go-editor	151	1	1	1	1			198.396
+q3	go-editor	152	1	0	0	1			242.452
+q3	go-editor	153	1	0	0	0			232.322
+q3	go-editor	154	1	0	0	1		fail	768.749
+q3	go-editor	155	1	1	1	1		pass	119.055
+q3	go-editor	156	1	0	0	0			179.973
+q3	go-editor	157	1	1	1	1		pass	166.116
+q3	go-editor	158	1	1	1	1			237.731
+q3	go-editor	159	1	0	0	0		fail	799.338
+q3	go-editor	160	1	1	1	1			186.304
+q3	go-editor	161	1	1	1	1		pass	217.15
+q3	go-editor	162	1	1	1	1			141.429
+q3	go-editor	163	1	1	1	1		pass	133.573
+q3	go-editor	164	1	1	1	1		pass	82.731
+q3	go-editor	165	1	1	1	1			195.272
+q3	go-editor	166	1	1	1	1			212.505
+q3	go-editor	167	1	1	1	1			177.954
+q3	go-editor	168	1	1	1	1			106.044
+q3	go-editor	169	1	0	0	1		pass	265.815
+q3	go-editor	170	1	1	1	1		pass	71.252
+q3	go-editor	171	1	1	1	1			165.923
+q3	go-editor	172	1	1	1	1			177.798
+q3	go-editor	173	1	0	0	1			199.305
+q3	go-editor	174	1	1	1	1			201.877
+q3	go-editor	175	1	1	1	1			111.712
+q3	go-editor	176	1	1	1	1		pass	159.756
+q3	go-editor	177	1	0	1	1		pass	120.135
+q3	go-editor	178	1	0	0	1			186.506
+q3	go-editor	179	1	0	0	1			184.975
+q3	go-editor	180	1	1	1	1		pass	170.098
+q3	go-editor	181	1	1	1	1		pass	190.325
+q3	go-editor	182	1	0	0	1			213.287
+q3	go-editor	183	1	1	1	1		pass	142.509
+q3	go-editor	184	1	1	1	1		pass	76.096
+q3	go-editor	185	1	1	1	1		pass	162.89
+q3	go-editor	186	1	1	1	1			64.382
+q3	go-editor	187	1	1	1	1			193.444
+q3	go-editor	188	1	1	1	1		pass	178.92
+q3	go-editor	189	1	0	0	1		pass	212.814
+q3	go-editor	190	1	1	1	1		pass	129.456
+q3	go-editor	191	1	0	0	0			792.726
+q3	go-editor	192	1	0	0	1		pass	554.418
+q3	go-editor	193	1	1	1	1		pass	270.624
+q3	go-editor	194	1	1	1	1			215.098
+q3	go-editor	195	1	1	1	1			168.811
+q3	go-editor	196	1	1	1	1		pass	273.816
+q3	go-editor	197	1	0	0	1		fail	344.516
+q3	go-editor	198	1	1	1	1			190.9
+q3	go-typing	141	1	1	1	1		pass	0.49
+q3	go-typing	142	1	1	1	1			230.523
+q3	go-typing	143	1	1	1	1			148.006
+q3	go-typing	144	1	0	0	0			654.84
+q3	go-typing	145	1	1	1	1			158.901
+q3	go-typing	146	1	1	1	1		pass	0.464
+q3	go-typing	147	1	0	0	1		fail	0.358
+q3	go-typing	149	1	1	1	1			0.448
+q3	go-typing	150	1	1	1	1			120.506
+q3	go-typing	151	1	1	1	1			143.436
+q3	go-typing	152	1	0	0	1			150.416
+q3	go-typing	153	1	0	0	0			204.349
+q3	go-typing	154	1	0	0	1		fail	807.894
+q3	go-typing	155	1	1	1	1		pass	128.237
+q3	go-typing	156	1	0	0	0			0.515
+q3	go-typing	157	1	1	1	1		pass	238.825
+q3	go-typing	158	1	1	1	1			44.122
+q3	go-typing	159	1	1	1	1		pass	262.381
+q3	go-typing	160	1	1	1	1			133.421
+q3	go-typing	161	1	1	1	1		pass	210.004
+q3	go-typing	162	1	1	1	1			0.376
+q3	go-typing	163	1	1	1	1		pass	124.961
+q3	go-typing	164	1	1	1	1		pass	0.608
+q3	go-typing	165	1	1	1	1			193.258
+q3	go-typing	166	1	1	1	1			235.235
+q3	go-typing	167	1	0	1	1			167.131
+q3	go-typing	168	1	1	1	1			0.595
+q3	go-typing	169	1	0	0	1		pass	290.332
+q3	go-typing	170	1	1	1	1		pass	0.553
+q3	go-typing	171	1	1	1	1			0.399
+q3	go-typing	172	1	1	1	1			236.07
+q3	go-typing	173	1	0	0	1			200.567
+q3	go-typing	174	1	1	1	1			0.541
+q3	go-typing	175	1	1	1	1			0.421
+q3	go-typing	176	1	1	1	1		pass	95.677
+q3	go-typing	177	1	1	1	1		pass	96.993
+q3	go-typing	178	1	1	1	1			192.185
+q3	go-typing	179	1	0	0	1			104.348
+q3	go-typing	180	1	1	1	1		pass	0.781
+q3	go-typing	181	1	1	1	1		pass	223.92
+q3	go-typing	182	1	0	0	0			776.012
+q3	go-typing	183	1	1	1	1		pass	0.327
+q3	go-typing	184	1	1	1	1		pass	0.559
+q3	go-typing	185	1	0	0	0		fail	358.485
+q3	go-typing	186	1	1	1	1			0.64
+q3	go-typing	187	1	1	1	1			0.396
+q3	go-typing	188	1	1	1	1		pass	0.417
+q3	go-typing	189	1	0	0	1		fail	629.192
+q7	heldout	0	1	0	0	0	0		209.488
+q7	heldout	1	1	1	1	1	0		344.412
+q7	heldout	2	1	1	1	1	0		465.006
+q7	heldout	3	1	1	1	1	0		356.942
+q7	heldout	4	1	0	0	1	0		265.447
+q7	heldout	5	1	1	1	1	0		338.587
+q7	heldout	6	1	1	1	1	0		364.832
+q7	heldout	7	1	0	0	1	0		338.374
+q7	heldout	8	1	1	1	1	0		214.713
+q7	heldout	9	1	0	0	1	0		416.417
+q7	heldout	10	1	1	1	1	0		222.822
+q7	heldout	11	1	1	1	1	0		312.851
+q7	heldout	12	1	1	1	1	0		215.015
+q7	heldout	13	1	0	0	0	0		1327.939
+q7	heldout	14	1	1	1	1	0		411.835
+q7	heldout	15	1	1	1	1	0		471.79
+q7	heldout	16	1	1	1	1	0		210.852
+q7	heldout	17	1	0	0	1	0		240.35
+q7	heldout	18	1	1	1	1	0		208.877
+q7	heldout	19	1	0	0	1	0		300.441
+q7	heldout	20	1	0	0	1	0		420.279
+q7	heldout	21	1	1	1	1	0		355.695
+q7	heldout	22	1	1	1	1	0		115.477
+q7	heldout	23	1	0	0	1	0		340.59
+q7	heldout	24	1	0	0	1	0		243.909
+q7	heldout	25	1	0	0	1	0		284.344
+q7	heldout	26	1	1	1	1	0		212.24
+q7	heldout	27	1	1	1	1	0		253.958
+q7	heldout	28	1	1	1	1	0		320.686
+q7	heldout	29	1	0	0	1	0		334.19
+q7	heldout	30	1	1	1	1	0		159.021
+q7	heldout	31	1	1	1	1	0		260.21
+q7	heldout	32	1	1	1	1	0		270.639
+q7	heldout	33	1	1	1	1	0		488.067
+q7	heldout	34	1	1	1	1	0		270.831
+q7	heldout	35	1	0	0	0	0		1354.336
+q7	heldout	36	1	1	1	1	0		295.014
+q7	heldout	37	1	1	1	1	0		169.76
+q7	heldout	38	1	0	0	1	0		248.186
+q7	heldout	39	1	1	1	1	0		230.457
+q7	heldout	40	1	1	1	1	0		256.547
+q7	heldout	41	1	0	0	1	0		529.21
+q7	heldout	42	1	1	1	1	0		230.029
+q7	heldout	43	1	0	0	0	0		437.609
+q7	heldout	44	1	0	1	1	0		288.034
+q7	heldout	45	1	1	1	1	0		311.429
+q7	heldout	46	1	1	1	1	0		234.551
+q7	heldout	47	1	0	0	1	0		412.428
+q7	heldout	48	1	0	0	1	0		374.033
+q7	heldout	49	1	1	1	1	0		237.975
+q7	heldout	50	1	1	1	1	0		186.985
+q7	heldout	51	1	1	1	1	0		300.506
+q7	heldout	52	1	1	1	1	0		303.902
+q7	heldout	53	1	1	1	1	0		327.677
+q7	heldout	54	1	0	0	1	0		337.144
+q7	heldout	55	1	0	0	1	0		291.158
+q7	heldout	56	1	0	0	1	0		385.557
+q7	heldout	57	1	0	0	1	0		320.135
+q7	heldout	58	1	0	0	1	0		394.174
+q7	heldout	59	1	0	0	1	0		546.845
+q7	heldout	60	1	1	1	1	0		275.793
+q7	heldout	61	1	1	1	1	0		366.018
+q7	heldout	62	1	1	1	1	0		296.188
+q7	heldout	63	1	0	0	1	0		330.212
+q7	heldout	64	1	1	1	1	0		137.306
+q7	heldout	65	1	0	0	1	0		374.19
+q7	heldout	66	1	1	1	1	0		313.169
+q7	heldout	67	1	1	1	1	0		349.744
+q7	heldout	68	1	0	0	1	0		228.41
+q7	heldout	69	1	0	0	1	0		218.451
+q7	heldout	70	1	0	0	1	0		270.826
+q7	heldout	71	1	0	0	1	0		663.807
+q7	heldout	72	1	0	0	1	0		215.801
+q7	heldout	73	1	0	0	1	0		294.117
+q7	heldout	74	1	1	1	1	0		240.406
+q7	heldout	75	1	1	1	1	0		547.111
+q7	heldout	76	1	0	0	1	0		421.775
+q7	heldout	77	1	1	1	1	0		226.888
+q7	heldout	78	1	1	1	1	0		301.415
+q7	heldout	79	1	0	0	1	0		263.009
+q7	heldout	80	1	1	1	1	0		284.071
+q7	heldout	81	1	0	0	1	0		454.738
+q7	heldout	82	1	0	0	1	0		429.532
+q7	heldout	83	1	1	1	1	0		212.339
+q7	heldout	84	1	1	1	1	0		239.924
+q7	heldout	85	1	0	0	1	0		212.293
+q7	heldout	86	1	1	1	1	0		231.857
+q7	heldout	87	1	0	0	1	0		996.821
+q7	heldout	88	1	1	1	1	0		314.52
+q7	heldout	89	1	1	1	1	0		322.149
+q7	heldout	90	1	1	1	1	0		208.816
+q7	heldout	91	1	1	1	1	0		280.117
+q7	heldout	92	1	1	1	1	0		422.377
+q7	heldout	93	1	1	1	1	0		203.735
+q7	heldout	94	1	1	1	1	0		197.153
+q7	heldout	95	1	1	1	1	0		313.604
+q7	heldout	96	1	0	0	1	0		361.135
+q7	heldout	97	1	1	1	1	0		266.2
+q7	heldout	98	1	0	0	1	0		377.387
+q7	heldout	99	1	1	1	1	0		323.496
+q7	heldout	100	1	1	1	1	0		290.877
+q7	heldout	101	1	0	0	1	0		502.021
+q7	heldout	102	1	1	1	1	0		197.0
+q7	heldout	103	1	1	1	1	0		433.091
+q7	heldout	104	1	1	1	1	0		387.867
+q7	heldout	105	1	0	0	1	0		263.544
+q7	heldout	106	1	0	0	1	0		320.374
+q7	heldout	107	1	1	1	1	0		333.426
+q7	heldout	108	1	1	1	1	0		311.962
+q7	heldout	109	1	0	0	1	0		958.538
+q7	heldout	110	1	1	1	1	0		350.597
+q7	heldout	111	1	0	0	1	0		860.297
+q7	heldout	112	1	1	1	1	0		360.324
+q7	heldout	113	1	0	0	0	0		1325.327
+q7	heldout	114	1	0	0	1	0		217.346
+q7	heldout	115	1	1	1	1	0		258.325
+q7	heldout	116	1	0	0	1	0		726.668
+q7	heldout	117	1	0	0	0	0		208.211
+q7	heldout	118	1	0	0	1	0		684.957
+q7	heldout	119	1	1	1	1	0		280.917
+q7	heldout	120	1	1	1	1	0		302.766
+q7	heldout	121	1	0	0	0	0		1296.315
+q7	heldout	122	1	0	0	0	0		220.338
+q7	heldout	123	1	0	0	1	0		692.721
+q7	heldout	124	1	1	1	1	0		275.835
+q7	heldout	125	1	0	0	1	0		400.459
+q7	heldout	126	1	1	1	1	0		258.576
+q7	heldout	127	1	1	1	1	0		433.238
+q7	heldout	128	1	1	1	1	0		305.451
+q7	heldout	129	1	1	1	1	0		403.478
+q7	heldout	130	1	1	1	1	0		525.777
+q7	heldout	131	1	0	0	1	0		555.675
+q7	heldout	132	1	0	0	0	0		384.212
+q7	heldout	133	1	1	1	1	0		213.603
+q7	heldout	134	1	1	1	1	0		206.9
+q7	heldout	135	1	1	1	1	0		438.714
+q7	heldout	136	1	1	1	1	0		214.935
+q7	heldout	137	1	0	0	1	0		539.532
+q7	heldout	138	1	1	1	1	0		327.228
+q7	heldout	139	1	1	1	1	0		289.874
+q7	heldout	140	1	1	1	1	0		283.245
+q7	heldout	141	1	0	0	1	0		408.646
+q7	heldout	142	1	0	0	1	0		313.366
+q7	heldout	143	1	0	0	1	0		793.514
+q7	heldout	144	1	1	1	1	0		206.177
+q7	heldout	145	1	1	1	1	0		430.009
+q7	heldout	146	1	1	1	1	0		362.947
+q7	heldout	147	1	0	0	1	0		466.946
+q7	heldout	148	1	0	0	0	0		1235.436
+q7	heldout	149	1	0	0	1	0		752.326
+q7	heldout	150	1	1	1	1	0		365.747
+q7	heldout	151	1	1	1	1	0		270.275
+q7	heldout	152	1	0	0	1	0		397.53
+q7	heldout	153	1	0	0	1	0		713.575
+q7	heldout	154	1	1	1	1	0		343.86
+q7	heldout	155	1	0	0	1	0		304.36
+q7	heldout	156	1	0	0	0	0		1345.974
+q7	heldout	157	1	0	0	1	0		288.546
+q7	heldout	158	1	0	0	0	0		453.226
+q7	heldout	159	1	0	0	1	0		170.391
+q7	heldout	160	1	0	0	1	0		348.197
+q7	heldout	161	1	0	0	1	0		494.673
+q7	heldout	162	1	1	1	1	0		325.816
+q7	heldout	163	1	1	1	1	0		305.495
+q7	heldout	164	1	0	0	1	0		368.974
+q7	heldout	165	1	1	1	1	0		248.568
+q7	heldout	166	1	0	0	0	0		1288.167
+q7	heldout	167	1	0	0	1	0		281.59
+q7	heldout	168	1	1	1	1	0		251.638
+q7	heldout	169	1	0	0	1	0		326.928
+q7	heldout	170	1	0	0	1	0		454.169
+q7	heldout	171	1	1	1	1	0		285.892
+q7	heldout	172	1	1	1	1	0		314.034
+q7	heldout	173	1	0	0	1	0		230.636
+q7	heldout	174	1	1	1	1	0		338.911
+q7	heldout	175	1	0	0	1	0		407.204
+q7	heldout	176	1	1	1	1	0		174.324
+q7	heldout	177	1	1	1	1	0		302.897
+q7	heldout	178	1	0	0	1	0		360.815
+q7	heldout	179	1	1	1	1	0		276.052
+q7	heldout	180	1	1	1	1	0		290.838
+q7	heldout	181	1	1	1	1	0		323.592
+q7	heldout	182	1	1	1	1	0		235.006
+q7	heldout	183	1	0	0	0	0		1374.187
+q7	heldout	184	1	1	1	1	0		281.861
+q7	heldout	185	1	0	0	1	0		333.304
+q7	heldout	186	1	1	1	1	0		188.342
+q7	heldout	187	1	1	1	1	0		282.142
+q7	heldout	188	1	1	1	1	0		184.518
+q7	heldout	189	1	1	1	1	0		304.468
+q7	heldout	190	1	0	0	0	0		338.314
+q7	heldout	191	1	0	0	1	0		786.262
+q7	heldout	192	1	1	1	1	0		443.38
+q7	heldout	193	1	1	1	1	0		215.345
+q7	heldout	194	1	0	0	0	0		407.44
+q7	heldout	195	1	0	0	1	0		841.103
+q7	heldout	196	1	1	1	1	0		222.49
+q7	heldout	197	1	0	0	1	0		231.464
+q7	heldout	198	1	1	1	1	0		234.81
+q7	heldout	199	1	0	0	0	0		1314.934
+q7	heldout	200	1	0	0	1	0		108.292
+q7	heldout	201	1	1	1	1	0		271.908
+q7	heldout	202	1	1	1	1	0		153.855
+q7	heldout	203	1	0	0	1	0		348.331
+q7	heldout	204	1	0	0	1	0		335.067
+q7	heldout	205	1	1	1	1	0		236.533
+q7	heldout	206	1	0	0	1	0		349.535
+q7	heldout	207	1	0	0	1	0		227.955
+q7	heldout	208	1	0	0	1	0		413.998
+q7	heldout	209	1	0	0	1	0		605.409
+q7	heldout	210	1	1	1	1	0		205.171
+q7	heldout	211	1	1	1	1	0		231.0
+q7	heldout	212	1	1	1	1	0		298.293
+q7	heldout	213	1	1	1	1	0		240.821
+q7	heldout	214	1	1	1	1	0		274.919
+q7	heldout	215	1	0	0	1	0		400.123
+q7	heldout	216	1	1	1	1	0		291.123
+q7	heldout	217	1	1	1	1	0		216.33
+q7	heldout	218	1	1	1	1	0		167.812
+q7	heldout	219	1	1	1	1	0		194.731
+q7	heldout	220	1	1	1	1	0		243.887
+q7	heldout	221	1	1	1	1	0		259.577
+q7	heldout	222	1	1	1	1	0		278.808
+q7	heldout	223	1	0	0	1	0		1274.082
+q7	heldout	224	1	0	0	1	0		640.128
+q7	heldout	225	1	0	0	1	0		454.577
+q7	heldout	226	1	1	1	1	0		388.362
+q7	heldout	227	1	1	1	1	0		251.954
+q7	heldout	228	1	0	0	1	0		422.41
+q7	heldout	229	1	0	0	1	0		324.538
+q7	heldout	230	1	0	0	0	0		1337.189
+q7	heldout	231	1	1	1	1	0		376.181
+q7	heldout	232	1	0	0	1	0		426.123
+q7	heldout	233	1	0	0	1	0		231.659
+q7	heldout	234	1	1	1	1	0		240.098
+q7	heldout	235	1	0	0	1	0		277.858
+q7	heldout	236	1	0	0	1	0		284.492
+q7	heldout	237	1	0	0	1	0		438.697
+q7	heldout	238	1	0	0	1	0		459.616
+q7	heldout	239	1	1	1	1	0		204.956
+q7	heldout	240	1	1	1	1	0		274.946
+q7	heldout	241	1	0	0	1	0		334.965
+q7	heldout	242	1	1	1	1	0		371.967
+q7	heldout	243	1	0	0	1	0		264.456
+q7	heldout	244	1	0	0	1	0		311.677
+q7	heldout	245	1	1	1	1	0		269.472
+q7	heldout	246	1	0	0	1	0		352.405
+q7	heldout	247	1	0	0	0	0		243.28
+q7	heldout	248	1	1	1	1	0		370.34
+q7	heldout	249	1	0	0	1	0		315.868
+q7	heldout	250	1	0	0	1	0		325.166
+q7	heldout	251	1	1	1	1	0		220.607
+q7	heldout	252	1	0	0	0	0		1251.172
+q7	heldout	253	1	1	1	1	0		232.116
+q7	heldout	254	1	0	0	1	0		407.291
+q7	heldout	255	1	1	1	1	0		300.203
+q7	heldout	256	1	0	0	1	0		500.507
+q7	heldout	257	1	1	1	1	0		219.859
+q7	heldout	258	1	1	1	1	0		193.745
+q7	heldout	259	1	0	0	1	0		578.308
+q7	heldout	260	1	1	1	1	0		259.411
+q7	heldout	261	1	1	1	1	0		286.903
+q7	heldout	262	1	0	0	1	0		397.064
+q7	heldout	263	1	1	1	1	0		321.421
+q7	heldout	264	1	0	0	0	0		1335.082
+q7	heldout	265	1	1	1	1	0		484.567
+q7	heldout	266	1	1	1	1	0		315.507
+q7	heldout	267	1	0	0	0	0		452.81
+q7	heldout	268	1	1	1	1	0		257.37
+q7	heldout	269	1	0	0	1	0		253.505
+q7	heldout	270	1	0	0	1	0		480.927
+q7	heldout	271	1	0	0	0	0		399.936
+q7	heldout	272	1	0	0	0	0		189.208
+q7	heldout	273	1	0	0	1	0		223.226
+q7	heldout	274	1	1	1	1	0		249.432
+q7	heldout	275	1	0	0	1	0		306.942
+q7	heldout	276	1	0	0	1	0		198.021
+q7	heldout	277	1	0	0	1	0		283.597
+q7	heldout	278	1	1	1	1	0		194.604
+q7	heldout	279	1	1	1	1	0		258.982
+q7	heldout	280	1	0	0	1	0		330.829
+q7	heldout	281	1	1	1	1	0		384.69
+q7	heldout	282	1	1	1	1	0		250.986
+q7	heldout	283	1	1	1	1	0		316.816
+q7	heldout	284	1	1	1	1	0		201.342
+q7	heldout	285	1	0	0	1	0		230.485
+q7	heldout	286	1	0	0	1	0		479.986
+q7	heldout	287	1	0	0	1	0		332.184
+q7	heldout	288	1	0	0	0	0		790.11
+q7	heldout	289	1	0	0	1	0		408.134
+q7	heldout	290	1	0	0	1	0		299.62
+q7	heldout	291	1	0	0	1	0		607.671
+q7	heldout	292	1	1	1	1	0		263.704
+q7	heldout	293	1	1	1	1	0		276.764
+q7	heldout	294	1	0	0	1	0		443.138
+q7	heldout	295	1	0	0	1	0		291.955
+q7	heldout	296	1	1	1	1	0		193.408
+q7	heldout	297	1	1	1	1	0		251.593
+q7	heldout	298	1	1	1	1	0		278.688
+q7	heldout	299	1	1	1	1	0		138.341
+q7	heldout	300	1	1	1	1	0		242.026
+q7	heldout	301	1	0	0	0	0		319.597
+q7	heldout	302	1	0	0	1	0		677.092
+q7	heldout	303	1	1	1	1	0		222.317
+q7	heldout	304	1	0	0	0	0		250.338
+q7	heldout	305	1	1	1	1	0		403.984
+q7	heldout	306	1	1	1	1	0		201.724
+q7	heldout	307	1	1	1	1	0		218.575
+q7	heldout	308	1	1	1	1	0		276.04
+q7	heldout	309	1	0	0	1	0		330.015
+q7	heldout	310	1	1	1	1	0		221.087
+q7	heldout	311	1	1	1	1	0		226.461
+q7	heldout	312	1	1	1	1	0		270.102
+q7	heldout	313	1	0	0	0	0		989.174
+q7	heldout	314	1	1	1	1	0		374.307
+q7	heldout	315	1	1	1	1	0		449.168
+q7	heldout	316	1	0	0	1	0		204.775
+q7	heldout	317	1	0	0	0	0		557.546
+q7	heldout	318	1	0	0	1	0		357.733
+q7	heldout	319	1	0	0	0	0		1312.137
+q7	heldout	320	1	1	1	1	0		358.161
+q7	heldout	321	1	1	1	1	0		327.019
+q7	heldout	322	1	1	1	1	0		308.758
+q7	heldout	323	1	1	1	1	0		280.964
+q7	heldout	324	1	1	1	1	0		276.297
+q7	heldout	325	1	1	1	1	0		258.401
+q7	heldout	326	1	1	1	1	0		213.305
+q7	heldout	327	1	0	0	0	0		1379.436
+q7	heldout	328	1	1	1	1	0		213.797
+q7	heldout	329	1	1	1	1	0		211.415
+q7	heldout	330	1	1	1	1	0		251.889
+q7	heldout	331	1	1	1	1	0		415.016
+q7	heldout	332	1	1	1	1	0		347.545
+q7	heldout	333	1	1	1	1	0		240.632
+q7	heldout	334	1	1	1	1	0		245.812
+q7	heldout	335	1	0	0	1	0		268.121
+q7	heldout	336	1	0	0	1	0		391.478
+q7	heldout	337	1	0	1	1	0		274.155
+q7	heldout	338	1	0	0	1	0		220.74
+q7	heldout	339	1	0	0	1	0		293.274
+q7	heldout	340	1	1	1	1	0		221.408
+q7	heldout	341	1	1	1	1	0		321.24
+q7	heldout	342	1	1	1	1	0		314.476
+q7	heldout	343	1	0	0	1	0		665.991
+q7	heldout	344	1	0	0	1	0		252.034
+q7	heldout	345	1	1	1	1	0		441.277
+q7	heldout	346	1	1	1	1	0		290.262
+q7	heldout	347	1	0	0	0	0		367.982
+q7	heldout	348	1	0	0	0	0		1120.984
+q7	heldout	349	1	0	1	1	0		215.4
+q7	heldout	350	1	1	1	1	0		240.075
+q7	heldout	351	1	1	1	1	0		225.478
+q7	heldout	352	1	0	0	1	0		127.238
+q7	heldout	353	1	0	0	1	0		466.615
+q7	heldout	354	1	1	1	1	0		213.431
+q7	heldout	355	1	0	0	1	0		356.18
+q7	heldout	356	1	0	0	1	0		335.784
+q7	heldout	357	1	0	0	1	0		388.423
+q7	heldout	358	1	0	0	1	0		1389.767
+q7	heldout	359	1	1	1	1	0		208.276
+q7	heldout	360	1	0	0	0	0		1386.985
+q7	heldout	361	1	0	0	1	0		423.434
+q7	heldout	362	1	0	0	0	0		1333.737
+q7	heldout	363	1	0	0	1	0		262.439
+q7	heldout	364	1	0	0	1	0		433.652
+q7	heldout	365	1	1	1	1	0		305.762
+q7	heldout	366	1	1	1	1	0		289.775
+q7	heldout	367	1	1	1	1	0		337.56
+q7	heldout	368	1	1	1	1	0		285.896
+q7	heldout	369	1	0	0	1	0		464.699
+q7	heldout	370	1	1	1	1	0		404.536
+q7	heldout	371	1	1	1	1	0		248.48
+q7	heldout	372	1	1	1	1	0		313.862
+q7	heldout	373	1	1	1	1	0		199.913
+q7	heldout	374	1	1	1	1	0		258.667
+q7	heldout	375	1	0	0	1	0		345.773
+q7	heldout	376	1	0	0	1	0		344.961
+q7	heldout	377	1	1	1	1	0		232.584
+q7	heldout	378	1	0	0	1	0		440.946
+q7	heldout	379	1	0	0	1	0		785.056
+q7	heldout	380	1	0	0	1	0		690.761
+q7	heldout	381	1	0	0	1	0		351.386
+q7	heldout	382	1	1	1	1	0		417.826
+q7	heldout	383	1	1	1	1	0		268.975
+q7	heldout	384	1	0	0	1	0		341.431
+q7	heldout	385	1	0	0	1	0		673.66
+q7	heldout	386	1	0	0	1	0		370.116
+q7	heldout	387	1	1	1	1	0		375.558
+q7	heldout	388	1	0	0	1	0		448.532
+q7	heldout	389	1	1	1	1	0		265.587
+q7	heldout	390	1	0	0	1	0		382.295
+q7	heldout	391	1	0	0	1	0		424.59
+q7	heldout	392	1	0	0	1	0		525.416
+q7	heldout	393	1	0	0	1	0		241.579
+q7	heldout	394	1	1	1	1	0		270.608
+q7	heldout	395	1	1	1	1	0		265.238
+q7	heldout	396	1	1	1	1	0		294.553
+q7	heldout	397	1	1	1	1	0		150.325
+q7	heldout	398	1	1	1	1	0		285.104
+q7	heldout	399	1	1	1	1	0		197.39
+q7	heldout	400	1	0	0	0	0		1355.588
+q7	heldout	401	1	0	0	1	0		278.034
+q7	heldout	402	1	0	0	1	0		243.346
+q7	heldout	403	1	0	0	1	0		198.123
+q7	heldout	404	1	0	0	1	0		169.956
+q7	heldout	405	1	1	1	1	0		374.948
+q7	heldout	406	1	0	0	0	0		1271.979
+q7	heldout	407	1	1	1	1	0		198.048
+q7	heldout	408	1	0	0	1	0		306.441
+q7	heldout	409	1	0	0	1	0		466.606
+q7	heldout	410	1	1	1	1	0		326.692
+q7	heldout	411	1	0	0	1	0		342.109
+q7	heldout	412	1	0	0	1	0		356.012
+q7	heldout	413	1	0	0	0	0		1397.569
+q7	heldout	414	1	1	1	1	0		305.05
+q7	heldout	415	1	0	0	1	0		702.493
+q7	heldout	416	1	0	0	0	0		1238.377
+q7	heldout	417	1	1	1	1	0		180.034
+q7	heldout	418	1	1	1	1	0		282.2
+q7	heldout	419	1	1	1	1	0		312.292
+q7	heldout	420	1	1	1	1	0		509.363
+q7	heldout	421	1	1	1	1	0		216.194
+q7	heldout	422	1	0	0	1	0		375.508
+q7	heldout	423	1	1	1	1	0		258.84
+q7	heldout	424	1	0	0	1	0		675.038
+q7	heldout	425	1	0	0	1	0		324.807
+q7	heldout	426	1	0	0	1	0		285.703
+q7	heldout	427	1	0	0	0	0		502.173
+q7	heldout	428	1	1	1	1	0		438.213
+q7	heldout	429	1	0	0	1	0		297.468
+q7	heldout	430	1	1	1	1	0		221.975
+q7	heldout	431	1	0	0	1	0		415.868
+q7	heldout	432	1	1	1	1	0		226.546
+q7	heldout	433	1	1	1	1	0		254.108
+q7	heldout	434	1	1	1	1	0		284.564
+q7	heldout	435	1	1	1	1	0		293.044
+q7	heldout	436	1	1	1	1	0		339.975
+q7	heldout	437	1	1	1	1	0		262.622
+q7	heldout	438	1	0	0	1	0		339.299
+q7	heldout	439	1	0	0	1	0		496.999
+q7	heldout	440	1	0	0	0	0		332.42
+q7	heldout	441	1	0	0	1	0		337.274
+q7	heldout	442	1	0	0	1	0		236.541
+q7	heldout	443	1	1	1	1	0		306.185
+q7	heldout	444	1	1	1	1	0		189.865
+q7	heldout	445	1	1	1	1	0		222.187
+q7	heldout	446	1	1	1	1	0		275.985
+q7	heldout	447	1	1	1	1	0		186.175
+q7	heldout	448	1	1	1	1	0		218.797
+q7	heldout	449	1	0	0	0	0		327.382
+q7	heldout	450	1	1	1	1	0		668.902
+q7	heldout	451	1	0	0	0	0		1227.051
+q7	heldout	452	1	0	0	1	0		404.228
+q7	heldout	453	1	1	1	1	0		189.832
+q7	heldout	454	1	1	1	1	0		261.139
+q7	heldout	455	1	1	1	1	0		415.593
+q7	heldout	456	1	1	1	1	0		320.668
+q7	heldout	457	1	0	0	1	0		345.667
+q7	heldout	458	1	1	1	1	0		287.636
+q7	heldout	459	1	0	0	1	0		680.621
+q7	heldout	460	1	1	1	1	0		258.289
+q7	heldout	461	1	1	1	1	0		355.529
+q7	heldout	462	1	0	0	0	0		610.531
+q7	heldout	463	1	0	0	1	0		340.856
+q7	heldout	464	1	1	1	1	0		309.432
+q7	heldout	465	1	1	1	1	0		216.901
+q7	heldout	466	1	1	1	1	0		168.141
+q7	heldout	467	1	1	1	1	0		227.282
+q7	heldout	468	1	0	0	0	0		335.996
+q7	heldout	469	1	1	1	1	0		295.262
+q7	heldout	470	1	1	1	1	0		238.693
+q7	heldout	471	1	0	0	1	0		696.757
+q7	heldout	472	1	1	1	1	0		250.16
+q7	heldout	473	1	0	0	1	0		433.2
+q7	heldout	474	1	0	0	1	0		312.774
+q7	heldout	475	1	0	0	1	0		581.563
+q7	heldout	476	1	0	0	1	0		605.899
+q7	heldout	477	1	1	1	1	0		239.99
+q7	heldout	478	1	1	1	1	0		292.774
+q7	heldout	479	1	0	0	1	0		294.792
+q7	heldout	480	1	0	0	1	0		466.478
+q7	heldout	481	1	0	0	0	0		255.919
+q7	heldout	482	1	1	1	1	0		346.475
+q7	heldout	483	1	1	1	1	0		234.446
+q7	heldout	484	1	0	0	1	0		1080.546
+q7	heldout	485	1	0	0	1	0		286.137
+q7	heldout	486	1	0	0	0	0		288.897
+q7	heldout	487	1	0	0	1	0		462.612
+q7	heldout	488	1	0	0	0	0		230.313
+q7	heldout	489	1	1	1	1	0		299.985
+q7	heldout	490	1	0	0	1	0		385.296
+q7	heldout	491	1	0	0	0	0		335.57
+q7	heldout	492	1	0	0	1	0		321.63
+q7	heldout	493	1	0	0	1	0		297.164
+q7	heldout	494	1	1	1	1	0		353.888
+q7	heldout	495	1	0	0	1	0		553.906
+q7	heldout	496	1	1	1	1	0		266.867
+q7	heldout	497	1	1	1	1	0		556.255
+q7	heldout	498	1	0	0	1	0		315.547
+q7	heldout	499	1	1	1	1	0		357.234
+q7	heldout	500	1	1	1	1	0		213.528
+q7	heldout	501	1	1	1	1	0		219.018
+q7	heldout	502	1	1	1	1	0		281.453
+q7	heldout	503	1	0	0	1	0		203.993
+q7	heldout	504	1	1	1	1	0		268.942
+q7	heldout	505	1	1	1	1	0		354.994
+q7	heldout	506	1	0	0	1	0		473.905
+q7	heldout	507	1	1	1	1	0		356.147
+q7	heldout	508	1	0	0	1	0		1221.296
+q7	heldout	509	1	1	1	1	0		447.446
+q7	heldout	510	1	1	1	1	0		370.971
+q7	heldout	511	1	1	1	1	0		267.979
+q7	go-editor	41	1	1	1	1		pass	366.139
+q7	go-editor	42	1	1	1	1		pass	533.688
+q7	go-editor	43	1	1	1	1			414.822
+q7	go-editor	44	1	0	0	1			178.4
+q7	go-editor	45	1	0	0	1			360.817
+q7	go-editor	46	1	0	0	0		fail	447.352
+q7	go-editor	47	1	1	1	1		pass	227.338
+q7	go-editor	48	1	1	1	1			260.271
+q7	go-editor	49	1	0	0	1			120.768
+q7	go-editor	50	1	1	1	1			540.363
+q7	go-editor	51	1	0	0	1			442.212
+q7	go-editor	52	1	1	1	1		pass	149.503
+q7	go-editor	53	1	1	1	1		pass	370.756
+q7	go-editor	54	1	1	1	1			432.767
+q7	go-editor	55	1	1	1	1		pass	326.909
+q7	go-editor	56	1	1	1	1			251.613
+q7	go-editor	57	1	0	0	1			989.413
+q7	go-editor	58	1	0	0	1		pass	250.825
+q7	go-editor	59	1	0	0	1			546.271
+q7	go-editor	60	1	1	1	1			442.653
+q7	go-editor	61	1	1	1	1		pass	237.613
+q7	go-editor	62	1	0	0	0			316.569
+q7	go-editor	63	1	1	1	1			272.252
+q7	go-editor	64	1	0	0	1			325.356
+q7	go-editor	65	1	1	1	1			288.053
+q7	go-editor	66	1	1	1	1			198.775
+q7	go-editor	67	1	1	1	1		pass	440.149
+q7	go-editor	68	1	1	1	1			365.827
+q7	go-editor	69	1	0	0	1		fail	1372.35
+q7	go-editor	70	1	0	0	1			195.027
+q7	go-editor	71	1	1	1	1		pass	689.765
+q7	go-editor	72	1	1	1	1		pass	266.663
+q7	go-editor	73	1	1	1	1		pass	210.701
+q7	go-editor	74	1	1	1	1			188.972
+q7	go-editor	75	1	0	0	1		pass	445.082
+q7	go-editor	76	1	1	1	1		pass	194.666
+q7	go-editor	77	1	1	1	1			248.65
+q7	go-editor	78	1	0	0	1			427.168
+q7	go-editor	79	1	0	0	1		pass	714.344
+q7	go-editor	80	1	1	1	1		pass	287.363
+q7	go-editor	81	1	1	1	1			360.55
+q7	go-editor	82	1	0	0	1			310.538
+q7	go-editor	83	1	1	1	1			255.943
+q7	go-editor	84	1	1	1	1			306.83
+q7	go-editor	85	1	1	1	1		pass	202.298
+q7	go-editor	86	1	1	1	1		pass	312.264
+q7	go-editor	87	1	1	1	1			318.034
+q7	go-editor	88	1	1	1	1		pass	299.703
+q7	go-editor	89	1	0	0	1			201.861
+q7	go-editor	90	1	0	1	1			265.058
+q7	go-editor	91	1	0	1	1		pass	284.239
+q7	go-editor	92	1	0	0	0			1451.277
+q7	go-editor	93	1	0	0	1			256.388
+q7	go-editor	94	1	1	1	1		pass	300.235
+q7	go-editor	95	1	1	1	1			233.539
+q7	go-editor	96	1	1	1	1			412.15
+q7	go-editor	97	1	1	1	1		pass	237.9
+q7	go-editor	98	1	0	0	1			276.821
+q7	go-editor	99	1	1	1	1			304.897
+q7	go-editor	100	1	1	1	1		pass	290.291
+q7	go-editor	101	1	1	1	1			294.889
+q7	go-editor	102	1	1	1	1		pass	325.221
+q7	go-editor	103	1	1	1	1			233.785
+q7	go-editor	104	1	0	0	1		pass	242.283
+q7	go-editor	105	1	0	0	0		fail	404.729
+q7	go-editor	106	1	1	1	1			222.224
+q7	go-editor	107	1	1	1	1			157.288
+q7	go-editor	108	1	1	1	1		pass	295.952
+q7	go-editor	109	1	1	1	1		pass	321.229
+q7	go-editor	110	1	1	1	1			132.235
+q7	go-editor	111	1	1	1	1			258.741
+q7	go-editor	112	1	0	0	0			910.356
+q7	go-editor	113	1	0	0	1			1339.27
+q7	go-editor	114	1	0	0	1		pass	473.226
+q7	go-editor	115	1	1	1	1		pass	365.172
+q7	go-editor	116	1	1	1	1			240.469
+q7	go-editor	117	1	0	0	1		fail	473.544
+q7	go-editor	118	1	0	0	1			108.427
+q7	go-editor	119	1	0	0	0			672.624
+q7	go-editor	120	1	1	1	1		pass	366.691
+q7	go-editor	121	1	1	1	1			323.228
+q7	go-editor	122	1	1	1	1			322.128
+q7	go-editor	123	1	1	1	1		pass	285.092
+q7	go-editor	124	1	1	1	1			129.883
+q7	go-editor	125	1	1	1	1		pass	315.426
+q7	go-editor	126	1	1	1	1		pass	154.034
+q7	go-editor	127	1	0	0	1			277.558
+q7	go-editor	128	1	1	1	1		pass	164.405
+q7	go-editor	129	1	1	1	1			219.164
+q7	go-editor	130	1	0	0	1		pass	1014.254
+q7	go-editor	131	1	1	1	1			139.586
+q7	go-editor	132	1	0	0	1		pass	1151.772
+q7	go-editor	133	1	0	0	1		pass	356.491
+q7	go-editor	134	1	1	1	1			566.063
+q7	go-editor	135	1	1	1	1			193.764
+q7	go-editor	136	1	0	0	1		pass	545.342
+q7	go-editor	137	1	1	1	1		pass	331.527
+q7	go-editor	138	1	1	1	1			243.426
+q7	go-editor	139	1	1	1	1			283.472
+q7	go-editor	140	1	0	0	1			226.239
+q7	go-editor	141	1	1	1	1		pass	285.149
+q7	go-editor	142	1	1	1	1			242.822
+q7	go-editor	143	1	1	1	1			316.648
+q7	go-editor	144	1	0	0	0			1272.79
+q7	go-editor	145	1	1	1	1			324.723
+q7	go-editor	146	1	1	1	1		pass	201.67
+q7	go-editor	147	1	0	0	1		pass	486.496
+q7	go-editor	148	1	0	0	1			358.558
+q7	go-editor	149	1	1	1	1			202.21
+q7	go-editor	150	1	1	1	1			222.817
+q7	go-editor	151	1	1	1	1			341.557
+q7	go-editor	152	1	0	0	1			404.602
+q7	go-editor	153	1	0	0	1			300.832
+q7	go-editor	154	1	0	0	1		pass	1097.083
+q7	go-editor	155	1	1	1	1		pass	267.611
+q7	go-editor	156	1	1	1	1			234.538
+q7	go-editor	157	1	1	1	1		pass	315.599
+q7	go-editor	158	1	1	1	1			423.075
+q7	go-editor	159	1	1	1	1		pass	404.108
+q7	go-editor	160	1	1	1	1			262.811
+q7	go-editor	161	1	1	1	1		pass	390.089
+q7	go-editor	162	1	1	1	1			86.953
+q7	go-editor	163	1	1	1	1		pass	217.725
+q7	go-editor	164	1	1	1	1		pass	139.865
+q7	go-editor	165	1	1	1	1			285.028
+q7	go-editor	166	1	1	1	1			320.046
+q7	go-editor	167	1	1	1	1			325.365
+q7	go-editor	168	1	1	1	1			250.468
+q7	go-editor	169	1	0	0	1		pass	511.765
+q7	go-editor	170	1	1	1	1		pass	204.311
+q7	go-editor	171	1	1	1	1			214.36
+q7	go-editor	172	1	1	1	1			330.032
+q7	go-editor	173	1	0	0	1			281.924
+q7	go-editor	174	1	1	1	1			344.025
+q7	go-editor	175	1	1	1	1			250.633
+q7	go-editor	176	1	1	1	1		pass	214.928
+q7	go-editor	177	1	0	1	1		pass	207.507
+q7	go-editor	178	1	0	0	1			262.559
+q7	go-editor	179	1	0	0	1			363.665
+q7	go-editor	180	1	1	1	1		pass	231.132
+q7	go-editor	181	1	1	1	1		pass	352.178
+q7	go-editor	182	1	0	0	0			1335.67
+q7	go-editor	183	1	1	1	1		pass	242.124
+q7	go-editor	184	1	1	1	1		pass	204.767
+q7	go-editor	185	1	1	1	1		pass	306.607
+q7	go-editor	186	1	1	1	1			179.558
+q7	go-editor	187	1	1	1	1			196.861
+q7	go-editor	188	1	1	1	1		pass	236.703
+q7	go-editor	189	1	0	0	1		pass	435.395
+q7	go-editor	190	1	1	1	1		pass	285.324
+q7	go-editor	191	1	1	1	1			557.442
+q7	go-editor	192	1	0	0	1		pass	416.45
+q7	go-editor	193	1	1	1	1		pass	474.488
+q7	go-editor	194	1	1	1	1			320.606
+q7	go-editor	195	1	1	1	1			209.328
+q7	go-editor	196	1	1	1	1		pass	203.972
+q7	go-editor	197	1	0	0	1		fail	495.517
+q7	go-editor	198	1	1	1	1			270.59
+q7	go-typing	141	1	1	1	1		pass	211.563
+q7	go-typing	142	1	1	1	1			470.794
+q7	go-typing	143	1	1	1	1			402.644
+q7	go-typing	144	1	0	0	1			275.961
+q7	go-typing	145	1	1	1	1			432.096
+q7	go-typing	146	1	1	1	1		pass	209.138
+q7	go-typing	147	1	0	0	1		pass	533.301
+q7	go-typing	149	1	0	0	0			212.505
+q7	go-typing	150	1	1	1	1			339.712
+q7	go-typing	151	1	1	1	1			334.789
+q7	go-typing	152	1	0	0	1			457.087
+q7	go-typing	153	1	0	0	1			361.567
+q7	go-typing	154	1	0	0	1		pass	1208.768
+q7	go-typing	155	1	1	1	1		pass	230.288
+q7	go-typing	156	1	0	0	0			341.056
+q7	go-typing	157	1	1	1	1		pass	368.487
+q7	go-typing	158	1	1	1	1			433.236
+q7	go-typing	159	1	1	1	1		pass	375.538
+q7	go-typing	160	1	1	1	1			353.407
+q7	go-typing	161	1	1	1	1		pass	451.534
+q7	go-typing	162	1	1	1	1			0.479
+q7	go-typing	163	1	1	1	1		pass	318.511
+q7	go-typing	164	1	1	1	1		pass	0.456
+q7	go-typing	165	1	1	1	1			321.325
+q7	go-typing	166	1	1	1	1			456.745
+q7	go-typing	167	1	0	0	0			339.89
+q7	go-typing	168	1	0	1	1			287.773
+q7	go-typing	169	1	0	0	1		pass	738.463
+q7	go-typing	170	1	1	1	1		pass	206.462
+q7	go-typing	171	1	1	1	1			222.495
+q7	go-typing	172	1	1	1	1			499.527
+q7	go-typing	173	1	0	0	1			496.946
+q7	go-typing	174	1	1	1	1			435.643
+q7	go-typing	175	1	1	1	1			282.53
+q7	go-typing	176	1	1	1	1		pass	227.269
+q7	go-typing	177	1	1	1	1		pass	216.711
+q7	go-typing	178	1	1	1	1			335.657
+q7	go-typing	179	1	0	0	1			344.919
+q7	go-typing	180	1	1	1	1		pass	235.309
+q7	go-typing	181	1	1	1	1		pass	460.234
+q7	go-typing	182	1	0	0	0			1449.992
+q7	go-typing	183	1	1	1	1		pass	311.469
+q7	go-typing	184	1	1	1	1		pass	208.486
+q7	go-typing	185	1	0	1	1		pass	549.134
+q7	go-typing	186	1	1	1	1			109.1
+q7	go-typing	187	1	0	0	1			200.615
+q7	go-typing	188	1	1	1	1		pass	287.545
+q7	go-typing	189	1	1	1	1		pass	527.998
+ibm3	heldout	0	1	0	0	0	0		234.265
+ibm3	heldout	1	1	0	0	0	0		920.716
+ibm3	heldout	2	1	0	0	1	0		405.067
+ibm3	heldout	3	1	1	1	1	0		507.709
+ibm3	heldout	4	1	0	0	1	0		140.592
+ibm3	heldout	5	1	1	1	1	0		248.234
+ibm3	heldout	6	1	0	0	0	0		994.508
+ibm3	heldout	7	1	0	0	0	0		997.062
+ibm3	heldout	8	1	1	1	1	0		185.527
+ibm3	heldout	9	1	0	0	1	0		967.981
+ibm3	heldout	10	1	1	1	1	0		185.924
+ibm3	heldout	11	1	1	1	1	0		264.34
+ibm3	heldout	12	1	0	0	1	0		400.256
+ibm3	heldout	13	1	0	0	0	0		951.054
+ibm3	heldout	14	1	0	0	0	0		957.231
+ibm3	heldout	15	1	1	1	1	0		499.601
+ibm3	heldout	16	1	1	1	1	0		162.259
+ibm3	heldout	17	1	0	0	0	0		174.827
+ibm3	heldout	18	1	1	1	1	0		292.886
+ibm3	heldout	19	1	0	0	1	0		211.271
+ibm3	heldout	20	1	0	0	1	0		295.538
+ibm3	heldout	21	1	1	1	1	0		284.137
+ibm3	heldout	22	1	0	0	1	0		333.911
+ibm3	heldout	23	1	0	0	0	0		386.679
+ibm3	heldout	24	1	0	0	1	0		181.545
+ibm3	heldout	25	1	0	0	1	0		342.75
+ibm3	heldout	26	1	1	1	1	0		110.339
+ibm3	heldout	27	1	1	1	1	0		114.295
+ibm3	heldout	28	1	1	1	1	0		182.924
+ibm3	heldout	29	1	0	0	0	0		1043.586
+ibm3	heldout	30	1	1	1	1	0		109.137
+ibm3	heldout	31	1	1	1	1	0		215.825
+ibm3	heldout	32	1	1	1	1	0		366.76
+ibm3	heldout	33	1	0	0	0	0		903.629
+ibm3	heldout	34	1	1	1	1	0		197.128
+ibm3	heldout	35	1	0	0	1	0		252.98
+ibm3	heldout	36	1	1	1	1	0		243.425
+ibm3	heldout	37	1	1	1	1	0		119.177
+ibm3	heldout	38	1	0	0	0	0		953.973
+ibm3	heldout	39	1	1	1	1	0		102.585
+ibm3	heldout	40	1	1	1	1	0		189.41
+ibm3	heldout	41	1	0	0	1	0		473.965
+ibm3	heldout	42	1	1	1	1	0		139.344
+ibm3	heldout	43	1	0	0	0	0		813.788
+ibm3	heldout	44	1	0	0	0	0		886.504
+ibm3	heldout	45	1	1	1	1	0		252.702
+ibm3	heldout	46	1	0	0	0	0		311.627
+ibm3	heldout	47	1	0	0	1	0		577.872
+ibm3	heldout	48	1	0	0	1	0		148.639
+ibm3	heldout	49	1	1	1	1	0		101.334
+ibm3	heldout	50	1	1	1	1	0		138.537
+ibm3	heldout	51	1	0	0	0	0		1036.347
+ibm3	heldout	52	1	1	1	1	0		386.783
+ibm3	heldout	53	1	0	1	1	0		397.575
+ibm3	heldout	54	1	0	0	1	0		124.924
+ibm3	heldout	55	1	0	0	1	0		247.28
+ibm3	heldout	56	1	0	0	0	0		911.529
+ibm3	heldout	57	1	0	0	1	0		267.004
+ibm3	heldout	58	1	1	1	1	0		250.14
+ibm3	heldout	59	1	0	0	1	0		188.818
+ibm3	heldout	60	1	1	1	1	0		228.096
+ibm3	heldout	61	1	1	1	1	0		279.54
+ibm3	heldout	62	1	0	0	1	0		240.177
+ibm3	heldout	63	1	0	0	1	0		210.574
+ibm3	heldout	64	1	1	1	1	0		101.746
+ibm3	heldout	65	1	0	0	0	0		897.381
+ibm3	heldout	66	1	0	0	0	0		965.482
+ibm3	heldout	67	1	1	1	1	0		186.115
+ibm3	heldout	68	1	0	0	1	0		221.896
+ibm3	heldout	69	1	0	0	1	0		141.29
+ibm3	heldout	70	1	1	1	1	0		198.184
+ibm3	heldout	71	1	0	0	0	0		991.124
+ibm3	heldout	72	1	0	0	0	0		913.943
+ibm3	heldout	73	1	0	0	0	0		947.778
+ibm3	heldout	74	1	1	1	1	0		191.285
+ibm3	heldout	75	1	0	0	1	0		727.925
+ibm3	heldout	76	1	0	0	1	0		286.202
+ibm3	heldout	77	1	1	1	1	0		99.405
+ibm3	heldout	78	1	0	0	0	0		949.147
+ibm3	heldout	79	1	0	0	1	0		224.271
+ibm3	heldout	80	1	0	0	1	0		1062.044
+ibm3	heldout	81	1	0	0	1	0		347.865
+ibm3	heldout	82	1	0	0	1	0		274.834
+ibm3	heldout	83	1	1	1	1	0		144.443
+ibm3	heldout	84	1	1	1	1	0		199.032
+ibm3	heldout	85	1	0	0	0	0		821.812
+ibm3	heldout	86	1	1	1	1	0		188.44
+ibm3	heldout	87	1	0	0	0	0		922.858
+ibm3	heldout	88	1	0	1	1	0		365.487
+ibm3	heldout	89	1	0	0	1	0		1005.301
+ibm3	heldout	90	1	1	1	1	0		190.085
+ibm3	heldout	91	1	1	1	1	0		228.818
+ibm3	heldout	92	1	0	1	1	0		363.516
+ibm3	heldout	93	1	1	1	1	0		158.729
+ibm3	heldout	94	1	1	1	1	0		171.093
+ibm3	heldout	95	1	1	1	1	0		221.457
+ibm3	heldout	96	1	0	0	1	0		308.501
+ibm3	heldout	97	1	1	1	1	0		145.028
+ibm3	heldout	98	1	0	1	1	0		177.092
+ibm3	heldout	99	1	0	0	0	0		486.06
+ibm3	heldout	100	1	1	1	1	0		249.702
+ibm3	heldout	101	1	0	0	0	0		1010.991
+ibm3	heldout	102	1	1	1	1	0		143.191
+ibm3	heldout	103	1	0	0	0	0		996.08
+ibm3	heldout	104	1	0	0	0	0		331.411
+ibm3	heldout	105	1	0	0	0	0		879.204
+ibm3	heldout	106	1	0	0	1	0		540.643
+ibm3	heldout	107	1	1	1	1	0		488.564
+ibm3	heldout	108	1	1	1	1	0		473.474
+ibm3	heldout	109	1	0	0	0	0		891.463
+ibm3	heldout	110	1	0	0	1	0		996.385
+ibm3	heldout	111	1	0	0	1	0		809.634
+ibm3	heldout	112	1	1	1	1	0		261.16
+ibm3	heldout	113	1	0	0	1	0		456.145
+ibm3	heldout	114	1	0	0	1	0		137.242
+ibm3	heldout	115	1	0	1	1	0		189.855
+ibm3	heldout	116	1	0	0	0	0		900.503
+ibm3	heldout	117	1	0	0	0	0		80.004
+ibm3	heldout	118	1	0	0	0	0		842.921
+ibm3	heldout	119	1	1	1	1	0		148.452
+ibm3	heldout	120	1	0	0	1	0		236.577
+ibm3	heldout	121	1	0	0	0	0		906.468
+ibm3	heldout	122	1	0	0	0	0		192.521
+ibm3	heldout	123	1	0	0	0	0		724.209
+ibm3	heldout	124	1	1	1	1	0		227.946
+ibm3	heldout	125	1	0	0	1	0		349.48
+ibm3	heldout	126	1	0	1	1	0		142.274
+ibm3	heldout	127	1	0	0	1	0		483.17
+ibm3	heldout	128	1	0	0	0	0		964.068
+ibm3	heldout	129	1	0	0	0	0		1035.536
+ibm3	heldout	130	1	0	0	0	0		963.826
+ibm3	heldout	131	1	0	0	1	0		489.969
+ibm3	heldout	132	1	0	0	0	0		567.983
+ibm3	heldout	133	1	1	1	1	0		127.637
+ibm3	heldout	134	1	1	1	1	0		78.251
+ibm3	heldout	135	1	0	0	0	0		954.709
+ibm3	heldout	136	1	1	1	1	0		174.287
+ibm3	heldout	137	1	0	0	1	0		585.567
+ibm3	heldout	138	1	0	0	0	0		998.559
+ibm3	heldout	139	1	1	1	1	0		183.636
+ibm3	heldout	140	1	1	1	1	0		140.72
+ibm3	heldout	141	1	0	0	0	0		951.388
+ibm3	heldout	142	1	0	0	1	0		357.173
+ibm3	heldout	143	1	0	0	0	0		835.151
+ibm3	heldout	144	1	1	1	1	0		151.452
+ibm3	heldout	145	1	1	1	1	0		372.933
+ibm3	heldout	146	1	1	1	1	0		322.495
+ibm3	heldout	147	1	0	0	0	0		996.473
+ibm3	heldout	148	1	0	0	0	0		835.302
+ibm3	heldout	149	1	0	0	0	0		486.767
+ibm3	heldout	150	1	1	1	1	0		393.787
+ibm3	heldout	151	1	0	0	0	0		223.018
+ibm3	heldout	152	1	1	1	1	0		340.923
+ibm3	heldout	153	1	0	0	1	0		484.898
+ibm3	heldout	154	1	0	0	0	0		293.896
+ibm3	heldout	155	1	0	0	0	0		992.57
+ibm3	heldout	156	1	0	0	0	0		962.661
+ibm3	heldout	157	1	0	0	1	0		273.781
+ibm3	heldout	158	1	0	0	0	0		415.244
+ibm3	heldout	159	1	0	0	1	0		102.032
+ibm3	heldout	160	1	0	0	0	0		1050.737
+ibm3	heldout	161	1	0	0	0	0		911.324
+ibm3	heldout	162	1	1	1	1	0		363.293
+ibm3	heldout	163	1	1	1	1	0		228.543
+ibm3	heldout	164	1	0	0	1	0		646.139
+ibm3	heldout	165	1	1	1	1	0		147.201
+ibm3	heldout	166	1	0	0	0	0		889.359
+ibm3	heldout	167	1	0	0	0	0		241.442
+ibm3	heldout	168	1	1	1	1	0		183.616
+ibm3	heldout	169	1	0	0	1	0		1010.149
+ibm3	heldout	170	1	1	1	1	0		277.955
+ibm3	heldout	171	1	1	1	1	0		242.237
+ibm3	heldout	172	1	1	1	1	0		191.868
+ibm3	heldout	173	1	1	1	1	0		120.397
+ibm3	heldout	174	1	1	1	1	0		389.457
+ibm3	heldout	175	1	0	0	1	0		650.573
+ibm3	heldout	176	1	0	0	1	0		125.114
+ibm3	heldout	177	1	1	1	1	0		392.625
+ibm3	heldout	178	1	0	0	0	0		970.557
+ibm3	heldout	179	1	0	0	1	0		227.915
+ibm3	heldout	180	1	0	0	0	0		902.128
+ibm3	heldout	181	1	1	1	1	0		265.632
+ibm3	heldout	182	1	1	1	1	0		311.035
+ibm3	heldout	183	1	0	0	0	0		983.536
+ibm3	heldout	184	1	1	1	1	0		218.77
+ibm3	heldout	185	1	0	0	1	0		229.239
+ibm3	heldout	186	1	1	1	1	0		129.35
+ibm3	heldout	187	1	0	0	1	0		259.765
+ibm3	heldout	188	1	1	1	1	0		119.786
+ibm3	heldout	189	1	0	0	0	0		948.284
+ibm3	heldout	190	1	0	0	0	0		279.052
+ibm3	heldout	191	1	1	1	1	0		291.947
+ibm3	heldout	192	1	0	0	1	0		384.161
+ibm3	heldout	193	1	1	1	1	0		188.058
+ibm3	heldout	194	1	0	0	0	0		241.586
+ibm3	heldout	195	1	0	0	0	0		881.356
+ibm3	heldout	196	1	0	0	0	0		293.816
+ibm3	heldout	197	1	0	0	1	0		837.536
+ibm3	heldout	198	1	1	1	1	0		193.787
+ibm3	heldout	199	1	0	0	0	0		916.3
+ibm3	heldout	200	1	0	0	1	0		83.061
+ibm3	heldout	201	1	1	1	1	0		229.292
+ibm3	heldout	202	1	1	1	1	0		108.501
+ibm3	heldout	203	1	0	0	1	0		218.727
+ibm3	heldout	204	1	0	0	0	0		485.278
+ibm3	heldout	205	1	1	1	1	0		110.937
+ibm3	heldout	206	1	1	1	1	0		137.624
+ibm3	heldout	207	1	0	0	1	0		128.217
+ibm3	heldout	208	1	0	0	0	0		370.161
+ibm3	heldout	209	1	0	0	0	0		874.34
+ibm3	heldout	210	1	1	1	1	0		89.291
+ibm3	heldout	211	1	0	0	1	0		499.896
+ibm3	heldout	212	1	1	1	1	0		370.166
+ibm3	heldout	213	1	1	1	1	0		177.526
+ibm3	heldout	214	0	0	0	0	0		242.299
+ibm3	heldout	215	1	0	0	1	0		354.382
+ibm3	heldout	216	1	1	1	1	0		158.064
+ibm3	heldout	217	1	1	1	1	0		237.261
+ibm3	heldout	218	1	1	1	1	0		107.65
+ibm3	heldout	219	1	1	1	1	0		78.416
+ibm3	heldout	220	1	0	0	1	0		822.312
+ibm3	heldout	221	1	0	0	0	0		552.948
+ibm3	heldout	222	1	1	1	1	0		228.925
+ibm3	heldout	223	1	0	0	1	0		440.607
+ibm3	heldout	224	1	0	0	0	0		956.837
+ibm3	heldout	225	1	0	0	1	0		279.084
+ibm3	heldout	226	1	0	0	1	0		468.28
+ibm3	heldout	227	1	1	1	1	0		187.503
+ibm3	heldout	228	1	0	0	0	0		979.167
+ibm3	heldout	229	1	0	0	0	0		961.916
+ibm3	heldout	230	1	0	0	0	0		951.306
+ibm3	heldout	231	1	1	1	1	0		334.746
+ibm3	heldout	232	1	0	0	1	0		65.849
+ibm3	heldout	233	1	0	0	1	0		164.287
+ibm3	heldout	234	1	1	1	1	0		166.08
+ibm3	heldout	235	1	0	0	1	0		197.676
+ibm3	heldout	236	1	0	0	0	0		948.808
+ibm3	heldout	237	1	0	0	1	0		354.594
+ibm3	heldout	238	1	0	0	1	0		826.39
+ibm3	heldout	239	1	1	1	1	0		109.371
+ibm3	heldout	240	1	1	1	1	0		155.294
+ibm3	heldout	241	1	0	0	0	0		835.165
+ibm3	heldout	242	1	1	1	1	0		304.516
+ibm3	heldout	243	1	0	0	1	0		556.287
+ibm3	heldout	244	1	1	1	1	0		109.736
+ibm3	heldout	245	1	1	1	1	0		213.624
+ibm3	heldout	246	1	0	0	1	0		201.451
+ibm3	heldout	247	1	0	0	1	0		197.873
+ibm3	heldout	248	1	1	1	1	0		355.788
+ibm3	heldout	249	1	0	0	1	0		161.854
+ibm3	heldout	250	1	0	0	1	0		997.313
+ibm3	heldout	251	1	1	1	1	0		150.153
+ibm3	heldout	252	1	0	0	0	0		844.925
+ibm3	heldout	253	1	1	1	1	0		199.571
+ibm3	heldout	254	1	0	0	0	0		954.409
+ibm3	heldout	255	1	1	1	1	0		251.833
+ibm3	heldout	256	1	0	0	1	0		365.335
+ibm3	heldout	257	1	1	1	1	0		180.816
+ibm3	heldout	258	1	1	1	1	0		241.146
+ibm3	heldout	259	1	0	0	0	0		876.527
+ibm3	heldout	260	1	1	1	1	0		217.429
+ibm3	heldout	261	1	1	1	1	0		160.997
+ibm3	heldout	262	1	0	0	1	0		343.194
+ibm3	heldout	263	1	1	1	1	0		274.264
+ibm3	heldout	264	1	0	0	0	0		952.589
+ibm3	heldout	265	1	1	1	1	0		366.387
+ibm3	heldout	266	1	0	1	1	0		261.167
+ibm3	heldout	267	1	0	0	0	0		823.546
+ibm3	heldout	268	1	0	0	1	0		903.034
+ibm3	heldout	269	1	0	1	1	0		217.31
+ibm3	heldout	270	1	0	0	0	0		1042.182
+ibm3	heldout	271	1	0	0	0	0		340.373
+ibm3	heldout	272	1	0	0	0	0		146.014
+ibm3	heldout	273	1	0	0	1	0		246.74
+ibm3	heldout	274	1	1	1	1	0		294.292
+ibm3	heldout	275	1	0	0	1	0		322.093
+ibm3	heldout	276	1	0	0	1	0		160.301
+ibm3	heldout	277	1	0	0	0	0		243.383
+ibm3	heldout	278	1	1	1	1	0		158.621
+ibm3	heldout	279	1	1	1	1	0		147.854
+ibm3	heldout	280	1	0	0	1	0		224.432
+ibm3	heldout	281	1	0	0	1	0		588.666
+ibm3	heldout	282	1	1	1	1	0		183.735
+ibm3	heldout	283	1	0	0	0	0		1001.887
+ibm3	heldout	284	1	0	0	0	0		955.885
+ibm3	heldout	285	1	0	0	1	0		287.671
+ibm3	heldout	286	1	0	0	0	0		875.363
+ibm3	heldout	287	1	0	0	1	0		287.747
+ibm3	heldout	288	1	0	0	0	0		178.454
+ibm3	heldout	289	1	0	0	0	0		950.756
+ibm3	heldout	290	1	0	0	1	0		220.594
+ibm3	heldout	291	1	0	0	1	0		461.398
+ibm3	heldout	292	1	1	1	1	0		391.859
+ibm3	heldout	293	1	1	1	1	0		177.933
+ibm3	heldout	294	1	0	0	1	0		259.207
+ibm3	heldout	295	1	0	0	0	0		958.594
+ibm3	heldout	296	1	1	1	1	0		174.592
+ibm3	heldout	297	1	1	1	1	0		206.427
+ibm3	heldout	298	1	1	1	1	0		201.131
+ibm3	heldout	299	1	1	1	1	0		102.055
+ibm3	heldout	300	1	1	1	1	0		177.523
+ibm3	heldout	301	1	0	0	0	0		165.832
+ibm3	heldout	302	1	0	0	1	0		590.256
+ibm3	heldout	303	1	0	0	1	0		842.144
+ibm3	heldout	304	1	0	0	0	0		106.441
+ibm3	heldout	305	1	0	0	0	0		934.076
+ibm3	heldout	306	1	1	1	1	0		146.8
+ibm3	heldout	307	1	1	1	1	0		189.034
+ibm3	heldout	308	1	1	1	1	0		239.119
+ibm3	heldout	309	1	0	0	1	0		256.735
+ibm3	heldout	310	1	1	1	1	0		185.92
+ibm3	heldout	311	1	1	1	1	0		110.898
+ibm3	heldout	312	1	1	1	1	0		129.947
+ibm3	heldout	313	1	0	0	0	0		337.624
+ibm3	heldout	314	1	1	1	1	0		405.484
+ibm3	heldout	315	1	0	0	0	0		1036.113
+ibm3	heldout	316	1	0	0	1	0		122.894
+ibm3	heldout	317	1	0	0	0	0		383.691
+ibm3	heldout	318	1	0	0	1	0		392.634
+ibm3	heldout	319	1	0	0	0	0		680.485
+ibm3	heldout	320	1	0	0	0	0		292.366
+ibm3	heldout	321	1	1	1	1	0		393.981
+ibm3	heldout	322	1	0	0	0	0		982.462
+ibm3	heldout	323	1	0	0	0	0		997.32
+ibm3	heldout	324	1	1	1	1	0		339.017
+ibm3	heldout	325	1	0	0	1	0		156.516
+ibm3	heldout	326	1	0	0	1	0		823.257
+ibm3	heldout	327	1	0	0	0	0		997.481
+ibm3	heldout	328	1	1	1	1	0		151.73
+ibm3	heldout	329	1	1	1	1	0		143.688
+ibm3	heldout	330	1	0	0	0	0		349.809
+ibm3	heldout	331	1	0	0	1	0		182.11
+ibm3	heldout	332	1	0	0	1	0		393.833
+ibm3	heldout	333	1	0	0	0	0		867.322
+ibm3	heldout	334	1	0	0	0	0		651.858
+ibm3	heldout	335	1	0	0	1	0		207.45
+ibm3	heldout	336	1	0	0	1	0		437.273
+ibm3	heldout	337	1	0	1	1	0		340.261
+ibm3	heldout	338	1	0	0	1	0		407.681
+ibm3	heldout	339	1	0	0	1	0		1007.358
+ibm3	heldout	340	1	0	1	1	0		191.871
+ibm3	heldout	341	1	1	1	1	0		284.817
+ibm3	heldout	342	1	0	0	0	0		1004.791
+ibm3	heldout	343	1	0	0	0	0		727.885
+ibm3	heldout	344	1	0	0	1	0		237.649
+ibm3	heldout	345	1	0	0	0	0		1001.008
+ibm3	heldout	346	1	1	1	1	0		243.642
+ibm3	heldout	347	1	0	0	0	0		305.246
+ibm3	heldout	348	1	0	0	0	0		968.355
+ibm3	heldout	349	1	0	1	1	0		85.025
+ibm3	heldout	350	1	0	0	1	0		145.578
+ibm3	heldout	351	1	1	1	1	0		179.912
+ibm3	heldout	352	1	0	0	1	0		190.765
+ibm3	heldout	353	1	0	0	1	0		1029.324
+ibm3	heldout	354	1	0	0	0	0		912.007
+ibm3	heldout	355	1	0	0	1	0		430.932
+ibm3	heldout	356	1	0	0	1	0		213.675
+ibm3	heldout	357	1	0	0	1	0		287.351
+ibm3	heldout	358	1	0	0	0	0		1041.319
+ibm3	heldout	359	1	0	0	1	0		493.07
+ibm3	heldout	360	1	0	0	0	0		1003.377
+ibm3	heldout	361	1	0	0	0	0		957.654
+ibm3	heldout	362	1	0	0	0	0		950.478
+ibm3	heldout	363	1	0	0	1	0		881.174
+ibm3	heldout	364	1	0	0	1	0		277.591
+ibm3	heldout	365	1	1	1	1	0		353.405
+ibm3	heldout	366	1	1	1	1	0		217.524
+ibm3	heldout	367	1	1	1	1	0		197.362
+ibm3	heldout	368	1	1	1	1	0		235.934
+ibm3	heldout	369	1	0	0	0	0		1007.86
+ibm3	heldout	370	1	0	0	0	0		1046.977
+ibm3	heldout	371	1	1	1	1	0		170.565
+ibm3	heldout	372	1	0	0	0	0		981.153
+ibm3	heldout	373	1	0	0	1	0		191.728
+ibm3	heldout	374	1	1	1	1	0		323.628
+ibm3	heldout	375	1	0	0	0	0		838.2
+ibm3	heldout	376	1	0	0	1	0		267.907
+ibm3	heldout	377	1	1	1	1	0		184.17
+ibm3	heldout	378	1	0	0	1	0		302.01
+ibm3	heldout	379	1	0	0	1	0		470.746
+ibm3	heldout	380	1	0	0	0	0		1003.062
+ibm3	heldout	381	1	0	0	1	0		257.628
+ibm3	heldout	382	1	0	0	0	0		372.081
+ibm3	heldout	383	1	1	1	1	0		223.728
+ibm3	heldout	384	1	0	0	1	0		392.455
+ibm3	heldout	385	1	1	1	1	0		143.531
+ibm3	heldout	386	1	0	0	1	0		861.804
+ibm3	heldout	387	1	1	1	1	0		207.36
+ibm3	heldout	388	1	0	0	0	0		1008.621
+ibm3	heldout	389	1	1	1	1	0		212.176
+ibm3	heldout	390	1	0	0	0	0		501.607
+ibm3	heldout	391	1	1	1	1	0		248.033
+ibm3	heldout	392	1	0	0	1	0		469.981
+ibm3	heldout	393	1	0	0	1	0		216.053
+ibm3	heldout	394	1	1	1	1	0		125.19
+ibm3	heldout	395	1	1	1	1	0		274.724
+ibm3	heldout	396	1	0	0	1	0		505.078
+ibm3	heldout	397	1	1	1	1	0		190.035
+ibm3	heldout	398	1	0	0	0	0		275.034
+ibm3	heldout	399	1	1	1	1	0		187.529
+ibm3	heldout	400	1	0	0	0	0		960.154
+ibm3	heldout	401	1	0	0	1	0		166.73
+ibm3	heldout	402	1	0	0	1	0		249.388
+ibm3	heldout	403	1	0	0	1	0		184.854
+ibm3	heldout	404	1	0	0	0	0		814.011
+ibm3	heldout	405	1	0	0	1	0		445.957
+ibm3	heldout	406	1	0	0	0	0		873.002
+ibm3	heldout	407	1	0	0	1	0		167.432
+ibm3	heldout	408	1	0	0	1	0		569.389
+ibm3	heldout	409	1	0	1	1	0		335.101
+ibm3	heldout	410	1	1	1	1	0		382.607
+ibm3	heldout	411	1	0	0	1	0		306.69
+ibm3	heldout	412	1	0	0	1	0		225.758
+ibm3	heldout	413	1	0	0	0	0		1038.938
+ibm3	heldout	414	1	1	1	1	0		251.234
+ibm3	heldout	415	1	0	0	1	0		345.591
+ibm3	heldout	416	1	0	0	0	0		831.971
+ibm3	heldout	417	1	1	1	1	0		138.211
+ibm3	heldout	418	1	1	1	1	0		233.852
+ibm3	heldout	419	1	0	0	0	0		956.442
+ibm3	heldout	420	1	0	0	1	0		596.925
+ibm3	heldout	421	1	1	1	1	0		133.676
+ibm3	heldout	422	1	0	0	1	0		321.496
+ibm3	heldout	423	1	1	1	1	0		193.471
+ibm3	heldout	424	1	0	0	1	0		420.649
+ibm3	heldout	425	1	1	1	1	0		224.131
+ibm3	heldout	426	1	0	0	1	0		420.075
+ibm3	heldout	427	1	0	0	0	0		463.376
+ibm3	heldout	428	1	1	1	1	0		279.834
+ibm3	heldout	429	1	0	0	1	0		165.393
+ibm3	heldout	430	1	1	1	1	0		160.978
+ibm3	heldout	431	1	0	0	0	0		467.663
+ibm3	heldout	432	1	0	0	0	0		838.384
+ibm3	heldout	433	1	1	1	1	0		123.882
+ibm3	heldout	434	1	1	1	1	0		227.47
+ibm3	heldout	435	1	0	0	0	0		273.325
+ibm3	heldout	436	1	0	0	0	0		824.165
+ibm3	heldout	437	1	1	1	1	0		275.358
+ibm3	heldout	438	1	0	0	0	0		1044.888
+ibm3	heldout	439	0	0	0	0	0		279.016
+ibm3	heldout	440	1	0	0	0	0		839.39
+ibm3	heldout	441	1	0	0	1	0		276.59
+ibm3	heldout	442	1	0	0	1	0		538.275
+ibm3	heldout	443	1	1	1	1	0		237.451
+ibm3	heldout	444	1	1	1	1	0		97.185
+ibm3	heldout	445	1	1	1	1	0		251.36
+ibm3	heldout	446	1	1	1	1	0		206.21
+ibm3	heldout	447	1	1	1	1	0		90.587
+ibm3	heldout	448	1	0	1	1	0		119.853
+ibm3	heldout	449	1	0	0	0	0		271.323
+ibm3	heldout	450	1	0	1	1	0		446.949
+ibm3	heldout	451	1	1	1	1	0		287.41
+ibm3	heldout	452	1	1	1	1	0		213.81
+ibm3	heldout	453	1	0	0	0	0		199.828
+ibm3	heldout	454	1	1	1	1	0		201.165
+ibm3	heldout	455	1	1	1	1	0		356.866
+ibm3	heldout	456	1	1	1	1	0		197.106
+ibm3	heldout	457	1	0	0	0	0		850.107
+ibm3	heldout	458	1	1	1	1	0		276.465
+ibm3	heldout	459	1	0	0	0	0		841.667
+ibm3	heldout	460	1	1	1	1	0		212.355
+ibm3	heldout	461	1	1	1	1	0		403.505
+ibm3	heldout	462	1	0	0	0	0		447.037
+ibm3	heldout	463	1	0	0	1	0		227.773
+ibm3	heldout	464	1	1	1	1	0		233.74
+ibm3	heldout	465	1	1	1	1	0		291.819
+ibm3	heldout	466	1	0	0	0	0		525.235
+ibm3	heldout	467	1	1	1	1	0		162.513
+ibm3	heldout	468	1	0	0	1	0		997.546
+ibm3	heldout	469	1	1	1	1	0		221.545
+ibm3	heldout	470	1	0	0	1	0		123.4
+ibm3	heldout	471	1	0	0	1	0		832.492
+ibm3	heldout	472	1	0	1	1	0		220.384
+ibm3	heldout	473	1	0	0	1	0		281.924
+ibm3	heldout	474	1	0	0	1	0		171.37
+ibm3	heldout	475	1	1	1	1	0		117.505
+ibm3	heldout	476	1	0	0	1	0		502.522
+ibm3	heldout	477	1	1	1	1	0		162.212
+ibm3	heldout	478	1	0	0	0	0		1035.536
+ibm3	heldout	479	1	1	1	1	0		202.573
+ibm3	heldout	480	1	0	0	0	0		833.895
+ibm3	heldout	481	1	0	0	0	0		212.757
+ibm3	heldout	482	1	1	1	1	0		297.991
+ibm3	heldout	483	1	1	1	1	0		176.612
+ibm3	heldout	484	1	0	0	1	0		914.783
+ibm3	heldout	485	1	0	0	1	0		267.37
+ibm3	heldout	486	1	0	0	1	0		987.089
+ibm3	heldout	487	1	0	0	0	0		661.905
+ibm3	heldout	488	1	0	0	0	0		202.762
+ibm3	heldout	489	1	1	1	1	0		203.119
+ibm3	heldout	490	1	0	0	0	0		335.139
+ibm3	heldout	491	1	0	0	0	0		242.249
+ibm3	heldout	492	1	0	0	0	0		488.395
+ibm3	heldout	493	1	0	0	0	0		299.323
+ibm3	heldout	494	1	1	1	1	0		261.027
+ibm3	heldout	495	1	0	0	1	0		647.831
+ibm3	heldout	496	1	1	1	1	0		219.326
+ibm3	heldout	497	1	1	1	1	0		389.248
+ibm3	heldout	498	1	1	1	1	0		261.418
+ibm3	heldout	499	1	1	1	1	0		520.163
+ibm3	heldout	500	1	1	1	1	0		132.264
+ibm3	heldout	501	1	0	1	1	0		128.809
+ibm3	heldout	502	1	1	1	1	0		205.854
+ibm3	heldout	503	1	0	0	1	0		210.415
+ibm3	heldout	504	1	1	1	1	0		234.603
+ibm3	heldout	505	1	0	0	0	0		1031.335
+ibm3	heldout	506	1	0	0	0	0		1014.22
+ibm3	heldout	507	1	0	0	0	0		421.281
+ibm3	heldout	508	1	0	0	1	0		406.321
+ibm3	heldout	509	1	0	0	1	0		403.834
+ibm3	heldout	510	1	1	1	1	0		225.404
+ibm3	heldout	511	1	1	1	1	0		193.415
+ibm3	go-editor	41	1	0	0	1		pass	417.726
+ibm3	go-editor	42	1	1	1	1		pass	579.57
+ibm3	go-editor	43	1	0	1	1			331.127
+ibm3	go-editor	44	1	0	0	1			121.409
+ibm3	go-editor	45	1	0	0	1			822.362
+ibm3	go-editor	46	0	0	0	0		missing	4.314
+ibm3	go-editor	47	1	1	1	1		pass	262.307
+ibm3	go-editor	48	1	1	1	1			206.247
+ibm3	go-editor	49	1	0	0	1			96.3
+ibm3	go-editor	50	1	0	1	1			337.379
+ibm3	go-editor	51	1	0	0	0			1025.685
+ibm3	go-editor	52	1	1	1	1		pass	116.208
+ibm3	go-editor	53	1	1	1	1		pass	299.625
+ibm3	go-editor	54	1	0	0	1			227.391
+ibm3	go-editor	55	1	1	1	1		pass	187.024
+ibm3	go-editor	56	1	1	1	1			217.07
+ibm3	go-editor	57	1	0	0	1			1016.94
+ibm3	go-editor	58	1	0	0	1		pass	260.311
+ibm3	go-editor	59	1	1	1	1			233.659
+ibm3	go-editor	60	0	0	0	0			3.902
+ibm3	go-editor	61	1	1	1	1		pass	295.007
+ibm3	go-editor	62	1	0	0	0			180.42
+ibm3	go-editor	63	1	1	1	1			285.994
+ibm3	go-editor	64	1	0	0	1			399.259
+ibm3	go-editor	65	1	1	1	1			172.571
+ibm3	go-editor	66	1	0	1	1			92.738
+ibm3	go-editor	67	1	0	0	1		fail	309.929
+ibm3	go-editor	68	1	0	0	0			971.938
+ibm3	go-editor	69	1	0	0	0		fail	969.674
+ibm3	go-editor	70	1	0	0	1			173.346
+ibm3	go-editor	71	1	1	1	1		pass	507.884
+ibm3	go-editor	72	1	0	0	1		fail	364.63
+ibm3	go-editor	73	1	1	1	1		pass	137.553
+ibm3	go-editor	74	1	1	1	1			70.854
+ibm3	go-editor	75	1	0	0	0		fail	981.707
+ibm3	go-editor	76	1	1	1	1		pass	149.241
+ibm3	go-editor	77	1	1	1	1			204.559
+ibm3	go-editor	78	1	0	0	1			370.566
+ibm3	go-editor	79	0	0	0	0		missing	4.495
+ibm3	go-editor	80	1	1	1	1		pass	250.333
+ibm3	go-editor	81	1	1	1	1			321.015
+ibm3	go-editor	82	1	0	0	1			253.341
+ibm3	go-editor	83	1	0	0	0			871.004
+ibm3	go-editor	84	1	1	1	1			385.772
+ibm3	go-editor	85	1	1	1	1		pass	150.332
+ibm3	go-editor	86	1	0	1	1		pass	252.753
+ibm3	go-editor	87	1	1	1	1			200.923
+ibm3	go-editor	88	1	1	1	1		pass	289.451
+ibm3	go-editor	89	1	1	1	1			164.641
+ibm3	go-editor	90	1	0	1	1			230.323
+ibm3	go-editor	91	1	0	1	1		pass	231.389
+ibm3	go-editor	92	1	0	0	0			1095.004
+ibm3	go-editor	93	1	0	0	1			218.5
+ibm3	go-editor	94	1	1	1	1		pass	248.977
+ibm3	go-editor	95	1	0	0	0			852.062
+ibm3	go-editor	96	1	0	0	1			989.298
+ibm3	go-editor	97	1	1	1	1		pass	179.384
+ibm3	go-editor	98	1	0	0	0			911.349
+ibm3	go-editor	99	1	1	1	1			164.318
+ibm3	go-editor	100	1	1	1	1		pass	228.339
+ibm3	go-editor	101	1	1	1	1			368.347
+ibm3	go-editor	102	1	1	1	1		pass	310.816
+ibm3	go-editor	103	1	1	1	1			307.879
+ibm3	go-editor	104	1	0	0	1		pass	191.689
+ibm3	go-editor	105	1	0	0	0		fail	513.306
+ibm3	go-editor	106	1	0	0	1			328.752
+ibm3	go-editor	107	1	0	0	1			112.683
+ibm3	go-editor	108	1	1	1	1		pass	238.547
+ibm3	go-editor	109	1	0	0	0		fail	961.768
+ibm3	go-editor	110	1	1	1	1			125.238
+ibm3	go-editor	111	1	1	1	1			329.423
+ibm3	go-editor	112	1	0	0	0			828.361
+ibm3	go-editor	113	1	0	0	0			951.937
+ibm3	go-editor	114	1	0	0	1		pass	418.44
+ibm3	go-editor	115	1	0	0	1		fail	1043.889
+ibm3	go-editor	116	1	1	1	1			213.991
+ibm3	go-editor	117	1	0	0	1		fail	509.011
+ibm3	go-editor	118	1	0	0	1			124.975
+ibm3	go-editor	119	1	0	0	0			502.731
+ibm3	go-editor	120	1	1	1	1		pass	221.171
+ibm3	go-editor	121	1	0	0	0			1017.827
+ibm3	go-editor	122	1	1	1	1			540.357
+ibm3	go-editor	123	1	0	1	1		pass	195.918
+ibm3	go-editor	124	1	1	1	1			105.497
+ibm3	go-editor	125	1	1	1	1		pass	273.05
+ibm3	go-editor	126	1	1	1	1		pass	100.292
+ibm3	go-editor	127	1	0	0	1			783.339
+ibm3	go-editor	128	1	0	0	1		fail	132.906
+ibm3	go-editor	129	1	0	0	1			193.091
+ibm3	go-editor	130	1	0	0	1		fail	1020.784
+ibm3	go-editor	131	1	1	1	1			106.425
+ibm3	go-editor	132	1	0	0	0		fail	844.526
+ibm3	go-editor	133	1	1	1	1		pass	615.461
+ibm3	go-editor	134	1	0	1	1			612.603
+ibm3	go-editor	135	1	1	1	1			136.033
+ibm3	go-editor	136	1	1	1	1		pass	362.112
+ibm3	go-editor	137	1	0	0	0		fail	1022.005
+ibm3	go-editor	138	1	0	0	1			354.133
+ibm3	go-editor	139	1	1	1	1			214.583
+ibm3	go-editor	140	1	0	0	1			156.718
+ibm3	go-editor	141	1	1	1	1		pass	161.585
+ibm3	go-editor	142	1	1	1	1			172.657
+ibm3	go-editor	143	1	1	1	1			237.202
+ibm3	go-editor	144	1	0	0	0			905.586
+ibm3	go-editor	145	1	1	1	1			381.405
+ibm3	go-editor	146	1	0	0	1		fail	593.942
+ibm3	go-editor	147	1	0	0	0		fail	324.951
+ibm3	go-editor	148	1	0	0	1			137.711
+ibm3	go-editor	149	1	0	1	1			112.187
+ibm3	go-editor	150	1	1	1	1			239.855
+ibm3	go-editor	151	1	1	1	1			396.048
+ibm3	go-editor	152	1	0	0	1			338.166
+ibm3	go-editor	153	1	0	0	0			239.295
+ibm3	go-editor	154	1	0	0	1		fail	942.622
+ibm3	go-editor	155	1	1	1	1		pass	210.275
+ibm3	go-editor	156	1	0	0	0			310.994
+ibm3	go-editor	157	1	0	0	1		fail	1049.421
+ibm3	go-editor	158	1	0	1	1			322.479
+ibm3	go-editor	159	1	0	0	0		fail	1026.637
+ibm3	go-editor	160	1	1	1	1			156.965
+ibm3	go-editor	161	1	1	1	1		pass	435.055
+ibm3	go-editor	162	1	1	1	1			73.847
+ibm3	go-editor	163	1	1	1	1		pass	166.195
+ibm3	go-editor	164	1	1	1	1		pass	96.358
+ibm3	go-editor	165	1	1	1	1			194.407
+ibm3	go-editor	166	1	1	1	1			219.592
+ibm3	go-editor	167	1	0	0	1			304.741
+ibm3	go-editor	168	1	1	1	1			125.963
+ibm3	go-editor	169	1	1	1	1		pass	316.218
+ibm3	go-editor	170	1	1	1	1		pass	85.134
+ibm3	go-editor	171	1	1	1	1			191.558
+ibm3	go-editor	172	1	1	1	1			242.597
+ibm3	go-editor	173	1	0	0	1			210.829
+ibm3	go-editor	174	1	1	1	1			262.234
+ibm3	go-editor	175	1	1	1	1			202.714
+ibm3	go-editor	176	1	1	1	1		pass	183.846
+ibm3	go-editor	177	1	0	0	0		fail	908.752
+ibm3	go-editor	178	1	0	0	1			193.509
+ibm3	go-editor	179	1	0	0	1			140.568
+ibm3	go-editor	180	1	1	1	1		pass	133.445
+ibm3	go-editor	181	1	1	1	1		pass	461.031
+ibm3	go-editor	182	1	0	0	0			939.654
+ibm3	go-editor	183	1	1	1	1		pass	173.153
+ibm3	go-editor	184	1	1	1	1		pass	98.372
+ibm3	go-editor	185	1	0	0	0		fail	522.325
+ibm3	go-editor	186	1	1	1	1			82.695
+ibm3	go-editor	187	1	1	1	1			118.187
+ibm3	go-editor	188	1	0	0	0		fail	865.577
+ibm3	go-editor	189	1	0	0	0		fail	948.018
+ibm3	go-editor	190	1	1	1	1		pass	239.574
+ibm3	go-editor	191	1	0	0	0			993.08
+ibm3	go-editor	192	1	0	0	1		pass	326.807
+ibm3	go-editor	193	1	1	1	1		pass	508.927
+ibm3	go-editor	194	1	1	1	1			262.967
+ibm3	go-editor	195	1	0	1	1			281.928
+ibm3	go-editor	196	1	0	1	1		pass	286.937
+ibm3	go-editor	197	1	0	0	0		fail	1043.041
+ibm3	go-editor	198	1	1	1	1			234.52
+ibm3	go-typing	141	1	1	1	1		pass	65.482
+ibm3	go-typing	142	1	1	1	1			216.219
+ibm3	go-typing	143	1	1	1	1			269.248
+ibm3	go-typing	144	1	0	0	0			855.933
+ibm3	go-typing	145	1	1	1	1			383.61
+ibm3	go-typing	146	1	0	0	1		fail	585.425
+ibm3	go-typing	147	1	0	0	0		fail	323.593
+ibm3	go-typing	149	1	0	1	1			0.436
+ibm3	go-typing	150	1	1	1	1			313.216
+ibm3	go-typing	151	1	1	1	1			401.864
+ibm3	go-typing	152	1	0	0	1			339.961
+ibm3	go-typing	153	1	0	0	1			234.756
+ibm3	go-typing	154	1	0	0	0		fail	969.521
+ibm3	go-typing	155	1	1	1	1		pass	162.055
+ibm3	go-typing	156	1	0	0	0			130.907
+ibm3	go-typing	157	1	0	0	0		fail	1178.49
+ibm3	go-typing	158	1	0	1	1			87.017
+ibm3	go-typing	159	1	0	0	0		fail	1061.872
+ibm3	go-typing	160	1	1	1	1			168.736
+ibm3	go-typing	161	1	1	1	1		pass	422.652
+ibm3	go-typing	162	1	1	1	1			0.676
+ibm3	go-typing	163	1	1	1	1		pass	202.536
+ibm3	go-typing	164	1	1	1	1		pass	0.515
+ibm3	go-typing	165	1	1	1	1			244.499
+ibm3	go-typing	166	1	1	1	1			405.857
+ibm3	go-typing	167	1	0	0	1			393.609
+ibm3	go-typing	168	1	0	1	1			107.661
+ibm3	go-typing	169	1	1	1	1		pass	367.646
+ibm3	go-typing	170	1	1	1	1		pass	0.779
+ibm3	go-typing	171	1	1	1	1			183.521
+ibm3	go-typing	172	1	1	1	1			457.696
+ibm3	go-typing	173	1	0	0	1			217.204
+ibm3	go-typing	174	1	1	1	1			15.452
+ibm3	go-typing	175	1	1	1	1			154.679
+ibm3	go-typing	176	1	1	1	1		pass	0.445
+ibm3	go-typing	177	1	0	0	0		fail	919.547
+ibm3	go-typing	178	1	1	1	1			189.687
+ibm3	go-typing	179	1	0	0	1			145.378
+ibm3	go-typing	180	1	1	1	1		pass	0.455
+ibm3	go-typing	181	1	1	1	1		pass	451.916
+ibm3	go-typing	182	1	0	0	0			1003.946
+ibm3	go-typing	183	1	1	1	1		pass	173.937
+ibm3	go-typing	184	1	1	1	1		pass	0.443
+ibm3	go-typing	185	1	0	0	0		fail	642.018
+ibm3	go-typing	186	1	1	1	1			12.556
+ibm3	go-typing	187	1	1	1	1			0.443
+ibm3	go-typing	188	1	0	0	0		fail	897.877
+ibm3	go-typing	189	1	0	0	0		fail	922.159
+cpp15	heldout	0	1	0	0	0	0		104.185
+cpp15	heldout	1	1	1	1	1	0		131.674
+cpp15	heldout	2	1	0	0	0	0		510.213
+cpp15	heldout	3	1	1	1	1	0		168.105
+cpp15	heldout	4	1	0	0	1	0		92.101
+cpp15	heldout	5	1	1	1	1	0		156.736
+cpp15	heldout	6	1	1	1	1	0		174.963
+cpp15	heldout	7	1	0	0	1	0		164.512
+cpp15	heldout	8	1	1	1	1	0		98.378
+cpp15	heldout	9	1	1	1	1	0		155.067
+cpp15	heldout	10	1	0	0	1	0		77.623
+cpp15	heldout	11	1	1	1	1	0		147.875
+cpp15	heldout	12	1	0	0	1	0		78.027
+cpp15	heldout	13	1	0	0	1	0		161.362
+cpp15	heldout	14	1	0	0	1	0		255.066
+cpp15	heldout	15	1	1	1	1	0		180.355
+cpp15	heldout	16	1	1	1	1	0		92.704
+cpp15	heldout	17	1	0	0	1	0		81.072
+cpp15	heldout	18	1	1	1	1	0		50.231
+cpp15	heldout	19	1	1	1	1	0		124.985
+cpp15	heldout	20	1	0	0	1	0		176.022
+cpp15	heldout	21	0	0	0	0	0		110.818
+cpp15	heldout	22	1	0	0	1	0		75.674
+cpp15	heldout	23	1	0	0	1	0		178.253
+cpp15	heldout	24	1	0	0	1	0		126.995
+cpp15	heldout	25	1	0	0	1	0		107.569
+cpp15	heldout	26	1	1	1	1	0		62.122
+cpp15	heldout	27	1	1	1	1	0		81.075
+cpp15	heldout	28	1	0	0	1	0		228.241
+cpp15	heldout	29	1	0	0	1	0		143.374
+cpp15	heldout	30	1	0	0	1	0		86.827
+cpp15	heldout	31	1	1	1	1	0		88.333
+cpp15	heldout	32	1	1	1	1	0		140.235
+cpp15	heldout	33	1	1	1	1	0		170.513
+cpp15	heldout	34	1	1	1	1	0		134.868
+cpp15	heldout	35	1	0	0	0	0		588.994
+cpp15	heldout	36	1	0	0	1	0		135.049
+cpp15	heldout	37	1	1	1	1	0		80.401
+cpp15	heldout	38	1	0	0	1	0		133.619
+cpp15	heldout	39	1	1	1	1	0		73.032
+cpp15	heldout	40	1	0	0	1	0		138.911
+cpp15	heldout	41	1	0	0	1	0		267.388
+cpp15	heldout	42	1	1	1	1	0		91.171
+cpp15	heldout	43	1	1	1	1	0		42.6
+cpp15	heldout	44	1	1	1	1	0		110.997
+cpp15	heldout	45	1	1	1	1	0		129.517
+cpp15	heldout	46	1	0	0	1	0		95.767
+cpp15	heldout	47	1	0	0	1	0		189.823
+cpp15	heldout	48	1	0	0	1	0		185.64
+cpp15	heldout	49	1	1	1	1	0		82.275
+cpp15	heldout	50	1	0	0	1	0		163.357
+cpp15	heldout	51	1	1	1	1	0		146.485
+cpp15	heldout	52	1	1	1	1	0		146.647
+cpp15	heldout	53	1	0	0	1	0		166.732
+cpp15	heldout	54	1	0	0	1	0		144.768
+cpp15	heldout	55	1	0	0	0	0		559.735
+cpp15	heldout	56	1	0	0	1	0		487.171
+cpp15	heldout	57	1	0	0	0	0		588.38
+cpp15	heldout	58	1	1	1	1	0		142.742
+cpp15	heldout	59	1	0	0	1	0		213.106
+cpp15	heldout	60	1	1	1	1	0		94.862
+cpp15	heldout	61	1	1	1	1	0		170.409
+cpp15	heldout	62	1	0	0	1	0		123.654
+cpp15	heldout	63	1	0	0	1	0		168.823
+cpp15	heldout	64	1	1	1	1	0		54.636
+cpp15	heldout	65	1	0	0	0	0		540.007
+cpp15	heldout	66	1	1	1	1	0		200.608
+cpp15	heldout	67	1	1	1	1	0		104.774
+cpp15	heldout	68	1	0	0	1	0		171.643
+cpp15	heldout	69	1	0	0	1	0		68.406
+cpp15	heldout	70	1	1	1	1	0		123.204
+cpp15	heldout	71	1	1	1	1	0		264.403
+cpp15	heldout	72	1	0	0	1	0		96.039
+cpp15	heldout	73	1	0	0	1	0		295.848
+cpp15	heldout	74	1	1	1	1	0		78.138
+cpp15	heldout	75	1	1	1	1	0		246.38
+cpp15	heldout	76	1	0	0	1	0		215.98
+cpp15	heldout	77	1	1	1	1	0		81.143
+cpp15	heldout	78	1	1	1	1	0		129.873
+cpp15	heldout	79	1	0	0	1	0		96.468
+cpp15	heldout	80	1	0	0	1	0		148.367
+cpp15	heldout	81	1	0	0	1	0		214.175
+cpp15	heldout	82	1	0	0	1	0		182.021
+cpp15	heldout	83	1	1	1	1	0		77.2
+cpp15	heldout	84	1	1	1	1	0		91.347
+cpp15	heldout	85	1	0	0	1	0		77.517
+cpp15	heldout	86	1	0	1	1	0		64.103
+cpp15	heldout	87	1	0	0	1	0		161.906
+cpp15	heldout	88	1	1	1	1	0		129.348
+cpp15	heldout	89	1	0	0	1	0		150.482
+cpp15	heldout	90	1	0	0	1	0		50.509
+cpp15	heldout	91	1	1	1	1	0		140.326
+cpp15	heldout	92	1	1	1	1	0		163.642
+cpp15	heldout	93	1	1	1	1	0		89.071
+cpp15	heldout	94	1	1	1	1	0		52.548
+cpp15	heldout	95	1	1	1	1	0		138.192
+cpp15	heldout	96	1	0	0	1	0		117.78
+cpp15	heldout	97	1	0	0	1	0		89.834
+cpp15	heldout	98	1	0	0	1	0		535.896
+cpp15	heldout	99	1	0	0	1	0		139.402
+cpp15	heldout	100	1	1	1	1	0		145.105
+cpp15	heldout	101	1	1	1	1	0		225.835
+cpp15	heldout	102	1	1	1	1	0		91.362
+cpp15	heldout	103	1	0	0	1	0		156.639
+cpp15	heldout	104	1	0	0	1	0		146.131
+cpp15	heldout	105	1	0	0	1	0		116.869
+cpp15	heldout	106	1	1	1	1	0		121.643
+cpp15	heldout	107	1	1	1	1	0		161.685
+cpp15	heldout	108	1	1	1	1	0		122.573
+cpp15	heldout	109	1	0	0	0	0		541.831
+cpp15	heldout	110	1	1	1	1	0		164.76
+cpp15	heldout	111	1	0	0	1	0		231.243
+cpp15	heldout	112	1	1	1	1	0		165.802
+cpp15	heldout	113	1	0	0	0	0		555.28
+cpp15	heldout	114	1	0	0	1	0		81.815
+cpp15	heldout	115	1	1	1	1	0		134.768
+cpp15	heldout	116	1	0	0	0	0		540.378
+cpp15	heldout	117	1	1	1	1	0		46.801
+cpp15	heldout	118	1	0	0	1	0		143.639
+cpp15	heldout	119	1	1	1	1	0		98.938
+cpp15	heldout	120	1	1	1	1	0		122.688
+cpp15	heldout	121	1	1	1	1	0		78.28
+cpp15	heldout	122	1	0	0	0	0		88.837
+cpp15	heldout	123	1	0	0	1	0		305.918
+cpp15	heldout	124	1	1	1	1	0		105.824
+cpp15	heldout	125	1	0	0	1	0		156.826
+cpp15	heldout	126	1	1	1	1	0		92.993
+cpp15	heldout	127	1	1	1	1	0		190.876
+cpp15	heldout	128	1	0	0	1	0		583.935
+cpp15	heldout	129	1	0	0	1	0		202.518
+cpp15	heldout	130	1	1	1	1	0		210.605
+cpp15	heldout	131	1	0	0	1	0		216.89
+cpp15	heldout	132	1	0	0	1	0		142.422
+cpp15	heldout	133	1	0	0	1	0		69.94
+cpp15	heldout	134	1	1	1	1	0		45.207
+cpp15	heldout	135	1	1	1	1	0		197.312
+cpp15	heldout	136	1	1	1	1	0		49.267
+cpp15	heldout	137	1	0	0	1	0		215.484
+cpp15	heldout	138	1	1	1	1	0		156.012
+cpp15	heldout	139	1	1	1	1	0		198.971
+cpp15	heldout	140	1	1	1	1	0		95.385
+cpp15	heldout	141	1	0	0	1	0		169.16
+cpp15	heldout	142	1	1	1	1	0		132.605
+cpp15	heldout	143	1	0	0	0	0		506.053
+cpp15	heldout	144	1	1	1	1	0		98.021
+cpp15	heldout	145	1	1	1	1	0		168.506
+cpp15	heldout	146	1	1	1	1	0		155.314
+cpp15	heldout	147	1	0	0	1	0		145.484
+cpp15	heldout	148	1	0	0	1	0		203.995
+cpp15	heldout	149	1	0	0	1	0		271.268
+cpp15	heldout	150	1	0	0	1	0		219.51
+cpp15	heldout	151	1	1	1	1	0		81.013
+cpp15	heldout	152	1	0	0	1	0		546.726
+cpp15	heldout	153	1	0	0	1	0		226.856
+cpp15	heldout	154	1	1	1	1	0		123.949
+cpp15	heldout	155	1	0	0	1	0		145.794
+cpp15	heldout	156	1	0	0	0	0		582.57
+cpp15	heldout	157	1	0	0	1	0		140.919
+cpp15	heldout	158	1	0	0	0	0		183.665
+cpp15	heldout	159	1	0	0	1	0		73.791
+cpp15	heldout	160	1	0	0	1	0		410.943
+cpp15	heldout	161	1	0	0	1	0		466.175
+cpp15	heldout	162	1	0	0	1	0		172.69
+cpp15	heldout	163	1	1	1	1	0		153.983
+cpp15	heldout	164	1	0	0	1	0		178.548
+cpp15	heldout	165	1	1	1	1	0		97.547
+cpp15	heldout	166	1	0	0	1	0		135.469
+cpp15	heldout	167	1	0	0	0	0		143.758
+cpp15	heldout	168	1	1	1	1	0		121.769
+cpp15	heldout	169	1	0	0	1	0		144.591
+cpp15	heldout	170	1	0	0	1	0		591.687
+cpp15	heldout	171	1	1	1	1	0		116.304
+cpp15	heldout	172	1	1	1	1	0		141.022
+cpp15	heldout	173	1	1	1	1	0		80.353
+cpp15	heldout	174	1	1	1	1	0		144.276
+cpp15	heldout	175	1	1	1	1	0		105.098
+cpp15	heldout	176	1	0	0	1	0		69.337
+cpp15	heldout	177	1	0	0	0	0		590.059
+cpp15	heldout	178	1	1	1	1	0		181
+cpp15	heldout	179	1	0	0	0	0		376.668
+cpp15	heldout	180	1	0	0	0	0		200.246
+cpp15	heldout	181	1	1	1	1	0		122.882
+cpp15	heldout	182	1	1	1	1	0		95.007
+cpp15	heldout	183	1	0	0	0	0		589.042
+cpp15	heldout	184	1	1	1	1	0		143.441
+cpp15	heldout	185	1	0	0	1	0		149.415
+cpp15	heldout	186	1	1	1	1	0		84.533
+cpp15	heldout	187	1	1	1	1	0		128.997
+cpp15	heldout	188	1	1	1	1	0		59.888
+cpp15	heldout	189	1	1	1	1	0		138.404
+cpp15	heldout	190	1	0	0	0	0		156.203
+cpp15	heldout	191	1	0	0	1	0		169.065
+cpp15	heldout	192	1	1	1	1	0		207.567
+cpp15	heldout	193	1	1	1	1	0		60.608
+cpp15	heldout	194	1	0	0	0	0		123.582
+cpp15	heldout	195	1	0	0	1	0		325.567
+cpp15	heldout	196	1	0	0	1	0		84.931
+cpp15	heldout	197	1	0	0	1	0		84.57
+cpp15	heldout	198	1	1	1	1	0		55.907
+cpp15	heldout	199	1	0	0	0	0		545.982
+cpp15	heldout	200	1	0	0	1	0		48.512
+cpp15	heldout	201	1	1	1	1	0		100.827
+cpp15	heldout	202	1	1	1	1	0		94.854
+cpp15	heldout	203	1	0	0	1	0		153.96
+cpp15	heldout	204	1	0	0	1	0		161.058
+cpp15	heldout	205	1	1	1	1	0		74.922
+cpp15	heldout	206	1	1	1	1	0		90.582
+cpp15	heldout	207	1	0	0	1	0		85.851
+cpp15	heldout	208	1	0	0	1	0		134.733
+cpp15	heldout	209	1	0	0	0	0		538.877
+cpp15	heldout	210	1	1	1	1	0		52.544
+cpp15	heldout	211	1	1	1	1	0		119.541
+cpp15	heldout	212	1	0	0	1	0		195.228
+cpp15	heldout	213	1	0	0	1	0		186.563
+cpp15	heldout	214	1	0	0	1	0		153.761
+cpp15	heldout	215	1	0	0	1	0		168.667
+cpp15	heldout	216	1	1	1	1	0		114.784
+cpp15	heldout	217	1	1	1	1	0		95.397
+cpp15	heldout	218	1	1	1	1	0		58.919
+cpp15	heldout	219	1	1	1	1	0		49.187
+cpp15	heldout	220	1	0	0	0	0		504.454
+cpp15	heldout	221	1	0	0	0	0		541.914
+cpp15	heldout	222	1	1	1	1	0		92.669
+cpp15	heldout	223	1	0	0	1	0		220.826
+cpp15	heldout	224	1	0	0	1	0		295.523
+cpp15	heldout	225	1	0	0	1	0		140.221
+cpp15	heldout	226	1	1	1	1	0		181.948
+cpp15	heldout	227	1	1	1	1	0		119.209
+cpp15	heldout	228	1	0	0	1	0		585.468
+cpp15	heldout	229	1	0	0	1	0		137.847
+cpp15	heldout	230	1	0	0	1	0		113.739
+cpp15	heldout	231	1	1	1	1	0		127.084
+cpp15	heldout	232	1	0	0	1	0		97.896
+cpp15	heldout	233	1	1	1	1	0		120.896
+cpp15	heldout	234	1	1	1	1	0		102.524
+cpp15	heldout	235	1	0	0	1	0		137.601
+cpp15	heldout	236	1	0	0	1	0		146.214
+cpp15	heldout	237	1	0	0	1	0		187.099
+cpp15	heldout	238	1	0	0	1	0		123.047
+cpp15	heldout	239	1	1	1	1	0		59.207
+cpp15	heldout	240	1	1	1	1	0		94.718
+cpp15	heldout	241	1	0	0	1	0		115.38
+cpp15	heldout	242	1	1	1	1	0		172.956
+cpp15	heldout	243	1	0	0	1	0		185.317
+cpp15	heldout	244	1	0	0	1	0		138.388
+cpp15	heldout	245	1	1	1	1	0		135.031
+cpp15	heldout	246	1	0	0	1	0		112.92
+cpp15	heldout	247	1	0	0	1	0		531.404
+cpp15	heldout	248	1	1	1	1	0		177.284
+cpp15	heldout	249	1	0	0	1	0		149.102
+cpp15	heldout	250	1	0	0	1	0		507.399
+cpp15	heldout	251	1	1	1	1	0		80.074
+cpp15	heldout	252	1	0	0	1	0		530.044
+cpp15	heldout	253	1	1	1	1	0		80.6
+cpp15	heldout	254	1	0	1	1	0		116.505
+cpp15	heldout	255	1	1	1	1	0		146.468
+cpp15	heldout	256	1	0	0	1	0		143.495
+cpp15	heldout	257	1	0	0	1	0		288.959
+cpp15	heldout	258	1	1	1	1	0		134.574
+cpp15	heldout	259	1	0	0	1	0		376.328
+cpp15	heldout	260	1	0	0	1	0		213.961
+cpp15	heldout	261	1	1	1	1	0		63.583
+cpp15	heldout	262	1	0	0	1	0		140.311
+cpp15	heldout	263	1	1	1	1	0		127.994
+cpp15	heldout	264	1	0	0	1	0		270.719
+cpp15	heldout	265	1	1	1	1	0		248.976
+cpp15	heldout	266	1	1	1	1	0		162.581
+cpp15	heldout	267	1	0	0	1	0		142.634
+cpp15	heldout	268	1	0	0	0	0		208.641
+cpp15	heldout	269	1	1	1	1	0		137.254
+cpp15	heldout	270	1	0	0	0	0		601.249
+cpp15	heldout	271	1	1	1	1	0		110.174
+cpp15	heldout	272	1	0	0	1	0		93.444
+cpp15	heldout	273	1	0	0	1	0		123.37
+cpp15	heldout	274	1	1	1	1	0		121.66
+cpp15	heldout	275	1	0	0	1	0		149.895
+cpp15	heldout	276	1	0	0	1	0		80.855
+cpp15	heldout	277	1	0	0	0	0		134.829
+cpp15	heldout	278	1	1	1	1	0		96.657
+cpp15	heldout	279	1	1	1	1	0		91.273
+cpp15	heldout	280	1	0	0	1	0		182.29
+cpp15	heldout	281	1	0	0	1	0		139.977
+cpp15	heldout	282	1	1	1	1	0		111.251
+cpp15	heldout	283	1	0	0	0	0		590.716
+cpp15	heldout	284	1	1	1	1	0		154.817
+cpp15	heldout	285	1	0	0	1	0		103.555
+cpp15	heldout	286	1	0	0	1	0		185.41
+cpp15	heldout	287	1	0	0	1	0		114.63
+cpp15	heldout	288	1	0	0	0	0		326.425
+cpp15	heldout	289	1	0	0	1	0		158.217
+cpp15	heldout	290	1	0	0	1	0		187.583
+cpp15	heldout	291	1	0	0	1	0		274.173
+cpp15	heldout	292	1	1	1	1	0		133.303
+cpp15	heldout	293	1	1	1	1	0		104.367
+cpp15	heldout	294	1	1	1	1	0		135.546
+cpp15	heldout	295	1	0	0	1	0		129.966
+cpp15	heldout	296	1	1	1	1	0		83.74
+cpp15	heldout	297	1	1	1	1	0		128.325
+cpp15	heldout	298	1	1	1	1	0		114.062
+cpp15	heldout	299	1	1	1	1	0		53.633
+cpp15	heldout	300	1	1	1	1	0		125.121
+cpp15	heldout	301	1	1	1	1	0		117.892
+cpp15	heldout	302	1	0	0	1	0		217.395
+cpp15	heldout	303	1	1	1	1	0		69.078
+cpp15	heldout	304	1	1	1	1	0		75.918
+cpp15	heldout	305	1	0	0	1	0		112.705
+cpp15	heldout	306	1	1	1	1	0		109.996
+cpp15	heldout	307	1	1	1	1	0		68.084
+cpp15	heldout	308	1	1	1	1	0		94.925
+cpp15	heldout	309	1	0	0	1	0		145.043
+cpp15	heldout	310	1	1	1	1	0		71.718
+cpp15	heldout	311	1	1	1	1	0		58.588
+cpp15	heldout	312	1	1	1	1	0		84.821
+cpp15	heldout	313	1	0	0	0	0		263.072
+cpp15	heldout	314	1	1	1	1	0		161.584
+cpp15	heldout	315	1	0	0	1	0		187.878
+cpp15	heldout	316	1	0	0	1	0		135.643
+cpp15	heldout	317	1	0	0	1	0		215.203
+cpp15	heldout	318	1	0	0	1	0		173.851
+cpp15	heldout	319	1	0	0	1	0		163.712
+cpp15	heldout	320	1	1	1	1	0		156.412
+cpp15	heldout	321	1	1	1	1	0		137.534
+cpp15	heldout	322	1	0	0	0	0		588.934
+cpp15	heldout	323	1	0	0	0	0		589.527
+cpp15	heldout	324	1	1	1	1	0		97.383
+cpp15	heldout	325	1	0	0	0	0		105.346
+cpp15	heldout	326	1	1	1	1	0		62.752
+cpp15	heldout	327	1	1	1	1	0		213.181
+cpp15	heldout	328	1	1	1	1	0		95.814
+cpp15	heldout	329	1	1	1	1	0		76.202
+cpp15	heldout	330	1	1	1	1	0		128.094
+cpp15	heldout	331	1	0	0	1	0		124.205
+cpp15	heldout	332	1	0	0	1	0		185.634
+cpp15	heldout	333	1	1	1	1	0		91.354
+cpp15	heldout	334	1	1	1	1	0		91.111
+cpp15	heldout	335	1	0	0	1	0		126.208
+cpp15	heldout	336	1	0	0	0	0		315.004
+cpp15	heldout	337	1	0	0	1	0		153.043
+cpp15	heldout	338	1	0	0	1	0		113.314
+cpp15	heldout	339	1	0	0	1	0		140.886
+cpp15	heldout	340	1	1	1	1	0		79.291
+cpp15	heldout	341	1	0	0	1	0		128.117
+cpp15	heldout	342	1	0	0	1	0		530.844
+cpp15	heldout	343	1	0	0	1	0		425.191
+cpp15	heldout	344	1	0	0	1	0		100.293
+cpp15	heldout	345	1	0	0	1	0		542.616
+cpp15	heldout	346	1	1	1	1	0		94.929
+cpp15	heldout	347	1	1	1	1	0		175.069
+cpp15	heldout	348	1	0	0	0	0		275.065
+cpp15	heldout	349	1	1	1	1	0		56.412
+cpp15	heldout	350	1	1	1	1	0		87.399
+cpp15	heldout	351	1	1	1	1	0		66.619
+cpp15	heldout	352	1	0	0	1	0		49.105
+cpp15	heldout	353	1	0	0	0	0		595.653
+cpp15	heldout	354	1	1	1	1	0		94.793
+cpp15	heldout	355	1	0	0	1	0		540.759
+cpp15	heldout	356	1	0	0	1	0		48.123
+cpp15	heldout	357	1	0	0	1	0		183.617
+cpp15	heldout	358	1	0	0	1	0		598.784
+cpp15	heldout	359	1	1	1	1	0		64.982
+cpp15	heldout	360	1	0	0	1	0		374.394
+cpp15	heldout	361	1	0	0	0	0		203.3
+cpp15	heldout	362	1	0	0	1	0		510.913
+cpp15	heldout	363	1	0	0	1	0		163.897
+cpp15	heldout	364	1	0	0	1	0		163.055
+cpp15	heldout	365	1	0	0	1	0		241.036
+cpp15	heldout	366	1	1	1	1	0		132.437
+cpp15	heldout	367	1	1	1	1	0		106.16
+cpp15	heldout	368	1	1	1	1	0		109.426
+cpp15	heldout	369	1	0	0	0	0		603.775
+cpp15	heldout	370	1	0	0	1	0		190.032
+cpp15	heldout	371	1	1	1	1	0		134.501
+cpp15	heldout	372	1	1	1	1	0		145.386
+cpp15	heldout	373	1	0	0	1	0		143.797
+cpp15	heldout	374	1	1	1	1	0		101.132
+cpp15	heldout	375	1	0	0	0	0		507.155
+cpp15	heldout	376	1	0	0	1	0		158.702
+cpp15	heldout	377	1	1	1	1	0		120.391
+cpp15	heldout	378	1	0	0	1	0		334.094
+cpp15	heldout	379	1	0	0	1	0		204.78
+cpp15	heldout	380	1	1	1	1	0		203.574
+cpp15	heldout	381	1	0	0	0	0		157.358
+cpp15	heldout	382	1	1	1	1	0		196.234
+cpp15	heldout	383	1	1	1	1	0		114.089
+cpp15	heldout	384	1	0	0	0	0		583.68
+cpp15	heldout	385	1	0	0	1	0		159.828
+cpp15	heldout	386	1	0	0	1	0		140.067
+cpp15	heldout	387	1	1	1	1	0		127.41
+cpp15	heldout	388	1	0	0	1	0		181.44
+cpp15	heldout	389	1	1	1	1	0		130.294
+cpp15	heldout	390	1	0	0	0	0		330.049
+cpp15	heldout	391	1	0	0	1	0		310.357
+cpp15	heldout	392	1	0	0	1	0		196.703
+cpp15	heldout	393	1	0	0	1	0		83.524
+cpp15	heldout	394	1	1	1	1	0		81.189
+cpp15	heldout	395	1	1	1	1	0		129.738
+cpp15	heldout	396	1	1	1	1	0		143.574
+cpp15	heldout	397	1	1	1	1	0		60.865
+cpp15	heldout	398	1	1	1	1	0		138.799
+cpp15	heldout	399	1	0	0	1	0		66.414
+cpp15	heldout	400	1	0	0	0	0		586.735
+cpp15	heldout	401	1	0	0	0	0		508.194
+cpp15	heldout	402	1	0	0	1	0		108.262
+cpp15	heldout	403	1	0	0	1	0		106.502
+cpp15	heldout	404	0	0	0	0	0		40.647
+cpp15	heldout	405	1	0	0	1	0		183.169
+cpp15	heldout	406	1	0	0	0	0		535.58
+cpp15	heldout	407	1	1	1	1	0		94.064
+cpp15	heldout	408	1	1	1	1	0		156.564
+cpp15	heldout	409	1	1	1	1	0		201.028
+cpp15	heldout	410	1	1	1	1	0		150.107
+cpp15	heldout	411	1	0	0	1	0		255.7
+cpp15	heldout	412	1	0	0	0	0		108.689
+cpp15	heldout	413	1	0	0	1	0		193.269
+cpp15	heldout	414	1	1	1	1	0		133.413
+cpp15	heldout	415	1	0	0	1	0		127.185
+cpp15	heldout	416	1	0	0	0	0		505.149
+cpp15	heldout	417	1	1	1	1	0		73.979
+cpp15	heldout	418	1	0	0	1	0		192.897
+cpp15	heldout	419	1	1	1	1	0		118.918
+cpp15	heldout	420	1	0	0	1	0		236.831
+cpp15	heldout	421	1	1	1	1	0		70.567
+cpp15	heldout	422	1	0	0	1	0		163.548
+cpp15	heldout	423	1	1	1	1	0		113.258
+cpp15	heldout	424	1	0	0	1	0		588.689
+cpp15	heldout	425	1	0	0	1	0		140.579
+cpp15	heldout	426	1	0	0	1	0		187.2
+cpp15	heldout	427	1	0	0	0	0		185.392
+cpp15	heldout	428	1	0	0	1	0		270.701
+cpp15	heldout	429	1	0	0	1	0		99.345
+cpp15	heldout	430	1	1	1	1	0		120.524
+cpp15	heldout	431	1	0	0	0	0		208.112
+cpp15	heldout	432	1	1	1	1	0		93.549
+cpp15	heldout	433	1	1	1	1	0		85.836
+cpp15	heldout	434	1	1	1	1	0		89.674
+cpp15	heldout	435	1	0	0	0	0		146.728
+cpp15	heldout	436	1	1	1	1	0		157.611
+cpp15	heldout	437	1	1	1	1	0		132.219
+cpp15	heldout	438	1	0	0	1	0		598.323
+cpp15	heldout	439	1	0	0	1	0		380.468
+cpp15	heldout	440	1	1	1	1	0		64.209
+cpp15	heldout	441	1	0	0	1	0		152.17
+cpp15	heldout	442	1	0	0	0	0		541.866
+cpp15	heldout	443	1	1	1	1	0		149.123
+cpp15	heldout	444	1	1	1	1	0		51.765
+cpp15	heldout	445	1	1	1	1	0		115.011
+cpp15	heldout	446	1	0	0	1	0		151.07
+cpp15	heldout	447	1	1	1	1	0		51.12
+cpp15	heldout	448	1	1	1	1	0		60.892
+cpp15	heldout	449	1	0	0	1	0		156.464
+cpp15	heldout	450	1	1	1	1	0		267.339
+cpp15	heldout	451	1	1	1	1	0		48.153
+cpp15	heldout	452	1	0	0	1	0		211.921
+cpp15	heldout	453	1	1	1	1	0		95.055
+cpp15	heldout	454	1	1	1	1	0		131.435
+cpp15	heldout	455	1	1	1	1	0		176.446
+cpp15	heldout	456	1	0	0	1	0		137.011
+cpp15	heldout	457	1	0	0	1	0		154.809
+cpp15	heldout	458	1	1	1	1	0		139.269
+cpp15	heldout	459	1	0	0	1	0		113.289
+cpp15	heldout	460	1	1	1	1	0		100.769
+cpp15	heldout	461	1	0	0	1	0		195.343
+cpp15	heldout	462	1	1	1	1	0		138.41
+cpp15	heldout	463	1	0	0	1	0		135.565
+cpp15	heldout	464	1	1	1	1	0		143.977
+cpp15	heldout	465	1	1	1	1	0		51.953
+cpp15	heldout	466	1	1	1	1	0		83.037
+cpp15	heldout	467	1	1	1	1	0		96.64
+cpp15	heldout	468	1	0	0	1	0		138.839
+cpp15	heldout	469	1	1	1	1	0		141.297
+cpp15	heldout	470	1	0	0	1	0		105.02
+cpp15	heldout	471	1	0	0	1	0		306.446
+cpp15	heldout	472	1	1	1	1	0		90.394
+cpp15	heldout	473	1	1	1	1	0		165.219
+cpp15	heldout	474	1	0	0	1	0		304.44
+cpp15	heldout	475	1	0	0	1	0		91.822
+cpp15	heldout	476	1	0	0	1	0		272.122
+cpp15	heldout	477	1	1	1	1	0		97.799
+cpp15	heldout	478	1	1	1	1	0		137.277
+cpp15	heldout	479	1	1	1	1	0		134.449
+cpp15	heldout	480	1	0	0	0	0		510.178
+cpp15	heldout	481	1	0	0	0	0		95.196
+cpp15	heldout	482	1	1	1	1	0		146.312
+cpp15	heldout	483	1	1	1	1	0		120.422
+cpp15	heldout	484	1	0	0	1	0		276.339
+cpp15	heldout	485	1	0	0	1	0		144.349
+cpp15	heldout	486	1	0	0	1	0		181.141
+cpp15	heldout	487	1	1	1	1	0		173.492
+cpp15	heldout	488	1	0	0	1	0		72.594
+cpp15	heldout	489	1	0	0	1	0		271.539
+cpp15	heldout	490	1	0	0	0	0		117.375
+cpp15	heldout	491	1	1	1	1	0		159.984
+cpp15	heldout	492	1	0	0	0	0		170.604
+cpp15	heldout	493	1	0	0	1	0		255.215
+cpp15	heldout	494	1	0	0	1	0		164.375
+cpp15	heldout	495	1	0	0	1	0		140.441
+cpp15	heldout	496	1	1	1	1	0		138.57
+cpp15	heldout	497	1	1	1	1	0		210.563
+cpp15	heldout	498	1	1	1	1	0		138.211
+cpp15	heldout	499	1	1	1	1	0		168.566
+cpp15	heldout	500	1	1	1	1	0		66.969
+cpp15	heldout	501	1	1	1	1	0		64.882
+cpp15	heldout	502	1	1	1	1	0		122.035
+cpp15	heldout	503	1	1	1	1	0		97.273
+cpp15	heldout	504	1	1	1	1	0		92.013
+cpp15	heldout	505	1	1	1	1	0		217.438
+cpp15	heldout	506	1	0	0	1	0		195.674
+cpp15	heldout	507	1	1	1	1	0		184.249
+cpp15	heldout	508	1	0	0	1	0		504.641
+cpp15	heldout	509	1	0	0	1	0		195.885
+cpp15	heldout	510	1	0	0	0	0		110.859
+cpp15	heldout	511	1	1	1	1	0		109.699
+cpp15	go-editor	41	1	1	1	1		pass	156.736
+cpp15	go-editor	42	1	1	1	1		pass	205.631
+cpp15	go-editor	43	1	1	1	1			187.445
+cpp15	go-editor	44	1	0	0	1			73.736
+cpp15	go-editor	45	1	0	0	1			345.033
+cpp15	go-editor	46	1	0	0	1		pass	397.578
+cpp15	go-editor	47	1	1	1	1		pass	124.629
+cpp15	go-editor	48	1	1	1	1			90.394
+cpp15	go-editor	49	1	0	0	1			66.984
+cpp15	go-editor	50	1	1	1	1			255.877
+cpp15	go-editor	51	1	0	0	1			332.899
+cpp15	go-editor	52	1	1	1	1		pass	96.867
+cpp15	go-editor	53	1	1	1	1		pass	199.732
+cpp15	go-editor	54	1	0	0	0			502.938
+cpp15	go-editor	55	1	1	1	1		pass	179.781
+cpp15	go-editor	56	1	1	1	1			150.091
+cpp15	go-editor	57	1	0	0	1			605.737
+cpp15	go-editor	58	1	0	0	1		fail	149.451
+cpp15	go-editor	59	1	1	1	1			217.769
+cpp15	go-editor	60	1	1	1	1			225.115
+cpp15	go-editor	61	1	1	1	1		pass	152.063
+cpp15	go-editor	62	1	1	1	1			182.853
+cpp15	go-editor	63	1	1	1	1			100.927
+cpp15	go-editor	64	1	0	0	1			245.906
+cpp15	go-editor	65	1	1	1	1			182.609
+cpp15	go-editor	66	1	1	1	1			71.008
+cpp15	go-editor	67	1	0	0	1		fail	184.818
+cpp15	go-editor	68	1	0	0	1			159.472
+cpp15	go-editor	69	1	0	0	1		fail	604.048
+cpp15	go-editor	70	1	0	0	1			99.633
+cpp15	go-editor	71	1	1	1	1		pass	300.379
+cpp15	go-editor	72	1	1	1	1		pass	147.237
+cpp15	go-editor	73	1	1	1	1		pass	70.097
+cpp15	go-editor	74	1	1	1	1			56.652
+cpp15	go-editor	75	1	0	0	1		pass	213.174
+cpp15	go-editor	76	1	0	0	1		pass	123.359
+cpp15	go-editor	77	1	1	1	1			163.294
+cpp15	go-editor	78	1	0	0	1			252.503
+cpp15	go-editor	79	1	0	0	1		pass	345.733
+cpp15	go-editor	80	1	1	1	1		pass	136.579
+cpp15	go-editor	81	1	1	1	1			132.774
+cpp15	go-editor	82	1	0	0	1			128.514
+cpp15	go-editor	83	1	0	0	0			565.469
+cpp15	go-editor	84	1	0	0	0			630.567
+cpp15	go-editor	85	1	1	1	1		pass	111.981
+cpp15	go-editor	86	1	1	1	1		pass	209.424
+cpp15	go-editor	87	1	1	1	1			147.454
+cpp15	go-editor	88	1	1	1	1		pass	220.585
+cpp15	go-editor	89	1	1	1	1			96.484
+cpp15	go-editor	90	1	1	1	1			126.575
+cpp15	go-editor	91	1	1	1	1		pass	155.097
+cpp15	go-editor	92	1	0	0	0			661.503
+cpp15	go-editor	93	1	0	0	1			121.648
+cpp15	go-editor	94	1	1	1	1		pass	164.864
+cpp15	go-editor	95	1	0	0	1			121.464
+cpp15	go-editor	96	1	1	1	1			235.034
+cpp15	go-editor	97	1	1	1	1		pass	112.587
+cpp15	go-editor	98	1	0	0	1			125.656
+cpp15	go-editor	99	1	1	1	1			113.533
+cpp15	go-editor	100	1	1	1	1		pass	174.055
+cpp15	go-editor	101	1	0	0	1			220.282
+cpp15	go-editor	102	1	1	1	1		pass	155.843
+cpp15	go-editor	103	1	1	1	1			84.983
+cpp15	go-editor	104	1	0	0	1		pass	120.681
+cpp15	go-editor	105	1	0	0	1		pass	270.593
+cpp15	go-editor	106	1	0	0	1			144.784
+cpp15	go-editor	107	1	0	0	1			81.821
+cpp15	go-editor	108	1	1	1	1		pass	132.732
+cpp15	go-editor	109	1	0	0	0		fail	249.252
+cpp15	go-editor	110	1	1	1	1			55.468
+cpp15	go-editor	111	1	1	1	1			113.721
+cpp15	go-editor	112	1	0	0	1			379.424
+cpp15	go-editor	113	1	0	0	0			574.41
+cpp15	go-editor	114	1	0	0	1		pass	218.559
+cpp15	go-editor	115	1	1	1	1		pass	176.466
+cpp15	go-editor	116	1	1	1	1			110.202
+cpp15	go-editor	117	1	0	0	0		fail	609.012
+cpp15	go-editor	118	1	0	0	1			60.271
+cpp15	go-editor	119	1	0	0	1			664.986
+cpp15	go-editor	120	1	1	1	1		pass	194.373
+cpp15	go-editor	121	1	1	1	1			233.757
+cpp15	go-editor	122	1	1	1	1			153.712
+cpp15	go-editor	123	1	0	0	0		fail	135.453
+cpp15	go-editor	124	1	1	1	1			55.056
+cpp15	go-editor	125	1	1	1	1		pass	178.336
+cpp15	go-editor	126	1	1	1	1		pass	80.794
+cpp15	go-editor	127	1	0	0	1			143.986
+cpp15	go-editor	128	1	0	0	1		fail	104.822
+cpp15	go-editor	129	1	0	0	1			68.97
+cpp15	go-editor	130	1	0	0	0		fail	606.169
+cpp15	go-editor	131	1	1	1	1			57.768
+cpp15	go-editor	132	1	0	0	1		pass	306.662
+cpp15	go-editor	133	1	0	0	1		pass	203.861
+cpp15	go-editor	134	1	1	1	1			257.673
+cpp15	go-editor	135	1	0	0	1			79.707
+cpp15	go-editor	136	1	0	0	1		fail	366.545
+cpp15	go-editor	137	1	1	1	1		pass	183.016
+cpp15	go-editor	138	1	0	0	1			200.372
+cpp15	go-editor	139	1	1	1	1			198.169
+cpp15	go-editor	140	1	0	0	1			72.221
+cpp15	go-editor	141	1	1	1	1		pass	94.735
+cpp15	go-editor	142	1	1	1	1			132.232
+cpp15	go-editor	143	1	1	1	1			156.258
+cpp15	go-editor	144	1	0	0	1			142.181
+cpp15	go-editor	145	1	1	1	1			152.057
+cpp15	go-editor	146	1	1	1	1		pass	55.994
+cpp15	go-editor	147	1	0	0	1		fail	506.289
+cpp15	go-editor	148	1	0	0	1			95.545
+cpp15	go-editor	149	1	1	1	1			80.526
+cpp15	go-editor	150	1	1	1	1			106.405
+cpp15	go-editor	151	1	1	1	1			150.251
+cpp15	go-editor	152	1	0	0	1			183.062
+cpp15	go-editor	153	1	0	0	1			149.032
+cpp15	go-editor	154	1	1	1	1		pass	106.466
+cpp15	go-editor	155	1	1	1	1		pass	156.434
+cpp15	go-editor	156	1	0	0	0			147.451
+cpp15	go-editor	157	1	0	0	0		fail	611.332
+cpp15	go-editor	158	1	1	1	1			172.114
+cpp15	go-editor	159	1	0	0	0		fail	601.968
+cpp15	go-editor	160	1	1	1	1			108.5
+cpp15	go-editor	161	1	1	1	1		pass	189.047
+cpp15	go-editor	162	1	0	0	1			75.358
+cpp15	go-editor	163	1	1	1	1		pass	104.384
+cpp15	go-editor	164	1	1	1	1		pass	62.174
+cpp15	go-editor	165	1	1	1	1			116.887
+cpp15	go-editor	166	1	0	0	1			158.434
+cpp15	go-editor	167	1	0	0	1			220.416
+cpp15	go-editor	168	1	1	1	1			107.425
+cpp15	go-editor	169	1	1	1	1		pass	207.149
+cpp15	go-editor	170	1	0	0	1		pass	75.012
+cpp15	go-editor	171	1	1	1	1			80.69
+cpp15	go-editor	172	1	1	1	1			162.566
+cpp15	go-editor	173	1	0	0	1			152.654
+cpp15	go-editor	174	1	1	1	1			145.273
+cpp15	go-editor	175	1	1	1	1			101.704
+cpp15	go-editor	176	1	1	1	1		pass	63.427
+cpp15	go-editor	177	1	1	1	1		pass	106.801
+cpp15	go-editor	178	1	0	0	1			116.359
+cpp15	go-editor	179	1	0	0	1			120.252
+cpp15	go-editor	180	1	1	1	1		pass	139.132
+cpp15	go-editor	181	1	1	1	1		pass	210.1
+cpp15	go-editor	182	1	0	0	0			593.787
+cpp15	go-editor	183	1	1	1	1		pass	121.02
+cpp15	go-editor	184	1	1	1	1		pass	61.725
+cpp15	go-editor	185	1	0	0	0		fail	229.314
+cpp15	go-editor	186	1	1	1	1			49.963
+cpp15	go-editor	187	1	0	0	1			109.948
+cpp15	go-editor	188	1	1	1	1		pass	110.259
+cpp15	go-editor	189	1	0	0	1		pass	196.291
+cpp15	go-editor	190	1	1	1	1		pass	145.98
+cpp15	go-editor	191	1	0	0	0			645.578
+cpp15	go-editor	192	1	0	0	1		fail	134.916
+cpp15	go-editor	193	1	1	1	1		pass	195.779
+cpp15	go-editor	194	1	1	1	1			134.464
+cpp15	go-editor	195	1	1	1	1			57.1
+cpp15	go-editor	196	1	1	1	1		pass	136.292
+cpp15	go-editor	197	1	0	0	0		fail	613.453
+cpp15	go-editor	198	1	1	1	1			115.96
+cpp15	go-typing	141	1	1	1	1		pass	0.333
+cpp15	go-typing	142	1	1	1	1			219.774
+cpp15	go-typing	143	1	1	1	1			258.962
+cpp15	go-typing	144	1	0	0	1			0.351
+cpp15	go-typing	145	1	1	1	1			219.829
+cpp15	go-typing	146	1	1	1	1		pass	0.336
+cpp15	go-typing	147	1	0	0	0		fail	215.05
+cpp15	go-typing	149	1	1	1	1			0.302
+cpp15	go-typing	150	1	1	1	1			113.413
+cpp15	go-typing	151	1	1	1	1			0.273
+cpp15	go-typing	152	1	0	0	1			0.355
+cpp15	go-typing	153	1	0	0	1			199.842
+cpp15	go-typing	154	1	0	0	0		fail	461.664
+cpp15	go-typing	155	1	1	1	1		pass	139.075
+cpp15	go-typing	156	1	0	0	0			0.487
+cpp15	go-typing	157	1	0	0	0		fail	777.958
+cpp15	go-typing	158	1	1	1	1			0.37
+cpp15	go-typing	159	1	0	0	0		fail	710.309
+cpp15	go-typing	160	1	1	1	1			0.326
+cpp15	go-typing	161	1	1	1	1		pass	320.659
+cpp15	go-typing	162	1	0	0	1			0.918
+cpp15	go-typing	163	1	1	1	1		pass	103.15
+cpp15	go-typing	164	1	1	1	1		pass	0.29
+cpp15	go-typing	165	1	1	1	1			0.369
+cpp15	go-typing	166	1	1	1	1			235.079
+cpp15	go-typing	167	1	0	0	1			235.705
+cpp15	go-typing	168	1	1	1	1			0.304
+cpp15	go-typing	169	1	1	1	1		pass	301.435
+cpp15	go-typing	170	1	1	1	1		pass	0.34
+cpp15	go-typing	171	1	1	1	1			0.363
+cpp15	go-typing	172	1	1	1	1			264.166
+cpp15	go-typing	173	1	0	0	1			42.931
+cpp15	go-typing	174	1	1	1	1			0.316
+cpp15	go-typing	175	1	1	1	1			0.444
+cpp15	go-typing	176	1	1	1	1		pass	0.322
+cpp15	go-typing	177	1	1	1	1		pass	0.317
+cpp15	go-typing	178	1	1	1	1			0.303
+cpp15	go-typing	179	1	0	0	1			0.393
+cpp15	go-typing	180	1	1	1	1		pass	0.356
+cpp15	go-typing	181	1	1	1	1		pass	353.496
+cpp15	go-typing	182	1	0	0	0			469.87
+cpp15	go-typing	183	1	1	1	1		pass	0.42
+cpp15	go-typing	184	1	1	1	1		pass	0.397
+cpp15	go-typing	185	1	0	0	0		fail	332.173
+cpp15	go-typing	186	1	1	1	1			0.378
+cpp15	go-typing	187	1	0	0	1			0.366
+cpp15	go-typing	188	1	1	1	1		pass	0.311
+cpp15	go-typing	189	1	0	0	1		pass	47.088

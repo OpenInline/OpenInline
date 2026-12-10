@@ -2,11 +2,71 @@
 
 ## OpenInline 0.2.0 preview
 
-These runs used Qwen2.5-Coder 3B Base on an M5 Ultra Mac Studio with 256 GB of memory. A match means the edited file and original agree after `gofmt`. For BF16, Q8 and Q4, see the [0.1.1 comparison](#openinline-011-preview).
+We tested on an M5 Ultra Mac Studio with 256 GB of memory. A match means the edited file and original agree after `gofmt`. For BF16, Q8 and Q4, see the [0.1.1 comparison](#openinline-011-preview).
+
+### Base model comparison
+
+We ran four MLX Community 8-bit base models on oMLX 0.8.5. The last row uses ggml-org’s Q8_0 conversion of Qwen2.5-Coder 1.5B on llama.cpp build 12977. Both servers used one slot, ordinary decoding and no extra prompt cache. OpenInline used `responsive` context, `auto` stopping and a 1,500 ms generation timeout.
+
+Qwen 1.5B, Qwen 7B and IBM Granite 3B Code use Apache 2.0. We included Qwen 3B as a [research-licensed baseline](../models/index.md#model-licenses). Each model ran once per case. Treat small differences cautiously.
+
+On oMLX, Qwen 1.5B returned 236 formatted matches within 250 ms. Qwen 7B returned 96 in that time but matched 34 more references overall. On the 204 gaps both models matched, their median latencies were 154 and 269 ms respectively.
+
+#### Current-file requests
+
+We timed 512 requests from 119 Go repositories after prompt construction. Each row includes all requests, even when the model returned no text. Missing suggestions count as misses. The last column counts formatted matches returned within 250 ms.
+
+| Model | Median | p95 | Offers | Matches | Matches ≤250 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen 1.5B | 161.3 ms | 487.5 ms | 510/512 | 239/512 | 236 |
+| Qwen 3B | 187.9 ms | 757.5 ms | 511/512 | 242/512 | 233 |
+| Qwen 7B | 311.7 ms | 1080.5 ms | 512/512 | 273/512 | 96 |
+| Granite 3B | 287.4 ms | 1001.0 ms | 510/512 | 209/512 | 147 |
+| Qwen 1.5B GGUF | 140.2 ms | 541.9 ms | 510/512 | 240/512 | 238 |
+
+#### In VS Code
+
+We replayed 158 different Go gaps from 34 other repositories with `gopls`. Timing includes context lookup and excludes rendering. For 69 gaps, the original package built offline and included the target file. We checked those insertions against the same dependencies. A successful build does not guarantee correct behavior.
+
+| Model | Median | p95 | Offers | Matches | Built |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen 1.5B | 163.8 ms | 504.8 ms | 158/158 | 89/158 | 55/69 |
+| Qwen 3B | 185.2 ms | 739.7 ms | 158/158 | 102/158 | 59/69 |
+| Qwen 7B | 296.0 ms | 1014.3 ms | 158/158 | 110/158 | 64/69 |
+| Granite 3B | 260.3 ms | 1020.8 ms | 155/158 | 88/158 | 45/69 |
+| Qwen 1.5B GGUF | 149.5 ms | 606.2 ms | 158/158 | 89/158 | 54/69 |
+
+Granite’s 2,048-token context was too short for three editor prompts. The server rejected them in under 5 ms. We included their timings and counted each as a miss. The median among Granite’s 155 offers was 262 ms. Retrying just those three prompts with `openInline.context` set to `compact` produced three suggestions and one formatted match. The table retains the original results.
+
+#### While typing
+
+We replayed 48 of the editor gaps with four calls 80 ms apart. Each edit added one character and cancelled the previous call. We scored only the last call. It could reuse a suggestion already in memory, so a sub-millisecond result can reflect a cache hit.
+
+| Model | Median | p95 | Offers | Matches | Built |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen 1.5B | 0.5 ms | 362.7 ms | 48/48 | 31/48 | 16/21 |
+| Qwen 3B | 125.0 ms | 654.8 ms | 48/48 | 36/48 | 17/21 |
+| Qwen 7B | 339.7 ms | 738.5 ms | 48/48 | 35/48 | 21/21 |
+| Granite 3B | 217.2 ms | 1003.9 ms | 48/48 | 31/48 | 12/21 |
+| Qwen 1.5B GGUF | 0.4 ms | 469.9 ms | 48/48 | 32/48 | 16/21 |
+
+#### Model memory
+
+We sampled the server every 250 ms from startup through the editor tests. The first four rows show macOS physical footprint. The GGUF row shows resident set size (RSS), which includes mapped weights. Compare peaks within the same metric. Leave room for VS Code, the OS and other applications.
+
+| Model | Weight files | Peak server memory |
+| --- | ---: | ---: |
+| Qwen 1.5B | 1.64 GB | 3.27 GB |
+| Qwen 3B | 3.28 GB | 4.84 GB |
+| Qwen 7B | 8.09 GB | 9.68 GB |
+| Granite 3B | 3.70 GB | 5.78 GB |
+| Qwen 1.5B GGUF | 1.65 GB | 2.07 GB |
+
+[Checkpoint revisions, per-request records and methodology](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/README.md#base-models-for-go-completion)
 
 ### Server comparison
 
-We replayed 512 gaps from 119 Go repositories with public Q8 models, automatic stopping, one request slot and no extra prompt cache. We used [ordinary decoding on oMLX](../providers/omlx.md#prompt-caching) and [n-gram drafting on llama.cpp](../providers/llama-cpp.md#optional-server-tuning). Timings exclude prompt construction and rendering.
+For this server comparison and the cache, stopping and drafting experiments below, we used [Qwen2.5-Coder 3B Base](../models/index.md#model-licenses) under its research license. We replayed 512 gaps from 119 Go repositories with public Q8 weights, automatic stopping, one request slot and no extra prompt cache. We used [ordinary decoding on oMLX](../providers/omlx.md#prompt-caching) and [n-gram drafting on llama.cpp](../providers/llama-cpp.md#optional-server-tuning). Timings exclude prompt construction and rendering.
 
 | Server | Median | p95 | Matched after `gofmt` |
 | --- | ---: | ---: | ---: |
@@ -80,7 +140,7 @@ See the [stopping and drafting experiments](https://github.com/nick-rose-gh/Open
 
 These figures come from the [0.1.1 benchmark report](https://github.com/nick-rose-gh/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/README.md). They describe a warm oMLX 0.8.5 server on an M5 Ultra Mac Studio with 256 GB of memory, one generation slot, server cache disabled and no speculative decoding.
 
-The runs used Qwen2.5-Coder 3B Base, responsive context, automatic stopping, temperature 0.1, a 128-token cap and a 1,500 ms generation timeout. Each gap was scored once per checkpoint.
+The runs used [Qwen2.5-Coder 3B Base](../models/index.md#model-licenses) under its research license, responsive context, automatic stopping, temperature 0.1, a 128-token cap and a 1,500 ms generation timeout. Each gap was scored once per checkpoint.
 
 ### Current file
 
@@ -93,6 +153,8 @@ The runner removed code at 512 positions in 119 repositories. Timing starts afte
 | MLX Community Q4 | 84.5 ms | 171.1 ms | 638.4 ms | 77/512 |
 
 The Q4 run offered text for 467 of 512 gaps. Its lower median came with far fewer formatted matches. One pass is too little evidence to rank BF16 and Q8 on quality.
+
+The 3B weight files occupied 6.17 GB for BF16, 3.28 GB for Q8 and 1.74 GB for Q4. The corresponding oMLX process footprints peaked at 7.80, 4.81 and 3.39 GB during startup, warm-up and the first 64 gaps. The 0.2.0 model comparison above samples the entire run.
 
 ### Editor replay
 

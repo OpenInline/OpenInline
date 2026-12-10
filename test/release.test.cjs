@@ -103,8 +103,66 @@ function checkSiteRow(cells) {
   assert.ok(page.includes(row), row);
 }
 
-test("stock server comparisons agree with all 512 gaps and 144 follow-ups per run", () => {
+test("base model results use the same Go gaps, typing sequences and build targets", () => {
+  const dir = "benchmarks/heldout/";
+  const models = require("../benchmarks/heldout/models.json");
+  const [header, ...lines] = fs
+    .readFileSync(dir + "models.tsv", "utf8")
+    .trimEnd()
+    .split("\n");
+  assert.equal(header, "run\tsuite\tid\toffered\texact\tmatched\tparsed\ttimeout\tbuild\ttotal_ms");
+  const rows = lines.map((line) => {
+    const [run, suite, id, offered, exact, matched, parsed, timeout, build, ms] = line.split("\t");
+    for (const flag of [offered, exact, matched, parsed]) assert.match(flag, /^[01]$/);
+    assert.ok(+ms > 0 && Number.isFinite(+ms));
+    assert.ok(+exact <= +matched && +matched <= +parsed && +parsed <= +offered);
+    if (suite === "heldout") assert.match(timeout, /^[01]$/);
+    else assert.equal(timeout, "");
+    return { run, suite, id: +id, ms: +ms, offered: +offered, matched: +matched, build };
+  });
+  const names = {
+    q15: "Qwen 1.5B",
+    q3: "Qwen 3B",
+    q7: "Qwen 7B",
+    ibm3: "Granite 3B",
+    cpp15: "Qwen 1.5B GGUF",
+  };
+  assert.equal(rows.length, Object.keys(names).length * (512 + 158 + 48));
   const readme = fs.readFileSync("README.md", "utf8");
+  for (const [run, name] of Object.entries(names)) {
+    const model = models[run];
+    assert.match(model.revision, /^[0-9a-f]{40}$/);
+    assert.equal(model.template, run === "ibm3" ? "starcoder" : "qwen");
+    assert.equal(model.metric, run === "cpp15" ? "rss" : "phys_footprint");
+    const gb = (bytes) => (bytes / 1e9).toFixed(2) + " GB";
+    checkSiteRow([name, gb(model.weightBytes), gb(model.peakBytes)]);
+    for (const suite of ["heldout", "go-editor", "go-typing"]) {
+      const samples = rows.filter((r) => r.run === run && r.suite === suite);
+      const previous = require("../benchmarks/" + suite + ".json").samples;
+      const ids = (list) => list.map((r) => r.id);
+      assert.deepEqual(ids(samples), ids(previous));
+      const builds = (list) => list.filter((r) => r.build);
+      assert.deepEqual(ids(builds(samples)), ids(builds(previous)));
+      for (const r of builds(samples)) assert.match(r.build, /^(pass|fail|missing)$/);
+      const times = samples.map((r) => r.ms).sort((a, b) => a - b);
+      const time = (p) => times[Math.ceil(times.length * p) - 1].toFixed(1) + " ms";
+      const fraction = (key) => samples.filter((r) => r[key]).length + "/" + samples.length;
+      const hits = samples.filter((r) => r.matched && r.ms <= 250).length;
+      const built = samples.filter((r) => r.build === "pass").length + "/" + builds(samples).length;
+      const cells = [name, time(0.5), time(0.95)];
+      checkSiteRow([
+        ...cells,
+        fraction("offered"),
+        fraction("matched"),
+        suite === "heldout" ? hits : built,
+      ]);
+      if (suite === "heldout" && ["q15", "q7", "ibm3"].includes(run))
+        assert.ok(readme.includes("| " + [...cells, fraction("matched")].join(" | ") + " |"));
+    }
+  }
+});
+
+test("stock server comparisons agree with all 512 gaps and 144 follow-ups per run", () => {
   const memory = require("../benchmarks/heldout/server-memory.json");
   function load(name) {
     const [header, ...rows] = fs
@@ -177,7 +235,6 @@ test("stock server comparisons agree with all 512 gaps and 144 follow-ups per ru
       const server = run === "cpp" ? "llama.cpp Q8_0 with n-grams" : "oMLX 8-bit";
       const cells = [server, median, p95, matches + "/512"];
       checkSiteRow(cells);
-      assert.ok(readme.includes("| " + cells.join(" | ") + " |"));
     }
     if (run === "cpp") continue;
     assert.equal(memory[run].metric, "phys_footprint");
