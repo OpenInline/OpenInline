@@ -7,6 +7,7 @@ import {
   type StopReason,
   type Multiline,
 } from "./fim";
+import { processMarkdown } from "./markdown";
 import type { Rules } from "./languages";
 
 const indent = (s: string) => /^[ \t]*/.exec(s)![0];
@@ -44,6 +45,7 @@ function pythonEnd(lines: string[], base: string) {
 
 export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
   if (rules === "go") return processGo(gap, raw, mode);
+  if (rules === "markdown") return processMarkdown(gap, raw);
   if (mode === "adaptive") mode = "auto";
 
   let reason: StopReason | undefined = special.test(raw)

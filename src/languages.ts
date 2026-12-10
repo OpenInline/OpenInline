@@ -1,10 +1,22 @@
 import { extname } from "node:path";
 
 export interface LanguageOptions {
+  markdown: boolean;
   additionalLanguages: boolean;
   genericLanguages: string[];
 }
-export type Rules = "go" | "generic" | "python" | "java" | "javascript" | "typescript";
+export type Rules = "go" | "markdown" | "generic" | "python" | "java" | "javascript" | "typescript";
+const markdownFiles = new Set([
+  ".md",
+  ".mkd",
+  ".mkdn",
+  ".mdwn",
+  ".mdown",
+  ".markdown",
+  ".markdn",
+  ".mdtxt",
+  ".mdtext",
+]);
 const extensions = new Map<string, string[]>([
   ["typescript", [".ts", ".cts", ".mts"]],
   ["typescriptreact", [".tsx"]],
@@ -15,13 +27,18 @@ const extensions = new Map<string, string[]>([
 ]);
 
 export function languageIds(options?: LanguageOptions) {
-  return options?.additionalLanguages
-    ? [...new Set(["go", ...extensions.keys(), ...options.genericLanguages])]
-    : ["go"];
+  const ids = new Set(["go"]);
+  if (options?.markdown) ids.add("markdown");
+  if (options?.additionalLanguages) {
+    for (const language of extensions.keys()) ids.add(language);
+    for (const id of options.genericLanguages) if (id !== "markdown") ids.add(id);
+  }
+  return [...ids];
 }
 
 export function rulesFor(language: string, options?: LanguageOptions): Rules | undefined {
   if (language === "go") return "go";
+  if (language === "markdown") return options?.markdown ? "markdown" : undefined;
   if (!options?.additionalLanguages) return;
   switch (language) {
     case "javascriptreact":
@@ -41,6 +58,8 @@ export function rulesFor(language: string, options?: LanguageOptions): Rules | u
 export function matchesFile(file: string, language: string) {
   if (language === "go") return file.endsWith(".go");
   const suffix = extname(file).toLowerCase();
+  if (language === "markdown" || markdownFiles.has(suffix))
+    return language === "markdown" && markdownFiles.has(suffix);
   const allowed = extensions.get(language);
   if (allowed) return allowed.includes(suffix);
   // Generic support still requires a named file type. Never reinterpret Go files.

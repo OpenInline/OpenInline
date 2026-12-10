@@ -7,7 +7,7 @@ import { promptFor, windowFor } from "./fim";
 import { DocumentReader } from "./document";
 import { permitted } from "./scope";
 import { Session, type Reuse } from "./session";
-import { registerCommands, secretName } from "./settings";
+import { modelFor, registerCommands, secretName } from "./settings";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -78,10 +78,10 @@ class Provider implements vs.InlineCompletionItemProvider {
   ) {
     const cfg = this.runtime.config;
     const manual = context.triggerKind === vs.InlineCompletionTriggerKind.Invoke;
-    if (!cfg?.enabled || !cfg.model || this.runtime.paused || (!manual && !cfg.autoTrigger))
-      return [];
+    if (!cfg?.enabled || this.runtime.paused || (!manual && !cfg.autoTrigger)) return [];
     const rules = rulesFor(doc.languageId, cfg);
-    if (!rules) return [];
+    const model = modelFor(cfg, rules);
+    if (!rules || !model) return [];
     const started = performance.now();
     const revision = ++this.revision;
     const version = doc.version;
@@ -206,7 +206,7 @@ class Provider implements vs.InlineCompletionItemProvider {
           }
           return runRequest(
             { base: cfg.base, key, allowRemote: cfg.allowRemote },
-            cfg,
+            rules === "markdown" ? { ...cfg, model, maxTokens: cfg.markdownMaxTokens } : cfg,
             prompt,
             signal,
             gap,

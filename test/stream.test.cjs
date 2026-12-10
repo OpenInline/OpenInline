@@ -208,3 +208,50 @@ test("adaptive Go stopping preserves multiline constructs and skips the second s
       );
   }
 });
+
+test("Markdown discards a loop across chunks and closes the stream", async (t) => {
+  const stats = new Metrics();
+  let closed = false;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            for (const text of [
+              "preview --watch --host here --port 8000",
+              " --no-watch --no-ho",
+              "st --no-port ",
+              "unexpected",
+            ]) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  "data: " + JSON.stringify({ choices: [{ text }] }) + "\n\n",
+                ),
+              );
+            }
+            controller.close();
+          },
+          cancel() {
+            closed = true;
+          },
+        }),
+      ),
+  );
+  const result = await generate(
+    { base: "http://localhost/v1" },
+    { model: "test", maxTokens: 128, temperature: 0, multiline: "auto" },
+    "test",
+    new AbortController().signal,
+    { left: "```sh\ndocs ", right: "\n```" },
+    "markdown",
+    () => {},
+    (event) => {
+      if (event !== "first" && event !== "chunk") stats.stopped(event);
+    },
+  );
+  assert.equal(result, "");
+  assert.equal(closed, true);
+  assert.match(stats.html(true), /Stop · repetition<\/dt><dd>1/);
+});

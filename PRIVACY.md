@@ -1,6 +1,6 @@
 # Privacy
 
-OpenInline runs in the VS Code workspace extension host. It has no telemetry service. Your inference server can log requests and retain code, including unsaved edits.
+OpenInline runs in the VS Code workspace extension host. It has no telemetry service. Your inference server can log requests and retain text, including unsaved edits.
 
 ## What the server receives
 
@@ -14,7 +14,9 @@ Requests use the configured API base and its saved bearer token, if present. Wit
 
 ## Which files can contribute code
 
-Suggestions require a saved file in a trusted workspace folder. Only `.go` files are eligible by default. [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) use the same server and send only current-file context. The prompt includes code around the cursor and may contain comments, filenames or credentials embedded in source.
+Suggestions require a saved file in a trusted workspace folder. Only `.go` files are eligible by default. [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) use the same server and send only current-file context. The prompt can contain comments, filenames or credentials.
+
+[Markdown](https://docs.openinline.dev/configuration/#markdown) is off by default. Enabling it sends nearby text from the current document, including unsaved changes, to the same server. OpenInline does not follow links or read linked documents. Exclude sensitive notes with `openInline.exclude` before enabling it.
 
 With `openInline.definitions` enabled, OpenInline queries installed Go language providers and may include code from up to two other files in the same workspace folder. A visible sibling file can supply a declaration when lookup fails. Files up to 2048 bytes may be sent whole. Excerpts from larger files are limited to 3072 bytes each. Disable this setting to send only current-file context.
 

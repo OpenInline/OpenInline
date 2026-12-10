@@ -1,6 +1,6 @@
 import * as vs from "vscode";
 import { readPower, type Power } from "./power";
-import { settings, secretName, section } from "./settings";
+import { modelFor, settings, secretName, section } from "./settings";
 import { warmUp } from "./transport";
 import { rulesFor } from "./languages";
 import { Metrics } from "./metrics";
@@ -13,8 +13,8 @@ export class Runtime {
   private panel?: vs.WebviewPanel;
   private refresh?: NodeJS.Timeout;
   private timer?: NodeJS.Timeout;
-  private warm?: AbortController;
-  private warmed?: string;
+  private warm?: { model: string; controller: AbortController };
+  private warmed = new Set<string>();
   private epoch = 0;
   private active = 0;
   private failed = false;
@@ -32,7 +32,7 @@ export class Runtime {
   get state() {
     if (!this.config) return "Invalid settings";
     if (!this.config.enabled) return "Disabled";
-    if (!this.config.model) return "Select model";
+    if (!modelFor(this.config, this.supportedEditor())) return "Select model";
     if (this.paused)
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
     if (this.active) return "Generating";
@@ -104,14 +104,27 @@ export class Runtime {
     this.active = 0;
     this.failed = false;
     clearInterval(this.timer);
-    this.warm?.abort();
+    this.warm?.controller.abort();
     this.warm = undefined;
-    if (secret) this.warmed = undefined;
+    const previous = this.config;
     this.reset();
     try {
       this.config = settings();
     } catch {
       this.config = undefined;
+    }
+    if (
+      secret ||
+      previous?.base !== this.config?.base ||
+      !this.config?.enabled ||
+      !this.config.warmUpModel
+    ) {
+      this.warmed.clear();
+    } else {
+      for (const model of this.warmed) {
+        if (model !== this.config.model && model !== this.config.markdownModel)
+          this.warmed.delete(model);
+      }
     }
     if (vs.workspace.getConfiguration(section).inspect("metrics")?.globalValue !== true)
       this.stats = new Metrics();
@@ -125,8 +138,8 @@ export class Runtime {
         this.power = next;
         if (this.paused) {
           this.reset();
-          this.warm?.abort();
-          this.warmed = undefined;
+          this.warm?.controller.abort();
+          this.warmed.clear();
         }
         this.focus();
       };
@@ -136,22 +149,26 @@ export class Runtime {
     this.focus();
   }
   focus() {
-    this.render();
     const cfg = this.config;
+    const rules = this.supportedEditor();
+    const model = cfg && rules && modelFor(cfg, rules);
+    if (this.warm && this.warm.model !== model) {
+      this.warm.controller.abort();
+      this.warm = undefined;
+    }
+    this.render();
     if (
       !vs.workspace.isTrusted ||
-      !this.supportedEditor() ||
       !cfg?.enabled ||
       !cfg.warmUpModel ||
-      !cfg.model ||
-      this.paused
-    ) {
-      if (!cfg?.warmUpModel || !cfg?.enabled || !cfg?.model) this.warmed = undefined;
+      !model ||
+      this.paused ||
+      this.warmed.has(model) ||
+      this.warm
+    )
       return;
-    }
-    const id = JSON.stringify([cfg.base, cfg.model]);
-    if (this.warmed === id || this.warm) return;
-    const controller = (this.warm = new AbortController());
+    const controller = new AbortController();
+    this.warm = { model, controller };
     this.render();
     void (async () => {
       try {
@@ -159,17 +176,17 @@ export class Runtime {
         controller.signal.throwIfAborted();
         await warmUp(
           { base: cfg.base, allowRemote: cfg.allowRemote, key },
-          cfg.model,
+          model,
           AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
         );
         if (!controller.signal.aborted) {
-          this.warmed = id;
+          this.warmed.add(model);
           this.failed = false;
         }
       } catch {
         if (!controller.signal.aborted) this.failed = true;
       } finally {
-        if (this.warm === controller) {
+        if (this.warm?.controller === controller) {
           this.warm = undefined;
           this.render();
         }
@@ -180,7 +197,7 @@ export class Runtime {
     this.epoch++;
     clearInterval(this.timer);
     clearInterval(this.refresh);
-    this.warm?.abort();
+    this.warm?.controller.abort();
     this.panel?.dispose();
     this.bar.dispose();
   }

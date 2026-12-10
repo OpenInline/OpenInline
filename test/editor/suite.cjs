@@ -375,6 +375,33 @@ exports.run = async () => {
       await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
       await change("multiline", "auto");
     }
+    await sample("off.md", "markdown", "See the |", "guide.");
+    await change("maxTokens", 73);
+    await change("multiline", "multiline");
+    await change("markdown", true);
+    await sample("intro.md", "markdown", "Read the |", "guide. Next sentence.", "guide.");
+    assert.equal(requests.at(-1).max_tokens, 24);
+    assert.equal(requests.at(-1).model, "smoke");
+    await sample(
+      "review.md",
+      "markdown",
+      "Ask |",
+      "Dr. Kim for details. Next.",
+      "Dr. Kim for details.",
+    );
+    await change("markdownModel", " writer ");
+    await change("markdownMaxTokens", 12);
+    await sample("notes.markdown", "markdown", "## Wed|\n", "nesday\n## Thursday", "nesday");
+    assert.equal(requests.at(-1).max_tokens, 12);
+    assert.equal(requests.at(-1).model, "writer");
+    await change("markdownModel", "   ");
+    await sample("fallback.md", "markdown", "Check the |", "notes.", "notes.");
+    assert.equal(requests.at(-1).model, "smoke");
+    await change("markdownModel", "writer");
+    await change("exclude", ["**/private.md"]);
+    await sample("private.md", "markdown", "Secret: |", "private");
+    await change("exclude", []);
+    await change("multiline", "auto");
     await sample("before.ts", "typescript", "const n = 1 +|;", "2");
     await change("additionalLanguages", true);
     await sample(
@@ -384,6 +411,7 @@ exports.run = async () => {
       "email;\nconst x = 2;",
       "email",
     );
+    assert.equal(requests.at(-1).model, "smoke");
     await sample("app.js", "javascript", "const file = path.|(p);", "basename(other)", "basename");
     await sample(
       "main.py",
@@ -411,7 +439,9 @@ exports.run = async () => {
     await sample("view.tsx", "typescriptreact", "const title = <h1>{user.|}</h1>;", "name", "name");
     await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
     await sample("before.css", "css", "a { color: |; }", "red");
-    await change("genericLanguages", ["css"]);
+    await change("genericLanguages", ["css", "markdown"]);
+    await change("markdown", false);
+    await sample("disabled.md", "markdown", "See |", "above.");
     await sample("styles.css", "css", "a { color: |; }", "red", "red");
     await change("exclude", ["**/skip.py"]);
     await sample("skip.py", "python", "x = |", "1");
@@ -438,6 +468,8 @@ exports.run = async () => {
     await sample("after.js", "javascript", "const n = 1 +|;", "2");
     await sample("after.css", "css", "a { color: |; }", "red");
     await sample("after.go", "go", goSamples["after.go"], " b", " b");
+    assert.equal(requests.at(-1).max_tokens, 73);
+    assert.equal(requests.at(-1).model, "smoke");
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {

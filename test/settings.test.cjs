@@ -75,7 +75,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
   const h = host(),
     cfg = h.settings.settings(),
     props = manifest.contributes.configuration.properties;
-  assert.equal(Object.keys(props).length, 24);
+  assert.equal(Object.keys(props).length, 27);
   for (const [name, s] of Object.entries(props)) {
     assert.equal(s.scope, "machine");
     assert.ok(s.description.length > 15);
@@ -94,6 +94,9 @@ test("every contributed option is machine-scoped and uses the schema default", (
   }
   Object.assign(h.workspace, {
     endpoint: "https://example.invalid/v1",
+    markdown: true,
+    markdownModel: "workspace-model",
+    markdownMaxTokens: 900,
     additionalLanguages: true,
     genericLanguages: ["rust"],
     allowRemoteEndpoint: true,
@@ -103,6 +106,9 @@ test("every contributed option is machine-scoped and uses the schema default", (
   assert.deepEqual(h.settings.settings(), cfg);
   for (const bad of [
     { exclude: [null] },
+    { markdown: "true" },
+    { markdownModel: false },
+    { markdownMaxTokens: 1.5 },
     { additionalLanguages: "true" },
     { genericLanguages: ["*"] },
     { genericLanguages: [2] },
@@ -219,4 +225,78 @@ test("battery transitions block warm-up and invalidate active work, disabled che
   rt.reload(true);
   await tick();
   assert.equal(warm, 2);
+});
+
+test("Markdown selects its own model, falls back on blank and never changes code", () => {
+  const h = host();
+  const { settings, modelFor } = h.settings;
+  Object.assign(h.global, { model: "coder", markdown: true });
+  for (const value of ["", "   ", " writer "]) {
+    h.global.markdownModel = value;
+    const cfg = settings();
+    assert.equal(modelFor(cfg, "markdown"), value.trim() || "coder");
+    for (const rules of ["go", "python", "generic"]) assert.equal(modelFor(cfg, rules), "coder");
+  }
+  h.global.model = "";
+  assert.equal(modelFor(settings(), "markdown"), "writer");
+  assert.equal(modelFor(settings(), "go"), "");
+});
+
+test("Check Connection validates an active Markdown override only", async (t) => {
+  const h = host();
+  t.mock.method(globalThis, "fetch", async () => new Response('{"data":[{"id":"a"},{"id":"b"}]}'));
+  h.settings.registerCommands(
+    h.ctx,
+    () => {},
+    () => {},
+  );
+  Object.assign(h.global, { model: "a", markdownModel: "missing" });
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /configured model is listed/);
+  h.global.markdown = true;
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /markdownModel/);
+  h.global.markdownModel = " b ";
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /Both configured models/);
+  h.global.model = " ";
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /Markdown model is listed/);
+});
+
+test("warm-up follows the active editor and skips already warmed models", async (t) => {
+  const h = host(),
+    calls = [];
+  Object.assign(h.global, {
+    model: "coder",
+    markdown: true,
+    markdownModel: "writer",
+    warmUpModel: true,
+  });
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": {
+      warmUp: async (_, model) => {
+        calls.push(model);
+      },
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  const doc = h.vs.window.activeTextEditor.document;
+  for (const language of ["markdown", "go", "markdown"]) {
+    doc.languageId = language;
+    rt.focus();
+    await tick();
+  }
+  assert.deepEqual(calls, ["coder", "writer"]);
+  h.global.model = "";
+  rt.reload();
+  assert.equal(rt.state, "Enabled");
+  doc.languageId = "go";
+  rt.focus();
+  assert.equal(rt.state, "Select model");
 });

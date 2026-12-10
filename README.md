@@ -30,7 +30,7 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 - **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept or **Esc** to dismiss.
 - **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
 
-Go is enabled by default. [Enable additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) for TypeScript, JavaScript (including Node.js), Python, Java and more.
+Go is enabled by default. Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) for short suggestions in documentation, notes and reports. [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) include TypeScript, JavaScript, Python and Java.
 
 ## Get started
 
@@ -62,7 +62,7 @@ To [measure your setup](https://docs.openinline.dev/performance/), enable `openI
 
 ## Privacy
 
-Your server receives code around the cursor, including unsaved edits, and may log requests. For Go, OpenInline can include declarations from up to two related files. Set `openInline.definitions` to `false` for current-file context only. Remote HTTPS requires explicit permission. [Privacy and exclusions](https://docs.openinline.dev/PRIVACY/)
+Your server receives text around the cursor, including unsaved edits, and may log requests. For Go, OpenInline can include declarations from up to two related files. Set `openInline.definitions` to `false` for current-file context only. Remote HTTPS requires explicit permission. [Privacy and exclusions](https://docs.openinline.dev/PRIVACY/)
 
 ## FAQ
 

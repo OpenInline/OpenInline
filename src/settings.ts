@@ -1,5 +1,6 @@
 import * as vs from "vscode";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
+import type { Rules } from "./languages";
 import { endpoint, HttpError, models } from "./transport";
 export const section = "openInline";
 export const secretName = (base: string) => section + ".token." + base;
@@ -48,6 +49,9 @@ export function settings() {
     throw Error("Use literal language IDs");
   return {
     ...destination(),
+    markdown: read<boolean>("markdown"),
+    markdownModel: read<string>("markdownModel").trim(),
+    markdownMaxTokens: read<number>("markdownMaxTokens"),
     additionalLanguages: read<boolean>("additionalLanguages"),
     genericLanguages,
     template,
@@ -71,6 +75,10 @@ export function settings() {
     prefixCharacters: read<number>("prefixCharacters"),
     suffixCharacters: read<number>("suffixCharacters"),
   };
+}
+
+export function modelFor(cfg: ReturnType<typeof settings>, rules?: Rules) {
+  return rules === "markdown" && cfg.markdownModel ? cfg.markdownModel : cfg.model;
 }
 
 export function registerCommands(
@@ -146,13 +154,24 @@ export function registerCommands(
   command("check", async () => {
     const { ids } = await available();
     const model = read<string>("model").trim();
-    if (!model || !ids.includes(model))
+    const override = read<boolean>("markdown") && read<string>("markdownModel").trim();
+    if (override && !ids.includes(override))
+      void vs.window.showWarningMessage(
+        "Connected. The Markdown model is not listed. Check openInline.markdownModel.",
+      );
+    else if (override && !model)
+      void vs.window.showInformationMessage(
+        "OpenInline connected. The Markdown model is listed. Select a model for code to enable code suggestions.",
+      );
+    else if (!model || !ids.includes(model))
       void vs.window.showWarningMessage(
         "Connected. Run OpenInline: Select Model to choose a listed model.",
       );
     else
       void vs.window.showInformationMessage(
-        "OpenInline connected. The configured model is listed.",
+        override && override !== model
+          ? "OpenInline connected. Both configured models are listed."
+          : "OpenInline connected. The configured model is listed.",
       );
   });
 }

@@ -99,7 +99,8 @@ export function repeatsTail(text: string, tail: string): boolean {
 }
 
 export const special = /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\/s>/;
-export type StopReason = "marker" | "line" | "block" | "suffix" | "limit" | "server";
+export type StopReason =
+  "marker" | "line" | "block" | "sentence" | "repetition" | "suffix" | "limit" | "server";
 
 // Inspect the first complete Go block even if a server batches subsequent
 // declarations in the same event. Ignore delimiters inside comments and literals.

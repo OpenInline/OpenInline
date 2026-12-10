@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (preview)
+
+- Enable `openInline.markdown` for short suggestions in documentation and notes. If you previously added `markdown` to `openInline.genericLanguages`, turn on the new setting to keep receiving suggestions.
+- Choose a separate writing model with `openInline.markdownModel` or leave it blank to use the code model. Adjust the 24-token Markdown limit with `openInline.markdownMaxTokens`.
+- Markdown suggestions normally stop after one sentence. OpenInline recognizes common abbreviations and numbered list markers, preserves periods in fenced code and filters repetitive suggestions.
+
 ## 0.2.0 (preview)
 
 - Read the text near the cursor without copying the whole file on every edit. The 512 KiB file limit still applies.

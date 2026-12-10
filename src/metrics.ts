@@ -34,6 +34,8 @@ export class Metrics {
     line: 0,
     suffix: 0,
     block: 0,
+    sentence: 0,
+    repetition: 0,
     limit: 0,
     server: 0,
   };
