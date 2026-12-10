@@ -41,9 +41,13 @@ test("documentation links resolve to local files and headings", () => {
     "benchmarks/languages/README.md",
   ]) {
     const source = fs.readFileSync(file, "utf8");
-    for (const link of source.matchAll(/\]\(([^)]+)\)/g)) {
-      if (link[1].startsWith("https://")) continue;
-      const [relative, anchor] = link[1].split("#");
+    const targets = [
+      ...Array.from(source.matchAll(/\]\(([^)]+)\)/g), (m) => m[1]),
+      ...Array.from(source.matchAll(/<(?:a|img)\b[^>]*\b(?:href|src)="([^"]+)"/g), (m) => m[1]),
+    ];
+    for (const link of targets) {
+      if (link.startsWith("https://")) continue;
+      const [relative, anchor] = link.split("#");
       const target = relative ? path.join(path.dirname(file), relative) : file;
       assert.ok(fs.statSync(target).isFile(), target);
       if (anchor) {
@@ -54,10 +58,23 @@ test("documentation links resolve to local files and headings", () => {
             .replace(/[^a-z0-9 _-]/g, "")
             .replaceAll(" ", "-"),
         );
-        assert.ok(ids.includes(anchor), file + " links to missing heading " + link[1]);
+        assert.ok(ids.includes(anchor), file + " links to missing heading " + link);
       }
     }
   }
+});
+test("README performance highlights match the recorded Go benchmarks", () => {
+  const doc = fs.readFileSync("README.md", "utf8");
+  const rows = doc.matchAll(
+    /^\| \[.+?\]\(benchmarks\/([-\w]+\.json)\) \| [^|]+ \| ([\d.]+) ms \| ([\d.]+) ms \| (\d+)\/(\d+) \|$/gm,
+  );
+  const files = [];
+  for (const [, file, ...numbers] of rows) {
+    files.push(file);
+    const { p50, p95, matches, attempts } = require("../benchmarks/" + file).summary;
+    assert.deepEqual(numbers.map(Number), [p50, p95, matches, attempts], file);
+  }
+  assert.deepEqual(files, ["llama.json", "original.json"]);
 });
 test("published stock benchmark totals and percentiles agree with every recorded sample", () => {
   const doc = fs.readFileSync("benchmarks/README.md", "utf8");
