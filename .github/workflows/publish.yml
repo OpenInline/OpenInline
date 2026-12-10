@@ -1,0 +1,87 @@
+name: Publish Marketplace preview
+run-name: ${{ inputs.mode }} Marketplace preview ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify access only or publish the reviewed VSIX
+        required: true
+        type: choice
+        default: verify
+        options:
+          - verify
+          - publish
+      tag:
+        description: Published GitHub prerelease tag (e.g. v0.1.0)
+        required: true
+        type: string
+      sha256:
+        description: Reviewed SHA-256 of openinline.vsix
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: marketplace-preview
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'nick-rose-gh/OpenInline' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: marketplace
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - name: Require a recorded Marketplace approval before upload
+        if: inputs.mode == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e 'any(.[]; .state == "approved" and any(.environments[]; .name == "marketplace"))' ||
+            { echo "::error::This run needs approval from a required reviewer for the marketplace environment."; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Fetch and verify the reviewed GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          EXPECTED: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName |
+            jq -e --arg tag "$TAG" '.tagName == $tag and .isPrerelease and (.isDraft | not)'
+          gh release download "$TAG" --pattern openinline.vsix
+          printf '%s  openinline.vsix\n' "$EXPECTED" | sha256sum --check -
+          unzip -p openinline.vsix extension/package.json |
+            jq -e --arg tag "$TAG" '.publisher == "nick-rose-gh" and .name == "openinline" and ("v" + .version) == $tag and .preview == true'
+      - run: npm ci --ignore-scripts
+      - name: Verify Marketplace Trusted Publishing without an upload
+        if: inputs.mode == 'verify'
+        run: |
+          # The pinned vsce CLI has no OIDC dry run. Use its token exchange only.
+          node <<'JS'
+          const { getOIDCCredential } = require('@vscode/vsce/out/oidc');
+          getOIDCCredential('nick-rose-gh').then(credential => {
+            if (!credential) throw new Error('No credential returned');
+            console.log('Marketplace accepted the GitHub identity for nick-rose-gh. No upload requested.');
+          }).catch(error => {
+            const status = error.message.match(/failed with (\d{3})/)?.[1];
+            console.error('OIDC verification failed' + (status ? ' (HTTP ' + status + ')' : ''));
+            process.exitCode = 1;
+          });
+          JS
+      - name: Publish the verified VSIX as a Marketplace prerelease
+        if: inputs.mode == 'publish'
+        run: ./node_modules/.bin/vsce publish --oidc --pre-release --packagePath openinline.vsix
