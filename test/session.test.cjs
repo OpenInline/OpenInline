@@ -1,60 +1,88 @@
-const {test} = require('node:test');
-const assert = require('node:assert/strict');
-const {setTimeout: sleep} = require('node:timers/promises');
-const {Session} = require('../out/session');
-const gap = {scope:'file-v1',left:'return ',right:'\n}'};
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { setTimeout: sleep } = require("node:timers/promises");
+const { Session } = require("../out/session");
+const gap = { scope: "file-v1", left: "return ", right: "\n}" };
 const fresh = () => new AbortController();
-test('typed-through reuse requires unchanged suffix, scope and prefix', async () => {
+test("typed-through reuse requires unchanged suffix, scope and prefix", async () => {
   const s = new Session();
   let count = 0;
-  const call = g => s.suggest(g, fresh().signal, async()=>{ count++; return 'hello'; });
-  assert.equal(await call(gap),'hello');
-  assert.equal(await call({...gap,left:'return h'}),'ello');
-  assert.equal(count,1);
-  for (const edit of [{right:'x'},{scope:'changed'},{left:'return z'}]) {
-    await call({...gap,...edit});
+  const call = (g) =>
+    s.suggest(g, fresh().signal, async () => {
+      count++;
+      return "hello";
+    });
+  assert.equal(await call(gap), "hello");
+  assert.equal(await call({ ...gap, left: "return h" }), "ello");
+  assert.equal(count, 1);
+  for (const edit of [{ right: "x" }, { scope: "changed" }, { left: "return z" }]) {
+    await call({ ...gap, ...edit });
     await call(gap);
   }
-  assert.equal(count,7);
+  assert.equal(count, 7);
   s.clear();
 });
-test('compatible streams survive cancellation of their previous owner', async () => {
-  const s = new Session(), first = fresh(), second = fresh();
+test("compatible streams survive cancellation of their previous owner", async () => {
+  const s = new Session(),
+    first = fresh(),
+    second = fresh();
   let release, network;
-  const a = s.suggest(gap,first.signal,(signal,progress)=>{
-    network=signal; progress('hel'); return new Promise(r=>{release=r});
+  const a = s.suggest(gap, first.signal, (signal, progress) => {
+    network = signal;
+    progress("hel");
+    return new Promise((r) => {
+      release = r;
+    });
   });
   first.abort();
-  const b = s.suggest({...gap,left:'return he'},second.signal,()=>assert.fail('unexpected restart'));
-  assert.equal(await a,'');
+  const b = s.suggest({ ...gap, left: "return he" }, second.signal, () =>
+    assert.fail("unexpected restart"),
+  );
+  assert.equal(await a, "");
   await sleep(25);
-  assert.equal(network.aborted,false);
-  release('hello');
-  assert.equal(await b,'llo');
+  assert.equal(network.aborted, false);
+  release("hello");
+  assert.equal(await b, "llo");
   s.clear();
 });
-test('an incompatible edit supersedes a pending result even without a cancellation notification', async () => {
+test("an incompatible edit supersedes a pending result even without a cancellation notification", async () => {
   const s = new Session();
   let release;
-  const a = s.suggest(gap,fresh().signal,()=>new Promise(r=>{release=r}));
-  const b = s.suggest({...gap,left:'x'},fresh().signal,async()=> 'new');
-  release('old');
-  assert.equal(await b,'new');
-  assert.equal(await a,'');
+  const a = s.suggest(
+    gap,
+    fresh().signal,
+    () =>
+      new Promise((r) => {
+        release = r;
+      }),
+  );
+  const b = s.suggest({ ...gap, left: "x" }, fresh().signal, async () => "new");
+  release("old");
+  assert.equal(await b, "new");
+  assert.equal(await a, "");
   s.clear();
 });
-test('orphaned requests abort and cancelled callbacks settle immediately', async () => {
-  const s = new Session(), token = fresh();
+test("orphaned requests abort and cancelled callbacks settle immediately", async () => {
+  const s = new Session(),
+    token = fresh();
   let network;
-  const result = s.suggest(gap,token.signal,signal=>{ network=signal; return new Promise(()=>{}); });
+  const result = s.suggest(gap, token.signal, (signal) => {
+    network = signal;
+    return new Promise(() => {});
+  });
   token.abort();
-  assert.equal(await result,'');
+  assert.equal(await result, "");
   await sleep(24);
-  assert.equal(network.aborted,true);
+  assert.equal(network.aborted, true);
 });
-test('a failed worker is evicted and its error reaches the owner', async () => {
+test("a failed worker is evicted and its error reaches the owner", async () => {
   const s = new Session();
-  await assert.rejects(s.suggest(gap, fresh().signal, async()=>{throw new Error('offline')}), /offline/);
-  assert.equal(await s.suggest(gap, fresh().signal, async()=> 'recovered'), 'recovered');
+  await assert.rejects(
+    s.suggest(gap, fresh().signal, async () => {
+      throw new Error("offline");
+    }),
+    /offline/,
+  );
+  assert.equal(await s.suggest(gap, fresh().signal, async () => "recovered"), "recovered");
   s.clear();
 });

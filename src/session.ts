@@ -1,6 +1,8 @@
 import type { Gap } from "./fim";
 
-export interface Snapshot extends Gap { scope: string }
+export interface Snapshot extends Gap {
+  scope: string;
+}
 type Generate = (signal: AbortSignal, progress: (text: string) => void) => Promise<string>;
 interface Job {
   origin: Snapshot;
@@ -31,10 +33,12 @@ export class Session {
 
   private start(origin: Snapshot, generate: Generate) {
     const abort = new AbortController();
-    const job: Job = {origin, abort, preview: "", settled: false, result: Promise.resolve("")};
+    const job: Job = { origin, abort, preview: "", settled: false, result: Promise.resolve("") };
     this.job = job;
-    job.result = generate(abort.signal, text => { job.preview = text; })
-      .then(text => {
+    job.result = generate(abort.signal, (text) => {
+      job.preview = text;
+    })
+      .then((text) => {
         job.preview = text;
         job.settled = true;
         if (this.job === job) {
@@ -42,7 +46,8 @@ export class Session {
           job.expiry.unref();
         }
         return text;
-      }).catch(error => {
+      })
+      .catch((error) => {
         const cancelled = abort.signal.aborted;
         if (this.job === job) this.clear();
         if (!cancelled) throw error;
@@ -51,27 +56,36 @@ export class Session {
     return job;
   }
 
-  async suggest(now: Snapshot, signal: AbortSignal, generate: Generate,
-                record: (kind: Reuse) => void = () => {}): Promise<string> {
+  async suggest(
+    now: Snapshot,
+    signal: AbortSignal,
+    generate: Generate,
+    record: (kind: Reuse) => void = () => {},
+  ): Promise<string> {
     if (signal.aborted) return "";
     let job = this.job;
     let typed = "";
     if (job) {
       const old = job.origin;
       typed = now.left.slice(old.left.length);
-      if (now.scope !== old.scope || now.right !== old.right || !now.left.startsWith(old.left) ||
-          !job.preview.startsWith(typed) || (job.settled && typed === job.preview)) {
+      if (
+        now.scope !== old.scope ||
+        now.right !== old.right ||
+        !now.left.startsWith(old.left) ||
+        !job.preview.startsWith(typed) ||
+        (job.settled && typed === job.preview)
+      ) {
         this.clear();
         job = undefined;
         typed = "";
       }
     }
-    record(job ? job.settled ? "cache" : "stream" : "fresh");
+    record(job ? (job.settled ? "cache" : "stream") : "fresh");
     const active = job ?? this.start(now, generate);
     clearTimeout(active.orphan);
     const lease = ++this.lease;
     let stop!: () => void;
-    const cancelled = new Promise<string>(resolve => {
+    const cancelled = new Promise<string>((resolve) => {
       stop = () => {
         resolve("");
         if (lease !== this.lease || active.settled) return;
@@ -79,12 +93,14 @@ export class Session {
           if (lease === this.lease) this.clear();
         }, 12);
       };
-      signal.addEventListener("abort", stop, {once: true});
+      signal.addEventListener("abort", stop, { once: true });
     });
     try {
       const text = await Promise.race([active.result, cancelled]);
       if (signal.aborted || lease !== this.lease || !text.startsWith(typed)) return "";
       return text.slice(typed.length);
-    } finally { signal.removeEventListener("abort", stop); }
+    } finally {
+      signal.removeEventListener("abort", stop);
+    }
   }
 }

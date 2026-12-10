@@ -5,8 +5,12 @@ export const maxFileBytes = 512 * 1024;
 
 export function inside(root: string, file: string): boolean {
   const local = relative(root, file);
-  return !!local && !isAbsolute(local) && local.endsWith(".go") &&
-    !local.split(sep).some(part => part.startsWith(".") || part === "vendor");
+  return (
+    !!local &&
+    !isAbsolute(local) &&
+    local.endsWith(".go") &&
+    !local.split(sep).some((part) => part.startsWith(".") || part === "vendor")
+  );
 }
 
 export async function permitted(root: string, file: string) {
@@ -14,7 +18,8 @@ export async function permitted(root: string, file: string) {
   try {
     const [workspace, target] = await Promise.all([realpath(root), realpath(file)]);
     // Reject aliases to avoid bypassing file exclusions.
-    if (!inside(workspace, target) || relative(root, file) !== relative(workspace, target)) return false;
+    if (!inside(workspace, target) || relative(root, file) !== relative(workspace, target))
+      return false;
     const info = await stat(target);
     return info.isFile() && info.size <= maxFileBytes;
   } catch {
@@ -28,7 +33,8 @@ export function relatedSource(path: string, source: string, line: number) {
   // Small Go files often contain both the type and its methods.
   if (Buffer.byteLength(source) <= 2048) return { name: basename(path), text: source };
   let start = line;
-  while (start > 0 && line - start < 20 && !/^(?:type|func|var|const)\s/.test(lines[start]!)) start--;
+  while (start > 0 && line - start < 20 && !/^(?:type|func|var|const)\s/.test(lines[start]!))
+    start--;
   let end = line + 1;
   while (end < lines.length && end - start < 80 && !/^\S/.test(lines[end]!)) end++;
   if (lines[end]?.startsWith("}")) end++;

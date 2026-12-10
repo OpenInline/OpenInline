@@ -1,7 +1,13 @@
 export type Template = "qwen" | "starcoder";
 export type Preset = "compact" | "balanced" | "extended";
-export interface Gap { left: string; right: string }
-export interface Snippet { name: string; text: string }
+export interface Gap {
+  left: string;
+  right: string;
+}
+export interface Snippet {
+  name: string;
+  text: string;
+}
 
 const limits = { compact: [2048, 512], balanced: [4096, 1024], extended: [8192, 2048] } as const;
 
@@ -25,10 +31,11 @@ export function promptFor(gap: Gap, template: Template, snippets: Snippet[], fil
   const suffix = gap.right && gap.right.length < 1024 ? gap.right + "\n" : gap.right;
   const name = (s: string) => s.replace(/[^\w.-]/g, "_");
   const context = snippets.length
-    ? snippets.map(s => `<|file_sep|>${name(s.name)}\n${s.text}\n`).join("") + `<|file_sep|>${name(file)}\n`
+    ? snippets.map((s) => `<|file_sep|>${name(s.name)}\n${s.text}\n`).join("") +
+      `<|file_sep|>${name(file)}\n`
     : "";
   if (template === "starcoder") {
-    const comments = snippets.map(s => s.text.replace(/^/gm, "// ") + "\n").join("");
+    const comments = snippets.map((s) => s.text.replace(/^/gm, "// ") + "\n").join("");
     return `<fim_prefix>${comments}${prefix}<fim_suffix>${suffix}<fim_middle>`;
   }
   return `${context}<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
@@ -37,7 +44,8 @@ export function promptFor(gap: Gap, template: Template, snippets: Snippet[], fil
 // Ignore braces inside Go comments, raw strings, interpreted strings and runes.
 export function braceDepth(source: string) {
   let depth = 0;
-  const tokens = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}]/g;
+  const tokens =
+    /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}]/g;
   for (const [token] of source.matchAll(tokens)) {
     if (token === "{") depth++;
     if (token === "}") depth--;
@@ -55,15 +63,19 @@ export function finish(gap: Gap, raw: string): string {
   const right = gap.right.replace(/\r\n/g, "\n");
   const lineEnd = right.indexOf("\n");
   const tail = lineEnd < 0 ? right : right.slice(0, lineEnd);
-  if (tail.trim() && text.endsWith(tail) && !(
-    tail.trim() === ")" && gap.left.endsWith("(") && text.includes("(") &&
-    !text.endsWith("))")
-  )) text = text.slice(0, -tail.length).trimEnd();
+  if (
+    tail.trim() &&
+    text.endsWith(tail) &&
+    !(tail.trim() === ")" && gap.left.endsWith("(") && text.includes("(") && !text.endsWith("))"))
+  )
+    text = text.slice(0, -tail.length).trimEnd();
   const next = right.match(/^\n+([^\n]+)/)?.[1];
   if (next?.trim()) {
     const overlap = text.indexOf("\n" + next);
-    if (overlap >= 0 && (next.trim().length > 2 ||
-        braceDepth(gap.left + text.slice(0, overlap) + right) === 0)) {
+    if (
+      overlap >= 0 &&
+      (next.trim().length > 2 || braceDepth(gap.left + text.slice(0, overlap) + right) === 0)
+    ) {
       text = text.slice(0, overlap).trimEnd();
     }
   }

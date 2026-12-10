@@ -1,9 +1,14 @@
 /** Only a user-chosen loopback origin may receive source code or a bearer token. */
 export function endpoint(input: string): string {
   const url = new URL(input);
-  if (!["http:", "https:"].includes(url.protocol) ||
-      !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) ||
-      url.username || url.password || url.search || url.hash) {
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
     throw new Error("Expected an HTTP(S) loopback URL ending in /v1.");
   }
   return url.href.replace(/\/+$/, "");
@@ -25,8 +30,11 @@ async function request(server: Server, path: string, signal: AbortSignal, body?:
   if (server.key) headers.set("Authorization", "Bearer " + server.key);
   if (body) headers.set("Content-Type", "application/json");
   const res = await fetch(endpoint(server.base) + path, {
-    method: body ? "POST" : "GET", body: JSON.stringify(body),
-    headers, redirect: "error", signal,
+    method: body ? "POST" : "GET",
+    body: JSON.stringify(body),
+    headers,
+    redirect: "error",
+    signal,
   });
   if (!res.ok || !res.body) {
     await res.body?.cancel();
@@ -59,7 +67,7 @@ export async function models(server: Server, signal: AbortSignal): Promise<strin
   for await (const part of chunks(await request(server, "/models", signal))) json += part;
   const data: unknown = JSON.parse(json).data;
   if (!Array.isArray(data)) throw new Error("Invalid models response");
-  return data.map(m => m?.id).filter(id => typeof id === "string" && id.length > 0);
+  return data.map((m) => m?.id).filter((id) => typeof id === "string" && id.length > 0);
 }
 
 function choice(data: string): { text: string; done: boolean } {
@@ -68,15 +76,23 @@ function choice(data: string): { text: string; done: boolean } {
   const item = message.choices?.[0];
   if (message.error || (!item && !message.usage)) throw new Error("Invalid completion response");
   if (!item) return { text: "", done: false };
-  if (typeof item.text !== "string" && !item.finish_reason) throw new Error("Expected text completion");
+  if (typeof item.text !== "string" && !item.finish_reason)
+    throw new Error("Expected text completion");
   return { text: item.text ?? "", done: item.finish_reason != null };
 }
 
 export async function* complete(
-  server: Server, model: string, prompt: string, signal: AbortSignal,
+  server: Server,
+  model: string,
+  prompt: string,
+  signal: AbortSignal,
 ) {
   const stream = await request(server, "/completions", signal, {
-    model, prompt, stream: true, max_tokens: 128, temperature: 0.1,
+    model,
+    prompt,
+    stream: true,
+    max_tokens: 128,
+    temperature: 0.1,
   });
   let pending = "";
   for await (const part of chunks(stream)) {

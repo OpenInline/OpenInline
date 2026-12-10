@@ -1,30 +1,39 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const { promptFor, finish, braceDepth, boundary, windowFor } = require('../out/fim');
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { promptFor, finish, braceDepth, boundary, windowFor } = require("../out/fim");
 
-test('FIM preserves an empty suffix and keeps declarations outside the active file', () => {
-  const gap = {left:'return v.',right:''};
-  assert.equal(promptFor(gap, 'qwen', [], 'a.go'), '<|fim_prefix|>return v.<|fim_suffix|><|fim_middle|>');
-  assert.match(promptFor(gap,'qwen',[{name:'t.go',text:'type X int'}],'a.go'), /^<\|file_sep\|>t.go\ntype X int\n<\|file_sep\|>a.go/);
-  assert.match(promptFor(gap,'starcoder',[],'a.go'), /<fim_suffix><fim_middle>$/);
+test("FIM preserves an empty suffix and keeps declarations outside the active file", () => {
+  const gap = { left: "return v.", right: "" };
+  assert.equal(
+    promptFor(gap, "qwen", [], "a.go"),
+    "<|fim_prefix|>return v.<|fim_suffix|><|fim_middle|>",
+  );
+  assert.match(
+    promptFor(gap, "qwen", [{ name: "t.go", text: "type X int" }], "a.go"),
+    /^<\|file_sep\|>t.go\ntype X int\n<\|file_sep\|>a.go/,
+  );
+  assert.match(promptFor(gap, "starcoder", [], "a.go"), /<fim_suffix><fim_middle>$/);
 });
-test('bounded windows preserve code points', () => {
-  const gap = windowFor({ left: '🌱'+'a'.repeat(4095), right:'b'.repeat(1023)+'🌱' }, 'balanced');
-  assert.equal(gap.left, 'a'.repeat(4095));
-  assert.equal(gap.right, 'b'.repeat(1023));
+test("bounded windows preserve code points", () => {
+  const gap = windowFor(
+    { left: "🌱" + "a".repeat(4095), right: "b".repeat(1023) + "🌱" },
+    "balanced",
+  );
+  assert.equal(gap.left, "a".repeat(4095));
+  assert.equal(gap.right, "b".repeat(1023));
 });
-test('avoids repeated indentation, suffixes, stop tokens and duplicate closing braces', () => {
-  const gap = {left:'func f() {\n\t',right:'\n}\n'};
-  assert.equal(finish(gap,'\treturn 2\n}\n'), 'return 2');
-  assert.equal(finish(gap,'\tif x {\n\t\treturn\n\t}'), 'if x {\n\t\treturn\n\t}');
-  assert.equal(finish({left:'len(',right:')\n'},'items)<|endoftext|>'), 'items');
-  assert.equal(finish({left:'len(',right:')\n'},'list()'), 'list()');
-  assert.equal(finish({left:'',right:''},'\treturn a + b\n}'), '\treturn a + b\n}');
+test("avoids repeated indentation, suffixes, stop tokens and duplicate closing braces", () => {
+  const gap = { left: "func f() {\n\t", right: "\n}\n" };
+  assert.equal(finish(gap, "\treturn 2\n}\n"), "return 2");
+  assert.equal(finish(gap, "\tif x {\n\t\treturn\n\t}"), "if x {\n\t\treturn\n\t}");
+  assert.equal(finish({ left: "len(", right: ")\n" }, "items)<|endoftext|>"), "items");
+  assert.equal(finish({ left: "len(", right: ")\n" }, "list()"), "list()");
+  assert.equal(finish({ left: "", right: "" }, "\treturn a + b\n}"), "\treturn a + b\n}");
 });
-test('ignore non-code braces and allow the final brace at EOF', () => {
-  const gap = {left:'func f() int {\n\treturn a +',right:''};
+test("ignore non-code braces and allow the final brace at EOF", () => {
+  const gap = { left: "func f() int {\n\treturn a +", right: "" };
   assert.equal(braceDepth('/* } */ { "\\"}" // }\n \x60}\x60 \x27}\x27'), 1);
-  assert.equal(boundary(gap, ' b'),false);
-  assert.equal(boundary(gap, ' b\n}'),true);
-  assert.equal(finish(gap,' b\n}'), ' b\n}');
+  assert.equal(boundary(gap, " b"), false);
+  assert.equal(boundary(gap, " b\n}"), true);
+  assert.equal(finish(gap, " b\n}"), " b\n}");
 });

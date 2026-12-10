@@ -32,12 +32,16 @@
     "build": "tsc -p .",
     "test": "npm run build && node --test test/*.test.cjs",
     "vscode:prepublish": "npm run build",
-    "package": "vsce package --no-dependencies --allow-missing-repository --out go-local-fim.vsix"
+    "package": "vsce package --no-dependencies --allow-missing-repository --out go-local-fim.vsix",
+    "test:editor": "npm run package && node test/editor/run.cjs",
+    "format": "prettier --write src test package.json tsconfig.json",
+    "format:check": "prettier --check src test package.json tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
     "@types/vscode": "1.96.0",
-    "@vscode/vsce": "3.9.2",
+    "@vscode/vsce": "4.1.1",
+    "prettier": "3.10.2",
     "typescript": "5.9.3"
   },
   "contributes": {
@@ -153,6 +157,11 @@
           "scope": "machine"
         }
       }
+    }
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.12"
     }
   }
 }

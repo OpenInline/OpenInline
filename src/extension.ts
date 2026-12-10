@@ -12,13 +12,27 @@ class Provider implements vs.InlineCompletionItemProvider {
   private index = new ContextIndex();
   private revision = 0;
   private activeUri?: string;
-  private counters = {fresh:0, stream:0, cache:0, cancelled:0, errors:0, contextMs:0, networkMs:0, bytes:0, offered:0};
+  private counters = {
+    calls: 0,
+    fresh: 0,
+    stream: 0,
+    cache: 0,
+    cancelled: 0,
+    errors: 0,
+    contextMs: 0,
+    networkMs: 0,
+    bytes: 0,
+    offered: 0,
+  };
 
   constructor(private readonly secrets: vs.SecretStorage) {}
 
   metrics() {
-    if (!settings().metrics) return "Enable Go Local FIM metrics in User Settings to count requests.";
-    return Object.entries(this.counters).map(([k,v]) => k + " " + Math.round(v)).join(" · ");
+    if (!settings().metrics)
+      return "Enable Go Local FIM metrics in User Settings to count requests.";
+    return Object.entries(this.counters)
+      .map(([k, v]) => k + " " + Math.round(v))
+      .join(" · ");
   }
 
   invalidate(doc?: vs.TextDocument) {
@@ -30,22 +44,43 @@ class Provider implements vs.InlineCompletionItemProvider {
     this.session.clear();
   }
 
-  async provideInlineCompletionItems(doc: vs.TextDocument, pos: vs.Position,
-    context: vs.InlineCompletionContext, token: vs.CancellationToken) {
+  async provideInlineCompletionItems(
+    doc: vs.TextDocument,
+    pos: vs.Position,
+    context: vs.InlineCompletionContext,
+    token: vs.CancellationToken,
+  ) {
+    if (this.enabledMetrics()) this.counters.calls++;
     const revision = ++this.revision;
     const version = doc.version;
     const folder = vs.workspace.getWorkspaceFolder(doc.uri);
-    const current = () => !token.isCancellationRequested && revision === this.revision &&
-      doc.version === version && !doc.isClosed && vs.window.activeTextEditor?.document === doc &&
+    const current = () =>
+      !token.isCancellationRequested &&
+      revision === this.revision &&
+      doc.version === version &&
+      !doc.isClosed &&
+      vs.window.activeTextEditor?.document === doc &&
       vs.window.activeTextEditor.selection.active.isEqual(pos);
-    if (!vs.workspace.isTrusted || !folder || doc.uri.scheme !== "file" ||
-        doc.languageId !== "go" || !current()) return [];
+    if (
+      !vs.workspace.isTrusted ||
+      !folder ||
+      doc.uri.scheme !== "file" ||
+      doc.languageId !== "go" ||
+      !current()
+    )
+      return [];
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
     try {
       const cfg = settings();
-      if (!cfg.enabled || !cfg.model || excluded(doc, folder, cfg.exclude) ||
-          !await permitted(folder.uri.fsPath, doc.uri.fsPath) || !current()) return [];
+      if (
+        !cfg.enabled ||
+        !cfg.model ||
+        excluded(doc, folder, cfg.exclude) ||
+        !(await permitted(folder.uri.fsPath, doc.uri.fsPath)) ||
+        !current()
+      )
+        return [];
       const selected = context.selectedCompletionInfo;
       if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
       const range = selected?.range ?? new vs.Range(pos, pos);
@@ -55,35 +90,52 @@ class Provider implements vs.InlineCompletionItemProvider {
       const left = source.slice(0, offset) + (selected?.text ?? "");
       const right = source.slice(doc.offsetAt(range.end));
       this.activeUri = doc.uri.toString();
-      const gap = windowFor({left, right}, cfg.context);
+      const gap = windowFor({ left, right }, cfg.context);
       const scope = JSON.stringify([folder.uri.toString(), this.activeUri, cfg, selected?.text]);
       const stats = cfg.metrics ? this.counters : undefined;
-      const suggestion = await this.session.suggest({scope, left, right}, cancel.signal, async (signal, progress) => {
-        const start = performance.now();
-        const [snippets, key] = await Promise.all([
-          cfg.definitions && !selected ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs) : [],
-          this.secrets.get(secretName(cfg.base)),
-        ]);
-        signal.throwIfAborted();
-        const prompt = promptFor(gap, cfg.template, snippets, basename(doc.fileName));
-        const ready = performance.now();
-        if (stats) { stats.contextMs += ready - start; stats.bytes += Buffer.byteLength(prompt); }
-        const timeout = new AbortController();
-        const timer = setTimeout(() => timeout.abort(), cfg.timeoutMs);
-        let raw = "";
-        try {
-          const request = AbortSignal.any([signal, timeout.signal]);
-          for await (const part of complete({base:cfg.base, key}, cfg.model, prompt, request)) {
-            raw += part;
-            progress(finish(gap, raw));
-            if (boundary(gap, raw)) break;
+      const suggestion = await this.session.suggest(
+        { scope, left, right },
+        cancel.signal,
+        async (signal, progress) => {
+          const start = performance.now();
+          const [snippets, key] = await Promise.all([
+            cfg.definitions && !selected
+              ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs)
+              : [],
+            this.secrets.get(secretName(cfg.base)),
+          ]);
+          signal.throwIfAborted();
+          const prompt = promptFor(gap, cfg.template, snippets, basename(doc.fileName));
+          const ready = performance.now();
+          if (stats) {
+            stats.contextMs += ready - start;
+            stats.bytes += Buffer.byteLength(prompt);
           }
-          return finish(gap, raw);
-        } finally {
-          clearTimeout(timer);
-          if (stats) stats.networkMs += performance.now() - ready;
-        }
-      }, kind => { if (stats) stats[kind]++; });
+          const timeout = new AbortController();
+          const timer = setTimeout(() => timeout.abort(), cfg.timeoutMs);
+          let raw = "";
+          try {
+            const request = AbortSignal.any([signal, timeout.signal]);
+            for await (const part of complete(
+              { base: cfg.base, key },
+              cfg.model,
+              prompt,
+              request,
+            )) {
+              raw += part;
+              progress(finish(gap, raw));
+              if (boundary(gap, raw)) break;
+            }
+            return finish(gap, raw);
+          } finally {
+            clearTimeout(timer);
+            if (stats) stats.networkMs += performance.now() - ready;
+          }
+        },
+        (kind) => {
+          if (stats) stats[kind]++;
+        },
+      );
       if (!current() || !suggestion.trim()) return [];
       if (stats) stats.offered++;
       return [new vs.InlineCompletionItem((selected?.text ?? "") + suggestion, range)];
@@ -107,13 +159,20 @@ export function activate(ctx: vs.ExtensionContext) {
   registerCommands(ctx, () => provider.metrics());
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   ctx.subscriptions.push(
-    vs.languages.registerInlineCompletionItemProvider({language:"go",scheme:"file"}, provider),
-    vs.workspace.onDidChangeTextDocument(e => {
-      if (e.contentChanges.length && e.document.languageId === "go") provider.invalidate(e.document);
+    vs.languages.registerInlineCompletionItemProvider({ language: "go", scheme: "file" }, provider),
+    vs.workspace.onDidChangeTextDocument((e) => {
+      if (e.contentChanges.length && e.document.languageId === "go")
+        provider.invalidate(e.document);
     }),
-    vs.workspace.onDidChangeConfiguration(reset), vs.workspace.onDidChangeWorkspaceFolders(reset),
-    vs.window.onDidChangeActiveTextEditor(reset), ctx.secrets.onDidChange(reset),
-    watcher, watcher.onDidCreate(reset), watcher.onDidDelete(reset), watcher.onDidChange(reset),
-    {dispose:reset},
+    vs.workspace.onDidChangeConfiguration(reset),
+    vs.workspace.onDidChangeWorkspaceFolders(reset),
+    vs.window.onDidChangeActiveTextEditor(reset),
+    ctx.secrets.onDidChange(reset),
+    watcher,
+    watcher.onDidCreate(reset),
+    watcher.onDidDelete(reset),
+    watcher.onDidChange(reset),
+    { dispose: reset },
   );
+  return Object.freeze({ metrics: () => provider.metrics() });
 }
