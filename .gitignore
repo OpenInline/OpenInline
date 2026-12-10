@@ -21,3 +21,8 @@ out/
 *.log
 .llama-vscode-todos.md
 .llama-vscode-logs-*.md
+
+# Documentation
+/.venv-docs/
+/site/
+/docs-tools/__pycache__/
