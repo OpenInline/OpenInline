@@ -50,9 +50,15 @@ export function relatedSource(path: string, source: string, line: number) {
   if (Buffer.byteLength(text) <= 3072) return { name: basename(path), text };
 }
 
+// Start only at identifier boundaries. Trying every suffix of a long
+// identifier makes a failed match quadratic in the length of the line.
+export function receiverAtEnd(left: string) {
+  if (!left.includes(".")) return null;
+  return /(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*)\.[\p{L}\p{N}_]*$/u.exec(left);
+}
+
 /** Receiver and its explicit type are useful even in an incomplete selector. */
-export function anchors(left: string): number[] {
-  const selector = /([\p{L}_][\p{L}\p{N}_]*)\.[\p{L}\p{N}_]*$/u.exec(left);
+export function anchors(left: string, selector = receiverAtEnd(left)): number[] {
   const result: number[] = [];
   if (selector) {
     result.push(selector.index);
