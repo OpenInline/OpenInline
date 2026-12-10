@@ -1,8 +1,14 @@
 # OpenInline
 
-OpenInline suggests Go code as you type in VS Code. It sends the code on both sides of the cursor to a fill-in-the-middle (FIM) model running on your machine. With gopls, it can also include declarations from nearby Go files.
+**OpenInline brings local code completion to VS Code for Go developers.** Connect it to llama.cpp or oMLX and start typing. Press **Tab** to accept an inline suggestion or **Esc** to dismiss it.
 
 ![OpenInline suggests b to complete return a + in Go](assets/completion.png)
+
+OpenInline sends code on both sides of the cursor to a fill-in-the-middle (FIM) model. If you type `user.`, OpenInline can use `gopls` to find the struct definition in another file and show the model which fields are available.
+
+As you type, OpenInline reuses suggestions that still match and cancels stale requests. The optional [performance dashboard](#performance) shows how long suggestions take and how often you accept them.
+
+OpenInline connects to a local server by default and has no telemetry. You can also [enable TypeScript, JavaScript, Python and Java](#additional-languages).
 
 ## Get started
 
@@ -24,11 +30,14 @@ The server can see unsaved edits and related Go code. Remote HTTPS requires expl
 
 ## Server examples
 
+Choose one setup below. Both use the base version of Qwen2.5-Coder 3B. The commands assume you have the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli) (`hf`) and your chosen server installed.
+
 ### llama.cpp
 
-Download [Qwen2.5-Coder 3B Base Q8_0](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF) and start `llama-server` from the directory containing the GGUF file.
+From a directory outside your project, download [Qwen2.5-Coder 3B Base Q8_0](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF) (3.3 GB) and start `llama-server`.
 
 ```sh
+hf download ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF qwen2.5-coder-3b-q8_0.gguf --local-dir .
 llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias coder --host 127.0.0.1 --port 8080 -c 8192 -np 1
 ```
 
@@ -44,9 +53,10 @@ Use these VS Code User Settings.
 
 ### oMLX
 
-On Apple silicon, place the [Qwen2.5-Coder 3B Base BF16](https://huggingface.co/Qwen/Qwen2.5-Coder-3B) folder in the oMLX model directory. If you use the CLI and keep models under `~/Models`, run
+On Apple silicon, download [Qwen2.5-Coder 3B Base BF16](https://huggingface.co/Qwen/Qwen2.5-Coder-3B) (6.2 GB) into its own folder under `~/Models`, then start oMLX.
 
 ```sh
+hf download Qwen/Qwen2.5-Coder-3B --local-dir "$HOME/Models/Qwen2.5-Coder-3B"
 omlx serve --base-path "$HOME/.openinline-omlx" --model-dir "$HOME/Models" --host 127.0.0.1 --port 8000
 ```
 
