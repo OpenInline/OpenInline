@@ -69,6 +69,10 @@ jobs:
         run: |
           curl -fsSL --retry 3 "https://update.code.visualstudio.com/$CODE_VERSION/linux-x64/stable" -o "$RUNNER_TEMP/code.tar.gz"
           tar xzf "$RUNNER_TEMP/code.tar.gz" -C "$RUNNER_TEMP"
+          # The portable archive loses the ownership required by Electron's sandbox.
+          sandbox="$RUNNER_TEMP/VSCode-linux-x64/chrome-sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
           export CODE_BINARY="$RUNNER_TEMP/VSCode-linux-x64/code"
           export CODE_CLI="$RUNNER_TEMP/VSCode-linux-x64/bin/code"
           xvfb-run -a node test/editor/run.cjs

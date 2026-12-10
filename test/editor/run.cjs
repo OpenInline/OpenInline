@@ -21,6 +21,21 @@ const profile = path.join(temp, "profile"),
 const workspace = path.join(temp, "workspace");
 const flags = ["--user-data-dir=" + profile, "--extensions-dir=" + extensions];
 
+function windowsCli(executable) {
+  const root = path.dirname(executable);
+  const entry = path.join("resources", "app", "out", "cli.js");
+  const direct = path.join(root, entry);
+  if (fs.existsSync(direct)) return direct;
+  // Recent Windows builds put the app under a commit-specific directory.
+  const matches = fs
+    .readdirSync(root)
+    .filter((name) => /^[a-f0-9]{10,40}$/i.test(name))
+    .map((name) => path.join(root, name, entry))
+    .filter((file) => fs.existsSync(file));
+  if (matches.length !== 1) throw Error("Could not identify the active VS Code CLI in " + root);
+  return matches[0];
+}
+
 function protocol(host) {
   const callbacks = new Map();
   let next = 0,
@@ -86,7 +101,7 @@ async function run() {
   const install = spawnSync(
     windows ? binary : cli,
     [
-      ...(windows ? [path.join(path.dirname(binary), "resources", "app", "out", "cli.js")] : []),
+      ...(windows ? [windowsCli(binary)] : []),
       ...flags,
       "--install-extension",
       path.resolve("openinline.vsix"),
