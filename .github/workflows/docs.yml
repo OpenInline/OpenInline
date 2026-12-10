@@ -9,6 +9,8 @@ on:
       - "requirements-docs.txt"
       - ".github/workflows/docs.yml"
       - "package.json"
+      - "README.md"
+      - "benchmarks/README.md"
       - "PRIVACY.md"
       - "SECURITY.md"
       - "CHANGELOG.md"

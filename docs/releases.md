@@ -18,6 +18,13 @@ shasum -a 256 -c openinline.vsix.sha256
 sha256sum -c openinline.vsix.sha256
 ```
 
-If the check fails, stop and verify the release and both downloads. If it succeeds, use **Extensions: Install from VSIX…** in VS Code.
+**Windows PowerShell**
+
+```powershell
+$expected = ((Get-Content .\openinline.vsix.sha256 -Raw).Trim() -split '\s+')[0]
+(Get-FileHash .\openinline.vsix -Algorithm SHA256).Hash -eq $expected
+```
+
+Look for `OK` on macOS or Linux and `True` in PowerShell. If the check fails, download both files again from the same release. Install a verified package with **Extensions: Install from VSIX…** in VS Code.
 
 A GitHub prerelease and a Marketplace preview are separate publication steps. Maintainers can follow the [release checklist](RELEASING.md).

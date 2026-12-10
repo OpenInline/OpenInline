@@ -4,13 +4,15 @@ import { ContextIndex, excluded } from "./context";
 import { languageIds, rulesFor } from "./languages";
 import { runRequest } from "./generation";
 import { promptFor, windowFor } from "./fim";
-import { maxFileBytes, permitted } from "./scope";
+import { DocumentReader } from "./document";
+import { permitted } from "./scope";
 import { Session, type Reuse } from "./session";
 import { registerCommands, secretName } from "./settings";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
 
 class Provider implements vs.InlineCompletionItemProvider {
+  private reader = new DocumentReader();
   private session = new Session();
   private index = new ContextIndex();
   private revision = 0;
@@ -29,7 +31,7 @@ class Provider implements vs.InlineCompletionItemProvider {
       !editor.selection.active.isEqual(this.cursor.pos)
     ) {
       this.revision++;
-      this.session.clear();
+      this.session.move();
       this.cursor = undefined;
     }
   }
@@ -58,10 +60,11 @@ class Provider implements vs.InlineCompletionItemProvider {
   }
 
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
+    if (doc && changes) this.reader.changed(doc, changes);
+    else this.reader.reset();
     if (doc && changes && doc.uri.toString() === this.activeUri) this.index.changed(doc, changes);
     else this.index.clear();
-    // An edit to the active file may be a typed-through suggestion. Session
-    // compares both complete sides of the cursor before reusing anything.
+    // Active edits may type through a suggestion. Off-window edits change its scope.
     if (doc && doc.uri.toString() === this.activeUri) return;
     this.revision++;
     this.session.clear();
@@ -112,22 +115,17 @@ class Provider implements vs.InlineCompletionItemProvider {
       const selected = context.selectedCompletionInfo;
       if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
       const range = selected?.range ?? new vs.Range(pos, pos);
-      if (
-        doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end) > maxFileBytes ||
-        excluded(doc, folder, cfg.exclude)
-      )
-        return [];
+      if (excluded(doc, folder, cfg.exclude)) return [];
       // A matching job can skip the delay, but never skip authorization.
       if (
         !mayReuse &&
         (!(await permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId)) || !current())
       )
         return [];
-      const source = doc.getText();
-      if (Buffer.byteLength(source) > maxFileBytes) return [];
-      const offset = doc.offsetAt(range.start);
-      const left = source.slice(0, offset) + (selected?.text ?? "");
-      const right = source.slice(doc.offsetAt(range.end));
+      const view = this.reader.read(doc, range, cfg.prefixCharacters, cfg.suffixCharacters);
+      if (!view) return [];
+      const { cursor: offset, right } = view;
+      const left = view.left + (selected?.text ?? "");
       const uri = doc.uri.toString();
       const scope = JSON.stringify([
         folder.uri.toString(),
@@ -135,11 +133,18 @@ class Provider implements vs.InlineCompletionItemProvider {
         doc.languageId,
         cfg,
         selected?.text,
+        view.whole && !selected ? null : view.generation,
+        view.start,
       ]);
-      const snapshot = { scope, left, right };
+      const snapshot = {
+        scope,
+        left,
+        right,
+        historyVersion: selected ? undefined : view.whole ? 0 : version,
+      };
       if (mayReuse) {
         if (!this.session.matches(snapshot)) {
-          this.session.clear();
+          this.session.move();
           if (delay) await debounce(delay);
         }
         if (
@@ -160,11 +165,21 @@ class Provider implements vs.InlineCompletionItemProvider {
         cancel.signal,
         async (signal, progress) => {
           const start = performance.now();
+          // A very long identifier may hide an operator before the read
+          // window. Only responsive sizing needs to inspect the rest of that line.
+          const currentLine =
+            cfg.context === "responsive" &&
+            !cfg.prefixCharacters &&
+            range.start.character > view.left.length
+              ? doc.lineAt(range.start.line).text.slice(0, range.start.character) +
+                (selected?.text ?? "")
+              : undefined;
           const gap = windowFor(
             { left, right },
             cfg.context,
             cfg.prefixCharacters,
             cfg.suffixCharacters,
+            currentLine,
           );
           const [snippets, key] = await Promise.all([
             rules === "go" &&
@@ -266,11 +281,15 @@ export function activate(ctx: vs.ExtensionContext) {
     ),
     { dispose: () => registration?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {
-      if (e.contentChanges.length && rulesFor(e.document.languageId, runtime.config))
+      if (
+        e.contentChanges.length &&
+        (rulesFor(e.document.languageId, runtime.config) ||
+          /^(?:go\.(?:mod|sum|work)|go\.work\.sum)$/.test(basename(e.document.fileName)))
+      )
         provider.invalidate(e.document, e.contentChanges);
     }),
     vs.workspace.onDidCloseTextDocument((doc) => {
-      if (doc.languageId === "go") reset();
+      if (rulesFor(doc.languageId, runtime.config)) reset();
     }),
     vs.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("openInline")) {

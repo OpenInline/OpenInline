@@ -1,6 +1,6 @@
 # Configure suggestions
 
-Run **OpenInline: Open Settings** or merge examples into **Preferences: Open User Settings (JSON)**. OpenInline reads its machine-scoped settings from user values and defaults. Workspace overrides for `openInline.*` are ignored.
+Run **OpenInline: Open Settings** or paste the keys you need into **Preferences: Open User Settings (JSON)**. OpenInline ignores workspace overrides for `openInline.*`.
 
 ## Automatic or manual
 
@@ -16,6 +16,20 @@ By default, OpenInline requests suggestions while you type. For explicit request
 
 **OpenInline: Trigger Completion** invokes VS Code’s inline providers, so another extension may also respond. **OpenInline: Toggle Autocomplete** or a click on the status bar changes `enabled` globally. Disabling suggestions also prevents model warm-up. Manual mode alone still permits optional warm-up.
 
+## When to stop a suggestion
+
+Keep `openInline.multiline` on `auto` for suggestions that can span several statements. If a Go completion often adds an unwanted second statement, try `adaptive` in OpenInline 0.2.0.
+
+```json
+{
+  "openInline.multiline": "adaptive"
+}
+```
+
+In the [Go sample](../getting-started/index.md#4-fill-a-gap), `adaptive` can stop after `return a + b` even if the model continues on the next line. Blank lines, unfinished expressions and other languages use the automatic rules. See [how often each mode matched the reference](../performance/results.md#go-stopping-modes).
+
+Choose `singleLine` to stop at the first line break in any language. Choose `multiline` to allow longer suggestions. Token limits and safeguards against repeated code still apply.
+
 ## Languages and file types
 
 | VS Code language | Eligible extensions | Context |
@@ -27,7 +41,7 @@ By default, OpenInline requests suggestions while you type. For explicit request
 | Java | `.java` | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
-Enable all built-in additional languages and optionally list literal VS Code language IDs. This example also enables Rust and Ruby. Omitting `genericLanguages` keeps the built-in languages only on a fresh install.
+Set `openInline.additionalLanguages` to `true` to enable the [built-in languages](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
 
 ```json
 {
@@ -40,7 +54,7 @@ A file’s language mode must match its type. JSX and TSX use `javascriptreact` 
 
 ## Go context across files
 
-When you type `user.`, OpenInline can ask a Go language provider such as `gopls` for the receiver or type definition. A visible sibling declaration can help if lookup fails. It considers up to two related files in the same workspace folder. A selected completion from VS Code’s suggestion list skips this lookup.
+When you type `user.`, OpenInline can ask a Go language provider such as `gopls` for the receiver or type definition. A visible sibling declaration can help if lookup fails. It considers up to two related files in the same workspace folder. While you type or correct a member name, OpenInline can reuse the definition location for up to 15 seconds. It reads the declaration again before sending it. Selecting an item in VS Code’s suggestion list skips the lookup.
 
 To keep requests to the current file and skip generated and private directories entirely, use workspace-relative globs.
 
@@ -65,4 +79,18 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
 
-See the [settings reference](reference.md) for defaults, ranges and presets.
+## Keyboard shortcuts
+
+To assign a shortcut for manual Go suggestions, add this entry to the array in **Preferences: Open Keyboard Shortcuts (JSON)**. Change the key combination if it conflicts with an existing binding.
+
+```json
+[
+  {
+    "key": "alt+shift+enter",
+    "command": "openInline.trigger",
+    "when": "editorTextFocus && editorLangId == go"
+  }
+]
+```
+
+Use `openInline.toggle` to bind a second shortcut for enabling or disabling suggestions. See the [settings reference](reference.md) for defaults, ranges and presets.

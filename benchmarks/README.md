@@ -1,8 +1,8 @@
 # Go completion benchmarks
 
-OpenInline 0.1.1 was tested on two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
+OpenInline 0.2.0 compares [stock servers and prompt caching](#stock-servers-and-prompt-caching), [Go stopping modes](#go-stopping-modes) and [llama.cpp memory and drafting](#llamacpp-memory-and-n-gram-drafting). The original oMLX benchmarks below used OpenInline 0.1.1 and two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
 
-## Test setup
+## OpenInline 0.1.1 test setup
 
 - M5 Ultra Mac Studio, 256 GB memory, macOS, Node.js 22.16.0 and Go 1.27.5.
 - Stock oMLX 0.8.5 on loopback with one generation slot, server cache disabled and no speculative decoding. The model was warm before scoring.
@@ -30,7 +30,7 @@ The slowest 43 requests took at least one second. None matched the formatted ref
 
 The [gap list](heldout/gaps.tsv) records the source pair ID, character offset, length and kind for each case. It comes from an earlier Go completion study. That study partitioned [Go Fix SFT](https://huggingface.co/datasets/sumpterc/go-fix-sft/tree/2437eac046ed6318d9b42d332b54ca516bdb5959) by repository, using 421 gaps from the upstream train partition and 91 from its test partition. None of the 119 repositories appears in the study’s editor training or validation sets. We cannot rule out prior exposure during Qwen training.
 
-Use Python 3.11 or later with Polars, the Hugging Face CLI, Node.js 22 or 24 and Go. Start the [oMLX example](../README.md#omlx) and replace `MODEL_ID` with the ID from your server. Run these commands from the repository root in a POSIX shell. Use a directory outside the project for the downloaded files.
+Use Python 3.11 or later with Polars, the Hugging Face CLI, Node.js 22 or 24 and Go. For the original results, run [oMLX](https://docs.openinline.dev/providers/omlx/) with the BF16 checkpoint, `--no-cache` and `--max-concurrent-requests 1`. For the [server comparison](#stock-servers-and-prompt-caching), use the corresponding flags below. Replace `MODEL_ID` with the ID from your server. Run these commands from the repository root in a POSIX shell. Use a directory outside the project for the downloaded files.
 
 ```sh
 npm ci --ignore-scripts
@@ -106,6 +106,91 @@ The [Q8](mlx-q8.json) and [Q4](mlx-q4.json) records use the same case IDs as BF1
 
 Weight files total 6.17 GB for BF16, 3.28 GB for Q8 and 1.74 GB for Q4. We [sampled the oMLX process](mlx-memory.json) every 250 ms from startup through warm-up and the first 64 current-file requests in a separate run per model. Peak memory is the highest macOS physical footprint observed, in decimal GB. It excludes VS Code and other processes. Allow additional RAM for the rest of the system and longer contexts.
 
+## Stock servers and prompt caching
+
+We ran OpenInline 0.2.0 with the public [MLX 8-bit](#public-mlx-checkpoints) and [GGUF Q8_0](#llamacpp-memory-and-n-gram-drafting) versions of Qwen2.5-Coder 3B Base. Each configuration started with a fresh server, one warm-up and the same 512 current-file requests in order. We used automatic stopping, responsive context, temperature 0.1, a 128-token cap and a 1,500 ms generation timeout. Timing starts after prompt construction. The run excludes editor rendering, Go definition lookup and OpenInline’s suggestion cache.
+
+[See the results](https://docs.openinline.dev/performance/results/#server-comparison). The [per-gap records](heldout/servers.tsv) use the zero-based row of the gap list. `matched` compares the entire file after `gofmt`. Missing offers count as misses. Timings include all requests, with a blank first-text time if the server returned no text. We used nearest-rank percentiles. These are comparisons of complete server setups, including different model conversions and samplers.
+
+### Server settings
+
+Use oMLX 0.8.5 on Apple silicon with a dedicated, empty base path for each trial. Replace `RUN` with the run ID and `LIMIT` with the request limit from the table. oMLX can save command-line options in the base path. Add the cache flags from the table to this command.
+
+```sh
+omlx serve --base-path "$HOME/.openinline-RUN" --model-dir "$HOME/Models" \
+  --host 127.0.0.1 --port 8000 --headless --no-hf-cache \
+  --memory-guard balanced --max-concurrent-requests LIMIT
+```
+
+| Run ID | Limit | Additional flags |
+| --- | ---: | --- |
+| `off1` | 1 | `--no-cache` |
+| `off8` | 8 | `--no-cache` |
+| `ssd1` | 1 | `--paged-ssd-cache-max-size 2GB --hot-cache-max-size 0` |
+| `ssd8` | 8 | `--paged-ssd-cache-max-size 2GB --hot-cache-max-size 0` |
+| `hot1` | 1 | `--paged-ssd-cache-max-size 2GB --hot-cache-max-size 1GB` |
+
+Each SSD run used an empty cache directory under its own base path. The replay used the same MLX and GGUF revisions linked above. The limit sets how many requests the server can handle at once. We sent one request at a time, so this test cannot predict multi-user throughput. For `cpp`, use the [llama.cpp command below](#llamacpp-memory-and-n-gram-drafting) with 3 / 4 n-gram drafting and `--cache-ram 0`. The head-to-head comparison used a fresh run, separate from the earlier four-way llama.cpp cache test.
+
+We [sampled memory](heldout/server-memory.json) every 250 ms from server startup through the follow-ups. oMLX uses macOS physical footprint. llama.cpp uses resident set size, which includes mapped model pages. Compare memory only within the same metric.
+
+### Revisit the same prompts
+
+Add `--follow-ups` after the model ID in the [512-case command](#reproduce-the-512-cases). The runner issues 144 more requests before grading. It reports the [follow-up timings](heldout/revisits.tsv) separately. Each sequence starts at the original gap and adds the first three reference characters one at a time. We wait for each response to finish.
+
+1. Visit 12 long files in turn, completing all three edits in one file before moving to the next.
+2. Cycle through the first four files at each edit position. Repeat that pass three times.
+3. Cycle through all 12 files at each edit position once.
+
+For each group we report the 36 requests after an edit, excluding the 12 initial positions. The first group changes the prompt on every edit. The next two revisit prompts from the first group. These are repeated requests, not additional independent quality samples or a simulation of how often developers return to exactly the same code.
+
+## Go stopping modes
+
+Keep `openInline.multiline` on `auto` for multi-statement suggestions. Try `adaptive` if you often finish a Go expression and the model adds an unwanted second statement. It can stop at the first complete line. Open blocks, unfinished expressions and blank lines still use automatic stopping.
+
+We compared both modes in OpenInline 0.2.0 with the same 512 gaps, then tested 384 different gaps from Go standard-library test files. Each row shows **auto → adaptive**. The GGUF runs used llama.cpp with the public Q8_0 model and no speculative decoding. The MLX run used oMLX with the public 8-bit model.
+
+| Suite | Gaps | Formatted matches | Parsed | Median |
+|---|---:|---:|---:|---:|
+| GGUF | 512 | 247 → 260 | 456 → 470 | 232.0 → 226.5 ms |
+| MLX | 512 | 246 → 252 | 449 → 458 | 188.0 → 187.1 ms |
+| Stress test (GGUF) | 384 | 137 → 131 | 325 → 342 | 290.6 → 250.4 ms |
+
+The stress test used 96 gaps of each kind. Adaptive stopping gained six matches within single statements but lost 12 when the gap started mid-statement and included a second statement. Matches were unchanged for multiline constructs and pairs of statements starting on a blank line. A shorter answer can parse and still omit requested code.
+
+These [per-gap scores](heldout/stopping.tsv) come from separate live runs. Sampling can change the output, and we used the 512 gaps during development. To try both modes, run the [512-case benchmark](#reproduce-the-512-cases) twice, adding `--adaptive` after the model ID on the second run.
+
+## llama.cpp memory and n-gram drafting
+
+For a single autocomplete client on a memory-constrained machine, try `--cache-ram 0` first. It disables the server’s extra RAM cache for past prompts. The active context and OpenInline’s suggestion cache still work. Repeatedly switching between long prompts may benefit from a larger server cache.
+
+We ran the [same 512 gaps](#reproduce-the-512-cases) with OpenInline 0.2.0, the public [Qwen2.5-Coder 3B Q8_0 GGUF](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF/tree/3b5e565e0306b2329d8a85ce2fc3767ffc694364) and llama.cpp build 12977 on Metal. Each row used a fresh server, a warm-up request, one slot and automatic stopping. All four runs returned **identical suggestions** on all 512 gaps. Of those, 247 matched after formatting and 456 parsed.
+
+| N-gram lookup / draft | Cache limit (MiB) | Peak resident memory | First text (median) | Median | p95 | Matches within 250 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Off | 0 | 3.78 GB | 140.8 ms | 231.5 ms | 838.0 ms | 191 |
+| 3 / 4 | 0 | 3.79 GB | 140.8 ms | 225.0 ms | 569.7 ms | 210 |
+| 3 / 4 | 256 | 4.59 GB | 142.5 ms | 225.8 ms | 569.2 ms | 206 |
+| 3 / 4 | 8192 | 14.92 GB | 144.8 ms | 226.2 ms | 550.6 ms | 205 |
+
+With these settings, llama.cpp looks for an earlier occurrence of the last three tokens. It proposes up to four tokens that followed that occurrence and lets the model verify them. It needs no second model or extension setting. With the extra cache off, the biggest gain was on long responses. Among the 247 matching answers, p95 fell from 299 to 280 ms.
+
+Identical results on isolated prompts do not guarantee identical suggestions while typing. We also replayed 48 positions six times each in VS Code, typing three characters per position. With the default server cache, regular decoding and n-gram drafting each matched 212 of 288 final answers. On the four passes at 80 ms between characters, p95 after the last edit fell from 759 to 557 ms. Timing affected which requests reused earlier text.
+
+[Per-gap measurements](heldout/llama.tsv) use the zero-based order of the gap list. We [sampled resident memory](heldout/llama-memory.json) every 250 ms through the 512 requests and 144 follow-up requests across one, four or twelve files. Resident memory includes mapped model pages and differs from the macOS physical footprint reported for oMLX. The 8,192 MiB default in this build filled up during a long run with unrelated prompts. Short sessions may use much less. All tests used the same 256 GB Mac Studio.
+
+The cache helped when revisiting identical prompts. On 36 follow-up requests cycling through four previously used files, median time to first text was 10 ms with the default cache and 198 ms with it off. On 36 consecutive edits with new prompts, both took about 197 ms. These follow-ups deliberately bypassed the extension’s own suggestion cache.
+
+To reproduce the low-memory n-gram run, use the [llama.cpp setup](https://docs.openinline.dev/providers/llama-cpp/) with these options. Run the [512-case benchmark](#reproduce-the-512-cases) against `http://127.0.0.1:8080/v1` with model ID `original`.
+
+```sh
+llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias original \
+  --host 127.0.0.1 --port 8080 -c 8192 -np 1 --seed 4107 --cache-ram 0 \
+  --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 4
+```
+
+Omit the final line and the preceding backslash for regular decoding. Check `llama-server --help` for flag names in your build.
+
 ## Short server comparison
 
 The [12-example runner](run.cjs) is a quick compatibility check for different server configurations. Its short prompts are much easier than the source-file gaps above. Use the larger suites to estimate typical completion times.
@@ -114,7 +199,7 @@ For TypeScript, Node.js, Python and Java, see the [additional completion samples
 
 ### Run the short comparison
 
-Install Node.js 22 or 24 and Go with `gofmt` on your PATH. Start a [local server](../README.md#server-examples) that supports `GET /models` and `POST /completions`. Run the following from the repository root, substituting your API base, model ID and number of passes (1–100).
+Install Node.js 22 or 24 and Go with `gofmt` on your PATH. Start a [local server](https://docs.openinline.dev/providers/) that supports `GET /models` and `POST /completions`. Run the following from the repository root, substituting your API base, model ID and number of passes (1–100).
 
 ```sh
 npm ci --ignore-scripts

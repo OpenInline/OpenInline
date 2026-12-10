@@ -1,6 +1,6 @@
 # Settings reference
 
-These settings come from the extension’s [package manifest](https://github.com/nick-rose-gh/OpenInline/blob/main/package.json). All apply at machine scope. An empty model ID prevents generation.
+This page follows the [package manifest on `main`](https://github.com/nick-rose-gh/OpenInline/blob/main/package.json). If a setting is missing in VS Code, compare your installed version with the [changelog](../CHANGELOG.md). A blank `openInline.model` prevents suggestions.
 
 Use the full names in [User Settings](index.md). For examples, see [remote endpoints](../providers/compatible.md), [custom templates](../models/index.md#custom-templates) and [latency tuning](../performance/index.md).
 

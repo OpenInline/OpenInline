@@ -1,6 +1,6 @@
 # Your first completion
 
-You need desktop VS Code 1.96 or later, a folder you trust and a model server. The extension asks the server to fill a gap in a file. The server loads the model and generates the text.
+You need desktop VS Code 1.96 or later, a folder you trust and a model server. The server runs the model. OpenInline sends it the code around your cursor.
 
 ## 1. Install the preview
 
@@ -10,7 +10,7 @@ Open [OpenInline in the Marketplace](https://marketplace.visualstudio.com/items?
 code --install-extension nick-rose-gh.openinline --pre-release
 ```
 
-For an offline install, download `openinline.vsix` from [GitHub Releases](https://github.com/nick-rose-gh/OpenInline/releases), run **Extensions: Install from VSIX…** in the Command Palette and select the file. Download the server and model before going offline too.
+For an offline install, [download and verify the VSIX](../releases.md#verify-a-downloaded-vsix), run **Extensions: Install from VSIX…** in the Command Palette and select the file. Download the server and model before going offline too.
 
 ## 2. Start a server
 
@@ -24,8 +24,10 @@ Open a trusted folder. Use ++ctrl+shift+p++ (macOS ++cmd+shift+p++) to open the 
 
 1. Run **OpenInline: Open Settings**. In **User** settings, set the endpoint from your server guide. Include `/v1` and leave off `/completions`.
 2. If your server requires a key, run **OpenInline: Set or Clear API Key** for this address.
-3. Run **OpenInline: Select Model**. Pick the ID for your code model. Use the `qwen` template for either example above.
+3. Run **OpenInline: Select Model**. Pick the ID for your code model. Use the `qwen` template for both examples.
 4. Run **OpenInline: Check Connection**. A listed model confirms discovery works. The next step tests generation.
+
+If your server has no `/models` route, skip model selection and the connection check. Enter the exact ID in `openInline.model` instead.
 
 ## 4. Fill a gap
 

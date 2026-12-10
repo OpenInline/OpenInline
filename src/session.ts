@@ -2,6 +2,9 @@ import type { Gap } from "./fim";
 
 export interface Snapshot extends Gap {
   scope: string;
+  // Exact revisits require an unchanged document version unless we have
+  // both sides of the entire file. Omit this key to disable history.
+  historyVersion?: number;
 }
 type Generate = (signal: AbortSignal, progress: (text: string) => void) => Promise<string>;
 interface Job {
@@ -16,17 +19,43 @@ interface Job {
 
 export type Reuse = "fresh" | "stream" | "cache";
 
-// A single slot keeps memory bounded. The caller owns a lease, not the
-// underlying request: VS Code cancels the previous token before asking again.
+// VS Code cancels the previous token before asking again. A lease lets the
+// next caller take over a compatible stream.
 export class Session {
   private job?: Job;
   private lease = 0;
+  private recent: Job[] = [];
 
   get available() {
-    return !!this.job;
+    return !!this.job || this.recent.length > 0;
+  }
+
+  private remove(job: Job) {
+    const i = this.recent.indexOf(job);
+    if (i !== -1) this.recent.splice(i, 1);
+    if (this.job === job) this.job = undefined;
+    clearTimeout(job.expiry);
+  }
+
+  // Cancel the active request on movement. Keep up to four settled results
+  // for exact revisits, each with its original expiry.
+  move() {
+    this.lease++;
+    if (!this.job) return;
+    const job = this.job;
+    this.job = undefined;
+    clearTimeout(job.orphan);
+    if (!job.settled || !job.preview || job.origin.historyVersion === undefined) {
+      clearTimeout(job.expiry);
+      job.abort.abort();
+      return;
+    }
+    this.recent.unshift(job);
   }
 
   clear() {
+    for (const job of this.recent) clearTimeout(job.expiry);
+    this.recent = [];
     this.lease++;
     if (!this.job) return;
     clearTimeout(this.job.orphan);
@@ -36,6 +65,7 @@ export class Session {
   }
 
   private start(origin: Snapshot, generate: Generate) {
+    if (this.recent.length >= 4) this.remove(this.recent[3]!);
     const abort = new AbortController();
     const job: Job = { origin, abort, preview: "", settled: false, result: Promise.resolve("") };
     this.job = job;
@@ -46,14 +76,14 @@ export class Session {
         job.preview = text;
         job.settled = true;
         if (this.job === job) {
-          job.expiry = setTimeout(() => this.clear(), 15_000);
+          job.expiry = setTimeout(() => this.remove(job), 15_000);
           job.expiry.unref();
         }
         return text;
       })
       .catch((error) => {
         const cancelled = abort.signal.aborted;
-        if (this.job === job) this.clear();
+        if (this.job === job) this.move();
         if (!cancelled) throw error;
         return "";
       });
@@ -61,6 +91,20 @@ export class Session {
   }
 
   matches(now: Snapshot) {
+    return this.compatible(now) || !!this.previous(now);
+  }
+
+  private previous(now: Snapshot) {
+    return this.recent.find(
+      ({ origin }) =>
+        origin.historyVersion === now.historyVersion &&
+        origin.scope === now.scope &&
+        origin.left === now.left &&
+        origin.right === now.right,
+    );
+  }
+
+  private compatible(now: Snapshot) {
     const job = this.job;
     if (!job) return false;
     const old = job.origin;
@@ -83,17 +127,16 @@ export class Session {
   ): Promise<string> {
     if (signal.aborted) return "";
     if (!reuse) this.clear();
-    let job = this.job;
-    let typed = "";
-    if (job) {
-      const old = job.origin;
-      typed = now.left.slice(old.left.length);
-      if (!this.matches(now)) {
-        this.clear();
-        job = undefined;
-        typed = "";
+    if (!this.compatible(now)) {
+      this.move();
+      const hit = this.previous(now);
+      if (hit) {
+        this.recent.splice(this.recent.indexOf(hit), 1);
+        this.job = hit;
       }
     }
+    const job = this.job;
+    const typed = job ? now.left.slice(job.origin.left.length) : "";
     record(job ? (job.settled ? "cache" : "stream") : "fresh");
     const active = job ?? this.start(now, generate);
     clearTimeout(active.orphan);
@@ -111,7 +154,7 @@ export class Session {
         // text get only a brief grace period for identical re-requests.
         active.orphan = setTimeout(
           () => {
-            if (lease === this.lease) this.clear();
+            if (lease === this.lease) this.move();
           },
           active.preview ? 80 : 12,
         );

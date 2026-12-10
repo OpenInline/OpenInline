@@ -1,0 +1,38 @@
+{
+  "off1": {
+    "samples": 626,
+    "intervalMs": 250,
+    "metric": "phys_footprint",
+    "peakBytes": 4836527800
+  },
+  "off8": {
+    "samples": 643,
+    "intervalMs": 250,
+    "metric": "phys_footprint",
+    "peakBytes": 4836855552
+  },
+  "ssd1": {
+    "samples": 779,
+    "intervalMs": 250,
+    "metric": "phys_footprint",
+    "peakBytes": 4865085208
+  },
+  "ssd8": {
+    "samples": 755,
+    "intervalMs": 250,
+    "metric": "phys_footprint",
+    "peakBytes": 4988112736
+  },
+  "hot1": {
+    "samples": 785,
+    "intervalMs": 250,
+    "metric": "phys_footprint",
+    "peakBytes": 7223186952
+  },
+  "cpp": {
+    "samples": 635,
+    "intervalMs": 250,
+    "metric": "rss",
+    "peakBytes": 3785244672
+  }
+}

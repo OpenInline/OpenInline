@@ -1,5 +1,6 @@
 """Check a clean strict MkDocs build from the repository root, without network access."""
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
@@ -37,6 +38,17 @@ def check_links(pages):
                 require(destination.find(id=unquote(target.fragment)),
                         f"{url} links to missing anchor: {link}")
             count += 1
+    # The README also ships in the Marketplace, where relative site links would break.
+    for source in ("README.md", "benchmarks/README.md"):
+        text = Path(source).read_text(encoding="utf-8")
+        urls = re.findall(re.escape(BASE) + r'[^)"\s]*', text)
+        require(urls, f"{source} has no documentation links")
+        for url in urls:
+            page, _, fragment = url.partition("#")
+            require(page in pages, f"{source} links to missing page: {url}")
+            if fragment:
+                require(pages[page].find(id=fragment), f"{source} links to missing anchor: {url}")
+            count += 1
     return count
 
 
@@ -47,16 +59,29 @@ def check_examples(pages):
                               "additionalProperties": False, "minProperties": 1})
     headings = pages[BASE + "configuration/reference/"].select("article h2 code")
     require({h.text for h in headings} == properties.keys(), "Incomplete settings reference")
+    for heading in headings:
+        description = heading.parent.find_next_sibling("p")
+        require(description and description.get_text() == properties[heading.text]["description"],
+                f"Rendered description differs from the manifest: {heading.text}")
     commands = pages[BASE + "configuration/"].article.get_text()
     for command in data["commands"]:
         require(command["command"] in commands and command["title"] in commands,
                 f"Missing command: {command['command']}")
 
+    bindings = Draft7Validator({
+        "type": "array", "minItems": 1,
+        "items": {"type": "object", "required": ["key", "command"],
+                  "properties": {"key": {"type": "string", "minLength": 1},
+                                 "command": {"enum": [c["command"] for c in data["commands"]]},
+                                 "when": {"type": "string"}},
+                  "additionalProperties": False},
+    })
     examples = 0
     for url, soup in pages.items():
         for block in soup.select("article .language-json code"):
             example = json.loads(block.get_text())
-            for error in schema.iter_errors(example):
+            validator = bindings if isinstance(example, list) else schema
+            for error in validator.iter_errors(example):
                 raise SystemExit(f"{url}: {error.message}")
             examples += 1
     require(examples, "No settings examples found")
@@ -89,6 +114,9 @@ def main():
     require(indexed == content, f"Search index mismatch: {indexed ^ content}")
     nav = {urljoin(BASE, a["href"]) for a in pages[BASE].select(".md-nav a[href]")}
     require(content <= nav, f"Missing from navigation: {content - nav}")
+    dashboard = pages[BASE + "performance/"].select("article img[src]")
+    require(any(urljoin(BASE + "performance/", img["src"]) == BASE + "assets/dashboard.png"
+                for img in dashboard), "Missing performance dashboard screenshot")
     check_examples(pages)
     print(f"Checked {len(content)} pages and {check_links(pages)} local references.")
 

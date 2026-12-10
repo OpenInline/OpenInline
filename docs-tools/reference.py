@@ -33,7 +33,8 @@ def on_files(files, config):
 def reference(properties):
     for name, spec in sorted(properties.items()):
         yield f"## `{name}`"
-        yield spec["description"]
+        # Render manifest examples literally. Markdown treats **/generated/** as bold.
+        yield re.sub(r"\*\*/\S+?/\*\*|\{\{\w+\}\}", r"`\g<0>`", spec["description"])
         kind = spec["type"]
         if kind == "array":
             kind += " of " + spec["items"]["type"] + "s"
@@ -42,7 +43,7 @@ def reference(properties):
         if "minimum" in spec:
             yield f"**Range** {spec['minimum']}–{spec['maximum']} inclusive"
         if "maxLength" in spec:
-            yield f"**Maximum length** {spec['maxLength']} characters"
+            yield f"**Maximum length** {spec['maxLength']} UTF-16 code units"
         if "enum" in spec:
             yield "\n".join(
                 f"- `{value}` — {detail}"

@@ -19,15 +19,19 @@ Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a tr
 - **Cannot connect.** Check the server’s host and port from the workspace extension host. Include the API base path once. Verify remote HTTPS permission, certificate trust and the final URL. Redirects are blocked.
 - **HTTP 401 or 403.** Confirm the selected endpoint and [replace its saved key](../providers/index.md#authentication). Check whether the account can use this model. Avoid pasting tokens into settings or reports.
 - **HTTP 404 or empty model list.** Check the base path and whether the server exposes `GET /models`. An empty list can also mean no model was discovered. If only completions are available, enter the exact ID manually.
-- **Model listed but no generation.** Confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Check the dashboard for invalid responses, HTTP errors and timeouts.
+- **Model listed but no generation.** Confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/index.md) for invalid responses, HTTP errors and timeouts.
 
 ## Enabled but no suggestion
 
-Check `editor.inlineSuggest.enabled` and temporarily disable competing inline providers. Save the file inside the workspace and check its language mode. Hidden paths, symlink aliases, vendor directories, files over 512 KiB and [excluded paths](../PRIVACY.md#which-files-can-contribute-code) can suppress requests. An empty or whitespace-only answer yields no offer.
+Check `editor.inlineSuggest.enabled` and temporarily disable competing inline providers. You can keep another assistant’s chat features enabled while disabling its inline suggestions. Save the file inside the workspace and check its language mode. Hidden paths, symlink aliases, vendor directories, files over 512 KiB and [excluded paths](../PRIVACY.md#which-files-can-contribute-code) can suppress requests. An empty or whitespace-only answer yields no offer.
 
 ## Repeated code, explanations or missing fields
 
 Check the [model and FIM template](../models/index.md). Disable chat formatting on the server. For missing Go members, verify **Go to Definition** works, check `definitions` and ensure related files are eligible in the same workspace folder. Try opening the sibling file beside the active editor.
+
+## Suggestions stop too early or include an extra line
+
+Check [when OpenInline stops](../configuration/index.md#when-to-stop-a-suggestion). Switch from `singleLine` or `adaptive` to `auto` if you need longer blocks. If Go suggestions often add a second statement, try `adaptive`. Check `openInline.maxTokens` if suggestions end mid-expression.
 
 ## Slow or disappearing suggestions
 

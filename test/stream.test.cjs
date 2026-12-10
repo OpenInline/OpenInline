@@ -185,3 +185,26 @@ test("generation records distinct transport failures and both cancellation phase
   assert.equal(metrics.abortedAfterText, 1);
   assert.equal(metrics.generatedChars, 3);
 });
+
+test("adaptive Go stopping preserves multiline constructs and skips the second statement", () => {
+  for (const [left, right, output, expected] of [
+    ["/* first\n * more", "\n}", " text\n */", " text\n */"],
+    ["return foo.", "\n}", "Name\n\tmore()", "Name"],
+    ["x := f(", "\n\treturn x", "arg)\r\n\tmore()", "arg)"],
+    ["x := f(", "\n}", "arg,\n\tmore,\n)", "arg,\n\tmore,\n)"],
+    ["if ok", "\n}", " {\n\tuse()\n}", " {\n\tuse()\n}"],
+    ["x := ", "\n}", "[]int{\n 1,\n 2,\n}", "[]int{\n 1,\n 2,\n}"],
+    ["x := one ", "\n}", "+\n\ttwo", "+\n\ttwo"],
+    ["s := `first", "\n}", " line\nsecond`", " line\nsecond`"],
+    ["\t", "\n}", "\ta()\n\tb()", "a()\n\tb()"],
+    ["func f() {\n\treturn ", "", "x\n}\nfunc g() {}", "x\n}"],
+    ["return len(", ")\n}", "items)\n\tother()", "items"],
+  ]) {
+    for (let i = 0; i <= output.length; i++)
+      assert.equal(
+        replay({ left, right }, [output.slice(0, i), output.slice(i)], "adaptive"),
+        expected,
+        left,
+      );
+  }
+});

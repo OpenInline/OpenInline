@@ -19,14 +19,14 @@ OpenInline puts both sides in a single prompt. It can omit indentation on an oth
 | `openInline.template` | Marker order | Related Go declarations |
 | --- | --- | --- |
 | `qwen` | `<|fim_prefix|>` → `<|fim_suffix|>` → `<|fim_middle|>` | File separators with sanitized basenames |
-| `starcoder` | `<fim_prefix>` → `<fim_suffix>` → `<fim_middle>` | Comments before the prefix |
+| `starcoder` | `<fim_prefix>` → `<fim_suffix>` → `<fim_middle>` | Comments after `<fim_prefix>` and before the current file’s code |
 | `custom` | Determined by `customTemplate` | Comments only when requested |
 
-The [llama.cpp](../providers/llama-cpp.md) and [oMLX](../providers/omlx.md) examples use Qwen2.5-Coder 3B **Base**. A matching model family name alone does not establish that an instruction-tuned variant supports this prompt format.
+The [llama.cpp](../providers/llama-cpp.md) and [oMLX](../providers/omlx.md) examples use Qwen2.5-Coder 3B **Base**. Check the model card before substituting an instruction-tuned variant. It may expect a chat prompt.
 
 ## Custom templates
 
-Set `{{prefix}}` and `{{suffix}}` exactly once each. Use `{{context}}` at most once. Omitting it skips definition lookup. Other double-brace placeholders are invalid. The template is limited to 4096 UTF-16 units. This example reproduces the StarCoder layout.
+Set `{{prefix}}` and `{{suffix}}` exactly once each. Use `{{context}}` at most once. Omitting it skips definition lookup. Other double-brace placeholders are invalid. The template is limited to 4,096 UTF-16 code units. This example reproduces the StarCoder layout.
 
 ```json
 {

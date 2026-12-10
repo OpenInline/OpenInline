@@ -1,6 +1,6 @@
 import * as vs from "vscode";
 import { dirname } from "node:path";
-import { anchors, maxFileBytes, permitted, relatedSource } from "./scope";
+import { anchors, maxFileBytes, permitted, receiverAtEnd, relatedSource } from "./scope";
 import type { Snippet } from "./fim";
 
 export function excluded(doc: vs.TextDocument, folder: vs.WorkspaceFolder, extra: string[]) {
@@ -36,7 +36,13 @@ async function locate(doc: vs.TextDocument, position: vs.Position, command: stri
 
 // Cache locations, never file contents or permission decisions. Matching a
 // receiver after another keystroke still rechecks the target on disk.
-type Lookup = { uri: string; receiver: number; links: vs.Location[]; expires: number };
+type Lookup = {
+  uri: string;
+  receiver: number;
+  memberEnd: number;
+  links: vs.Location[];
+  expires: number;
+};
 type Counts = { lookupTimeouts: number; lookupHits: number };
 export class ContextIndex {
   private cache = new Map<string, Lookup>();
@@ -53,21 +59,26 @@ export class ContextIndex {
     this.epoch++;
     this.pending.clear();
     if (!this.cache.size) return;
-    if (
-      changes.length !== 1 ||
-      !edit ||
-      edit.rangeLength !== 0 ||
-      !/^[\p{L}\p{N}_]+$/u.test(edit.text)
-    ) {
+    if (changes.length !== 1 || !edit || !/^[\p{L}\p{N}_]*$/u.test(edit.text)) {
       this.cache.clear();
       return;
     }
     const pos = edit.range.start;
     const prefix = doc.lineAt(pos.line).text.slice(Math.max(0, pos.character - 512), pos.character);
-    const receiver = /[\p{L}_][\p{L}\p{N}_]*\.[\p{L}\p{N}_]*$/u.exec(prefix);
+    const receiver = receiverAtEnd(prefix);
     const start = receiver ? edit.rangeOffset - prefix.length + receiver.index : -1;
     for (const [key, entry] of this.cache) {
-      if (entry.uri !== doc.uri.toString() || entry.receiver !== start) this.cache.delete(key);
+      // A deletion can span code that is no longer in the document. Only
+      // preserve lookups when the entire old range was a known member name.
+      if (
+        entry.uri !== doc.uri.toString() ||
+        entry.receiver !== start ||
+        edit.rangeOffset + edit.rangeLength > entry.memberEnd
+      ) {
+        this.cache.delete(key);
+      } else {
+        entry.memberEnd += edit.text.length - edit.rangeLength;
+      }
     }
   }
   clear() {
@@ -76,7 +87,13 @@ export class ContextIndex {
     this.pending.clear();
   }
 
-  private resolve(doc: vs.TextDocument, offsets: number[], key: string, stats?: Counts) {
+  private resolve(
+    doc: vs.TextDocument,
+    offsets: number[],
+    key: string,
+    memberEnd: number,
+    stats?: Counts,
+  ) {
     const cached = this.cache.get(key);
     if (cached && cached.expires > Date.now()) {
       if (stats) stats.lookupHits++;
@@ -109,6 +126,7 @@ export class ContextIndex {
           this.cache.set(key, {
             uri: doc.uri.toString(),
             receiver: offsets[0]!,
+            memberEnd,
             links,
             expires: Date.now() + 15000,
           });
@@ -132,13 +150,17 @@ export class ContextIndex {
     budget: number,
     stats?: Counts,
   ): Promise<Snippet[]> {
-    const offsets = anchors(left).map((i) => offset - left.length + i);
+    const selector = receiverAtEnd(left);
+    const offsets = anchors(left, selector).map((i) => offset - left.length + i);
     if (!offsets.length) return [];
     const epoch = this.epoch,
       version = doc.version;
     const current = () => this.epoch === epoch && doc.version === version && !doc.isClosed;
     const key = JSON.stringify([doc.uri.toString(), offsets]);
-    const links = this.resolve(doc, offsets, key, stats);
+    // A lookup on the member itself can change as its spelling changes.
+    // Only the receiver and earlier anchors are independent of that spelling.
+    const memberEnd = selector && offsets.every((n) => n <= offsets[0]!) ? offset : -1;
+    const links = this.resolve(doc, offsets, key, memberEnd, stats);
     const files = new Map<string, Snippet>();
     const backup = new Map<string, Snippet>();
     let done = false;

@@ -14,11 +14,11 @@ Requests use the configured API base and its saved bearer token, if present. Wit
 
 ## Which files can contribute code
 
-Suggestions require a saved file in a trusted workspace folder. Only `.go` files are eligible by default. [Additional languages](README.md#additional-languages) use the same server and send only current-file context. The prompt includes code around the cursor and may contain comments, filenames or credentials embedded in source.
+Suggestions require a saved file in a trusted workspace folder. Only `.go` files are eligible by default. [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) use the same server and send only current-file context. The prompt includes code around the cursor and may contain comments, filenames or credentials embedded in source.
 
 With `openInline.definitions` enabled, OpenInline queries installed Go language providers and may include code from up to two other files in the same workspace folder. A visible sibling file can supply a declaration when lookup fails. Files up to 2048 bytes may be sent whole. Excerpts from larger files are limited to 3072 bytes each. Disable this setting to send only current-file context.
 
-OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Use explicit [exclusion patterns](README.md#settings-reference) for sensitive files. A `.gitignore` entry alone does not exclude a file.
+OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
 
 ## Network and credentials
 
@@ -30,8 +30,8 @@ VS Code SecretStorage keeps a separate key for each normalized API base. To remo
 
 ## Local storage
 
-- The completion cache holds one suggestion and its document context for up to 15 seconds after generation. Disable `openInline.completionCache` to prevent reuse.
-- OpenInline can reuse definition locations for up to 15 seconds while you type a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
+- The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them. Disable `openInline.completionCache` to prevent reuse.
+- OpenInline can reuse definition locations for up to 15 seconds while you type or correct a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
 - Optional metrics retain session counters and up to 100 samples per timing category. They contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
 
 OpenInline writes no prompt logs or project index to disk. Optional battery checks run on the extension host. Power information stays on that host.

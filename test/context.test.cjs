@@ -120,3 +120,48 @@ test("late results cannot populate an invalidated index", async () => {
   assert.deepEqual(await ask(), []);
   assert.equal(host.calls, 8);
 });
+
+test("member corrections keep receiver lookups but never delete past the known name", async () => {
+  const { host, doc, index, ask, counts, target } = fixture();
+  const pos = doc.lineAt(1).text.length;
+  const edit = (text, rangeLength) => {
+    doc.version++;
+    index.changed(doc, [
+      {
+        rangeOffset: doc.getText().length,
+        rangeLength,
+        text,
+        range: { start: { line: 1, character: pos } },
+      },
+    ]);
+  };
+  await ask("F");
+  edit("N", 1);
+  target.getText = () => "package demo\ntype Row struct { Name string }";
+  assert.match((await ask("N"))[0].text, /Name string/);
+  edit("", 1);
+  await ask();
+  assert.equal(counts.lookupHits, 2);
+  assert.equal(host.calls, 4);
+  edit("", 1);
+  await ask();
+  assert.equal(host.calls, 8);
+});
+
+test("a lookup anchored to an uppercase member is invalidated on rename", async () => {
+  const { host, doc, index, ask } = fixture();
+  doc.getText = () => "package demo\nfunc f() { v.";
+  doc.lineAt = () => ({ text: "func f() { v." });
+  await ask("Foo");
+  doc.version++;
+  index.changed(doc, [
+    {
+      rangeOffset: doc.getText().length,
+      rangeLength: 3,
+      text: "Bar",
+      range: { start: { line: 1, character: doc.lineAt(1).text.length } },
+    },
+  ]);
+  await ask("Bar");
+  assert.equal(host.calls, 8);
+});

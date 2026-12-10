@@ -2,7 +2,23 @@
 
 Each case has one `<gap>` in `source`, a reference insertion in `answer` and a separate assertion in `check`. Only the code around the gap goes into the prompt.
 
-## Results
+The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The checker validates 21 reference programs per language.
+
+## OpenInline 0.2.0
+
+With language-specific rules, each model passed **75 of 84 assertions**. Of 21 cases per language, 19 passed for TypeScript, 19 for Node.js, 17 for Python and 20 for Java. This small development set checks common editing patterns. It cannot predict acceptance rates on a project.
+
+| Qwen2.5-Coder 3B Base | Go rules | Generic rules | Language-specific rules | Exact with language rules |
+|---|---:|---:|---:|---:|
+| llama.cpp Q8_0 | 74 | 74 | 75 | 64 |
+| oMLX 8-bit | 72 | 72 | 75 | 63 |
+| oMLX BF16 | 72 | 72 | 75 | 65 |
+
+We used the [public checkpoints and server builds](../README.md) with automatic stopping and no speculative decoding. Each set of rules processed the same stream independently. The [case results](preview.tsv) distinguish exact references, other passing answers, failed checks and invalid syntax. We checked the references, reviewed non-exact suggestions before testing and counted syntax errors as failures.
+
+One regression case starts with `",".<gap>(values)`. When the model supplied a nested call, earlier rules could leave two argument lists in the file. OpenInline now keeps the argument list already in the editor. All three runs inserted `join`. Some other suggestions still chose a plausible but incorrect API, such as `get` instead of `getAll` for repeated query parameters.
+
+## Earlier results
 
 We compared three ways of processing the same model response for each case. The table counts completed programs that passed their assertion.
 
@@ -38,6 +54,7 @@ The checker runs only the reference answers. To collect suggestions, substitute 
 ```sh
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare --extra
+node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare --expanded
 ```
 
 Omit `--compare` to run only the language-specific rules. The runner prints JSON records with insertions, exact matches and elapsed time. It never executes generated code. Review suggestions before running them.

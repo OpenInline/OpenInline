@@ -31,3 +31,14 @@ test("file boundaries reject hidden, vendor, missing and aliased documents", asy
     assert.equal(await permitted(root, join(root, name)), false);
   }
 });
+
+test("Go selectors start at an identifier boundary and keep UTF-16 offsets", () => {
+  const { receiverAtEnd } = require("../out/scope");
+  const name = "a".repeat(32760);
+  assert.deepEqual(anchors(name), []);
+  assert.deepEqual(anchors("x. " + name), []);
+  assert.equal(receiverAtEnd("123abc.field"), null);
+  assert.equal(receiverAtEnd("a.b.変数_1.項")?.[1], "変数_1");
+  assert.equal(receiverAtEnd("😀 x_1.")?.index, 3);
+  assert.equal(receiverAtEnd(name + ".F")?.index, 0);
+});
