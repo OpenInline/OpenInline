@@ -1,0 +1,164 @@
+// Install the real VSIX in a temporary profile. The Chromium pipe belongs only
+// to this child process. There is no debugging port or system-wide key input.
+const { spawnSync, spawn } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { setTimeout: sleep } = require("node:timers/promises");
+const { once } = require("node:events");
+const cli = process.env.CODE_CLI || "code";
+const binary =
+  process.env.CODE_BINARY ||
+  (process.platform === "darwin"
+    ? "/Applications/Visual Studio Code.app/Contents/MacOS/Code"
+    : "/usr/share/code/code");
+const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "fim-smoke-")));
+const profile = path.join(temp, "profile"),
+  extensions = path.join(temp, "extensions");
+const workspace = path.join(temp, "workspace");
+const flags = ["--user-data-dir=" + profile, "--extensions-dir=" + extensions];
+
+function protocol(host) {
+  const callbacks = new Map();
+  let next = 0,
+    buffer = "";
+  host.stdio[4].setEncoding("utf8").on("data", (part) => {
+    const frames = (buffer + part).split("\0");
+    buffer = frames.pop();
+    for (const frame of frames) {
+      const message = JSON.parse(frame);
+      callbacks.get(message.id)?.(message);
+      callbacks.delete(message.id);
+    }
+  });
+  return (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      const id = ++next;
+      const timer = setTimeout(() => reject(Error("Timeout " + method)), 5000);
+      callbacks.set(id, (msg) => {
+        clearTimeout(timer);
+        if (msg.error) reject(Error(msg.error.message));
+        else resolve(msg.result);
+      });
+      host.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+    });
+}
+
+async function run() {
+  fs.mkdirSync(workspace);
+  fs.mkdirSync(path.join(profile, "User"), { recursive: true });
+  fs.writeFileSync(
+    path.join(profile, "User/settings.json"),
+    JSON.stringify({
+      "extensions.autoUpdate": false,
+      "update.mode": "none",
+      "telemetry.telemetryLevel": "off",
+      "editor.inlineSuggest.enabled": true,
+      "editor.quickSuggestions": false,
+      "editor.suggestOnTriggerCharacters": false,
+      "editor.wordBasedSuggestions": "off",
+      "editor.formatOnSave": false,
+      "files.hotExit": "off",
+      "git.enabled": false,
+      "workbench.startupEditor": "none",
+      "workbench.secondarySideBar.defaultVisibility": "hidden",
+      "goLocalFim.model": "smoke",
+      "goLocalFim.metrics": true,
+    }),
+  );
+  fs.writeFileSync(path.join(workspace, "go.mod"), "module example.test/smoke\n\ngo 1.22\n");
+  fs.writeFileSync(
+    path.join(workspace, "sum.go"),
+    "package smoke\n\nfunc Sum(a, b int) int {\n\treturn a +\n}\n",
+  );
+  const env = { ...process.env, HOME: temp };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const install = spawnSync(
+    cli,
+    [...flags, "--install-extension", path.resolve("go-local-fim.vsix"), "--force"],
+    { env, stdio: "inherit", timeout: 30000 },
+  );
+  if (install.status !== 0) throw Error("Failed to install VSIX");
+  const host = spawn(
+    binary,
+    [
+      ...flags,
+      "--extensionDevelopmentPath=" + __dirname,
+      "--extensionTestsPath=" + path.join(__dirname, "suite.cjs"),
+      "--disable-workspace-trust",
+      "--skip-welcome",
+      "--skip-release-notes",
+      "--disable-telemetry",
+      "--disable-updates",
+      "--disable-gpu",
+      "--password-store=basic",
+      "--use-inmemory-secretstorage",
+      "--remote-debugging-pipe",
+      "--no-proxy-server",
+      "--new-window",
+      workspace,
+    ],
+    { env, stdio: ["ignore", "inherit", "inherit", "pipe", "pipe"] },
+  );
+  const send = protocol(host);
+  const has = (f) => fs.existsSync(path.join(workspace, f));
+  const mark = (f) => fs.writeFileSync(path.join(workspace, f), "ok");
+  const wait = async (f) => {
+    for (let i = 0; i < 300; i++) {
+      if (has(f)) return;
+      if (host.exitCode !== null) break;
+      await sleep(100);
+    }
+    throw Error("Test did not reach " + f);
+  };
+  try {
+    await wait("ready");
+    const { targetInfos } = await send("Target.getTargets");
+    const target = targetInfos.find((t) => t.type === "page" && t.url.includes("workbench"));
+    if (!target) throw Error("No editor workbench");
+    const { sessionId } = await send("Target.attachToTarget", {
+      targetId: target.targetId,
+      flatten: true,
+    });
+    await send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
+    await send(
+      "Runtime.evaluate",
+      {
+        expression: `document.querySelector('.monaco-editor[data-uri^="file:"] .native-edit-context')?.focus()`,
+      },
+      sessionId,
+    );
+    mark("focused");
+    await wait("tab");
+    const { result } = await send(
+      "Runtime.evaluate",
+      {
+        expression: `
+      document.activeElement?.closest('.monaco-editor')?.getAttribute('data-uri')?.endsWith('/sum.go') &&
+      [...document.querySelectorAll('.ghost-text-decoration')].some(e=>e.textContent.includes('b'))
+    `,
+      },
+      sessionId,
+    );
+    if (!result.value) throw Error("Missing visible inline suggestion in sum.go");
+    const tab = { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
+    await send("Input.dispatchKeyEvent", { ...tab, type: "rawKeyDown" }, sessionId);
+    await send("Input.dispatchKeyEvent", { ...tab, type: "keyUp" }, sessionId);
+    await wait("passed");
+    console.log("Installed VSIX passed editor validation.");
+  } finally {
+    if (host.exitCode === null && host.signalCode === null) {
+      const ended = once(host, "exit");
+      host.kill();
+      const timeout = setTimeout(() => host.kill("SIGKILL"), 3000);
+      await ended;
+      clearTimeout(timeout);
+    }
+  }
+}
+run()
+  .finally(() => fs.rmSync(temp, { recursive: true, force: true }))
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
