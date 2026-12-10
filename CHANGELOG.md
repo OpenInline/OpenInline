@@ -7,6 +7,7 @@
 - Reuse Go definition locations when correcting a member name, including after Backspace. Avoid slow lookups on very long identifiers.
 - Try `openInline.multiline` set to `adaptive` to stop after a complete line inside a Go expression. The default remains `auto`.
 - Keep a closing brace needed by a suggested Go block when the surrounding function is outside the prompt.
+- Preserve existing arguments in supported additional languages when the model suggests a nested call.
 
 ## 0.1.1 (preview)
 

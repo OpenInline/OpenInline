@@ -129,3 +129,22 @@ test("empty call suffixes preserve method chains and partial calls keep streamin
     assert.equal(complete(lang, "s.", "(x)", "parse(other).map(x)").text, "parse(other).map");
   }
 });
+
+test("keep existing arguments when a suggested call contains another call", () => {
+  for (const rule of ["typescript", "javascript", "python", "java"]) {
+    const result = complete(rule, "xs.", "(values)", "map(convert(x), other(y))");
+    assert.equal(result.text, "map");
+    assert.equal(result.stop, false);
+    assert.equal(
+      complete(rule, "xs.", "(values)", "map(convert(x)).filter(values)").text,
+      "map(convert(x)).filter",
+    );
+    assert.equal(complete(rule, "xs.", "(values)", "map(convert(x)").text, "map(convert(x)");
+    assert.equal(complete(rule, "xs.", "(values)", "map(convert(x));").stop, true);
+  }
+  assert.equal(
+    complete("python", 'return ",".', "(values)", "join(str(v) for v in values)").text,
+    "join",
+  );
+  assert.equal(complete("generic", "xs.", "(values)", "map(convert(x))").text, "map(convert(x))");
+});

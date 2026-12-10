@@ -89,7 +89,8 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
   // Keep arguments the user has already supplied. Empty parentheses can
   // belong to the last call of a chain, so let suffix matching handle those.
   if (rules !== "generic" && /\.$/.test(before) && /^\s*\(\s*[^\s)]/.test(tail)) {
-    const name = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\([^()\n]*\)\s*;?$/u.exec(text);
+    // Allow a nested argument such as str(x), without consuming a chain.
+    const name = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\((?:[^()\n]|\([^()\n]*\))*\)\s*;?$/u.exec(text);
     if (name) {
       if (text.endsWith(";")) reason = "suffix";
       return { text: name[1]!, stop: !!reason, reason };

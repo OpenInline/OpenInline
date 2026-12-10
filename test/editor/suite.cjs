@@ -368,11 +368,9 @@ exports.run = async () => {
         "work()\n}",
       );
     }
-    if (
-      extension.packageJSON.contributes.configuration.properties[
-        "openInline.multiline"
-      ].enum.includes("adaptive")
-    ) {
+    // The benchmark can also run against either released 0.1.x package.
+    const legacy = ["0.1.0", "0.1.1"].includes(extension.packageJSON.version);
+    if (!legacy) {
       await change("multiline", "adaptive");
       await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
       await change("multiline", "auto");
@@ -401,6 +399,15 @@ exports.run = async () => {
       "max(a, b);\n static int bad()",
       "max",
     );
+    if (!legacy) {
+      await sample(
+        "join.py",
+        "python",
+        'def csv(values):\n    return ",".|(values)\n',
+        "join(str(value) for value in values)",
+        "join",
+      );
+    }
     await sample("view.tsx", "typescriptreact", "const title = <h1>{user.|}</h1>;", "name", "name");
     await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
     await sample("before.css", "css", "a { color: |; }", "red");
