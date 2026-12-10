@@ -1,3 +1,4 @@
+const goSamples = require("./go-samples.cjs");
 const vs = require("vscode");
 const assert = require("node:assert/strict");
 const { createServer } = require("node:http");
@@ -268,14 +269,20 @@ exports.run = async () => {
     async function sample(name, language, source, response, expected) {
       const [left, right] = source.split("|");
       const path = vs.Uri.joinPath(folder, name);
-      await writeFile(path.fsPath, left + right);
+      if (!Object.hasOwn(goSamples, name)) await writeFile(path.fsPath, left + right);
       const doc = await vs.workspace.openTextDocument(path);
       assert.equal(doc.languageId, language);
       const ed = await vs.window.showTextDocument(doc);
       const pos = doc.positionAt(left.length);
       ed.selection = new vs.Selection(pos, pos);
       await cmd("workbench.action.focusActiveEditorGroup");
+      await until(
+        () => vs.window.activeTextEditor === ed && ed.selection.active.isEqual(pos),
+        name + " focus",
+      );
       await sleep(110);
+      const offers = () => Number(/\boffered (\d+)/.exec(extension.exports.metrics())[1]);
+      const priorOffers = offers();
       const before = requests.length;
       reply = response;
       await cmd("openInline.trigger");
@@ -285,6 +292,7 @@ exports.run = async () => {
         return;
       }
       await until(() => requests.length > before, name + " request");
+      await until(() => offers() > priorOffers, name + " offer");
       assert.ok(!requests.at(-1).prompt.includes("<|file_sep|>"));
       await sleep(200);
       await cmd("editor.action.inlineSuggest.commit");
@@ -351,17 +359,11 @@ exports.run = async () => {
       console.log("Typing benchmark", JSON.stringify(rows));
     }
     if (extension.packageJSON.version !== "0.1.0") {
-      await sample(
-        "length.go",
-        "go",
-        "package demo\nfunc F(items []int) int {\n\treturn len(|)\n}\n",
-        "items)\n}",
-        "items",
-      );
+      await sample("length.go", "go", goSamples["length.go"], "items)\n}", "items");
       await sample(
         "block.go",
         "go",
-        "package demo\nfunc G() {\n\t|",
+        goSamples["block.go"],
         "work()\n}\n\nfunc extra() {\n}",
         "work()\n}",
       );
@@ -417,13 +419,7 @@ exports.run = async () => {
     hold = false;
     await sample("after.js", "javascript", "const n = 1 +|;", "2");
     await sample("after.css", "css", "a { color: |; }", "red");
-    await sample(
-      "after.go",
-      "go",
-      "package demo\nfunc add(a,b int) int { return a +| }",
-      " b",
-      " b",
-    );
+    await sample("after.go", "go", goSamples["after.go"], " b", " b");
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {
