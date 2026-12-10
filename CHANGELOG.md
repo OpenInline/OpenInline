@@ -6,7 +6,7 @@
 - Cancel stale generation when the cursor moves. Reuse matching suggestions without waiting through the typing delay. Skip document preparation for superseded requests when no suggestion is available.
 - Reuse Go definition locations while typing a member name. Fall back to visible declarations and retry stalled language providers.
 - See first-text latency, reuse, cancellation, lookup timeouts and stopping reasons in the optional performance dashboard.
-- Update the README with light and dark banners and Marketplace installation instructions.
+- Add Marketplace installation instructions, light and dark banners, and [Go benchmarks](benchmarks/README.md) comparing BF16, Q8 and Q4.
 
 ## 0.1.0 (preview)
 

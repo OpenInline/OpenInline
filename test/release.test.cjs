@@ -76,18 +76,111 @@ test("documentation links resolve to local files and headings", () => {
     }
   }
 });
-test("README performance highlights match the recorded Go benchmarks", () => {
+test("README Go performance figures match the expanded benchmark records", () => {
   const doc = fs.readFileSync("README.md", "utf8");
   const rows = doc.matchAll(
-    /^\| \[.+?\]\(benchmarks\/([-\w]+\.json)\) \| [^|]+ \| ([\d.]+) ms \| ([\d.]+) ms \| (\d+)\/(\d+) \|$/gm,
+    /^\| \[.+?\]\(benchmarks\/([-\w]+\.json)\) \| ([\d.]+) ms \| ([\d.]+) ms \| (\d+)\/(\d+) \|$/gm,
   );
   const files = [];
   for (const [, file, ...numbers] of rows) {
     files.push(file);
-    const { p50, p95, matches, attempts } = require("../benchmarks/" + file).summary;
-    assert.deepEqual(numbers.map(Number), [p50, p95, matches, attempts], file);
+    const { samples, summary, byKind } = require("../benchmarks/" + file);
+    assert.deepEqual(
+      numbers.map(Number),
+      [summary.ms50, summary.ms95, summary.formatted, summary.n],
+      file,
+    );
+    assert.equal(new Set(samples.map((row) => row.id)).size, samples.length);
+    for (const [kind, totals] of Object.entries({ all: summary, ...byKind })) {
+      const group = samples.filter((row) => kind === "all" || row.kind === kind);
+      assert.equal(group.length, totals.n);
+      for (const key of ["offered", "exact", "formatted", "parse", "error"])
+        assert.equal(group.filter((row) => row[key]).length, totals[key], file + " " + key);
+      for (const field of ["ms", "first"]) {
+        const times = group
+          .map((row) => row[field])
+          .filter(Number.isFinite)
+          .sort((a, b) => a - b);
+        if (!times.length) continue;
+        for (const p of [50, 95])
+          assert.equal(
+            Number(times[Math.ceil((times.length * p) / 100) - 1].toFixed(1)),
+            totals[field + p],
+            file + " " + kind + " " + field + p,
+          );
+      }
+    }
+    if (summary.buildEligible) {
+      assert.equal(samples.filter((x) => x.build).length, summary.buildEligible);
+      assert.equal(samples.filter((x) => x.build === "pass").length, summary.built);
+    }
   }
-  assert.deepEqual(files, ["llama.json", "original.json"]);
+  assert.deepEqual(files, ["heldout.json", "go-editor.json", "go-typing.json"]);
+  const editor = require("../benchmarks/go-editor.json");
+  const rapid = require("../benchmarks/go-typing.json");
+  assert.ok(rapid.samples.every((row) => editor.samples.some((x) => x.id === row.id)));
+  assert.equal(editor.cross.filter((row) => row.passed).length, 36);
+  assert.equal(
+    fs.readFileSync("benchmarks/heldout/gaps.tsv", "utf8").trim().split("\n").length - 1,
+    512,
+  );
+});
+test("public MLX benchmark tables agree with the matched Go cases", () => {
+  const doc = fs.readFileSync("benchmarks/README.md", "utf8");
+  const memory = require("../benchmarks/mlx-memory.json");
+  const readme = fs.readFileSync("README.md", "utf8");
+  const workloads = {
+    heldout: "Current file",
+    "go-editor": "VS Code with gopls",
+    "go-typing": "Rapid typing (editor subset)",
+  };
+  for (const precision of ["bf16", "q8", "q4"]) {
+    const file = precision === "bf16" ? null : require("../benchmarks/mlx-" + precision + ".json");
+    const label = precision.toUpperCase();
+    if (file) {
+      assert.ok(doc.includes(file.metadata.model + "/tree/" + file.metadata.revision));
+      assert.equal(file.metadata.precision, label);
+    }
+    const peak = (Math.max(...memory[precision]) / 1e9).toFixed(2);
+    for (const [suite, workload] of Object.entries(workloads)) {
+      const { samples } = require("../benchmarks/" + suite + ".json");
+      const rows = file ? file[suite] : samples;
+      const ids = (data) => data.map((row) => row.id);
+      assert.deepEqual(ids(rows), ids(samples));
+      const count = (key) => rows.filter((row) => row[key]).length;
+      const time = (p, key = "ms") => {
+        const values = rows
+          .map((row) => row[key])
+          .filter(Number.isFinite)
+          .sort((a, b) => a - b);
+        return values[Math.ceil(p * values.length) - 1].toFixed(1) + " ms";
+      };
+      const cells = [label];
+      if (suite === "heldout")
+        cells.push(count("offered") + "/" + rows.length, peak + " GB", time(0.5, "first"));
+      else
+        cells.push(
+          suite === "go-editor" ? "VS Code" : "Rapid typing",
+          count("offered") + "/" + rows.length,
+        );
+      const results = [time(0.5), time(0.95), count("formatted") + "/" + rows.length];
+      if (precision === "q8") {
+        const row = "| " + [workload, ...results].join(" | ") + " |";
+        assert.ok(readme.includes(row), row);
+      }
+      cells.push(...results);
+      if (suite === "heldout") cells.push(count("parse") + "/" + rows.length);
+      else {
+        assert.deepEqual(
+          ids(rows.filter((row) => row.build)),
+          ids(samples.filter((row) => row.build)),
+        );
+        cells.push(rows.filter((row) => row.build === "pass").length + "/" + count("build"));
+      }
+      const line = "| " + cells.join(" | ") + " |";
+      assert.ok(doc.includes(line), line);
+    }
+  }
 });
 test("published stock benchmark totals and percentiles agree with every recorded sample", () => {
   const doc = fs.readFileSync("benchmarks/README.md", "utf8");
