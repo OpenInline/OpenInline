@@ -114,6 +114,9 @@ def main():
     require(indexed == content, f"Search index mismatch: {indexed ^ content}")
     nav = {urljoin(BASE, a["href"]) for a in pages[BASE].select(".md-nav a[href]")}
     require(content <= nav, f"Missing from navigation: {content - nav}")
+    dashboard = pages[BASE + "performance/"].select("article img[src]")
+    require(any(urljoin(BASE + "performance/", img["src"]) == BASE + "assets/dashboard.png"
+                for img in dashboard), "Missing performance dashboard screenshot")
     check_examples(pages)
     print(f"Checked {len(content)} pages and {check_links(pages)} local references.")
 

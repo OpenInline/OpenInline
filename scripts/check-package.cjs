@@ -46,11 +46,17 @@ for (const match of readme.matchAll(/(?:srcset|src)="([^"]+)"/g))
 for (const asset of [
   "openinline-light.png",
   "openinline-dark.png",
-  "dashboard.png",
+  "completion.png",
   "openinline-demo.gif",
 ])
   assert.ok(readme.includes("/assets/" + asset), asset);
 assert.ok(readme.includes("itemName=" + manifest.publisher + "." + manifest.name));
+assert.ok(readme.includes(manifest.homepage + "performance/"));
+assert.ok(
+  xml.includes(
+    'Id="Microsoft.VisualStudio.Services.Links.Learn" Value="' + manifest.homepage + '"',
+  ),
+);
 assert.deepEqual(manifest.dependencies ?? {}, {});
 assert.deepEqual(read("LICENSE.txt"), readFileSync("LICENSE"));
 for (const module of modules) assert.deepEqual(read(module), readFileSync(module));
