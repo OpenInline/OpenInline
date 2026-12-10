@@ -39,5 +39,120 @@
     "@types/vscode": "1.96.0",
     "@vscode/vsce": "3.9.2",
     "typescript": "5.9.3"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "goLocalFim.selectModel",
+        "title": "Select Model",
+        "category": "Go Local FIM"
+      },
+      {
+        "command": "goLocalFim.setKey",
+        "title": "Set or Clear API Key",
+        "category": "Go Local FIM"
+      },
+      {
+        "command": "goLocalFim.check",
+        "title": "Check Connection",
+        "category": "Go Local FIM"
+      },
+      {
+        "command": "goLocalFim.stats",
+        "title": "Show Session Metrics",
+        "category": "Go Local FIM"
+      },
+      {
+        "command": "goLocalFim.settings",
+        "title": "Open Settings",
+        "category": "Go Local FIM"
+      }
+    ],
+    "configuration": {
+      "title": "Go Local FIM",
+      "properties": {
+        "goLocalFim.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable inline suggestions for Go.",
+          "scope": "machine"
+        },
+        "goLocalFim.endpoint": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000/v1",
+          "description": "Loopback OpenAI-compatible API base URL. Redirects are blocked.",
+          "scope": "machine"
+        },
+        "goLocalFim.model": {
+          "type": "string",
+          "default": "",
+          "description": "Model ID for text completions. Use Go Local FIM: Select Model to choose one.",
+          "scope": "machine"
+        },
+        "goLocalFim.template": {
+          "type": "string",
+          "default": "qwen",
+          "description": "Fill-in-the-middle token format.",
+          "scope": "machine",
+          "enum": [
+            "qwen",
+            "starcoder"
+          ]
+        },
+        "goLocalFim.context": {
+          "type": "string",
+          "default": "balanced",
+          "description": "Prefix and suffix limits in characters.",
+          "scope": "machine",
+          "enum": [
+            "compact",
+            "balanced",
+            "extended"
+          ],
+          "enumDescriptions": [
+            "2048 / 512",
+            "4096 / 1024",
+            "8192 / 2048"
+          ]
+        },
+        "goLocalFim.definitions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include relevant Go declarations from this trusted workspace folder.",
+          "scope": "machine"
+        },
+        "goLocalFim.lookupMs": {
+          "type": "number",
+          "default": 20,
+          "description": "Time budget for Go definition lookup in milliseconds.",
+          "scope": "machine",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "goLocalFim.timeoutMs": {
+          "type": "number",
+          "default": 1500,
+          "description": "Maximum completion request time in milliseconds.",
+          "scope": "machine",
+          "minimum": 100,
+          "maximum": 10000
+        },
+        "goLocalFim.exclude": {
+          "type": "array",
+          "default": [],
+          "description": "Additional workspace-relative file globs to exclude from completions and context.",
+          "scope": "machine",
+          "items": {
+            "type": "string"
+          }
+        },
+        "goLocalFim.metrics": {
+          "type": "boolean",
+          "default": false,
+          "description": "Keep aggregate timing and reuse counters in memory. No code, paths or telemetry.",
+          "scope": "machine"
+        }
+      }
+    }
   }
 }
