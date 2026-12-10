@@ -1,15 +1,18 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nick-rose-gh/OpenInline/main/assets/openinline-dark.png">
+    <img src="assets/openinline-light.png" width="100%" alt="OpenInline — Fast, local autocomplete for VS Code. Built for Go.">
+  </picture>
+</h1>
 <p align="center">
-  <img src="assets/open-cursor.png" width="84" height="84" alt="">
-</p>
-<h1 align="center">OpenInline</h1>
-<p align="center"><strong>Fast, local autocomplete for VS Code. Built for Go.</strong></p>
-<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline"><img alt="Install from the VS Code Marketplace" src="https://img.shields.io/badge/Marketplace-Install-2477bd"></a>
+  <a href="https://github.com/nick-rose-gh/OpenInline/releases"><img alt="Latest GitHub preview" src="https://img.shields.io/github/v/release/nick-rose-gh/OpenInline?include_prereleases&amp;label=Preview&amp;color=94621a"></a>
   <a href="https://github.com/nick-rose-gh/OpenInline/actions/workflows/ci.yml"><img alt="Extension checks on main" src="https://github.com/nick-rose-gh/OpenInline/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-16876f">
   <img alt="VS Code 1.96 or later" src="https://img.shields.io/badge/VS_Code-1.96%2B-2477bd">
-  <img alt="Preview" src="https://img.shields.io/badge/status-preview-94621a">
 </p>
 <p align="center">
+  <a href="#installation">Install</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#server-examples">Models and servers</a> ·
   <a href="#performance">Performance</a> ·
@@ -28,14 +31,25 @@ OpenInline suggests code as you type using a model running on your machine. A fi
 - **Responsive suggestions.** OpenInline reuses matching suggestions and cancels stale requests as you type. Press **Tab** to accept or **Esc** to dismiss.
 - **Local by default.** Choose your server and model. OpenInline requires no account and collects no telemetry. [Additional languages](#additional-languages) are opt-in.
 
+## Installation
+
+[**Install OpenInline from the VS Code Marketplace**](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline) or search for `nick-rose-gh.openinline` in the Extensions view. Choose the pre-release version in desktop VS Code 1.96 or later.
+
+To install the preview from a terminal, run
+
+```sh
+code --install-extension nick-rose-gh.openinline --pre-release
+```
+
+For offline installation, download `openinline.vsix` from [GitHub Releases](https://github.com/nick-rose-gh/OpenInline/releases). Run **Extensions: Install from VSIX…** in the Command Palette and select the file.
+
 ## Get started
 
-You’ll need desktop VS Code 1.96 or later, a trusted workspace and a running FIM server.
+OpenInline connects to a separate model server. Open a trusted workspace in VS Code to try your first completion.
 
 1. **Start a server.** Choose [llama.cpp](#llamacpp) or [oMLX](#omlx) below. If you already have a compatible server, keep it running.
-2. **Install OpenInline.** Run **Extensions: Install from VSIX…** in the Command Palette and select `openinline.vsix`. To build it yourself, follow the [build instructions](CONTRIBUTING.md#build-and-test).
-3. **Connect your model.** Run **OpenInline: Open Settings** and enter the API base URL, including `/v1`. Use **OpenInline: Set or Clear API Key** if required. Then run **OpenInline: Select Model** or set `openInline.model` to the server’s model ID.
-4. **Try a completion.** Save the following as `sum.go`. Put the cursor after `+` and run **OpenInline: Trigger Completion**. A typical suggestion is ` b`. Press **Tab** to accept it.
+2. **Connect your model.** Run **OpenInline: Open Settings** and enter the API base URL, including `/v1`. Use **OpenInline: Set or Clear API Key** if required. Then run **OpenInline: Select Model** or set `openInline.model` to the server’s model ID.
+3. **Try a completion.** Save the following as `sum.go`. Put the cursor after `+` and run **OpenInline: Trigger Completion**. A typical suggestion is ` b`. Press **Tab** to accept it.
 
 ```go
 package demo
@@ -252,4 +266,8 @@ The default server address is local. Remote HTTPS requires explicit permission. 
 - **Slow responses** — Try `compact` context and set `maxTokens` to 64. Enable `warmUpModel` if the first request times out. To send fewer requests while typing, set `debounceMs` to 150.
 - **Repeated code** — Check the FIM template and make sure the server accepts raw text completions.
 
-[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+## Project links
+
+[openinline.dev](https://openinline.dev) · [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline) · [GitHub Releases](https://github.com/nick-rose-gh/OpenInline/releases) · [Bugs and feature requests](https://github.com/nick-rose-gh/OpenInline/issues/new/choose)
+
+[Changelog](CHANGELOG.md) · [Build and test](CONTRIBUTING.md#build-and-test) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

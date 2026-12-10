@@ -5,6 +5,10 @@ const path = require("node:path");
 const manifest = require("../package.json");
 test("README commands, defaults and examples match the extension manifest", () => {
   const readme = fs.readFileSync("README.md", "utf8");
+  const id = manifest.publisher + "." + manifest.name;
+  assert.ok(readme.includes("https://marketplace.visualstudio.com/items?itemName=" + id));
+  assert.ok(readme.includes("code --install-extension " + id + " --pre-release"));
+  assert.ok(readme.includes("](" + manifest.homepage + ")"));
   const props = manifest.contributes.configuration.properties;
   for (const [key, spec] of Object.entries(props)) {
     const value = Array.isArray(spec.default) ? JSON.stringify(spec.default) : String(spec.default);
@@ -30,6 +34,8 @@ test("README commands, defaults and examples match the extension manifest", () =
 });
 
 test("documentation links resolve to local files and headings", () => {
+  const repo = new URL(manifest.repository.url).pathname.replace(/\.git$/, "");
+  const raw = "https://raw.githubusercontent.com" + repo + "/main/";
   for (const file of [
     "README.md",
     "CHANGELOG.md",
@@ -43,9 +49,16 @@ test("documentation links resolve to local files and headings", () => {
     const source = fs.readFileSync(file, "utf8");
     const targets = [
       ...Array.from(source.matchAll(/\]\(([^)]+)\)/g), (m) => m[1]),
-      ...Array.from(source.matchAll(/<(?:a|img)\b[^>]*\b(?:href|src)="([^"]+)"/g), (m) => m[1]),
+      ...Array.from(
+        source.matchAll(/<(?:a|img|source)\b[^>]*\b(?:href|src|srcset)="([^"]+)"/g),
+        (m) => m[1],
+      ),
     ];
     for (const link of targets) {
+      if (link.toLowerCase().startsWith(raw.toLowerCase())) {
+        assert.ok(fs.statSync(link.slice(raw.length)).isFile(), link);
+        continue;
+      }
       if (link.startsWith("https://")) continue;
       const [relative, anchor] = link.split("#");
       const target = relative ? path.join(path.dirname(file), relative) : file;
