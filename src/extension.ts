@@ -23,6 +23,9 @@ class Provider implements vs.InlineCompletionItemProvider {
     networkMs: 0,
     bytes: 0,
     offered: 0,
+    accepted: 0,
+    acceptedChars: 0,
+    withDefinitions: 0,
   };
 
   constructor(private readonly secrets: vs.SecretStorage) {}
@@ -33,6 +36,13 @@ class Provider implements vs.InlineCompletionItemProvider {
     return Object.entries(this.counters)
       .map(([k, v]) => k + " " + Math.round(v))
       .join(" · ");
+  }
+
+  accepted(length: number) {
+    if (this.enabledMetrics() && Number.isSafeInteger(length) && length > 0) {
+      this.counters.accepted++;
+      this.counters.acceptedChars += length;
+    }
   }
 
   invalidate(doc?: vs.TextDocument) {
@@ -108,6 +118,7 @@ class Provider implements vs.InlineCompletionItemProvider {
           const prompt = promptFor(gap, cfg.template, snippets, basename(doc.fileName));
           const ready = performance.now();
           if (stats) {
+            if (snippets.length) stats.withDefinitions++;
             stats.contextMs += ready - start;
             stats.bytes += Buffer.byteLength(prompt);
           }
@@ -138,7 +149,15 @@ class Provider implements vs.InlineCompletionItemProvider {
       );
       if (!current() || !suggestion.trim()) return [];
       if (stats) stats.offered++;
-      return [new vs.InlineCompletionItem((selected?.text ?? "") + suggestion, range)];
+      const item = new vs.InlineCompletionItem((selected?.text ?? "") + suggestion, range);
+      if (stats) {
+        item.command = {
+          command: "goLocalFim.recordAcceptance",
+          title: "Count accepted completion",
+          arguments: [suggestion.length],
+        };
+      }
+      return [item];
     } catch {
       if (this.enabledMetrics() && !token.isCancellationRequested) this.counters.errors++;
       return [];
@@ -159,6 +178,9 @@ export function activate(ctx: vs.ExtensionContext) {
   registerCommands(ctx, () => provider.metrics());
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   ctx.subscriptions.push(
+    vs.commands.registerCommand("goLocalFim.recordAcceptance", (length: number) =>
+      provider.accepted(length),
+    ),
     vs.languages.registerInlineCompletionItemProvider({ language: "go", scheme: "file" }, provider),
     vs.workspace.onDidChangeTextDocument((e) => {
       if (e.contentChanges.length && e.document.languageId === "go")

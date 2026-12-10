@@ -77,6 +77,10 @@ exports.run = async () => {
     await writeFile(vs.Uri.joinPath(folder, "tab").fsPath, "ok");
 
     await until(() => doc.getText().includes("return a + b\n"), "inline acceptance");
+    await until(
+      () => extension.exports.metrics().includes("acceptedChars 2"),
+      "acceptance counter",
+    );
     await cmd("undo");
     await until(() => doc.getText() === original, "undo");
     // A deliberately long result exercises VS Code's real partial-accept path.

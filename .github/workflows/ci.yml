@@ -1,0 +1,28 @@
+name: Extension checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run package
+      - name: Install VS Code for the isolated smoke test
+        run: |
+          curl --fail --location --retry 2 'https://update.code.visualstudio.com/latest/linux-x64/stable' -o "$RUNNER_TEMP/code.tar.gz"
+          tar xzf "$RUNNER_TEMP/code.tar.gz" -C "$RUNNER_TEMP"
+      - name: Exercise the packaged extension
+        run: |
+          export CODE_BINARY="$RUNNER_TEMP/VSCode-linux-x64/code"
+          export CODE_CLI="$RUNNER_TEMP/VSCode-linux-x64/bin/code"
+          xvfb-run -a node test/editor/run.cjs

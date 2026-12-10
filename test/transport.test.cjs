@@ -73,3 +73,26 @@ test("errors never disclose server bodies, prompts or credentials", async (t) =>
     (e) => e instanceof HttpError && e.status === 401 && !e.message.includes("private"),
   );
 });
+
+test("accept a single JSON completion and reject interrupted SSE", async (t) => {
+  const s = await withServer(t, (req, res) => {
+    if (req.url === "/v1/completions") res.end(JSON.stringify({ choices: [{ text: "\thello" }] }));
+    else res.end('data: {"choices":[{"text":"incomplete"}]}\n\n');
+  });
+  const signal = AbortSignal.timeout(1000);
+  assert.deepEqual(await Array.fromAsync(complete(s, "local", "prompt", signal)), ["\thello"]);
+  await assert.rejects(
+    Array.fromAsync(complete({ ...s, base: s.base + "broken" }, "local", "prompt", signal)),
+    /Incomplete/,
+  );
+});
+
+test("reject malformed response frames without disclosing the body", async (t) => {
+  const s = await withServer(t, (_, res) =>
+    res.end('data: {"error":{"message":"secret body"}}\n\n'),
+  );
+  await assert.rejects(
+    Array.fromAsync(complete(s, "local", "prompt", AbortSignal.timeout(1000))),
+    /Invalid completion response/,
+  );
+});
