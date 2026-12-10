@@ -1,5 +1,7 @@
 # Go completion benchmarks
 
+See [Markdown model comparisons](markdown/qwen7.md) and [switching between Go and Markdown](markdown/switching.md) for writing tasks.
+
 OpenInline 0.2.0 compares [base models](#base-models-for-go-completion), [stock servers and prompt caching](#stock-servers-and-prompt-caching), [Go stopping modes](#go-stopping-modes) and [llama.cpp memory and drafting](#llamacpp-memory-and-n-gram-drafting). The original oMLX benchmarks below used OpenInline 0.1.1 and two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
 
 ## Base models for Go completion

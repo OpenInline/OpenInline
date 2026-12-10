@@ -36,6 +36,10 @@ The example base model learned to fill gaps between a prefix and suffix. A chat 
 
 Start with Qwen2.5-Coder 1.5B Base in Q8_0 for llama.cpp or 8-bit for oMLX. In our [Go tests](performance/results.md#base-model-comparison), 7B matched more references overall, while 1.5B returned more matches within 250 ms. Use the [base model with the correct FIM template](models/index.md#match-the-template).
 
+### Can I use a different model for Markdown?
+
+Yes. Enable Markdown and set `openInline.markdownModel` to a second model on the same server. Leave it blank to use the code model. See the [dual-model example](configuration/index.md#use-a-different-model-for-writing) and [memory and latency results](performance/markdown.md).
+
 ### Does OpenInline support speculative decoding?
 
 Yes, if your server handles drafting and verification and returns [standard text completions](providers/compatible.md#api-contract). There’s no extension setting to change. We tested [n-gram drafting in llama.cpp](providers/llama-cpp.md#optional-server-tuning) with Qwen2.5-Coder 3B and measured its [effect on latency](performance/results.md#llamacpp-drafting-and-memory).
@@ -52,7 +56,7 @@ Yes. Run **OpenInline: Trigger Completion**. For [manual requests only](configur
 
 ### Does OpenInline support languages other than Go?
 
-Yes. Enable `openInline.additionalLanguages` for TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. You can [add other language IDs](configuration/index.md#languages-and-file-types) with generic completion rules. Only Go uses declarations from related files.
+Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable `openInline.additionalLanguages` for TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. You can [add other language IDs](configuration/index.md#languages-and-file-types) with generic completion rules. Only Go uses declarations from related files.
 
 ### Can I use a different model for each language?
 

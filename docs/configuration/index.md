@@ -18,7 +18,7 @@ By default, OpenInline requests suggestions while you type. For explicit request
 
 ## When to stop a suggestion
 
-Keep `openInline.multiline` on `auto` for suggestions that can span several statements. If a Go completion often adds an unwanted second statement, try `adaptive` in OpenInline 0.2.0.
+Keep `openInline.multiline` on `auto` for suggestions that can span several statements. If a Go completion often adds an unwanted second statement, try `adaptive`.
 
 ```json
 {
@@ -26,22 +26,23 @@ Keep `openInline.multiline` on `auto` for suggestions that can span several stat
 }
 ```
 
-In the [Go sample](../getting-started/index.md#4-fill-a-gap), `adaptive` can stop after `return a + b` even if the model continues on the next line. Blank lines, unfinished expressions and other languages use the automatic rules. See [how often each mode matched the reference](../performance/results.md#go-stopping-modes).
+In the [Go sample](../getting-started/index.md#4-fill-a-gap), `adaptive` can stop after `return a + b` even if the model continues on the next line. Blank lines, unfinished expressions and other programming languages use the automatic rules. See [how often each mode matched the reference](../performance/results.md#go-stopping-modes).
 
-Choose `singleLine` to stop at the first line break in any language. Choose `multiline` to allow longer suggestions. Token limits and safeguards against repeated code still apply.
+For code, choose `singleLine` to stop at the first line break. Choose `multiline` to allow longer suggestions. Token limits and safeguards against repeated code still apply.
 
 ## Languages and file types
 
 | VS Code language | Eligible extensions | Context |
 | --- | --- | --- |
 | Go (default) | `.go` | Current file and optional Go declarations |
+| [Markdown](#markdown) | `.md`, `.markdown`, `.mkd`, `.mkdn`, `.mdwn`, `.mdown`, `.markdn`, `.mdtxt`, `.mdtext` | Current file |
 | TypeScript, TSX | `.ts`, `.cts`, `.mts`, `.tsx` | Current file |
 | JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
 | Python | `.py`, `.pyi`, `.pyw` | Current file |
 | Java | `.java` | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
-Set `openInline.additionalLanguages` to `true` to enable the [built-in languages](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
+Set `openInline.additionalLanguages` to `true` to enable the [additional programming languages](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
 
 ```json
 {
@@ -51,6 +52,43 @@ Set `openInline.additionalLanguages` to `true` to enable the [built-in languages
 ```
 
 A file’s language mode must match its type. JSX and TSX use `javascriptreact` and `typescriptreact`. Generic mode rejects extensionless files and the extensions `.go`, `.env`, `.pem`, `.key`, `.p12` and `.pfx`. Review [file exclusions](../PRIVACY.md#which-files-can-contribute-code) before broadening coverage.
+
+## Markdown
+
+Turn on Markdown in User Settings to get short suggestions in documentation, notes and reports. It works with `openInline.additionalLanguages` off. If you previously listed `markdown` in `openInline.genericLanguages`, remove that entry and enable the dedicated switch.
+
+```json
+{
+  "openInline.markdown": true,
+  "openInline.markdownMaxTokens": 24
+}
+```
+
+Open a saved `.md` file in a trusted workspace. In a line like `Read the  before installing.`, place the cursor between the two spaces and run **OpenInline: Trigger Completion**. Press ++tab++ to accept a suggestion or ++esc++ to dismiss it.
+
+Markdown suggestions stay on one line and normally stop after one sentence. OpenInline recognizes common abbreviations such as `Dr.` and `e.g.`, numbered list markers and periods inside fenced code. It can withhold a suggestion if the model repeats a phrase or command flags.
+
+The default limit is 24 tokens per suggestion. If longer examples get cut off, try 48. You can set `openInline.markdownMaxTokens` from 1 to 1,024. Increasing the limit does not turn off sentence or line stops. Code settings `openInline.maxTokens` and `openInline.multiline` are independent.
+
+Only text around the cursor in the current document is sent. [Exclude private notes](../PRIVACY.md#which-files-can-contribute-code) before enabling it. OpenInline filters some new URLs, mentions and data rows. Check names, numbers and links before accepting a suggestion.
+
+### Use a different model for writing
+
+Markdown uses `openInline.model` by default. If you often write notes or reports and your server can keep both models loaded, we recommend Qwen2.5-Coder 1.5B 8-bit for code and 7B 4-bit for Markdown. [Download both models for oMLX](../providers/omlx.md#prepare-the-model-directory), then use the IDs your server reports in User Settings.
+
+```json
+{
+  "openInline.model": "Qwen2.5-Coder-1.5B-8bit",
+  "openInline.markdown": true,
+  "openInline.markdownModel": "Qwen2.5-Coder-7B-4bit",
+  "openInline.markdownMaxTokens": 24,
+  "openInline.warmUpModel": true
+}
+```
+
+Both models share the endpoint, credentials, context settings and fill-in-the-middle template. Run **OpenInline: Check Connection** to verify that the server lists both IDs. Clear `openInline.markdownModel` to use the code model again.
+
+Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 
 ## Go context across files
 
@@ -72,9 +110,9 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Command | ID | Use it to |
 | --- | --- | --- |
 | Open Settings | `openInline.settings` | Inspect user preferences |
-| Select Model | `openInline.selectModel` | Save a model from the server list |
+| Select Model | `openInline.selectModel` | Choose the default model for code and Markdown |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
-| Check Connection | `openInline.check` | Check model discovery without sending code |
+| Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |

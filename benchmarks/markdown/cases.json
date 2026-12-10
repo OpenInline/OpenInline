@@ -1,0 +1,506 @@
+[
+  {
+    "id": "d01",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "# Quick start\n\n## Contents\n\n- [Installation](#installation)\n- [Configuration](#<gap>)\n- [Troubleshooting](#troubleshooting)\n\n## Installation\n\nUse the package manager.\n\n## Configuration\n\nEdit the settings file.",
+    "answer": "configuration"
+  },
+  {
+    "id": "d02",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "# Export\n\nUse `atlas export` to write a snapshot.\n\n```sh\natlas export --format json\n<gap>\n\nThe command writes to standard output.",
+    "answer": "```"
+  },
+  {
+    "id": "d03",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "## Options\n\n| Flag | Default |\n| :--- | ---: |\n| `--jobs` | 4 |\n| `--retries` | 3 <gap>\n\nUse fewer jobs on shared hosts.",
+    "answer": "|"
+  },
+  {
+    "id": "d04",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "## First run\n\n1. Open the project.\n2. Select a profile.\n<gap> Click **Run**.\n\n## Next steps",
+    "answer": "3."
+  },
+  {
+    "id": "d05",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "See [the manual][manual] for setup and [the changelog][<gap>] for updates.\n\n[manual]: ./guide.md\n[changelog]: ./changes.md",
+    "answer": "changelog"
+  },
+  {
+    "id": "d06",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "## Permissions\n\n> **Warning**\n> Changing teams immediately removes access\n<gap>to projects owned by the previous team.\n\nContact an admin to restore access.",
+    "answer": "> "
+  },
+  {
+    "id": "d07",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "## Install\n\nRun `pip install hatchling` in a virtual environment.\n\n```sh\npip install hatchling\n<gap>",
+    "answer": "```"
+  },
+  {
+    "id": "d08",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "## Related topics\n\n- [Import records](./import.md)\n- [Export records](./export.md)\n- [Archive records](./arch<gap>",
+    "answer": "ive.md)"
+  },
+  {
+    "id": "d09",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "# Client settings\n\nThe default read timeout is 45 seconds. To override it, set `READ_TIMEOUT`.\n\n| Option | Default |\n| --- | --- |\n| `READ_TIMEOUT` | <gap> seconds |",
+    "answer": "45"
+  },
+  {
+    "id": "d10",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "## Restore\n\nRun `sprout restore --preview` to list changes without writing to disk.\n\nRemove `<gap>` to apply the changes.",
+    "answer": "--preview"
+  },
+  {
+    "id": "d11",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "# Storage\n\nBackups are written to `var/snapshots/`. Logs are written to `var/log/`.\n\nTo find an old backup, open `<gap>` and sort the files by date.",
+    "answer": "var/snapshots/"
+  },
+  {
+    "id": "d12",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "## Roles\n\nOnly maintainers can merge a change. Reviewers can leave comments.\n\n**Who can merge?** Only <gap>.\n\n**Who can comment?** Reviewers and maintainers.",
+    "answer": "maintainers"
+  },
+  {
+    "id": "d13",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "## Pagination\n\nThe server returns a cursor in `next_cursor`. Send it in the `after` parameter on the next request.\n\n```json\n{\"items\": [], \"next_cursor\": \"p7b\"}\n```\n\nRequest the next page with `?after=<gap>`.",
+    "answer": "p7b"
+  },
+  {
+    "id": "d14",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "# Local preview\n\nThe app listens on port 7300. The admin panel listens on 7301.\n\nOpen the admin panel at [localhost](http://localhost:<gap>/).",
+    "answer": "7301"
+  },
+  {
+    "id": "d15",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "# Cache\n\nSet `CACHE_DIR` to change where thumbnails are stored. If unset, the default is `./tmp/thumbs`.\n\n**Default directory:** `<gap>",
+    "answer": "./tmp/thumbs`"
+  },
+  {
+    "id": "d16",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "## Exit codes\n\n- `0` — success\n- `4` — no matching files\n- `9` — invalid configuration\n\nIf the configuration is invalid, the command exits with code <gap>",
+    "answer": "9."
+  },
+  {
+    "id": "d17",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Before you begin\n\nIf you have unsaved changes, <gap> before closing the editor. The installer will restart it.",
+    "answer": "save them"
+  },
+  {
+    "id": "d18",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Troubleshooting\n\nIf the server is already running, you may see an “address already in use” error. Stop the other process or choose a different <gap> and try again.",
+    "answer": "port"
+  },
+  {
+    "id": "d19",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Offline use\n\nDownload the language pack while you are still <gap>. Once the files are on disk, the editor works offline.",
+    "answer": "connected to the internet"
+  },
+  {
+    "id": "d20",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Undo an import\n\nAn import replaces the current list. To avoid losing data, <gap> before you start.",
+    "answer": "make a backup"
+  },
+  {
+    "id": "d21",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "# Tokens\n\nTreat an API token like a pass<gap>. Never commit it to a public repository.",
+    "answer": "word"
+  },
+  {
+    "id": "d22",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Why is the first build slow?\n\nThe first build downloads dependencies. Subsequent builds are faster because <gap>.\n\n## Where is the cache?",
+    "answer": "the dependencies are cached"
+  },
+  {
+    "id": "d23",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Reset settings\n\nThis action cannot be undone. Before resetting your settings, make sure you <gap>",
+    "answer": "have a backup."
+  },
+  {
+    "id": "d24",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Choosing a format\n\nUse CSV if you plan to open the results in a spreadsheet. For nested objects and arrays, use <gap>",
+    "answer": "JSON."
+  },
+  {
+    "id": "n01",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Before the meeting\n\n- [x] Book a room\n- [ ] Print the agenda\n- [<gap> the adapter\n\n## During the meeting",
+    "answer": " ] Bring"
+  },
+  {
+    "id": "n02",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Weekly review\n\n## Monday\n- Fixed the import\n\n## Tuesday\n- Wrote tests\n\n## Wed<gap>\n- Updated the guide\n\n## Thursday",
+    "answer": "nesday"
+  },
+  {
+    "id": "n03",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Workshop\n\n- Materials\n  - Markers\n  - Tape\n  <gap>Sticky notes\n- Snacks\n  - Fruit",
+    "answer": "- "
+  },
+  {
+    "id": "n04",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Reading\n\nSee [draft notes][draft] and [final notes][<gap>].\n\n[draft]: draft.md\n[final]: final.md",
+    "answer": "final"
+  },
+  {
+    "id": "n05",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# 1:1\n\n**Last week:** Finished onboarding.\n\n**This week<gap> Pair on support tickets.\n\n**Next week:** Cover the rotation.",
+    "answer": ":**"
+  },
+  {
+    "id": "n06",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Trip\n\n| Day | City |\n<gap>\n| Fri | York |\n| Sat | Leeds |",
+    "answer": "| --- | --- |"
+  },
+  {
+    "id": "n07",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Shopping — remember the eggs\n\n- [x] Coffee\n- [x] Tea\n- [ ] Milk\n- [ ] Bread\n- [<gap>",
+    "answer": " ] Eggs"
+  },
+  {
+    "id": "n08",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Journal\n\n## 2026-05-08\n\nPlanted basil.\n\n## 2026-05-09\n\nWatered the seedlings.\n\n## 2026-05-<gap>",
+    "answer": "10"
+  },
+  {
+    "id": "n09",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Planning\n\nMira owns the draft. Luis will review it on Friday.\n\n- Draft owner: <gap>\n- Reviewer: Luis",
+    "answer": "Mira"
+  },
+  {
+    "id": "n10",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Appointment\n\nDentist moved from 9:00 to 11:30 on Tuesday.\n\n- Tuesday at <gap> — dentist\n- Wednesday at 14:00 — optician",
+    "answer": "11:30"
+  },
+  {
+    "id": "n11",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Decision log\n\nWe chose SQLite instead of Postgres for the prototype because it works without a separate service.\n\n**Decision:** Use <gap> for the prototype.",
+    "answer": "SQLite"
+  },
+  {
+    "id": "n12",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "## Lunch order\n\n- Ana: soup\n- Bo: salad\n- Kai: soup\n\nOrder <gap> soups and one salad.",
+    "answer": "two"
+  },
+  {
+    "id": "n13",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Design review\n\nMove keyboard navigation to the next sprint. Keep color contrast in this sprint.\n\n**Deferred:** <gap>.\n\n**Keep:** color contrast.",
+    "answer": "keyboard navigation"
+  },
+  {
+    "id": "n14",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Book club\n\nRead chapters 4 through 6 before we meet. We stopped at the end of chapter 3.\n\nStart with chapter <gap> on the train.",
+    "answer": "4"
+  },
+  {
+    "id": "n15",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Travel\n\nOutbound train departs at 07:42. Return departs at 18:05.\n\nReminder: the train home leaves at <gap>",
+    "answer": "18:05."
+  },
+  {
+    "id": "n16",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Standup\n\nThe login fix is ready. We’re waiting for the sandbox credentials before we can test payments.\n\n**Blocked by:** <gap>",
+    "answer": "sandbox credentials"
+  },
+  {
+    "id": "n17",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Retro\n\nThe agenda went out ten minutes before the meeting. Next time, send it <gap> so everyone has time to prepare.",
+    "answer": "earlier"
+  },
+  {
+    "id": "n18",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Ideas\n\nInstead of writing the same reply every morning, create a reusable <gap> for common questions.",
+    "answer": "template"
+  },
+  {
+    "id": "n19",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Follow-up\n\n- [ ] Ask whether we can record the session\n- [ ] Share the recording with anyone who <gap>.\n\n## Parking lot",
+    "answer": "couldn’t attend"
+  },
+  {
+    "id": "n20",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Packing\n\nThe forecast calls for rain all weekend, so remember to pack <gap> before leaving on Friday.",
+    "answer": "a raincoat"
+  },
+  {
+    "id": "n21",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "## Reading notes\n\nWhat surprised me most was the gap be<gap> what people said and what they actually did.",
+    "answer": "tween"
+  },
+  {
+    "id": "n22",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Team check-in\n\nWe ran out of time before discussing hiring. Add it to the <gap> for our next meeting.",
+    "answer": "agenda"
+  },
+  {
+    "id": "n23",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Friday\n\nI kept losing my place whenever a notification appeared. Next week I’ll try turning off <gap>",
+    "answer": "notifications while I write."
+  },
+  {
+    "id": "n24",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Errands\n\nThe library books are due tomorrow.\n\n- [ ] Return the <gap>",
+    "answer": "library books"
+  },
+  {
+    "id": "r01",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "# Service report\n\n| Region | Requests | Errors |\n<gap>\n| East | 420 | 3 |\n| West | 580 | 2 |",
+    "answer": "| --- | ---: | ---: |"
+  },
+  {
+    "id": "r02",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "# Quarterly report\n\n1. [Summary](#summary)\n2. [Key findings](#<gap>)\n3. [Limitations](#limitations)\n\n## Summary",
+    "answer": "key-findings"
+  },
+  {
+    "id": "r03",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "## Results\n\nThe estimate excludes missing responses.[^sample]\n\n[^<gap>]: Six responses were incomplete.\n\n## Discussion",
+    "answer": "sample"
+  },
+  {
+    "id": "r04",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "# Summary\n\n**Revenue:** $4,500  \n**Costs<gap> $3,200  \n**Margin:** $1,300",
+    "answer": ":**"
+  },
+  {
+    "id": "r05",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "# Survey\n\n### 2.1 Recruitment\n\nWe contacted members by email.\n\n### 2.<gap> Responses\n\nWe received 83 replies.\n\n### 2.3 Analysis",
+    "answer": "2"
+  },
+  {
+    "id": "r06",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "## Appendix\n\n```csv\nmonth,total\nJan,12\nFeb,17\n<gap>\n\nSource: monthly ledger.",
+    "answer": "```"
+  },
+  {
+    "id": "r07",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "## Availability\n\n| Week | Uptime |\n| --- | ---: |\n| 1 | 99.9% |\n| 2 | 99.8% |\n| 3 | 99.7% <gap>",
+    "answer": "|"
+  },
+  {
+    "id": "r08",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "# Annual review\n\n## Q1\n\nFirst pilot.\n\n## Q2\n\nSecond pilot.\n\n## Q3\n\nFull launch.\n\n## Q<gap>",
+    "answer": "4"
+  },
+  {
+    "id": "r09",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "## Throughput\n\n| Month | Requests |\n| --- | ---: |\n| April | 300 |\n| May | 375 |\n\nRequests increased by <gap> in May compared with April.",
+    "answer": "75"
+  },
+  {
+    "id": "r10",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "# Response times\n\nMedian latency fell from 180 ms to 120 ms. The p95 stayed at 450 ms.\n\nThe new median was <gap> ms, while the p95 was unchanged.",
+    "answer": "120"
+  },
+  {
+    "id": "r11",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "## Sample\n\nWe invited 240 households. Of those, 96 replied.\n\nThe response rate was <gap>% of invited households.",
+    "answer": "40"
+  },
+  {
+    "id": "r12",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "## Reliability\n\nThere were four outages in May and two in June.\n\nThe number of outages <gap> from May to June.",
+    "answer": "decreased"
+  },
+  {
+    "id": "r13",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "## Operating costs\n\n- Hosting: $480\n- Support: $120\n\n**Total:** $<gap> per month.",
+    "answer": "600"
+  },
+  {
+    "id": "r14",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "# Study\n\nThe control group had 32 participants. The treatment group had 28.\n\nOf the 60 participants, <gap> were assigned to treatment.",
+    "answer": "28"
+  },
+  {
+    "id": "r15",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "## Storage\n\nThe migration reduced storage use from 90 GB to 65 GB.\n\n**Space saved:** <gap>",
+    "answer": "25 GB"
+  },
+  {
+    "id": "r16",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "## Incident\n\nThe outage began at 14:10 UTC. All regions recovered at 14:35 UTC.\n\n**Duration:** <gap>",
+    "answer": "25 minutes"
+  },
+  {
+    "id": "r17",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Limitations\n\nOnly nine people responded. Given the small sample <gap>, these results should be interpreted with caution.",
+    "answer": "size"
+  },
+  {
+    "id": "r18",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Findings\n\nThe study was observational. A correlation between the two measures does not establish <gap>.\n\n## Methods",
+    "answer": "causation"
+  },
+  {
+    "id": "r19",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Executive summary\n\nThe backlog grew for the third month in a row. New requests arrived faster than the team could <gap>.\n\n## Staffing",
+    "answer": "resolve them"
+  },
+  {
+    "id": "r20",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Methods\n\nWe removed duplicate entries to avoid <gap>. Each participant contributed at most one response.",
+    "answer": "counting the same response twice"
+  },
+  {
+    "id": "r21",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Scope\n\nThis report covers January through March. Data for April is <gap> from the analysis.",
+    "answer": "excluded"
+  },
+  {
+    "id": "r22",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Results\n\nThe confidence intervals overlap. We cannot rule out the possi<gap> that the difference is due to chance.",
+    "answer": "bility"
+  },
+  {
+    "id": "r23",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Recommendations\n\nMost support requests were about password resets. To reduce repeat questions, we recommend <gap>",
+    "answer": "improving the password reset instructions."
+  },
+  {
+    "id": "r24",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Data quality\n\nSeveral sensors went offline overnight. The missing readings should not be interpreted as <gap>",
+    "answer": "zero values."
+  }
+]

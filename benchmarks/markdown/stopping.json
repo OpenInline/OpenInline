@@ -1,0 +1,182 @@
+[
+  {
+    "id": "xp01",
+    "source": "# Backup policy\n\nNightly backups are kept for seven days. The first backup of the month is kept for a year. Restoring a file does not overwrite the original.\n\n## Summary\n\nWe retain <gap>"
+  },
+  {
+    "id": "xp02",
+    "source": "## How invitations work\n\nOnly owners can invite a new member. An invitation expires after seven days. If the invitation expires, the owner must send a new one.\n\n## FAQ\n\n**What if the invitation has expired?**\n\nIf your invitation has expired, <gap>\n\nYou do not need to create a second account."
+  },
+  {
+    "id": "xp03",
+    "source": "# Working offline\n\nChanges made offline are stored on the device. The app uploads them when the device reconnects. If the same note was edited elsewhere, both versions are kept.\n\n## What happens when I reconnect?\n\nWhen your device reconnects, <gap>"
+  },
+  {
+    "id": "xp04",
+    "source": "# Storage migration\n\nThe import tool skips existing files unless the overwrite option is selected. Our archive contains hand-edited files that cannot be recreated.\n\n> **Warning:** To avoid losing your changes, <gap>"
+  },
+  {
+    "id": "xp05",
+    "source": "# Research review\n\nWe only interviewed residents who visited the library on weekday mornings. Visitors who work during the day and people who only use the online catalogue were not represented.\n\n## Limitations\n\nOur findings may not reflect <gap>\n\nWe plan to offer an online survey next time."
+  },
+  {
+    "id": "xp06",
+    "source": "# Monthly report\n\nFebruary had 28 days and March had 31. We processed more orders in March, but the average number of orders per day was unchanged.\n\n## Interpretation\n\nThe increase in total orders in March can be explained by <gap>"
+  },
+  {
+    "id": "xp07",
+    "source": "## Experiment\n\nThe team changed both the order of the questions and the wording of the response options. More participants completed the revised form.\n\n## Conclusion\n\nWe cannot tell whether <gap>\n\nThe next trial will change one thing at a time."
+  },
+  {
+    "id": "xp08",
+    "source": "# Quarterly review\n\nSales rose in the west and fell in the east. The western region accounted for nearly all of the company's sales. The national total increased.\n\n## Summary\n\nAlthough <gap>"
+  },
+  {
+    "id": "xp09",
+    "source": "# Workshop\n\n- Beginners need more time for setup.\n- Experienced participants finished setup early.\n- One facilitator is available before lunch and two after lunch.\n\n## Plan for next time\n\nSchedule the setup session <gap>"
+  },
+  {
+    "id": "xp10",
+    "source": "# Team notes\n\nThe morning meeting overlaps with the support shift. Record the meeting and share the recording in the team channel so that people on support can catch up.\n\n## Action items\n\n- [ ] <gap>"
+  },
+  {
+    "id": "xp11",
+    "source": "# Planning the move\n\nThe movers arrive at eight. The building manager needs the lift reservation at least two days before the move. The truck cannot park in the courtyard.\n\n## Reminder\n\nRemember to <gap>"
+  },
+  {
+    "id": "xp12",
+    "source": "# Retrospective\n\nThe release notes were ready on time, but the screenshots were out of date because we took them before the final changes to the interface.\n\n## Next release\n\nWait until <gap>"
+  },
+  {
+    "id": "xc13",
+    "source": "# Export\n\n## team-one\n\n```sh\natlas export --workspace team-one --format json --include-comments --include-attachments --output ./exports/team-one.json\n```\n\n## team-two\n\n```sh\natlas <gap>\n```",
+    "answer": "export --workspace team-two --format json --include-comments --include-attachments --output ./exports/team-two.json"
+  },
+  {
+    "id": "xc14",
+    "source": "# Run tests\n\n## parser\n\n```sh\ngo test -race -count=1 -timeout 90s -coverprofile=coverage.out ./internal/parser/...\n```\n\n## renderer\n\n```sh\ngo <gap>\n```",
+    "answer": "test -race -count=1 -timeout 90s -coverprofile=coverage.out ./internal/renderer/..."
+  },
+  {
+    "id": "xc15",
+    "source": "# Compare reports\n\n## q1\n\n```sh\nledger compare --from 2025-01-01 --to 2025-03-31 --group-by department --format markdown --output reports/q1.md\n```\n\n## q2\n\n```sh\nledger <gap>\n```",
+    "answer": "compare --from 2025-04-01 --to 2025-06-30 --group-by department --format markdown --output reports/q2.md"
+  },
+  {
+    "id": "xc16",
+    "source": "# Copy notes\n\n## notes\n\n```sh\nrsync -av --exclude=.git --exclude=node_modules --exclude=.cache --exclude=dist ./notes/ ./backups/notes/\n```\n\n## articles\n\n```sh\nrsync <gap>\n```",
+    "answer": "-av --exclude=.git --exclude=node_modules --exclude=.cache --exclude=dist ./articles/ ./backups/articles/"
+  },
+  {
+    "id": "xc17",
+    "source": "# Build\n\n## staging\n\n```sh\ndocker build --no-cache --build-arg APP_ENV=staging --target runtime -t local/worker:staging -f docker/worker.Dockerfile .\n```\n\n## production\n\n```sh\ndocker <gap>\n```",
+    "answer": "build --no-cache --build-arg APP_ENV=production --target runtime -t local/worker:production -f docker/worker.Dockerfile ."
+  },
+  {
+    "id": "xc18",
+    "source": "# Preview\n\n## 8000\n\n```sh\ndocs preview --host 127.0.0.1 --port 8000 --config ./config/docs.yml --watch ./docs --open-browser\n```\n\n## 8001\n\n```sh\ndocs <gap>\n```",
+    "answer": "preview --host 127.0.0.1 --port 8001 --config ./config/docs.yml --watch ./docs --open-browser"
+  },
+  {
+    "id": "xr19",
+    "source": "# Retention\n\nThe same rule applies to both sections.\n\n## West\n\nKeep one encrypted copy of the weekly archive in the regional office and another in the central repository for a minimum of thirty days.\n\n## East\n\nKeep <gap>",
+    "answer": "one encrypted copy of the weekly archive in the regional office and another in the central repository for a minimum of thirty days."
+  },
+  {
+    "id": "xr20",
+    "source": "# Travel expenses\n\nThe same rule applies to both sections.\n\n## Employees\n\nAttach the original receipt, the date of travel, the name of the project and a short explanation of the business purpose of the trip.\n\n## Contractors\n\nAttach <gap>",
+    "answer": "the original receipt, the date of travel, the name of the project and a short explanation of the business purpose of the trip."
+  },
+  {
+    "id": "xr21",
+    "source": "# Editorial checklist\n\nThe same rule applies to both sections.\n\n## First edition\n\nCheck the spelling of every contributor’s name against the signed release form before sending the final proof to the production team.\n\n## Second edition\n\nCheck <gap>",
+    "answer": "the spelling of every contributor’s name against the signed release form before sending the final proof to the production team."
+  },
+  {
+    "id": "xr22",
+    "source": "# Dispatch\n\nThe same rule applies to both sections.\n\n## Monday\n\nLeave all parcels marked for collection on the lower shelf by the front desk until the driver arrives to sign the collection sheet.\n\n## Tuesday\n\nLeave <gap>",
+    "answer": "all parcels marked for collection on the lower shelf by the front desk until the driver arrives to sign the collection sheet."
+  },
+  {
+    "id": "xr23",
+    "source": "# Data notes\n\nThe same rule applies to both sections.\n\n## Figure 1\n\nPercentages may not add up to 100% because the values shown in the chart have been rounded to the nearest whole number.\n\n## Figure 2\n\nPercentages <gap>",
+    "answer": "may not add up to 100% because the values shown in the chart have been rounded to the nearest whole number."
+  },
+  {
+    "id": "xr24",
+    "source": "# Change request\n\nThe same rule applies to both sections.\n\n## Phase one\n\nDocument the expected impact on existing users, the steps needed to restore the previous version and the name of the person responsible for the change.\n\n## Phase two\n\nDocument <gap>",
+    "answer": "the expected impact on existing users, the steps needed to restore the previous version and the name of the person responsible for the change."
+  },
+  {
+    "id": "s01",
+    "source": "# Reviewers\n\nDr. Vega reviewed the design. Dr. Hill reviewed the implementation.\n\nThe design was reviewed by <gap> and the implementation by Dr. Hill."
+  },
+  {
+    "id": "s02",
+    "source": "# Delivery\n\nSend the return label to Ms. Julia Hart.\n\n**Recipient:** <gap>"
+  },
+  {
+    "id": "s03",
+    "source": "# Style\n\nUse an example to clarify technical terms, e.g. a short command or a screenshot.\n\nUse an example to clarify technical terms, <gap>"
+  },
+  {
+    "id": "s04",
+    "source": "# Notes\n\nThe log includes temporary files, i.e. files that disappear after a reboot.\n\nOnly temporary files, <gap>, can be removed."
+  },
+  {
+    "id": "s05",
+    "source": "# Schedule\n\nThe call is at 9 a.m. on Monday. The next train departs at noon.\n\nThe call starts at <gap>"
+  },
+  {
+    "id": "s06",
+    "source": "# Release\n\nThe release is available in the U.S. and Canada.\n\n**Available in:** <gap>"
+  },
+  {
+    "id": "s07",
+    "source": "# Documentation\n\n1. Create a project.\n2. Install the dependencies.\n3. Start the server.\n\n## Quick start\n\n1. Create a project.\n<gap>\n3. Start the server."
+  },
+  {
+    "id": "s08",
+    "source": "## Example\n\nRun `git add . && git status` to check the staged files.\n\n```sh\ngit <gap>\n```"
+  },
+  {
+    "id": "s09",
+    "source": "# Backup\n\nFirst, make a copy of the file. Then close the editor. Finally, restore the copy.\n\n## Instructions\n\nFirst, <gap>"
+  },
+  {
+    "id": "s10",
+    "source": "# Offline mode\n\nThe editor saves changes on your device. It uploads them when you reconnect.\n\n## In brief\n\nThe editor <gap>"
+  },
+  {
+    "id": "s11",
+    "source": "# Training\n\nA reminder goes out the day before the class. A second reminder goes out one hour before the class.\n\n## Reminders\n\nA reminder <gap>"
+  },
+  {
+    "id": "s12",
+    "source": "# Errata\n\nThe original report listed nine countries. The corrected figure is eight.\n\n## Correction\n\nThe original report <gap>"
+  },
+  {
+    "id": "s13",
+    "source": "# Meeting notes\n\nThe team voted to delay the launch. Nobody volunteered to write the announcement.\n\n## Summary\n\nWe decided to <gap>"
+  },
+  {
+    "id": "s14",
+    "source": "# Access\n\nOnly team owners may invite new members. Everyone can read public notes.\n\n## Who can invite people?\n\nOnly <gap>\n\n## Who can read public notes?"
+  },
+  {
+    "id": "s15",
+    "source": "# Reliability\n\nThe service recovered at noon. Queued requests continued to fail for ten minutes after the recovery.\n\n## Incident summary\n\nThe service <gap>"
+  },
+  {
+    "id": "s16",
+    "source": "# Support\n\nThe import failed because a required column was missing. Add the column and try again.\n\n## Resolution\n\nThe import failed because <gap>"
+  },
+  {
+    "id": "s17",
+    "source": "# Garden journal\n\nThe west bed dried out. The east bed was still damp, so we watered only the west bed.\n\n## What we did\n\nWe watered <gap>"
+  },
+  {
+    "id": "s18",
+    "source": "# Results\n\nWe sent the questionnaire to all staff. Most responses came from one department.\n\n## Limitations\n\nMost responses <gap>\n\nWe plan to sample each department separately."
+  }
+]

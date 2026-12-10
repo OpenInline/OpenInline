@@ -1,0 +1,128 @@
+[
+  {
+    "id": "d25",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "# Moving a project to a new laptop\n\nThe project folder contains the original photographs and an index. The thumbnails live in a separate cache. They can all be rebuilt from the photographs.\n\n## What to copy\n\nQuit the app on both computers. Copy the entire project folder to the new laptop. You can leave the <gap> behind. When you reopen the project, the first few pages may take a little longer to display.\n\n## Check the move\n\nCompare the number of photographs on both computers before erasing the old disk.",
+    "answer": "thumbnail cache"
+  },
+  {
+    "id": "d26",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "# Inviting a collaborator\n\nAnyone with a workspace account can read public notebooks. Private notebooks are visible only to people on their access list. Sharing a link does not add someone to that list.\n\n## Someone gets an access error\n\nIf a colleague can open a public notebook but sees an error on a private one, check whether <gap> before sending the same link again.\n\n## Removing access\n\nRemove their account from the list and save the change.",
+    "answer": "their account is on the access list"
+  },
+  {
+    "id": "d27",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "# Working offline\n\nYou can read saved articles without a connection. The app stores the text on your device, but it only downloads images when you open an article online.\n\n## Before a flight\n\nSave each article you want to read. If the illustrations matter, <gap>\n\nOnce you board, turn on airplane mode and open the saved list as usual.",
+    "answer": "open each article while you still have a connection."
+  },
+  {
+    "id": "d28",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "## Changing a project name\n\nA project has two names. The display name appears in the sidebar. The slug forms the last part of the public URL. Changing the display name leaves existing links intact.\n\n### Keep existing links working\n\n1. Open **Project settings**.\n2. Enter the new display name.\n3. <gap>\n4. Select **Save**.\n\n### Rename a private draft\n\nA draft has no public URL yet.",
+    "answer": "Leave the slug unchanged."
+  },
+  {
+    "id": "d29",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "# Reading a trace\n\nEvery line includes a wall clock time and an elapsed time. The wall clock may jump forward or backward when a device corrects its clock. Elapsed time uses a separate counter that starts when the trace begins.\n\n## How long did a request take?\n\nTo measure the duration of a request, subtract the elapsed time at the start from <gap>",
+    "answer": "the elapsed time at the end."
+  },
+  {
+    "id": "d30",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "# Sharing an export\n\nThe public export contains only published pages. The full export includes unfinished drafts, reviewer comments and private attachments. Both formats use the same file extension, so the file name alone cannot tell you which one you have.\n\nIf you plan to post the archive on a public website, choose the <gap>",
+    "answer": "public export."
+  },
+  {
+    "id": "n25",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# Thursday planning\n\nWe need to move the workshop out of the library. The room upstairs has a projector but no step-free access. The ground-floor room has a ramp and enough seats, but no projector. We agreed everyone should be able to get in.\n\n## Decision\n\nUse the <gap> and bring a portable projector.\n\n## Still open\n\nWho can collect the projector on Friday?",
+    "answer": "ground-floor room"
+  },
+  {
+    "id": "n26",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# One-on-one\n\nThe longer design reviews are useful, but I lose the thread if we go straight from a customer call into one. I want fifteen minutes between meetings to write down what I heard.\n\n## Try next week\n\n- Block out <gap> after each customer call.\n- Keep the design review on the calendar.\n\n## Check in next Friday\n\nDid I have enough time to finish my notes?",
+    "answer": "fifteen minutes"
+  },
+  {
+    "id": "n27",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# Apartment search\n\nThe flat by the station is cheaper and has a shorter commute. The other flat has a balcony and a bigger kitchen. I liked the first one more, but I only saw it on Sunday and I’m worried about train noise on workdays.\n\n## Before signing\n\n<gap>\n\nIf I can still hear the trains with the windows closed, keep looking.",
+    "answer": "Visit the flat by the station on a weekday."
+  },
+  {
+    "id": "n28",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# Garden log\n\nThe seedlings near the window went dry much faster than the ones on the back shelf. I watered both trays on the same schedule last month, which left the back tray sitting in water.\n\n## Change for tomorrow\n\nCheck each tray separately. <gap>\n\n## Next observation\n\nLook for new growth at the end of the week.",
+    "answer": "Only water a tray if the soil is dry."
+  },
+  {
+    "id": "n29",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# Workshop notes\n\nPeople liked seeing the finished map before we explained how to draw it. The written instructions started with a long list of tools, and two people asked what we were actually making.\n\n## For the next session\n\nPut a picture of the finished map at the <gap>",
+    "answer": "top of the instructions."
+  },
+  {
+    "id": "n30",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# Weekend packing\n\nIt looks like the cabin has sheets and blankets, and there are towels in the bathroom. The host said the kitchen has a stove and pans but no coffee maker. I don’t want to drive into town before breakfast.\n\n- [ ] Pick up groceries on the way\n- [ ] Bring the <gap>",
+    "answer": "coffee maker"
+  },
+  {
+    "id": "r25",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "# Pilot evaluation\n\nWe invited every household on the north side of the river to try the new collection schedule. No households south of the river took part. The two areas have different collection days and are served by different crews.\n\n## Limitations\n\nThe figures describe only the <gap>. We cannot assume the same results would hold across the whole city.\n\n## Next steps\n\nRepeat the pilot in the second area.",
+    "answer": "north side of the river"
+  },
+  {
+    "id": "r26",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "# Operations review\n\nThe morning shift reported 14 incidents and the evening shift reported 9. All five incidents involving the new scanner occurred on the evening shift. We have no record of how many scans each shift performed.\n\n## Interpretation\n\nWe cannot compare incident rates per scan without knowing <gap>. The counts alone describe the number of incidents, not the relative risk.\n\n## Appendix\n\nThe incident register is attached.",
+    "answer": "how many scans each shift performed"
+  },
+  {
+    "id": "r27",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "# Survey methods\n\nParticipants could select more than one reason for their visit. Each percentage uses the number of respondents as its denominator, rather than the total number of selections.\n\n## Reading the chart\n\n<gap>\n\nThis is expected when the same person appears in several categories. No adjustment was made to force the bars to sum to 100%.",
+    "answer": "The percentages can add up to more than 100%."
+  },
+  {
+    "id": "r28",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "# Monthly attendance\n\nThe front desk counted each entry through the main door. Someone who left for lunch and came back was counted twice. The side entrance was closed throughout the month.\n\n## Limitations\n\n<gap>\n\nEstimating the number of distinct people would require a different counting method.\n\n## Data source\n\nDaily door logs.",
+    "answer": "These counts measure visits, not unique visitors."
+  },
+  {
+    "id": "r29",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "# Review of delivery delays\n\nThe dispatch team recorded the time each van left the depot. Drivers recorded the time of the first delivery, but no one recorded when the vans arrived at the first address. Parking and unloading can both take several minutes.\n\nThe interval between dispatch and the first delivery therefore includes both travel time and <gap>",
+    "answer": "time spent parking and unloading."
+  },
+  {
+    "id": "r30",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "# Trial results\n\nBoth groups used the same training material. The afternoon group had access to a tutor, while the morning group worked independently. Participants chose their own sessions based on their availability.\n\n## Interpretation\n\nBecause participants chose their own sessions, we cannot attribute the difference in scores solely to <gap>",
+    "answer": "the availability of a tutor."
+  }
+]

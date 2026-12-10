@@ -19,7 +19,7 @@ Timings use up to 100 samples per category. The acceptance rate counts full acce
 
 1. **Slow first request.** A server may need to load weights. Optional `warmUpModel` sends a fixed one-token request when a supported editor is active. It can incur charges even in manual mode.
 2. **Slow first text on every request.** Try `compact` context. Larger prompts take more work to process. A remote server also adds network latency. Compare similar prompts on the same endpoint.
-3. **Fast first text but slow offers.** Reduce `maxTokens` or choose `singleLine`. For an unwanted second statement in Go, try [adaptive stopping](../configuration/index.md#when-to-stop-a-suggestion). Explicit multiline mode still respects marker and repeated-code guards.
+3. **Fast first text but slow offers.** For code, reduce `maxTokens` or choose `singleLine`. For [Markdown](../configuration/index.md#markdown), reduce `markdownMaxTokens`. For an unwanted second statement in Go, try [adaptive stopping](../configuration/index.md#when-to-stop-a-suggestion). Explicit multiline mode still respects marker and repeated-code guards.
 4. **Many cancelled requests.** Try `openInline.debounceMs` set to `150`. This waits 150 ms before a new automatic request. Manual requests and matching suggestions skip the delay.
 5. **Timeouts.** Check server load and the model first. `timeoutMs` covers generation. Typing delay and definition lookup happen before that timer starts.
 
@@ -44,4 +44,4 @@ With `openInline.completionCache` enabled, typing the start of a suggestion can 
 
 This setting controls reuse in VS Code. The server can also cache previous prompts. See the separate controls for [oMLX](../providers/omlx.md#prompt-caching) and [llama.cpp](../providers/llama-cpp.md#optional-server-tuning).
 
-[Read the versioned benchmark results](results.md) for the distinction between request and editor measurements.
+Compare [Go request and editor timings](results.md) or check [Markdown quality and the cost of switching models](markdown.md).

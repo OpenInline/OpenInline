@@ -29,6 +29,11 @@ test("documentation links resolve to local files and headings", () => {
     "RELEASING.md",
     "benchmarks/README.md",
     "benchmarks/languages/README.md",
+    "benchmarks/markdown/README.md",
+    "benchmarks/markdown/round2.md",
+    "benchmarks/markdown/qwen7.md",
+    "benchmarks/markdown/switching.md",
+    "benchmarks/markdown/stopping.md",
   ]) {
     const source = fs.readFileSync(file, "utf8");
     const targets = [
@@ -464,4 +469,61 @@ test("optional language scores include every checked-in example once per model",
     const exact = data.filter((r) => r[i] === "exact").length;
     assert.ok(doc.includes("| " + [model, ...scores, exact].join(" | ") + " |"));
   }
+});
+
+test("Markdown benchmark tables match the recorded model and switching runs", () => {
+  const page = fs.readFileSync("docs/performance/markdown.md", "utf8");
+  const read = (name) => {
+    const [header, ...rows] = fs
+      .readFileSync("benchmarks/markdown/" + name + ".tsv", "utf8")
+      .trimEnd()
+      .split("\n");
+    const keys = header.split("\t");
+    return rows.map((line) => {
+      const values = line.split("\t");
+      assert.equal(values.length, keys.length);
+      return Object.fromEntries(keys.map((key, i) => [key, values[i]]));
+    });
+  };
+  function checkRow(label, rows) {
+    const ms = rows.map((r) => Number(r.ms)).sort((a, b) => a - b);
+    const percentile = (p) => Math.round(ms[Math.ceil(ms.length * p) - 1]);
+    const row = `| ${label} | ${percentile(0.5)} ms | ${percentile(0.95)} ms |`;
+    assert.ok(page.includes(row), row);
+  }
+  const scores = read("qwen7");
+  assert.equal(scores.length, 360);
+  for (const model of ["1.5B 8-bit", "7B 4-bit", "7B 8-bit"]) {
+    const rows = scores.filter((r) => r.run === model.replace(" ", "-"));
+    assert.equal(new Set(rows.map((r) => r.id)).size, 120);
+    const usable = rows.filter((r) => ["exact", "alternate"].includes(r.grade)).length;
+    checkRow(model + " | " + usable, rows);
+  }
+  const trials = read("switching");
+  assert.equal(trials.length, 344);
+  for (const r of trials) {
+    const go = r.lang === "go";
+    assert.ok(go || r.lang === "markdown");
+    assert.equal(r.model, go ? "Qwen2.5-Coder-1.5B-8bit" : "Qwen2.5-Coder-7B-4bit");
+    assert.equal(r.cap, go ? "128" : "24");
+  }
+  for (const [target, other] of [
+    ["Go", "Markdown"],
+    ["Markdown", "Go"],
+  ]) {
+    const rows = trials.filter(
+      (r) => ["go1", "md1"].includes(r.run) && r.lang === target.toLowerCase(),
+    );
+    const same = rows.filter((r) => r.phase === "same");
+    const switched = rows.filter((r) => r.phase === "switch");
+    const prompts = (group) => group.map((r) => [r.run, r.id, r.prompt].join("/")).sort();
+    assert.equal(new Set(prompts(same)).size, 64);
+    assert.deepEqual(prompts(same), prompts(switched));
+    checkRow(target + " → " + target, same);
+    checkRow(other + " → " + target, switched);
+  }
+  const memory = read("switching-memory");
+  assert.equal(memory.length, 6);
+  const peak = Math.max(...memory.map((r) => Number(r.peak)));
+  assert.ok(page.includes(`**${peak.toFixed(2)} GB**`));
 });

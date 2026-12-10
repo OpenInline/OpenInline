@@ -1,0 +1,52 @@
+# Markdown and model switching
+
+If you mostly write code, start with Qwen2.5-Coder 1.5B for both code and Markdown. For frequent work on notes and reports, try [1.5B for code and 7B 4-bit for Markdown](../configuration/index.md#use-a-different-model-for-writing). On our Mac, the larger model helped with some factual details and added 44 ms to median Markdown latency. Once both models were loaded, switching between them added little delay.
+
+## Markdown quality and latency
+
+We compared three MLX Community base checkpoints on the same 120 English examples in VS Code. Each model ran alone with a 24-token output limit. The set included 40 documentation examples, 40 notes and 40 reports.
+
+| Qwen2.5-Coder | Usable / 120 | Median | P95 | Peak server memory |
+| --- | ---: | ---: | ---: | ---: |
+| 1.5B 8-bit | 84 | 87 ms | 91 ms | 2.43 GB |
+| 7B 4-bit | 91 | 131 ms | 143 ms | 5.27 GB |
+| 7B 8-bit | 92 | 145 ms | 185 ms | 8.97 GB |
+
+Compared with 1.5B, 7B 4-bit improved 15 examples and regressed on eight. It gained three usable suggestions each on notes and reports, and one on documentation. On the 84 gaps with text on both sides, it scored 62 against 59. The other 36 gaps were at the end of a file.
+
+An exact answer or an alternative that fit without edits counted as usable. One AI reviewer assessed the alternatives in context. These scores are subjective and do not measure user acceptance. Both 7B models occasionally invented details. Check facts and numbers before accepting a suggestion.
+
+## How long should a suggestion be?
+
+Start with the default 24 tokens. With 7B 4-bit, raising the limit to 32, 48, 96 or 128 returned the same text on all 120 examples. For longer commands and repeated passages, try 48 tokens. On 12 examples written to test longer insertions, exact matches rose from 5 at 24 tokens to 9 at 32 and 10 at 48. Higher limits added no matches.
+
+We also tried letting the model continue past the first sentence. At 128 tokens, P95 latency rose from 144 ms to 354 ms on the original set. Some suggestions repeated the surrounding text. The [revised stopping rules](../configuration/index.md#markdown) kept the 144 ms P95 and let suggestions continue past abbreviations such as `Dr.` and periods in fenced commands.
+
+In one command example, the model kept repeating flags. At 128 tokens OpenInline withheld the suggestion after 253 ms. The earlier build returned the repeated flags after 676 ms. See the [stopping trials](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/stopping.md) for examples and limitations.
+
+## Switching between Go and Markdown
+
+We kept both models on one oMLX server and compared switching languages with opening another file of the same language. Each row covers 64 fresh requests on 32 distinct gaps, tested in both opening orders.
+
+| Tab change | Median | P95 |
+| --- | ---: | ---: |
+| Go → Go | 152 ms | 298 ms |
+| Markdown → Go | 157 ms | 298 ms |
+| Markdown → Markdown | 79 ms | 137 ms |
+| Go → Markdown | 80 ms | 142 ms |
+
+For each prompt, we subtracted the same-language time from the cross-language time. The median paired difference was under 2 ms in each direction. The table shows each group’s median separately. These prompts differ from the 120-example writing test above.
+
+### Memory and first use
+
+With both models loaded, median oMLX memory use was **6.76 GB** during repeated switches. Peak usage was **7.73 GB**. Each model loaded once per session. All 344 requests across six sessions used the expected model and token limit, with no errors or timeouts.
+
+With warm-up off, the first request for each unloaded model took 0.77–0.98 seconds. Optional `openInline.warmUpModel` starts loading when you open a supported file. It helps if you read before typing. Typing immediately still incurred the load time.
+
+These figures cover the oMLX process alone. Leave room for macOS, VS Code and other applications. A server that evicts one model to load the other may incur that delay on every switch. If memory is tight, clear `openInline.markdownModel` to share one model.
+
+## Test setup
+
+We used a local OpenInline preview build, VS Code 1.148.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio with 256 GB of memory. We used responsive context, temperature zero, one request slot, ordinary decoding and no paged cache. Go had a 128-token limit. Markdown used 24 tokens except in the length and stopping trials. Provider timings include empty results and exclude tab activation and rendering. Memory is the sampled macOS physical footprint in decimal GB.
+
+See the [Markdown examples and scores](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/qwen7.md) and [switching measurements](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/switching.md) for checkpoint revisions, timings and methods.
