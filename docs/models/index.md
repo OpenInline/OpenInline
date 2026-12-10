@@ -1,8 +1,10 @@
 # Models and fill-in-the-middle
 
-A fill-in-the-middle (FIM) model learns to insert code between two pieces of text. A chat model may answer the same prompt with an explanation, a Markdown fence or a second copy of the function. Check the model card for FIM training and the exact marker sequence.
+Choose a model that supports fill-in-the-middle (FIM). OpenInline sends the text on both sides of the cursor, and the model supplies the missing text.
 
 ## Choose a model
+
+A **base model** is a pretrained model that hasn’t been tuned to follow instructions. Some base models support FIM, and so do some instruction-tuned models. Check the model card for the exact variant you plan to run.
 
 For fast Go suggestions, start with **Qwen2.5-Coder 1.5B Base**. Use [8-bit MLX with oMLX](../providers/omlx.md) or [Q8_0 GGUF with llama.cpp](../providers/llama-cpp.md). Both use the default `qwen` template.
 
@@ -43,7 +45,7 @@ OpenInline puts both sides in a single prompt. It can omit indentation on an oth
 | `starcoder` | `<fim_prefix>` → `<fim_suffix>` → `<fim_middle>` | Comments after `<fim_prefix>` and before the current file’s code |
 | `custom` | Determined by `customTemplate` | Comments only when requested |
 
-The [llama.cpp](../providers/llama-cpp.md) and [oMLX](../providers/omlx.md) examples use Qwen2.5-Coder 1.5B **Base**. Check the model card before substituting an instruction-tuned variant. It may expect a chat prompt.
+Match the markers and their order to the model card. Configure your [server](../providers/compatible.md#api-contract) to pass the prompt through unchanged. If the server wraps the prompt in a chat template, the model may explain the code or wrap it in a Markdown code block.
 
 ## Custom templates
 

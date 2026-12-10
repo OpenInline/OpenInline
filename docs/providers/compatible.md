@@ -1,6 +1,6 @@
 # Other servers and remote HTTPS
 
-OpenInline requires **text completions**. If your server only supports `/chat/completions`, it cannot serve OpenInline requests.
+OpenInline needs a [FIM-compatible model](../models/index.md) and a server that accepts **text completions**. If your server only supports `/chat/completions`, it cannot serve OpenInline requests.
 
 ## API contract
 
@@ -11,7 +11,7 @@ Routes below are relative to the endpoint, normally ending in `/v1`.
 | `GET /models` | JSON such as `{"data":[{"id":"coder"}]}`. Discovery has a five-second timeout. |
 | `POST /completions` | Server-sent events with text in `choices[0].text`. A single JSON completion also works. |
 
-OpenInline sends `model`, a string `prompt` containing both sides of the cursor, `stream: true`, `max_tokens` and `temperature`. The server must preserve the [FIM markers](../models/index.md). Disable automatic chat wrapping. For example, the following stream inserts a space and `b`.
+OpenInline sends `model`, a string `prompt` containing both sides of the cursor, `stream: true`, `max_tokens` and `temperature`. The server must preserve the [FIM markers](../models/index.md#match-the-template). Disable automatic chat wrapping. For example, the following stream inserts a space and `b`.
 
 ```text
 data: {"choices":[{"text":" b","finish_reason":null}]}

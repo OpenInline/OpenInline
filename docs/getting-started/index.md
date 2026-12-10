@@ -1,6 +1,6 @@
 # Your first completion
 
-You need desktop VS Code 1.96 or later, a folder you trust and a model server. The server runs the model. OpenInline sends it the code around your cursor.
+You need desktop VS Code 1.96 or later, a folder you trust and a server running a [fill-in-the-middle (FIM) model](../models/index.md). OpenInline sends the model the code on both sides of your cursor.
 
 ## 1. Install the preview
 
@@ -18,7 +18,7 @@ Before downloading a model, [compare server options and memory use](../providers
 
 - **New to local models?** Follow the [llama.cpp setup](../providers/llama-cpp.md) to download one model and give it the short name `coder`.
 - **Using Apple silicon?** The [oMLX setup](../providers/omlx.md) uses an MLX checkpoint.
-- **Already serving a model?** Check the [API requirements](../providers/compatible.md). Keep your existing server running.
+- **Already serving a model?** Check the [FIM template](../models/index.md#match-the-template) and [server API requirements](../providers/compatible.md).
 
 ## 3. Connect VS Code
 

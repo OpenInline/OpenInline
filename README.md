@@ -40,7 +40,7 @@ Install the [Marketplace preview](https://marketplace.visualstudio.com/items?ite
 code --install-extension nick-rose-gh.openinline --pre-release
 ```
 
-1. Start a model server. For Qwen2.5-Coder 1.5B Base ([Apache 2.0](https://docs.openinline.dev/models/#model-licenses)), follow the [oMLX guide for Apple silicon](https://docs.openinline.dev/providers/omlx/) or the [llama.cpp guide](https://docs.openinline.dev/providers/llama-cpp/). You can also use a [compatible text completion server](https://docs.openinline.dev/providers/compatible/).
+1. Start a server with a FIM-compatible model. For Qwen2.5-Coder 1.5B Base ([Apache 2.0](https://docs.openinline.dev/models/#model-licenses)), follow the [oMLX guide for Apple silicon](https://docs.openinline.dev/providers/omlx/) or the [llama.cpp guide](https://docs.openinline.dev/providers/llama-cpp/). You can also use a [compatible text completion server](https://docs.openinline.dev/providers/compatible/).
 2. Run **OpenInline: Open Settings** and enter the API base URL, including `/v1`. If needed, run **OpenInline: Set or Clear API Key**. Use **OpenInline: Select Model**, then **OpenInline: Check Connection** to confirm the server lists your model.
 3. Open a saved Go file in a trusted workspace and start typing. For a manual suggestion, run **OpenInline: Trigger Completion**.
 
