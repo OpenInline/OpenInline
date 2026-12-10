@@ -1,0 +1,32 @@
+name: Draft verified preview
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  draft:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-vsix
+      - name: Check tag and exact tested archive
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          sha256sum --check openinline.vsix.sha256
+      - name: Attach tested package and checksum for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" openinline.vsix openinline.vsix.sha256 \
+            --verify-tag --draft --prerelease --generate-notes --title "OpenInline $GITHUB_REF_NAME preview"

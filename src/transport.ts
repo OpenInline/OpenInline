@@ -1,15 +1,16 @@
-/** Only a user-chosen loopback origin may receive source code or a bearer token. */
-export function endpoint(input: string): string {
+export function endpoint(input: string, allowRemote = false): string {
   const url = new URL(input);
   if (
     !["http:", "https:"].includes(url.protocol) ||
-    !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) ||
+    (!["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) &&
+      !(allowRemote === true && url.protocol === "https:")) ||
+    /[?#]/.test(input) ||
     url.username ||
     url.password ||
     url.search ||
     url.hash
   ) {
-    throw new Error("Expected an HTTP(S) loopback URL ending in /v1.");
+    throw new Error("Use loopback HTTP(S) or explicitly allow a remote HTTPS endpoint.");
   }
   return url.href.replace(/\/+$/, "");
 }
@@ -17,11 +18,12 @@ export function endpoint(input: string): string {
 export interface Server {
   base: string;
   key?: string;
+  allowRemote?: boolean;
 }
 
 export class HttpError extends Error {
   constructor(readonly status: number) {
-    super(`Local server returned HTTP ${status}`);
+    super(`Server returned HTTP ${status}`);
   }
 }
 
@@ -29,7 +31,7 @@ async function request(server: Server, path: string, signal: AbortSignal, body?:
   const headers = new Headers();
   if (server.key) headers.set("Authorization", "Bearer " + server.key);
   if (body) headers.set("Content-Type", "application/json");
-  const res = await fetch(endpoint(server.base) + path, {
+  const res = await fetch(endpoint(server.base, server.allowRemote) + path, {
     method: body ? "POST" : "GET",
     body: JSON.stringify(body),
     headers,
@@ -86,13 +88,14 @@ export async function* complete(
   model: string,
   prompt: string,
   signal: AbortSignal,
+  options = { maxTokens: 128, temperature: 0.1 },
 ) {
   const stream = await request(server, "/completions", signal, {
     model,
     prompt,
     stream: true,
-    max_tokens: 128,
-    temperature: 0.1,
+    max_tokens: options.maxTokens,
+    temperature: options.temperature,
   });
   let pending = "";
   for await (const part of chunks(stream)) {
@@ -114,4 +117,12 @@ export async function* complete(
     return;
   }
   if (pending.trim() !== "data: [DONE]") throw new Error("Incomplete completion stream");
+}
+
+export async function warmUp(server: Server, model: string, signal: AbortSignal) {
+  for await (const part of complete(server, model, "// OpenInline warm-up", signal, {
+    maxTokens: 1,
+    temperature: 0,
+  }))
+    if (part) break;
 }

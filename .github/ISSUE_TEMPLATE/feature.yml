@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a focused improvement to inline completion
+title: "[Feature] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What workflow would this improve?
+      description: Use an invented example. Omit credentials and proprietary code.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Desired behavior and alternatives
+      description: Describe defaults and any latency, resource or privacy tradeoffs.
+    validations:
+      required: true

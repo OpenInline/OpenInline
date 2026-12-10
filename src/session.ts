@@ -61,8 +61,10 @@ export class Session {
     signal: AbortSignal,
     generate: Generate,
     record: (kind: Reuse) => void = () => {},
+    reuse = true,
   ): Promise<string> {
     if (signal.aborted) return "";
+    if (!reuse) this.clear();
     let job = this.job;
     let typed = "";
     if (job) {
@@ -89,6 +91,10 @@ export class Session {
       stop = () => {
         resolve("");
         if (lease !== this.lease || active.settled) return;
+        if (!reuse) {
+          this.clear();
+          return;
+        }
         active.orphan = setTimeout(() => {
           if (lease === this.lease) this.clear();
         }, 12);
@@ -101,6 +107,7 @@ export class Session {
       return text.slice(typed.length);
     } finally {
       signal.removeEventListener("abort", stop);
+      if (!reuse && lease === this.lease) this.clear();
     }
   }
 }

@@ -5,41 +5,23 @@ import { boundary, finish, promptFor, windowFor } from "./fim";
 import { maxFileBytes, permitted } from "./scope";
 import { Session } from "./session";
 import { complete } from "./transport";
-import { registerCommands, secretName, section, settings } from "./settings";
+import { registerCommands, secretName } from "./settings";
+import { Runtime } from "./runtime";
+import { setTimeout as sleep } from "node:timers/promises";
 
 class Provider implements vs.InlineCompletionItemProvider {
   private session = new Session();
   private index = new ContextIndex();
   private revision = 0;
-  private options?: ReturnType<typeof settings>;
+  readonly runtime: Runtime;
   private credential?: Thenable<string | undefined>;
   private activeUri?: string;
-  private counters = {
-    calls: 0,
-    fresh: 0,
-    stream: 0,
-    cache: 0,
-    cancelled: 0,
-    errors: 0,
-    contextMs: 0,
-    networkMs: 0,
-    bytes: 0,
-    offered: 0,
-    accepted: 0,
-    acceptedChars: 0,
-    withDefinitions: 0,
-  };
-
-  constructor(private readonly secrets: vs.SecretStorage) {}
-
-  // Settings and SecretStorage are shared across calls. Drop both on any
-  // configuration or secret change before permitting another completion.
-  reload() {
-    this.options = undefined;
-    this.credential = undefined;
-    this.invalidate();
+  constructor(private readonly secrets: vs.SecretStorage) {
+    this.runtime = new Runtime(secrets, () => {
+      this.credential = undefined;
+      this.invalidate();
+    });
   }
-
   private apiKey(base: string) {
     if (!this.credential) {
       const pending = this.secrets.get(secretName(base));
@@ -51,18 +33,10 @@ class Provider implements vs.InlineCompletionItemProvider {
     return this.credential;
   }
 
-  metrics() {
-    if (!settings().metrics)
-      return "Enable Go Local FIM metrics in User Settings to count requests.";
-    return Object.entries(this.counters)
-      .map(([k, v]) => k + " " + Math.round(v))
-      .join(" · ");
-  }
-
   accepted(length: number) {
-    if (this.enabledMetrics() && Number.isSafeInteger(length) && length > 0) {
-      this.counters.accepted++;
-      this.counters.acceptedChars += length;
+    if (this.runtime.config?.metrics && Number.isSafeInteger(length) && length > 0) {
+      this.runtime.stats.accepted++;
+      this.runtime.stats.acceptedChars += length;
     }
   }
 
@@ -81,6 +55,11 @@ class Provider implements vs.InlineCompletionItemProvider {
     context: vs.InlineCompletionContext,
     token: vs.CancellationToken,
   ) {
+    const cfg = this.runtime.config;
+    const manual = context.triggerKind === vs.InlineCompletionTriggerKind.Invoke;
+    if (!cfg?.enabled || !cfg.model || this.runtime.paused || (!manual && !cfg.autoTrigger))
+      return [];
+    const started = performance.now();
     const revision = ++this.revision;
     const version = doc.version;
     const folder = vs.workspace.getWorkspaceFolder(doc.uri);
@@ -101,12 +80,11 @@ class Provider implements vs.InlineCompletionItemProvider {
       return [];
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
+    let end: ReturnType<Runtime["start"]> | undefined;
+    const stats = cfg.metrics ? this.runtime.stats : undefined;
+    let eligible = false;
     try {
-      const cfg = (this.options ??= settings());
-      if (cfg.metrics) this.counters.calls++;
       if (
-        !cfg.enabled ||
-        !cfg.model ||
         excluded(doc, folder, cfg.exclude) ||
         !(await permitted(folder.uri.fsPath, doc.uri.fsPath)) ||
         !current()
@@ -121,22 +99,41 @@ class Provider implements vs.InlineCompletionItemProvider {
       const left = source.slice(0, offset) + (selected?.text ?? "");
       const right = source.slice(doc.offsetAt(range.end));
       this.activeUri = doc.uri.toString();
-      const gap = windowFor({ left, right }, cfg.context);
+      eligible = true;
+      if (stats) stats.calls++;
+      if (!manual && cfg.debounceMs)
+        await sleep(cfg.debounceMs, undefined, { signal: cancel.signal });
+      if (!current()) return [];
+      end = this.runtime.start();
+      const gap = windowFor(
+        { left, right },
+        cfg.context,
+        cfg.prefixCharacters,
+        cfg.suffixCharacters,
+      );
       const scope = JSON.stringify([folder.uri.toString(), this.activeUri, cfg, selected?.text]);
-      const stats = cfg.metrics ? this.counters : undefined;
+
       const suggestion = await this.session.suggest(
         { scope, left, right },
         cancel.signal,
         async (signal, progress) => {
           const start = performance.now();
           const [snippets, key] = await Promise.all([
-            cfg.definitions && !selected
+            cfg.definitions &&
+            !selected &&
+            (cfg.template !== "custom" || cfg.customTemplate.includes("{{context}}"))
               ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs)
               : [],
             this.apiKey(cfg.base),
           ]);
           signal.throwIfAborted();
-          const prompt = promptFor(gap, cfg.template, snippets, basename(doc.fileName));
+          const prompt = promptFor(
+            gap,
+            cfg.template,
+            snippets,
+            basename(doc.fileName),
+            cfg.customTemplate,
+          );
           const ready = performance.now();
           if (stats) {
             if (snippets.length) stats.withDefinitions++;
@@ -149,16 +146,17 @@ class Provider implements vs.InlineCompletionItemProvider {
           try {
             const request = AbortSignal.any([signal, timeout.signal]);
             for await (const part of complete(
-              { base: cfg.base, key },
+              { base: cfg.base, key, allowRemote: cfg.allowRemote },
               cfg.model,
               prompt,
               request,
+              cfg,
             )) {
-              raw += part;
-              progress(finish(gap, raw));
-              if (boundary(gap, raw)) break;
+              raw += part.slice(0, 4097 - raw.length);
+              progress(finish(gap, raw, cfg.multiline));
+              if (boundary(gap, raw, cfg.multiline)) break;
             }
-            return finish(gap, raw);
+            return finish(gap, raw, cfg.multiline);
           } finally {
             clearTimeout(timer);
             if (stats) stats.networkMs += performance.now() - ready;
@@ -167,39 +165,50 @@ class Provider implements vs.InlineCompletionItemProvider {
         (kind) => {
           if (stats) stats[kind]++;
         },
+        cfg.completionCache,
       );
-      if (!current() || !suggestion.trim()) return [];
-      if (stats) stats.offered++;
+      if (!current()) return [];
+      end(true);
+      end = undefined;
+      if (!suggestion.trim()) return [];
+      if (stats) stats.offer(performance.now() - started);
       const item = new vs.InlineCompletionItem((selected?.text ?? "") + suggestion, range);
       if (stats) {
         item.command = {
-          command: "goLocalFim.recordAcceptance",
+          command: "openInline.recordAcceptance",
           title: "Count accepted completion",
           arguments: [suggestion.length],
         };
       }
       return [item];
     } catch {
-      if (this.enabledMetrics() && !token.isCancellationRequested) this.counters.errors++;
+      if (current()) {
+        if (stats) stats.errors++;
+        end?.(false);
+        end = undefined;
+      }
       return [];
     } finally {
-      if (token.isCancellationRequested && this.enabledMetrics()) this.counters.cancelled++;
+      end?.();
+      if (eligible && token.isCancellationRequested && stats) stats.cancelled++;
       listener.dispose();
     }
-  }
-
-  private enabledMetrics() {
-    return vs.workspace.getConfiguration(section).get<boolean>("metrics", false);
   }
 }
 
 export function activate(ctx: vs.ExtensionContext) {
   const provider = new Provider(ctx.secrets);
   const reset = () => provider.invalidate();
-  registerCommands(ctx, () => provider.metrics());
+  const runtime = provider.runtime;
+  ctx.subscriptions.push(runtime);
+  registerCommands(
+    ctx,
+    () => runtime.dashboard(),
+    (ok) => runtime.connection(ok),
+  );
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   ctx.subscriptions.push(
-    vs.commands.registerCommand("goLocalFim.recordAcceptance", (length: number) =>
+    vs.commands.registerCommand("openInline.recordAcceptance", (length: number) =>
       provider.accepted(length),
     ),
     vs.languages.registerInlineCompletionItemProvider({ language: "go", scheme: "file" }, provider),
@@ -207,15 +216,25 @@ export function activate(ctx: vs.ExtensionContext) {
       if (e.contentChanges.length && e.document.languageId === "go")
         provider.invalidate(e.document);
     }),
-    vs.workspace.onDidChangeConfiguration(() => provider.reload()),
+    vs.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("openInline")) runtime.reload();
+      else if (e.affectsConfiguration("files.exclude") || e.affectsConfiguration("search.exclude"))
+        reset();
+    }),
     vs.workspace.onDidChangeWorkspaceFolders(reset),
-    vs.window.onDidChangeActiveTextEditor(reset),
-    ctx.secrets.onDidChange(() => provider.reload()),
+    vs.window.onDidChangeActiveTextEditor(() => {
+      reset();
+      runtime.focus();
+    }),
+    ctx.secrets.onDidChange(() => runtime.reload(true)),
     watcher,
     watcher.onDidCreate(reset),
     watcher.onDidDelete(reset),
     watcher.onDidChange(reset),
     { dispose: reset },
   );
-  return Object.freeze({ metrics: () => provider.metrics() });
+  return Object.freeze({
+    metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),
+    status: () => runtime.state,
+  });
 }

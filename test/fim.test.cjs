@@ -62,3 +62,14 @@ test("responsive preset keeps the suffix budget while shortening the prefix", ()
   assert.equal(result.left.length, 3072);
   assert.equal(result.right.length, 1024);
 });
+test("restore a stripped space after a spaced binary operator without altering unary expressions", () => {
+  const suggest = (left, text) => finish({ left, right: "\n}" }, text);
+  assert.equal(suggest("return a +", "b"), " b");
+  assert.equal(suggest("return a +", " b"), " b");
+  assert.equal(suggest("return a+", "b"), "b");
+  assert.equal(suggest("return -", "n"), "n");
+  assert.equal(suggest("return f(x,", "n"), " n");
+  assert.equal(suggest('return "a +', "n"), "n");
+  assert.equal(suggest("// a +", "n"), "n");
+  assert.equal(suggest("return a +", "\nb"), "\nb");
+});

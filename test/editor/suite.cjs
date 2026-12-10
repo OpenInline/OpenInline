@@ -20,7 +20,13 @@ exports.run = async () => {
   let reply = " b",
     hold = false,
     closed = 0;
+  let modelLists = 0;
   const server = createServer(async (req, res) => {
+    if (req.url === "/v1/models") {
+      modelLists++;
+      res.end(JSON.stringify({ data: [{ id: "smoke" }] }));
+      return;
+    }
     let body = "";
     for await (const part of req) body += part;
     const request = JSON.parse(body);
@@ -33,14 +39,14 @@ exports.run = async () => {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   try {
-    const cfg = vs.workspace.getConfiguration("goLocalFim");
+    const cfg = vs.workspace.getConfiguration("openInline");
     await cfg.update("endpoint", "http://127.0.0.1:" + server.address().port + "/v1", true);
     const doc = await vs.workspace.openTextDocument(vs.Uri.joinPath(folder, "sum.go"));
     const editor = await vs.window.showTextDocument(doc);
-    const extension = vs.extensions.getExtension("nick-rose-gh.go-local-fim");
+    const extension = vs.extensions.getExtension("nick-rose-gh.openinline");
     await extension.activate();
     assert.ok(extension.isActive);
-    assert.ok(extension.extensionPath.includes("nick-rose-gh.go-local-fim-"));
+    assert.ok(extension.extensionPath.includes("nick-rose-gh.openinline-"));
     const original = doc.getText();
     const pos = doc.lineAt(3).range.end;
     const move = (p) => {
@@ -65,11 +71,21 @@ exports.run = async () => {
       await cmd("deleteLeft");
       await cmd("type", { text: "+" });
     }
+    const live = process.env.OPENINLINE_LIVE_PORT;
+    if (live) {
+      assert.match(live, /^[1-9][0-9]{0,4}$/);
+      await cfg.update("model", process.env.OPENINLINE_LIVE_MODEL || "coder", true);
+      await cfg.update("endpoint", "http://127.0.0.1:" + live + "/v1", true);
+      await sleep(200);
+    }
     await typeLast();
-    await until(
-      () => requests.some((r) => r.prompt.includes("return a +<|fim_suffix|>")),
-      "completion at cursor",
-    );
+    if (live)
+      await until(() => /offered [1-9]/.test(extension.exports.metrics()), "live model offer");
+    else
+      await until(
+        () => requests.some((r) => r.prompt.includes("return a +<|fim_suffix|>")),
+        "completion at cursor",
+      );
     await sleep(250);
     await cmd("workbench.action.focusActiveEditorGroup");
     await sleep(150);
@@ -83,6 +99,11 @@ exports.run = async () => {
     );
     await cmd("undo");
     await until(() => doc.getText() === original, "undo");
+    if (live) {
+      console.log("Live model passed visible suggestion, Tab acceptance and undo.");
+      await cfg.update("endpoint", "http://127.0.0.1:" + server.address().port + "/v1", true);
+      await cfg.update("model", "smoke", true);
+    }
     // A deliberately long result exercises VS Code's real partial-accept path.
     await cmd("editor.action.inlineSuggest.hide");
     reply = " b + a";
@@ -103,6 +124,7 @@ exports.run = async () => {
     const before = requests.length;
     await typeLast();
     await until(() => requests.length > before, "pending stream");
+    assert.equal(extension.exports.status(), "Generating");
     move(new vs.Position(0, 0));
     await until(() => closed >= before + 1, "aborted stream");
     await cmd("editor.action.inlineSuggest.commit");
@@ -113,6 +135,111 @@ exports.run = async () => {
     hold = false;
     reply = "Name";
     await checkContext(folder, editor, requests, cfg);
+    const state = extension.exports.status;
+    const change = async (key, value) => {
+      await cfg.update(key, value, true);
+      await sleep(80);
+    };
+    await cmd("editor.action.inlineSuggest.hide");
+    await change("autoTrigger", false);
+    await until(() => state() === "Manual", "manual mode");
+    await cmd("openInline.toggle");
+    await until(() => state() === "Disabled", "disabled");
+    const start = requests.length;
+    await cmd("type", { text: "N" });
+    await sleep(320);
+    assert.equal(requests.length, start);
+    await cmd("openInline.toggle");
+    await until(() => state() === "Manual", "reenabled");
+    await cmd("type", { text: "a" });
+    await sleep(320);
+    assert.equal(requests.length, start);
+    for (const [key, value] of Object.entries({
+      definitions: false,
+      maxTokens: 47,
+      temperature: 0.35,
+      prefixCharacters: 4,
+      suffixCharacters: 2,
+      debounceMs: 1800,
+      completionCache: false,
+      multiline: "singleLine",
+      customTemplate: "P{{prefix}}S{{suffix}}M",
+      template: "custom",
+    }))
+      await change(key, value);
+    reply = "me\nsecond line";
+    const manual = Date.now();
+    await cmd("openInline.trigger");
+    await until(() => requests.length > start, "manual completion");
+    assert.ok(Date.now() - manual < 1500);
+    const request = requests.at(-1);
+    assert.equal(request.max_tokens, 47);
+    assert.equal(request.temperature, 0.35);
+    assert.equal(request.prompt, "Pv.NaS\n}\nM");
+    await sleep(250);
+    await cmd("editor.action.inlineSuggest.commit");
+    await until(() => doc.getText().includes("return v.Name\n}"), "single line commit");
+    assert.ok(!doc.getText().includes("second line"));
+    await change("template", "qwen");
+    await change("warmUpModel", true);
+    await until(
+      () => requests.some((r) => r.prompt === "// OpenInline warm-up"),
+      "synthetic warmup",
+    );
+    await change("maxTokens", 24);
+    const warm = requests.filter((r) => r.prompt === "// OpenInline warm-up");
+    assert.equal(warm.length, 1);
+    assert.equal(warm[0].max_tokens, 1);
+    await change("warmUpModel", false);
+    await change("autoTrigger", true);
+    await change("debounceMs", 450);
+    const prior = requests.length;
+    await cmd("type", { text: "X" });
+    await sleep(180);
+    assert.equal(requests.length, prior);
+    await cmd("type", { text: "Y" });
+    await sleep(180);
+    assert.equal(requests.length, prior);
+    await until(() => requests.length > prior, "debounced request");
+    assert.equal(requests.length, prior + 1);
+    await cmd("editor.action.inlineSuggest.hide");
+    await change("autoTrigger", false);
+    hold = true;
+    reply = " z";
+    await change("timeoutMs", 150);
+    await cmd("openInline.trigger");
+    await until(() => state() === "Disconnected", "timed out");
+    hold = false;
+    await cmd("openInline.check");
+    assert.equal(modelLists, 1);
+    await until(() => state() === "Manual", "connection recovered");
+    await cmd("notifications.clearAll");
+    await change("endpoint", "https://example.invalid/v1");
+    assert.equal(state(), "Invalid settings");
+    await change("endpoint", "http://127.0.0.1:" + server.address().port + "/v1");
+    reply = "";
+    await change("autoTrigger", true);
+    await editor.edit((e) =>
+      e.delete(new vs.Range(doc.lineAt(3).range.end.translate(0, -2), doc.lineAt(3).range.end)),
+    );
+    await cmd("workbench.action.closeSidebar");
+    await cmd("openInline.stats");
+    await until(
+      () =>
+        vs.window.tabGroups.all.some((g) =>
+          g.tabs.some((t) => t.label === "OpenInline Performance"),
+        ),
+      "dashboard tab",
+    );
+    await writeFile(vs.Uri.joinPath(folder, "dashboard").fsPath, "ok");
+    await until(
+      () => require("node:fs").existsSync(vs.Uri.joinPath(folder, "captured").fsPath),
+      "dashboard capture",
+    );
+    await change("metrics", false);
+    assert.equal(extension.exports.metrics(), "off");
+    await change("metrics", true);
+    assert.match(extension.exports.metrics(), /^calls 0 .*accepted 0 /);
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {

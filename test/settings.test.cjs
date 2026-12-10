@@ -1,0 +1,215 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { createRequire } = require("node:module");
+const { runInThisContext } = require("node:vm");
+const manifest = require("../package.json");
+
+// Load compiled modules with a deterministic host. No patching the real editor or fetching remote URLs.
+function load(name, stubs) {
+  const path = require.resolve("../out/" + name);
+  const local = createRequire(path),
+    result = {};
+  runInThisContext("(function(exports,require){" + readFileSync(path, "utf8") + "\n})", {
+    filename: path,
+  })(result, (id) => stubs[id] ?? local(id));
+  return result;
+}
+function host() {
+  const commands = {},
+    global = {},
+    workspace = {},
+    keys = new Map(),
+    messages = [],
+    calls = [],
+    inputs = [],
+    subscriptions = [];
+  const vs = {
+    ConfigurationTarget: { Global: 1 },
+    StatusBarAlignment: { Right: 2 },
+    commands: {
+      registerCommand: (id, f) => (commands[id] = f),
+      executeCommand: (...args) => calls.push(args),
+    },
+    workspace: {
+      isTrusted: true,
+      getConfiguration: (section) => ({
+        inspect: (key) => ({
+          globalValue: global[key],
+          workspaceValue: workspace[key],
+          defaultValue: manifest.contributes.configuration.properties[section + "." + key].default,
+        }),
+        update: async (key, value, target) => {
+          assert.equal(target, 1);
+          global[key] = value;
+        },
+      }),
+    },
+    window: {
+      activeTextEditor: { document: { languageId: "go" } },
+      createStatusBarItem: () => ({ show() {}, hide() {}, dispose() {} }),
+      showInformationMessage: (m) => messages.push(m),
+      showWarningMessage: (m) => messages.push(m),
+      showErrorMessage: (m) => messages.push(m),
+      showInputBox: async (config) => {
+        assert.ok(config.password);
+        return inputs.shift();
+      },
+      showQuickPick: async (ids) => ids.at(-1),
+    },
+  };
+  const ctx = {
+    extension: { id: "test.openinline" },
+    subscriptions,
+    secrets: {
+      get: async (k) => keys.get(k),
+      store: async (k, v) => keys.set(k, v),
+      delete: async (k) => keys.delete(k),
+    },
+  };
+  const settings = load("settings", { vscode: vs });
+  const invoke = (id) => commands["openInline." + id]();
+  return { settings, vs, ctx, global, workspace, keys, commands, inputs, messages, calls, invoke };
+}
+test("every contributed option is machine-scoped and uses the schema default", () => {
+  const h = host(),
+    cfg = h.settings.settings(),
+    props = manifest.contributes.configuration.properties;
+  assert.equal(Object.keys(props).length, 22);
+  for (const [name, s] of Object.entries(props)) {
+    assert.equal(s.scope, "machine");
+    assert.ok(s.description.length > 15);
+    const id = name.split(".")[1];
+    assert.deepEqual(
+      cfg[{ endpoint: "base", allowRemoteEndpoint: "allowRemote" }[id] || id],
+      s.default,
+    );
+    if (s.minimum !== undefined) {
+      for (const invalid of [s.maximum + 1, s.minimum - 1, NaN, "15"]) {
+        h.global[id] = invalid;
+        assert.throws(() => h.settings.settings());
+      }
+      delete h.global[id];
+    }
+  }
+  Object.assign(h.workspace, {
+    endpoint: "https://example.invalid/v1",
+    allowRemoteEndpoint: true,
+    metrics: true,
+    model: "x",
+  });
+  assert.deepEqual(h.settings.settings(), cfg);
+  for (const bad of [
+    { exclude: [null] },
+    { autoTrigger: "false" },
+    { maxTokens: 1.2 },
+    { template: "custom" },
+    { multiline: "always" },
+    { context: "x" },
+    { allowRemoteEndpoint: "true" },
+  ]) {
+    Object.assign(h.global, bad);
+    assert.throws(() => h.settings.settings());
+    delete h.global[Object.keys(bad)[0]];
+  }
+});
+test("all commands register, keys are scoped, cancel preserves and empty removes, picker and settings use this installation", async (t) => {
+  const h = host(),
+    sent = [];
+  t.mock.method(globalThis, "fetch", async (url, o) => {
+    sent.push(o.headers.get("Authorization"));
+    return new Response('{"data":[{"id":"a"},{"id":"b"}]}');
+  });
+  h.settings.registerCommands(
+    h.ctx,
+    () => h.calls.push("dashboard"),
+    (ok) => h.calls.push(ok),
+  );
+  assert.deepEqual(
+    Object.keys(h.commands).sort(),
+    manifest.contributes.commands.map((c) => c.command).sort(),
+  );
+  h.inputs.push("test-key", undefined, "");
+  await h.invoke("setKey");
+  await h.invoke("setKey");
+  assert.equal(h.keys.size, 1);
+  await h.invoke("selectModel");
+  assert.equal(h.global.model, "b");
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /configured model is listed/);
+  h.global.endpoint = "http://localhost:8080/v1";
+  await h.invoke("check");
+  delete h.global.endpoint;
+  await h.invoke("setKey");
+  assert.equal(h.keys.size, 0);
+  await h.invoke("check");
+  assert.deepEqual(sent, ["Bearer test-key", "Bearer test-key", null, null]);
+  await h.invoke("toggle");
+  assert.equal(h.global.enabled, false);
+  await h.invoke("trigger");
+  assert.match(h.messages.pop(), /Toggle/);
+  await h.invoke("toggle");
+  await h.invoke("trigger");
+  await h.invoke("settings");
+  await h.invoke("stats");
+  assert.deepEqual(h.calls.slice(-3), [
+    ["editor.action.inlineSuggest.trigger"],
+    ["workbench.action.openSettings", "@ext:test.openinline"],
+    "dashboard",
+  ]);
+});
+test("battery transitions block warm-up and invalidate active work, disabled checks do not poll", async (t) => {
+  const h = host();
+  let pending,
+    checks = 0,
+    warm = 0,
+    resets = 0;
+  Object.assign(h.global, { model: "test", warmUpModel: true, pauseOnBattery: true });
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./power": {
+      readPower: () => {
+        checks++;
+        return new Promise((resolve) => (pending = resolve));
+      },
+    },
+    "./transport": {
+      warmUp: async () => {
+        warm++;
+      },
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => resets++);
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((r) => setImmediate(r));
+  assert.ok(rt.paused);
+  pending("battery");
+  await tick();
+  assert.equal(rt.state, "Paused on battery");
+  assert.equal(warm, 0);
+  rt.reload();
+  pending("ac");
+  await tick();
+  assert.equal(rt.state, "Enabled");
+  assert.equal(warm, 1);
+  rt.focus();
+  assert.equal(warm, 1);
+  const end = rt.start();
+  assert.equal(rt.state, "Generating");
+  rt.reload();
+  pending("unknown");
+  await tick();
+  end(false);
+  assert.ok(rt.paused);
+  assert.ok(resets >= 5);
+  h.global.pauseOnBattery = false;
+  rt.reload();
+  await tick();
+  assert.equal(checks, 3);
+  assert.equal(warm, 2);
+  h.vs.workspace.isTrusted = false;
+  rt.reload(true);
+  await tick();
+  assert.equal(warm, 2);
+});

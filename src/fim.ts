@@ -1,4 +1,5 @@
-export type Template = "qwen" | "starcoder";
+export type Template = "qwen" | "starcoder" | "custom";
+export type Multiline = "auto" | "singleLine" | "multiline";
 export type Preset = "compact" | "responsive" | "balanced" | "extended";
 export interface Gap {
   left: string;
@@ -16,15 +17,20 @@ const limits = {
   extended: [8192, 2048],
 } as const;
 
-export function windowFor(gap: Gap, preset: Preset): Gap {
+export function windowFor(
+  gap: Gap,
+  preset: Preset,
+  prefixCharacters = 0,
+  suffixCharacters = 0,
+): Gap {
   // At a new statement the model must infer intent from surrounding code.
   // Inside an expression the local syntax already constrains the next token.
   const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
   const starting = /^[ \t]*[\p{L}_\p{N}]*$/u.test(line);
   const [prefix, suffix] = limits[preset === "responsive" && starting ? "balanced" : preset];
   return {
-    left: gap.left.slice(-prefix).replace(/^[\uDC00-\uDFFF]/, ""),
-    right: gap.right.slice(0, suffix).replace(/[\uD800-\uDBFF]$/, ""),
+    left: gap.left.slice(-(prefixCharacters || prefix)).replace(/^[\uDC00-\uDFFF]/, ""),
+    right: gap.right.slice(0, suffixCharacters || suffix).replace(/[\uD800-\uDBFF]$/, ""),
   };
 }
 
@@ -34,7 +40,13 @@ function indentation(left: string) {
   return /(?:^|\n)([\t ]+)$/.exec(left)?.[1] ?? "";
 }
 
-export function promptFor(gap: Gap, template: Template, snippets: Snippet[], file: string) {
+export function promptFor(
+  gap: Gap,
+  template: Template,
+  snippets: Snippet[],
+  file: string,
+  custom = "",
+) {
   const indent = indentation(gap.left);
   const prefix = gap.left.slice(0, gap.left.length - indent.length);
   const suffix = gap.right && gap.right.length < 1024 ? gap.right + "\n" : gap.right;
@@ -43,8 +55,13 @@ export function promptFor(gap: Gap, template: Template, snippets: Snippet[], fil
     ? snippets.map((s) => `<|file_sep|>${name(s.name)}\n${s.text}\n`).join("") +
       `<|file_sep|>${name(file)}\n`
     : "";
-  if (template === "starcoder") {
+  if (template !== "qwen") {
     const comments = snippets.map((s) => s.text.replace(/^/gm, "// ") + "\n").join("");
+    if (template === "custom") {
+      validateTemplate(custom);
+      const values: Record<string, string> = { prefix, suffix, context: comments };
+      return custom.replace(/\{\{(prefix|suffix|context)\}\}/g, (_, name: string) => values[name]!);
+    }
     return `<fim_prefix>${comments}${prefix}<fim_suffix>${suffix}<fim_middle>`;
   }
   return `${context}<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
@@ -80,7 +97,8 @@ function repeatsTail(text: string, tail: string): boolean {
 }
 
 const special = /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\/s>/;
-export function finish(gap: Gap, raw: string): string {
+export function finish(gap: Gap, raw: string, mode: Multiline = "auto"): string {
+  if (mode === "singleLine") raw = raw.split(/[\r\n]/, 1)[0]!;
   let text = raw.split(special, 1)[0]!.replace(/\r\n/g, "\n");
   if (gap.right.trim()) text = text.split(/(?<=\n})\n+func\s/, 1)[0]!;
   const indent = indentation(gap.left);
@@ -105,15 +123,43 @@ export function finish(gap: Gap, raw: string): string {
       text = text.slice(0, overlap).trimEnd();
     }
   }
+  // Some text-completion servers strip the first space. Restore only a
+  // missing separator before a word in a simple Go expression.
+  if (/^[\p{L}\p{N}_]/u.test(text) && !gap.left.includes("\x60")) {
+    const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
+    if (
+      !/["'\x60]|\/\/|\/\*/.test(line) &&
+      /(?:[\w)\]](?:[ \t]+(?:[+*/%<>&|^-]|==|!=|<=|>=|&&|\|\||:?=)|,))$/.test(line) &&
+      !/\b(?:return|case)\s+[+*^-]$/.test(line)
+    )
+      text = " " + text;
+  }
   return text.trim() ? text : "";
 }
 
-export function boundary(gap: Gap, text: string) {
+export function boundary(gap: Gap, text: string, mode: Multiline = "auto") {
+  if (mode === "singleLine" && /[\r\n]/.test(text)) return true;
   if (special.test(text) || text.length > 4096) return true;
   // A second top-level declaration is outside the current function gap.
   if (/\n}\n+func\s/.test(text) && gap.right.trim()) return true;
   // Wait for an unambiguous repeated line before ending a stream early.
   const first = gap.right.match(/^\n+([^\n]{6,})/)?.[1];
   if (first && text.includes("\n" + first + "\n")) return true;
-  return !gap.right.trim() && /\n}\s*$/.test(text) && braceDepth(gap.left + text) === 0;
+  return (
+    mode !== "multiline" &&
+    !gap.right.trim() &&
+    /\n}\s*$/.test(text) &&
+    braceDepth(gap.left + text) === 0
+  );
+}
+
+export function validateTemplate(value: string) {
+  if (
+    value.length > 4096 ||
+    value.split("{{prefix}}").length !== 2 ||
+    value.split("{{suffix}}").length !== 2 ||
+    value.split("{{context}}").length > 2 ||
+    /\{\{|\}\}/.test(value.replace(/\{\{(prefix|suffix|context)\}\}/g, ""))
+  )
+    throw Error("Invalid custom template");
 }

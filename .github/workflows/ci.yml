@@ -1,14 +1,20 @@
 name: Extension checks
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: ["**"]
+  workflow_call:
 permissions:
   contents: read
 
 jobs:
-  test:
+  package:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -18,12 +24,68 @@ jobs:
       - run: npm test
       - run: npm run package
       - run: npm run verify:package
-      - name: Install VS Code for the isolated smoke test
+      - run: sha256sum openinline.vsix > openinline.vsix.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-vsix
+          path: |
+            openinline.vsix
+            openinline.vsix.sha256
+          if-no-files-found: error
+
+  editor:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            version: "1.96.0"
+          - os: ubuntu-latest
+            version: latest
+          - os: macos-latest
+            version: latest
+          - os: windows-latest
+            version: latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CODE_VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-vsix
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Test the packaged extension on Linux
+        if: runner.os == 'Linux'
         run: |
-          curl --fail --location --retry 2 'https://update.code.visualstudio.com/latest/linux-x64/stable' -o "$RUNNER_TEMP/code.tar.gz"
+          curl -fsSL --retry 3 "https://update.code.visualstudio.com/$CODE_VERSION/linux-x64/stable" -o "$RUNNER_TEMP/code.tar.gz"
           tar xzf "$RUNNER_TEMP/code.tar.gz" -C "$RUNNER_TEMP"
-      - name: Exercise the packaged extension
-        run: |
           export CODE_BINARY="$RUNNER_TEMP/VSCode-linux-x64/code"
           export CODE_CLI="$RUNNER_TEMP/VSCode-linux-x64/bin/code"
           xvfb-run -a node test/editor/run.cjs
+      - name: Test the packaged extension on macOS
+        if: runner.os == 'macOS'
+        run: |
+          curl -fsSL --retry 3 "https://update.code.visualstudio.com/$CODE_VERSION/darwin-universal/stable" -o "$RUNNER_TEMP/code.zip"
+          ditto -xk "$RUNNER_TEMP/code.zip" "$RUNNER_TEMP/vscode"
+          export CODE_CLI="$RUNNER_TEMP/vscode/Visual Studio Code.app/Contents/Resources/app/bin/code"
+          export CODE_BINARY="$RUNNER_TEMP/vscode/Visual Studio Code.app/Contents/MacOS/Code"
+          if [ ! -x "$CODE_BINARY" ]; then export CODE_BINARY="$(dirname "$CODE_BINARY")/Electron"; fi
+          node test/editor/run.cjs
+      - name: Test the packaged extension on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://update.code.visualstudio.com/$env:CODE_VERSION/win32-x64-archive/stable" -OutFile "$env:RUNNER_TEMP/code.zip"
+          Expand-Archive "$env:RUNNER_TEMP/code.zip" "$env:RUNNER_TEMP/vscode"
+          $env:CODE_BINARY = "$env:RUNNER_TEMP/vscode/Code.exe"
+          node test/editor/run.cjs

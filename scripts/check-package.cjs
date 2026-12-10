@@ -4,7 +4,8 @@ const { execFileSync } = require("node:child_process");
 const assert = require("node:assert/strict");
 const { readFileSync, readdirSync } = require("node:fs");
 
-const archive = "go-local-fim.vsix";
+const archive = "openinline.vsix";
+const icon = "assets/open-cursor.png";
 const entries = execFileSync("unzip", ["-Z1", archive], { encoding: "utf8" }).trim().split(/\r?\n/);
 const modules = readdirSync("src")
   .filter((f) => f.endsWith(".ts"))
@@ -12,16 +13,27 @@ const modules = readdirSync("src")
 const allowed = [
   "[Content_Types].xml",
   "extension.vsixmanifest",
-  ...["package.json", "LICENSE.txt", "readme.md", "changelog.md", ...modules].map(
+  ...["package.json", "LICENSE.txt", "readme.md", "changelog.md", icon, ...modules].map(
     (f) => "extension/" + f,
   ),
 ];
 assert.deepEqual(entries.sort(), allowed.sort());
 const read = (file) => execFileSync("unzip", ["-p", archive, "extension/" + file]);
 const manifest = JSON.parse(read("package.json"));
+const xml = execFileSync("unzip", ["-p", archive, "extension.vsixmanifest"], { encoding: "utf8" });
+assert.match(xml, /Microsoft\.VisualStudio\.Code\.PreRelease" Value="true"/);
+assert.match(xml, /<Icon>extension\/assets\/open-cursor\.png<\/Icon>/);
+assert.equal(manifest.preview, true);
+assert.equal(manifest.name, "openinline");
+assert.equal(manifest.icon, icon);
+const png = read(icon);
+assert.deepEqual(png, readFileSync(icon));
+assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+assert.equal(png.readUInt32BE(16), png.readUInt32BE(20));
+assert.ok(png.readUInt32BE(16) >= 128);
 assert.equal(manifest.license, "MIT");
 assert.equal(manifest.version, require("../package.json").version);
 assert.deepEqual(manifest.dependencies ?? {}, {});
 assert.deepEqual(read("LICENSE.txt"), readFileSync("LICENSE"));
 for (const module of modules) assert.deepEqual(read(module), readFileSync(module));
-console.log("Verified package contents, compiled modules and license.");
+console.log("Verified package contents, icon, compiled modules and license.");

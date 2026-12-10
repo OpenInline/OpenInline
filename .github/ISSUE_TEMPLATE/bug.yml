@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a reproducible completion or setup problem
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "For potential security or privacy issues, follow SECURITY.md. Remove keys, private code, endpoints, usernames and paths."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Give OS, CPU, VS Code and extension versions, server version, public model family, quantization and FIM template.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Use a minimal invented Go example, mark the cursor, and include only relevant sanitized settings.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Include the status bar state and whether a manual trigger works.
+    validations:
+      required: true

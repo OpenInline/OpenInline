@@ -1,0 +1,316 @@
+{
+  "summary": {
+    "model": "original",
+    "listed": true,
+    "rounds": 3,
+    "cases": 12,
+    "attempts": 36,
+    "errors": 0,
+    "offers": 36,
+    "matches": 36,
+    "exact": 33,
+    "formatted": 36,
+    "over1500": 0,
+    "firstP50": 28.8,
+    "p50": 45.4,
+    "p95": 53.4
+  },
+  "warm": {
+    "ms": 45.4,
+    "first": 34.7,
+    "offered": true,
+    "match": true,
+    "exact": true,
+    "formatted": true
+  },
+  "samples": [
+    {
+      "ms": 42.8,
+      "first": 32.5,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 38.3,
+      "first": 29.2,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 46.3,
+      "first": 36.5,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 53.4,
+      "first": 28.9,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.6,
+      "first": 28.8,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 35.8,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 53.5,
+      "first": 29.1,
+      "offered": true,
+      "match": true,
+      "exact": false,
+      "formatted": true
+    },
+    {
+      "ms": 38.2,
+      "first": 28.9,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 37.7,
+      "first": 28.5,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.5,
+      "first": 28.7,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.5,
+      "first": 28.8,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.5,
+      "first": 36,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 37.9,
+      "first": 28.7,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 37.8,
+      "first": 28.6,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 35.8,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 53,
+      "first": 28.7,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 28.7,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.6,
+      "first": 36.1,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 52.9,
+      "first": 28.6,
+      "offered": true,
+      "match": true,
+      "exact": false,
+      "formatted": true
+    },
+    {
+      "ms": 37.9,
+      "first": 28.5,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 38.5,
+      "first": 29.1,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.5,
+      "first": 28.8,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 28.7,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 36,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 37.7,
+      "first": 28.5,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 38,
+      "first": 28.7,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.5,
+      "first": 36.1,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 52.9,
+      "first": 28.6,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 28.6,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 35.9,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 52.9,
+      "first": 28.6,
+      "offered": true,
+      "match": true,
+      "exact": false,
+      "formatted": true
+    },
+    {
+      "ms": 37.9,
+      "first": 28.9,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 37.9,
+      "first": 28.6,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.7,
+      "first": 28.8,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.7,
+      "first": 28.9,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    },
+    {
+      "ms": 45.4,
+      "first": 35.9,
+      "offered": true,
+      "match": true,
+      "exact": true,
+      "formatted": true
+    }
+  ]
+}

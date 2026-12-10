@@ -1,0 +1,183 @@
+import * as vs from "vscode";
+import { readPower, type Power } from "./power";
+import { settings, secretName, section } from "./settings";
+import { warmUp } from "./transport";
+import { Metrics } from "./metrics";
+
+export class Runtime {
+  stats = new Metrics();
+  config?: ReturnType<typeof settings>;
+  private power: Power = "unknown";
+  private bar = vs.window.createStatusBarItem("openInline", vs.StatusBarAlignment.Right, 50);
+  private panel?: vs.WebviewPanel;
+  private refresh?: NodeJS.Timeout;
+  private timer?: NodeJS.Timeout;
+  private warm?: AbortController;
+  private warmed?: string;
+  private epoch = 0;
+  private active = 0;
+  private failed = false;
+  constructor(
+    private secrets: vs.SecretStorage,
+    private reset: () => void,
+  ) {
+    this.bar.name = "OpenInline";
+    this.bar.command = "openInline.toggle";
+    this.reload();
+  }
+  get paused() {
+    return this.config?.pauseOnBattery && this.power !== "ac";
+  }
+  get state() {
+    if (!this.config) return "Invalid settings";
+    if (!this.config.enabled) return "Disabled";
+    if (!this.config.model) return "Select model";
+    if (this.paused)
+      return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
+    if (this.active) return "Generating";
+    if (this.warm) return "Warming up";
+    if (this.failed) return "Disconnected";
+    return this.config.autoTrigger ? "Enabled" : "Manual";
+  }
+  private render() {
+    const state = this.state;
+    this.bar.text =
+      (this.active || this.warm
+        ? "$(sync~spin) "
+        : this.failed || !this.config
+          ? "$(warning) "
+          : "$(code) ") +
+      "OpenInline: " +
+      state;
+    this.bar.tooltip =
+      "OpenInline — " +
+      state +
+      ". Click to toggle autocomplete. " +
+      (this.config?.allowRemote ? "Remote HTTPS permitted. " : "") +
+      "Use OpenInline: Open Settings to configure.";
+    if (vs.window.activeTextEditor?.document.languageId === "go") this.bar.show();
+    else this.bar.hide();
+  }
+  dashboard() {
+    if (!this.panel) {
+      const panel = (this.panel = vs.window.createWebviewPanel(
+        "openInline.performance",
+        "OpenInline Performance",
+        { viewColumn: vs.ViewColumn.Beside, preserveFocus: true },
+        { enableScripts: false, localResourceRoots: [] },
+      ));
+      panel.onDidDispose(() => {
+        this.panel = undefined;
+        clearInterval(this.refresh);
+      });
+      this.refresh = setInterval(() => this.updatePanel(), 1000);
+    } else this.panel.reveal(undefined, true);
+    this.updatePanel();
+  }
+  private updatePanel() {
+    if (this.panel) {
+      const html = this.stats.html(!!this.config?.metrics);
+      if (this.panel.webview.html !== html) this.panel.webview.html = html;
+    }
+  }
+  connection(ok: boolean) {
+    this.failed = !ok;
+    this.render();
+  }
+  start() {
+    const epoch = this.epoch;
+    this.active++;
+    this.render();
+    return (ok?: boolean) => {
+      if (epoch !== this.epoch) return;
+      this.active--;
+      if (ok !== undefined) this.failed = !ok;
+      this.render();
+    };
+  }
+  reload(secret = false) {
+    this.epoch++;
+    this.active = 0;
+    this.failed = false;
+    clearInterval(this.timer);
+    this.warm?.abort();
+    this.warm = undefined;
+    if (secret) this.warmed = undefined;
+    this.reset();
+    try {
+      this.config = settings();
+    } catch {
+      this.config = undefined;
+    }
+    if (vs.workspace.getConfiguration(section).inspect("metrics")?.globalValue !== true)
+      this.stats = new Metrics();
+    this.updatePanel();
+    this.power = "unknown";
+    if (this.config?.pauseOnBattery) {
+      const epoch = this.epoch;
+      const poll = async () => {
+        const next = await readPower();
+        if (epoch !== this.epoch) return;
+        this.power = next;
+        if (this.paused) {
+          this.reset();
+          this.warm?.abort();
+          this.warmed = undefined;
+        }
+        this.focus();
+      };
+      this.timer = setInterval(poll, 30000);
+      void poll();
+    }
+    this.focus();
+  }
+  focus() {
+    this.render();
+    const cfg = this.config;
+    if (
+      !vs.workspace.isTrusted ||
+      vs.window.activeTextEditor?.document.languageId !== "go" ||
+      !cfg?.enabled ||
+      !cfg.warmUpModel ||
+      !cfg.model ||
+      this.paused
+    ) {
+      if (!cfg?.warmUpModel || !cfg?.enabled || !cfg?.model) this.warmed = undefined;
+      return;
+    }
+    const id = JSON.stringify([cfg.base, cfg.model]);
+    if (this.warmed === id || this.warm) return;
+    const controller = (this.warm = new AbortController());
+    this.render();
+    void (async () => {
+      try {
+        const key = await this.secrets.get(secretName(cfg.base));
+        controller.signal.throwIfAborted();
+        await warmUp(
+          { base: cfg.base, allowRemote: cfg.allowRemote, key },
+          cfg.model,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
+        );
+        if (!controller.signal.aborted) {
+          this.warmed = id;
+          this.failed = false;
+        }
+      } catch {
+        if (!controller.signal.aborted) this.failed = true;
+      } finally {
+        if (this.warm === controller) {
+          this.warm = undefined;
+          this.render();
+        }
+      }
+    })();
+  }
+  dispose() {
+    this.epoch++;
+    clearInterval(this.timer);
+    clearInterval(this.refresh);
+    this.warm?.abort();
+    this.panel?.dispose();
+    this.bar.dispose();
+  }
+}

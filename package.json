@@ -1,7 +1,8 @@
 {
-  "name": "go-local-fim",
-  "displayName": "Go Local FIM",
-  "description": "Local inline completions for Go with optional gopls context and OpenAI-compatible streaming.",
+  "name": "openinline",
+  "displayName": "OpenInline – Fast Local AI Autocomplete",
+  "icon": "assets/open-cursor.png",
+  "description": "Local AI code completion for Go with inline suggestions, optional gopls context and streaming from oMLX, llama.cpp or an OpenAI-compatible FIM server.",
   "publisher": "nick-rose-gh",
   "version": "0.1.0",
   "license": "MIT",
@@ -32,11 +33,12 @@
     "build": "tsc -p .",
     "test": "npm run build && node --test test/*.test.cjs",
     "vscode:prepublish": "npm run build",
-    "package": "vsce package --no-dependencies --allow-missing-repository --out go-local-fim.vsix",
+    "package": "vsce package --no-dependencies --pre-release --githubBranch main --out openinline.vsix",
     "test:editor": "npm run package && node test/editor/run.cjs",
-    "format": "prettier --write src test scripts package.json tsconfig.json",
-    "format:check": "prettier --check src test scripts package.json tsconfig.json",
-    "verify:package": "node scripts/check-package.cjs"
+    "format": "prettier --write src test scripts benchmarks/run.cjs package.json tsconfig.json",
+    "format:check": "prettier --check src test scripts benchmarks/run.cjs package.json tsconfig.json",
+    "verify:package": "node scripts/check-package.cjs",
+    "benchmark": "node benchmarks/run.cjs"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
@@ -48,63 +50,79 @@
   "contributes": {
     "commands": [
       {
-        "command": "goLocalFim.selectModel",
+        "command": "openInline.selectModel",
         "title": "Select Model",
-        "category": "Go Local FIM"
+        "category": "OpenInline"
       },
       {
-        "command": "goLocalFim.setKey",
+        "command": "openInline.setKey",
         "title": "Set or Clear API Key",
-        "category": "Go Local FIM"
+        "category": "OpenInline"
       },
       {
-        "command": "goLocalFim.check",
+        "command": "openInline.check",
         "title": "Check Connection",
-        "category": "Go Local FIM"
+        "category": "OpenInline"
       },
       {
-        "command": "goLocalFim.stats",
-        "title": "Show Session Metrics",
-        "category": "Go Local FIM"
+        "command": "openInline.stats",
+        "title": "Show Performance Dashboard",
+        "category": "OpenInline"
       },
       {
-        "command": "goLocalFim.settings",
+        "command": "openInline.settings",
         "title": "Open Settings",
-        "category": "Go Local FIM"
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.toggle",
+        "title": "Toggle Autocomplete",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.trigger",
+        "title": "Trigger Completion",
+        "category": "OpenInline"
       }
     ],
     "configuration": {
-      "title": "Go Local FIM",
+      "title": "OpenInline",
       "properties": {
-        "goLocalFim.enabled": {
+        "openInline.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable inline suggestions for Go.",
           "scope": "machine"
         },
-        "goLocalFim.endpoint": {
+        "openInline.endpoint": {
           "type": "string",
           "default": "http://127.0.0.1:8000/v1",
-          "description": "Loopback OpenAI-compatible API base URL. Redirects are blocked.",
+          "description": "OpenAI-compatible API base including /v1. Loopback only unless remote HTTPS is explicitly enabled. Redirects are blocked.",
           "scope": "machine"
         },
-        "goLocalFim.model": {
+        "openInline.model": {
           "type": "string",
           "default": "",
-          "description": "Model ID for text completions. Use Go Local FIM: Select Model to choose one.",
+          "description": "Model ID for text completions. Use OpenInline: Select Model to choose one.",
           "scope": "machine"
         },
-        "goLocalFim.template": {
+        "openInline.template": {
           "type": "string",
           "default": "qwen",
           "description": "Fill-in-the-middle token format.",
           "scope": "machine",
           "enum": [
             "qwen",
-            "starcoder"
+            "starcoder",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "Qwen Coder FIM markers.",
+            "StarCoder FIM markers.",
+            "Use the customTemplate setting."
           ]
         },
-        "goLocalFim.context": {
+        "openInline.context": {
           "type": "string",
           "default": "responsive",
           "description": "Prefix and suffix limits in characters.",
@@ -122,13 +140,13 @@
             "8192 / 2048"
           ]
         },
-        "goLocalFim.definitions": {
+        "openInline.definitions": {
           "type": "boolean",
           "default": true,
           "description": "Include relevant Go declarations from this trusted workspace folder.",
           "scope": "machine"
         },
-        "goLocalFim.lookupMs": {
+        "openInline.lookupMs": {
           "type": "number",
           "default": 20,
           "description": "Time budget for Go definition lookup in milliseconds.",
@@ -136,7 +154,7 @@
           "minimum": 1,
           "maximum": 200
         },
-        "goLocalFim.timeoutMs": {
+        "openInline.timeoutMs": {
           "type": "number",
           "default": 1500,
           "description": "Maximum completion request time in milliseconds.",
@@ -144,7 +162,7 @@
           "minimum": 100,
           "maximum": 10000
         },
-        "goLocalFim.exclude": {
+        "openInline.exclude": {
           "type": "array",
           "default": [],
           "description": "Additional workspace-relative file globs to exclude from completions and context.",
@@ -153,11 +171,104 @@
             "type": "string"
           }
         },
-        "goLocalFim.metrics": {
+        "openInline.metrics": {
           "type": "boolean",
           "default": false,
           "description": "Keep aggregate timing and reuse counters in memory. No code, paths or telemetry.",
           "scope": "machine"
+        },
+        "openInline.debounceMs": {
+          "type": "integer",
+          "default": 0,
+          "scope": "machine",
+          "description": "Wait this many milliseconds after typing before starting an automatic request. Manual requests skip the delay.",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "openInline.maxTokens": {
+          "type": "integer",
+          "default": 128,
+          "scope": "machine",
+          "description": "Maximum number of new tokens per suggestion. Lower this for faster short completions.",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "openInline.temperature": {
+          "type": "number",
+          "default": 0.1,
+          "scope": "machine",
+          "description": "Sampling temperature. Set 0 for greedy decoding where supported.",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "openInline.autoTrigger": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Request suggestions while typing. Turn off to use OpenInline: Trigger Completion manually."
+        },
+        "openInline.completionCache": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Reuse matching in-flight and completed suggestions for typed text. Disable to start a fresh request every time."
+        },
+        "openInline.prefixCharacters": {
+          "type": "integer",
+          "default": 0,
+          "scope": "machine",
+          "description": "Maximum characters before the cursor. Zero uses the context preset. Related declarations are counted separately.",
+          "minimum": 0,
+          "maximum": 32768
+        },
+        "openInline.suffixCharacters": {
+          "type": "integer",
+          "default": 0,
+          "scope": "machine",
+          "description": "Maximum characters after the cursor. Zero uses the context preset.",
+          "minimum": 0,
+          "maximum": 16384
+        },
+        "openInline.pauseOnBattery": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Suspend suggestions and warm-up on battery power. Checks the extension host every 30 seconds. Unknown power state also pauses."
+        },
+        "openInline.customTemplate": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "With template set to custom, include {{prefix}} and {{suffix}} once each. Optional {{context}} inserts commented declarations.",
+          "maxLength": 4096
+        },
+        "openInline.allowRemoteEndpoint": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Allow a non-loopback HTTPS endpoint to receive code, optional related declarations and its stored key. Only enable for a trusted server."
+        },
+        "openInline.warmUpModel": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Send a one-token synthetic prompt when a configured model becomes active in a Go editor. May load weights and incur server charges."
+        },
+        "openInline.multiline": {
+          "type": "string",
+          "default": "auto",
+          "scope": "machine",
+          "description": "Control where generated suggestions stop.",
+          "enum": [
+            "auto",
+            "singleLine",
+            "multiline"
+          ],
+          "enumDescriptions": [
+            "Use Go-aware block and suffix boundaries.",
+            "Stop at the first line break.",
+            "Allow multiple lines through the model stop, subject to output and suffix guards."
+          ]
         }
       }
     }
@@ -166,5 +277,25 @@
     "@vscode/vsce": {
       "minimatch": "11.0.12"
     }
-  }
+  },
+  "preview": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nick-rose-gh/openinline.git"
+  },
+  "homepage": "https://github.com/nick-rose-gh/openinline#readme",
+  "bugs": {
+    "url": "https://github.com/nick-rose-gh/openinline/issues"
+  },
+  "keywords": [
+    "autocomplete",
+    "inline completion",
+    "Go",
+    "gopls",
+    "local AI",
+    "FIM",
+    "llama.cpp",
+    "oMLX",
+    "Qwen"
+  ]
 }

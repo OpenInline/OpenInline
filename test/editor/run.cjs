@@ -6,12 +6,15 @@ const path = require("node:path");
 const os = require("node:os");
 const { setTimeout: sleep } = require("node:timers/promises");
 const { once } = require("node:events");
+const windows = process.platform === "win32";
 const cli = process.env.CODE_CLI || "code";
 const binary =
   process.env.CODE_BINARY ||
   (process.platform === "darwin"
     ? "/Applications/Visual Studio Code.app/Contents/MacOS/Code"
-    : "/usr/share/code/code");
+    : windows
+      ? path.join(process.env.LOCALAPPDATA, "Programs", "Microsoft VS Code", "Code.exe")
+      : "/usr/share/code/code");
 const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "fim-smoke-")));
 const profile = path.join(temp, "profile"),
   extensions = path.join(temp, "extensions");
@@ -54,6 +57,13 @@ async function run() {
       "update.mode": "none",
       "telemetry.telemetryLevel": "off",
       "editor.inlineSuggest.enabled": true,
+      "editor.fontSize": 19,
+      "editor.minimap.enabled": false,
+      "editor.stickyScroll.enabled": false,
+      "workbench.colorTheme": "Default Dark Modern",
+      "workbench.tips.enabled": false,
+      "editor.inlineSuggest.showToolbar": "never",
+      "editor.inlineSuggest.suppressSuggestions": true,
       "editor.quickSuggestions": false,
       "editor.suggestOnTriggerCharacters": false,
       "editor.wordBasedSuggestions": "off",
@@ -62,8 +72,8 @@ async function run() {
       "git.enabled": false,
       "workbench.startupEditor": "none",
       "workbench.secondarySideBar.defaultVisibility": "hidden",
-      "goLocalFim.model": "smoke",
-      "goLocalFim.metrics": true,
+      "openInline.model": "smoke",
+      "openInline.metrics": true,
     }),
   );
   fs.writeFileSync(path.join(workspace, "go.mod"), "module example.test/smoke\n\ngo 1.22\n");
@@ -74,15 +84,28 @@ async function run() {
   const env = { ...process.env, HOME: temp };
   delete env.ELECTRON_RUN_AS_NODE;
   const install = spawnSync(
-    cli,
-    [...flags, "--install-extension", path.resolve("go-local-fim.vsix"), "--force"],
-    { env, stdio: "inherit", timeout: 30000 },
+    windows ? binary : cli,
+    [
+      ...(windows ? [path.join(path.dirname(binary), "resources", "app", "out", "cli.js")] : []),
+      ...flags,
+      "--install-extension",
+      path.resolve("openinline.vsix"),
+      "--force",
+    ],
+    {
+      env: windows ? { ...env, ELECTRON_RUN_AS_NODE: "1" } : env,
+      stdio: "inherit",
+      timeout: 60000,
+    },
   );
   if (install.status !== 0) throw Error("Failed to install VSIX");
   const host = spawn(
     binary,
     [
       ...flags,
+      ...(process.env.OPENINLINE_CONTAINER === "1"
+        ? ["--no-sandbox", "--disable-dev-shm-usage"]
+        : []),
       "--extensionDevelopmentPath=" + __dirname,
       "--extensionTestsPath=" + path.join(__dirname, "suite.cjs"),
       "--disable-workspace-trust",
@@ -141,9 +164,32 @@ async function run() {
       sessionId,
     );
     if (!result.value) throw Error("Missing visible inline suggestion in sum.go");
+    if (process.env.OPENINLINE_SCREENSHOT) {
+      const { result: box } = await send(
+        "Runtime.evaluate",
+        {
+          expression: `(()=>{const r=document.querySelector('.monaco-editor[data-uri^="file:"]').getBoundingClientRect();return {x:r.x,y:r.y,width:Math.min(740,r.width),height:Math.min(240,r.height),scale:2}})()`,
+          returnByValue: true,
+        },
+        sessionId,
+      );
+      const { data } = await send(
+        "Page.captureScreenshot",
+        { format: "png", clip: box.value },
+        sessionId,
+      );
+      fs.writeFileSync(process.env.OPENINLINE_SCREENSHOT, Buffer.from(data, "base64"));
+    }
     const tab = { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
     await send("Input.dispatchKeyEvent", { ...tab, type: "rawKeyDown" }, sessionId);
     await send("Input.dispatchKeyEvent", { ...tab, type: "keyUp" }, sessionId);
+    await wait("dashboard");
+    await sleep(700);
+    if (process.env.OPENINLINE_DASHBOARD) {
+      const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+      fs.writeFileSync(process.env.OPENINLINE_DASHBOARD, Buffer.from(data, "base64"));
+    }
+    mark("captured");
     await wait("passed");
     console.log("Installed VSIX passed editor validation.");
   } finally {
