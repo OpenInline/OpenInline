@@ -2,6 +2,8 @@
 
 The [benchmark runner](run.cjs) sends 12 short Go examples to a local server. It uses OpenInline's prompt builder, streaming client and stopping rules. It reads no project code or editor settings.
 
+For TypeScript, Node.js, Python and Java, see the [additional completion samples](languages/README.md).
+
 ## Run the benchmark
 
 Install Node.js 22 or 24 and Go with `gofmt` on your PATH. Start a [local server](../README.md#server-examples) that supports `GET /models` and `POST /completions`. Run the following from the repository root, substituting your API base, model ID and number of passes (1–100).

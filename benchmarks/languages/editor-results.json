@@ -1,0 +1,170 @@
+[
+  {
+    "language": "typescript",
+    "id": "sum",
+    "insert": " b",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "typescript",
+    "id": "property",
+    "insert": "email",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "typescript",
+    "id": "generic",
+    "insert": "0",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "typescript",
+    "id": "map",
+    "insert": "n * 2",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "typescript",
+    "id": "fallback",
+    "insert": "fallback",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "typescript",
+    "id": "loop",
+    "insert": "\n  for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+    "exact": false,
+    "pass": true
+  },
+  {
+    "language": "nodejs",
+    "id": "sum",
+    "insert": " b",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "nodejs",
+    "id": "path",
+    "insert": "extname",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "nodejs",
+    "id": "buffer",
+    "insert": "from",
+    "exact": false,
+    "pass": false
+  },
+  {
+    "language": "nodejs",
+    "id": "json",
+    "insert": "parse",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "nodejs",
+    "id": "url",
+    "insert": "hostname",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "nodejs",
+    "id": "loop",
+    "insert": "\n  for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+    "exact": false,
+    "pass": true
+  },
+  {
+    "language": "python",
+    "id": "sum",
+    "insert": " b",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "python",
+    "id": "slice",
+    "insert": "::-1",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "python",
+    "id": "dictionary",
+    "insert": "0",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "python",
+    "id": "comprehension",
+    "insert": "n ** 2",
+    "exact": false,
+    "pass": true
+  },
+  {
+    "language": "python",
+    "id": "path",
+    "insert": "stem",
+    "exact": false,
+    "pass": false
+  },
+  {
+    "language": "python",
+    "id": "loop",
+    "insert": "   for value in values:\n        total += value",
+    "exact": false,
+    "pass": false
+  },
+  {
+    "language": "java",
+    "id": "sum",
+    "insert": " b;\n    }\n\n    static int sum(int a, int b, int c) {\n        return a + b + c;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Demo.sum(10, 20));\n        System.out.println(Demo.sum(10, 20, 30))",
+    "exact": false,
+    "pass": true
+  },
+  {
+    "language": "java",
+    "id": "length",
+    "insert": "length",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "java",
+    "id": "array",
+    "insert": "1",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "java",
+    "id": "math",
+    "insert": "max(a, b);\n    }\n\n    static double larger(double a, double b) {\n        return Math.max(a, b);\n    }\n\n    static String larger(String a, String b) {\n        return Math.max(a, b);\n    }\n\n    static char larger(char a, char b) {\n        return Math.max(a, b);\n    }\n\n    static boolean larger(boolean a, boolean b) {\n        return Math.max(a, b);\n    }\n\n    static byte larger(byte a, byte b) {\n        return Math.max(a, b);\n    }\n\n    static short larger(short a, short b) {\n        return Math.max(a",
+    "exact": false,
+    "pass": false
+  },
+  {
+    "language": "java",
+    "id": "list",
+    "insert": "get",
+    "exact": true,
+    "pass": true
+  },
+  {
+    "language": "java",
+    "id": "loop",
+    "insert": "       for (int value : values) {\n            total += value;\n        }",
+    "exact": false,
+    "pass": true
+  }
+]

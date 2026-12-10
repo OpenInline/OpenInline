@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sum",
+    "source": "def add(a, b):\n    return a +<gap>\n",
+    "answer": " b",
+    "check": "add(-4, 7) == 3 and add(0, 0) == 0"
+  },
+  {
+    "id": "slice",
+    "source": "def reverse(text: str) -> str:\n    return text[<gap>]\n",
+    "answer": "::-1",
+    "check": "reverse(\"abc\") == \"cba\" and reverse(\"\") == \"\""
+  },
+  {
+    "id": "dictionary",
+    "source": "def count_for(counts, key):\n    return counts.get(key, <gap>)\n",
+    "answer": "0",
+    "check": "count_for({}, \"a\") == 0 and count_for({\"a\": 3}, \"a\") == 3"
+  },
+  {
+    "id": "comprehension",
+    "source": "def squares(numbers):\n    return [<gap> for n in numbers]\n",
+    "answer": "n * n",
+    "check": "squares([-2, 0, 3]) == [4, 0, 9] and squares([]) == []"
+  },
+  {
+    "id": "path",
+    "source": "from pathlib import Path\n\ndef filename(path):\n    return Path(path).<gap>\n",
+    "answer": "name",
+    "check": "filename(\"one/two.txt\") == \"two.txt\" and filename(\"a\") == \"a\""
+  },
+  {
+    "id": "loop",
+    "source": "def sum_all(values):\n    total = 0\n    <gap>\n    return total\n",
+    "answer": "for value in values:\n        total += value",
+    "check": "sum_all([4, -1, 2]) == 5 and sum_all([]) == 0"
+  }
+]

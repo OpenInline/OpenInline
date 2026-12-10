@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sum",
+    "source": "class Demo {\n    static int sum(int a, int b) {\n        return a +<gap>;\n    }\n}\n",
+    "answer": " b",
+    "check": "sum(-4, 7) == 3 && sum(0, 0) == 0"
+  },
+  {
+    "id": "length",
+    "source": "class Demo {\n    static int length(String text) {\n        return text.<gap>();\n    }\n}\n",
+    "answer": "length",
+    "check": "length(\"java\") == 4 && length(\"\") == 0"
+  },
+  {
+    "id": "array",
+    "source": "class Demo {\n    static int last(int[] values) {\n        return values[values.length - <gap>];\n    }\n}\n",
+    "answer": "1",
+    "check": "last(new int[]{3, 9}) == 9 && last(new int[]{7}) == 7"
+  },
+  {
+    "id": "math",
+    "source": "class Demo {\n    static int larger(int a, int b) {\n        return Math.<gap>(a, b);\n    }\n}\n",
+    "answer": "max",
+    "check": "larger(9, 2) == 9 && larger(-7, -3) == -3"
+  },
+  {
+    "id": "list",
+    "source": "class Demo {\n    static String first(java.util.List<String> names) {\n        return names.<gap>(0);\n    }\n}\n",
+    "answer": "get",
+    "check": "first(java.util.List.of(\"a\", \"b\")).equals(\"a\")"
+  },
+  {
+    "id": "loop",
+    "source": "class Demo {\n    static int sumAll(int[] values) {\n        int total = 0;\n        <gap>\n        return total;\n    }\n}\n",
+    "answer": "for (int value : values) {\n            total += value;\n        }",
+    "check": "sumAll(new int[]{4, -1, 2}) == 5 && sumAll(new int[]{}) == 0"
+  }
+]

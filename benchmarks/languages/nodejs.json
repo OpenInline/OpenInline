@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sum",
+    "source": "function sum(a, b) {\n  return a +<gap>;\n}\n",
+    "answer": " b",
+    "check": "sum(-4, 7) === 3 && sum(0, 0) === 0"
+  },
+  {
+    "id": "path",
+    "source": "const path = require(\"node:path\");\nfunction extension(filename) {\n  return path.<gap>(filename);\n}\n",
+    "answer": "extname",
+    "check": "extension(\"one/a.tar.gz\") === \".gz\" && extension(\"README\") === \"\""
+  },
+  {
+    "id": "buffer",
+    "source": "function utf8Bytes(text) {\n  return Buffer.<gap>(text, \"utf8\");\n}\n",
+    "answer": "byteLength",
+    "check": "utf8Bytes(\"é猫\") === 5 && utf8Bytes(\"\") === 0"
+  },
+  {
+    "id": "json",
+    "source": "function parseConfig(text) {\n  return JSON.<gap>(text);\n}\n",
+    "answer": "parse",
+    "check": "parseConfig('{\"port\":80}').port === 80 && parseConfig(\"false\") === false"
+  },
+  {
+    "id": "url",
+    "source": "function hostname(url) {\n  return new URL(url).<gap>;\n}\n",
+    "answer": "hostname",
+    "check": "hostname(\"https://example.org:8080/x\") === \"example.org\""
+  },
+  {
+    "id": "loop",
+    "source": "function sumAll(values) {\n  let total = 0;\n  <gap>\n  return total;\n}\n",
+    "answer": "for (const value of values) {\n    total += value;\n  }",
+    "check": "sumAll([4, -1, 2]) === 5 && sumAll([]) === 0"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sum",
+    "source": "function sum(a: number, b: number): number {\n  return a +<gap>;\n}\n",
+    "answer": " b",
+    "check": "sum(-4, 7) === 3 && sum(0, 0) === 0"
+  },
+  {
+    "id": "property",
+    "source": "interface User { id: number; email: string }\nfunction emailOf(user: User): string {\n  return user.<gap>;\n}\n",
+    "answer": "email",
+    "check": "emailOf({ id: 42, email: \"a@b.test\" }) === \"a@b.test\""
+  },
+  {
+    "id": "generic",
+    "source": "function first<T>(items: T[]): T | undefined {\n  return items[<gap>];\n}\n",
+    "answer": "0",
+    "check": "first([\"x\", \"y\"]) === \"x\" && first([]) === undefined"
+  },
+  {
+    "id": "map",
+    "source": "function doubleAll(values: number[]): number[] {\n  return values.map(n => <gap>);\n}\n",
+    "answer": "n * 2",
+    "check": "doubleAll([-2, 0, 3]).join(\",\") === \"-4,0,6\" && doubleAll([]).length === 0"
+  },
+  {
+    "id": "fallback",
+    "source": "function getName(name: string | undefined): string {\n  const fallback = \"anonymous\";\n  return name ?? <gap>;\n}\n",
+    "answer": "fallback",
+    "check": "getName(undefined) === \"anonymous\" && getName(\"\") === \"\""
+  },
+  {
+    "id": "loop",
+    "source": "function sumAll(values: number[]): number {\n  let total = 0;\n  <gap>\n  return total;\n}\n",
+    "answer": "for (const value of values) {\n    total += value;\n  }",
+    "check": "sumAll([4, -1, 2]) === 5 && sumAll([]) === 0"
+  }
+]
