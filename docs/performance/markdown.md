@@ -2,6 +2,48 @@
 
 If you mostly write code, start with Qwen2.5-Coder 1.5B for both code and Markdown. For frequent work on notes and reports, try [1.5B for code and 7B 4-bit for Markdown](../configuration/index.md#use-a-different-model-for-writing). On our Mac, the larger model helped with some factual details and added 44 ms to median Markdown latency. Once both models were loaded, switching between them added little delay.
 
+## Completion examples
+
+The <mark>highlighted text</mark> came from Qwen2.5-Coder 7B 4-bit with the default 24-token limit. These excerpts come from separate writing tests in Markdown files in VS Code. The examples use fictional projects.
+
+### Notes and reports
+
+**Explaining compression**
+
+Imagine a document in which the same long phrase appears hundreds of times. Instead of storing the phrase each time, <mark>we can store the phrase once and use a reference to it each time it appears.</mark>
+
+**Writing a survey**
+
+Avoid asking two questions at once. For example, instead of asking “Was the guide clear and useful?”, <mark>ask “Was the guide clear?” and “Was the guide useful?”</mark>
+
+**Interpreting an experiment**
+
+The team changed both the order of the questions and the wording of the response options. More participants completed the revised form.
+
+We cannot tell whether <mark>the change in order or the change in wording caused the increase in completion rate.</mark>
+
+The next trial will change one thing at a time.
+
+**Recommending a change**
+
+Most support requests were about password resets. To reduce repeat questions, we recommend <mark>adding a link to the password reset page on your site.</mark>
+
+### Issues and acceptance criteria
+
+**User story**
+
+An owner may archive the wrong project.
+
+<mark>As a project owner, I want to restore an archived project so that I can continue working on it.</mark>
+
+Only project owners can restore projects.
+
+**Acceptance criteria**
+
+Given a save request is already in progress<br>
+When I click Save a second time<br>
+Then <mark>the request is not sent a second time</mark>
+
 ## Markdown quality and latency
 
 We compared three MLX Community base checkpoints on the same 120 English examples in VS Code. Each model ran alone with a 24-token output limit. The set included 40 documentation examples, 40 notes and 40 reports.

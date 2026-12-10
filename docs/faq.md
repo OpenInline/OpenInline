@@ -60,7 +60,7 @@ Yes. Enable [Markdown](configuration/index.md#markdown) separately for documenta
 
 ### Can I use a different model for each language?
 
-No. All enabled languages [share one endpoint, model, key and prompt format](providers/index.md). Selecting another model changes it for every enabled language.
+All programming languages use `openInline.model`. Markdown follows that selection unless you set `openInline.markdownModel`. Both models must use the [same server and prompt format](providers/index.md).
 
 ## Privacy and remote work
 

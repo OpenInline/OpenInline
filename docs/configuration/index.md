@@ -76,7 +76,7 @@ Turn on Markdown in User Settings to get short suggestions in documentation, not
 }
 ```
 
-Open a saved `.md` file in a trusted workspace. In a line like `Read the  before installing.`, place the cursor between the two spaces and run **OpenInline: Trigger Completion**. Press ++tab++ to accept a suggestion or ++esc++ to dismiss it.
+Open a saved `.md` file in a trusted workspace. Type `To prevent duplicate submissions, disable the` followed by a space and run **OpenInline: Trigger Completion**. Press ++tab++ to accept a suggestion or ++esc++ to dismiss it. [See examples from notes and issues](../performance/markdown.md#completion-examples).
 
 Markdown suggestions stay on one line and normally stop after one sentence. OpenInline recognizes common abbreviations such as `Dr.` and `e.g.`, numbered list markers and periods inside fenced code. It can withhold a suggestion if the model repeats a phrase or command flags.
 

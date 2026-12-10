@@ -7,7 +7,7 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 | Action | Request |
 |---|---|
 | Automatic or manual suggestion | `POST /completions` with the model ID, prompt, token limit, temperature and streaming flag. |
-| Select Model or Check Connection | `GET /models` without source code. |
+| Open either model picker or run Check Connection | `GET /models` without source code. |
 | Optional model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode. |
 
 Requests use the configured API base and its saved bearer token, if present. With reuse enabled, a cancelled request can stay open for up to 80 ms so a matching edit can reuse it. Otherwise OpenInline closes the stream. The server may continue processing it.

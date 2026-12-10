@@ -2,12 +2,12 @@
 
 ## 0.3.0 (preview)
 
-- Increase the default generation timeout from 1,500 to 3,000 ms to give larger models more time. Existing `openInline.timeoutMs` overrides still apply.
-- Click the OpenInline status bar item to switch models, adjust the timeout or toggle code and Markdown separately. **Toggle Autocomplete** still turns all suggestions on or off.
 - Enable `openInline.markdown` for short suggestions in documentation and notes. If you previously added `markdown` to `openInline.genericLanguages`, turn on the new setting to keep receiving suggestions.
 - Choose a separate writing model with `openInline.markdownModel` or leave it blank to use the code model. Adjust the 24-token Markdown limit with `openInline.markdownMaxTokens`.
 - Markdown suggestions normally stop after one sentence. OpenInline recognizes common abbreviations and numbered list markers, preserves periods in fenced code and filters repetitive suggestions.
+- Click the OpenInline status bar item to open **Quick Settings** (`openInline.quickSettings`). Switch models, adjust the timeout or toggle code (`openInline.code`) and Markdown separately. **Toggle Autocomplete** still turns all suggestions on or off.
 - Skip Go suggestions that repeat the next nonblank line, including when you have already typed part of a function declaration.
+- Increase the default generation timeout from 1,500 to 3,000 ms to give larger models more time. Existing `openInline.timeoutMs` overrides still apply.
 - Distinguish timeouts, HTTP errors and invalid responses from lost connections in the status bar.
 
 ## 0.2.0 (preview)

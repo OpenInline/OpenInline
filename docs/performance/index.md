@@ -40,7 +40,7 @@ The [context presets](../configuration/reference.md#openinlinecontext) cap text 
 
 A shorter prefix can drop a declaration. A shorter suffix can hide the next statement. If Go definitions are missing, check `gopls` and look for definition timeouts in the dashboard. Try increasing `openInline.lookupMs` before expanding both windows.
 
-With `openInline.completionCache` enabled, typing the start of a suggestion can reuse the rest of the stream. In 0.2.0, OpenInline also keeps up to four recent suggestions in memory for up to 15 seconds each. Returning to the same code can skip a server request. Switching editors clears the cache.
+With `openInline.completionCache` enabled, typing the start of a suggestion can reuse the rest of the stream. OpenInline also keeps up to four recent suggestions in memory for up to 15 seconds each. Returning to the same code can skip a server request. Switching editors clears the cache.
 
 This setting controls reuse in VS Code. The server can also cache previous prompts. See the separate controls for [oMLX](../providers/omlx.md#prompt-caching) and [llama.cpp](../providers/llama-cpp.md#optional-server-tuning).
 
