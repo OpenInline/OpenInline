@@ -2,6 +2,27 @@
 
 A fill-in-the-middle (FIM) model learns to insert code between two pieces of text. A chat model may answer the same prompt with an explanation, a Markdown fence or a second copy of the function. Check the model card for FIM training and the exact marker sequence.
 
+## Choose a model
+
+For fast Go suggestions, start with **Qwen2.5-Coder 1.5B Base**. Use [8-bit MLX with oMLX](../providers/omlx.md) or [Q8_0 GGUF with llama.cpp](../providers/llama-cpp.md). Both use the default `qwen` template.
+
+If you can wait longer for a suggestion, try [Qwen2.5-Coder 7B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit). In our [VS Code replay](../performance/results.md#in-vs-code), it matched 110 of 158 Go references after formatting, compared with 89 for 1.5B. Median latency rose from 164 to 296 ms. [Compare peak memory](../performance/results.md#model-memory) before downloading.
+
+For [IBM Granite 3B Code Base](https://huggingface.co/mlx-community/granite-3b-code-base-8bit), select `starcoder` and consider `openInline.context` set to `compact`. The default preset exceeded the model’s 2,048-token window on [three editor cases](../performance/results.md#in-vs-code).
+
+## Model licenses
+
+OpenInline’s MIT license covers the extension. Model weights have separate terms, even when you run them locally. Check the exact checkpoint and your employer’s policy before using it with work code.
+
+| Base model | License | OpenInline template |
+| --- | --- | --- |
+| Qwen2.5-Coder 1.5B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B/blob/main/LICENSE) | `qwen` |
+| Qwen2.5-Coder 7B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-7B/blob/main/LICENSE) | `qwen` |
+| IBM Granite 3B Code | [Apache 2.0](https://huggingface.co/ibm-granite/granite-3b-code-base) | `starcoder` |
+| Qwen2.5-Coder 3B | [Qwen Research](https://huggingface.co/Qwen/Qwen2.5-Coder-3B/blob/main/LICENSE) | `qwen` |
+
+[Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) permits commercial use subject to its terms. **Qwen2.5-Coder 3B** is restricted to non-commercial research and evaluation under its public license. Commercial use requires a separate license from Alibaba Cloud. Quantizing the weights does not remove that restriction.
+
 ## What the model sees
 
 For a cursor after `+`, the useful answer may be just a space and `b`. The closing brace is already in the file.
@@ -22,7 +43,7 @@ OpenInline puts both sides in a single prompt. It can omit indentation on an oth
 | `starcoder` | `<fim_prefix>` → `<fim_suffix>` → `<fim_middle>` | Comments after `<fim_prefix>` and before the current file’s code |
 | `custom` | Determined by `customTemplate` | Comments only when requested |
 
-The [llama.cpp](../providers/llama-cpp.md) and [oMLX](../providers/omlx.md) examples use Qwen2.5-Coder 3B **Base**. Check the model card before substituting an instruction-tuned variant. It may expect a chat prompt.
+The [llama.cpp](../providers/llama-cpp.md) and [oMLX](../providers/omlx.md) examples use Qwen2.5-Coder 1.5B **Base**. Check the model card before substituting an instruction-tuned variant. It may expect a chat prompt.
 
 ## Custom templates
 
@@ -37,4 +58,4 @@ Set `{{prefix}}` and `{{suffix}}` exactly once each. Use `{{context}}` at most o
 
 ## Size and precision
 
-Model size describes the number of parameters. Quantization stores weights at reduced precision. Both affect how much memory a server needs, alongside context and runtime overhead. A smaller download can still produce slower or less useful completions on a particular backend. Compare [published results](../performance/results.md) for a single model family, then check actual suggestions in your own editor.
+Model size describes the number of parameters. Quantization stores weights at reduced precision. Both affect how much memory a server needs, alongside context and runtime overhead. A smaller download can still produce slower or less useful completions on a particular backend. Compare [published Go results](../performance/results.md), then check actual suggestions in your own editor.

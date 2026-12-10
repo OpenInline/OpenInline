@@ -14,6 +14,8 @@ For an offline install, [download and verify the VSIX](../releases.md#verify-a-d
 
 ## 2. Start a server
 
+Before downloading a model, [compare server options and memory use](../providers/index.md) and check the [model license](../models/index.md#model-licenses).
+
 - **New to local models?** Follow the [llama.cpp setup](../providers/llama-cpp.md) to download one model and give it the short name `coder`.
 - **Using Apple silicon?** The [oMLX setup](../providers/omlx.md) uses an MLX checkpoint.
 - **Already serving a model?** Check the [API requirements](../providers/compatible.md). Keep your existing server running.

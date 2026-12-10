@@ -6,7 +6,7 @@ The [expanded set](expanded.json) adds 48 cases covering generics, standard libr
 
 ## OpenInline 0.2.0
 
-With language-specific rules, each model passed **75 of 84 assertions**. Of 21 cases per language, 19 passed for TypeScript, 19 for Node.js, 17 for Python and 20 for Java. This small development set checks common editing patterns. It cannot predict acceptance rates on a project.
+These tests used [Qwen2.5-Coder 3B Base under the Qwen Research license](https://docs.openinline.dev/models/#model-licenses). With language-specific rules, each configuration passed **75 of 84 assertions**. Of 21 cases per language, 19 passed for TypeScript, 19 for Node.js, 17 for Python and 20 for Java. This small development set checks common editing patterns. It cannot predict acceptance rates on a project.
 
 | Qwen2.5-Coder 3B Base | Go rules | Generic rules | Language-specific rules | Exact with language rules |
 |---|---:|---:|---:|---:|

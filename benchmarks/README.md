@@ -1,6 +1,34 @@
 # Go completion benchmarks
 
-OpenInline 0.2.0 compares [stock servers and prompt caching](#stock-servers-and-prompt-caching), [Go stopping modes](#go-stopping-modes) and [llama.cpp memory and drafting](#llamacpp-memory-and-n-gram-drafting). The original oMLX benchmarks below used OpenInline 0.1.1 and two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
+OpenInline 0.2.0 compares [base models](#base-models-for-go-completion), [stock servers and prompt caching](#stock-servers-and-prompt-caching), [Go stopping modes](#go-stopping-modes) and [llama.cpp memory and drafting](#llamacpp-memory-and-n-gram-drafting). The original oMLX benchmarks below used OpenInline 0.1.1 and two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
+
+## Base models for Go completion
+
+[Compare the results](https://docs.openinline.dev/performance/results/#base-model-comparison) for three Apache 2.0 models and the Qwen2.5-Coder 3B research baseline. See [model licenses](https://docs.openinline.dev/models/#model-licenses) before choosing a checkpoint for work.
+
+We ran the released OpenInline 0.2.0 code on an M5 Ultra Mac Studio with 256 GB of memory. Each run used a fresh server, one slot, ordinary decoding, no extra prompt cache and a warm-up before measurement. Settings were `responsive` context, `auto` stopping, temperature 0.1, up to 128 new tokens and a 1,500 ms generation timeout. The servers ran one at a time. All conversions were downloaded as published and checked against their pinned files.
+
+| Run | Base checkpoint | Template |
+| --- | --- | --- |
+| `q15` | [Qwen2.5-Coder 1.5B, MLX 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit/tree/3f5e9928d58e9fc4071265862aa220cfd4258ab8) | `qwen` |
+| `q3` | [Qwen2.5-Coder 3B, MLX 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-3B-8bit/tree/131c6c203ff7de21c9307668d102dd6f539dd4f0) | `qwen` |
+| `q7` | [Qwen2.5-Coder 7B, MLX 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit/tree/e7a14c151ced7fe168489d7eaf6c6525c9181c12) | `qwen` |
+| `ibm3` | [IBM Granite 3B Code, MLX 8-bit](https://huggingface.co/mlx-community/granite-3b-code-base-8bit/tree/6e2b4e99b1edf432f45f6d4e389941b161be7d93) | `starcoder` |
+| `cpp15` | [Qwen2.5-Coder 1.5B, GGUF Q8_0](https://huggingface.co/ggml-org/Qwen2.5-Coder-1.5B-Q8_0-GGUF/tree/8be1b8a895a84beea772817caaa71eba6b6e0d07) | `qwen` |
+
+### Reproduce the model comparison
+
+For MLX, start oMLX 0.8.5 with [one slot and the cache off](#server-settings) and only the selected checkpoint in the model directory. For GGUF, use llama.cpp build 12977 on Metal with `-c 8192 -np 1 --cache-ram 0 --seed 4107`. Follow the [512-case instructions](#reproduce-the-512-cases) with the appropriate endpoint and model ID. For Granite, add `--starcoder` after the model ID to use its FIM markers.
+
+Granite’s [configuration](https://huggingface.co/mlx-community/granite-3b-code-base-8bit/blob/6e2b4e99b1edf432f45f6d4e389941b161be7d93/config.json) specifies 2,048 positions. Five of the 512 prompts left fewer than 128 tokens free. On gap 390, oMLX processed 2,017 input tokens and generated 43, exceeding that window. We kept the case in the comparison so all models faced the same gaps.
+
+Each server also handled the [VS Code replay](#vs-code-provider-replay) in a separate profile with VS Code 1.148.0, Go extension 0.58.0 and `gopls`. The 48 typing sequences reuse editor cases. Each started with a cleared suggestion cache, then issued four calls 80 ms apart, adding one character between calls. We timed only the last call, which could reuse work. The original editor workspace and offline Go module cache are external to this repository. Granite returned HTTP 400 for editor IDs 46, 60 and 79 because the prompts exceeded its context window. A separate `compact` retry kept those scores unchanged and produced one formatted match (ID 60).
+
+### Read the measurements
+
+- [Per-request records](heldout/models.tsv) use the same case IDs as [current file](heldout.json), [editor](go-editor.json) and [rapid typing](go-typing.json). Times include empty results. Percentiles use nearest rank. Only current-file rows have per-request timeout data.
+- Each nonempty insertion was checked against the original file literally and after `gofmt`. Missing suggestions count as misses. For eligible editor cases, `build` records whether the edited package compiled offline. We reused the reference build for identical files. No generated program was run.
+- [Checkpoint and memory records](heldout/models.json) give total weight bytes and peak server memory sampled every 250 ms from startup through the editor replay, including warm-up and cancellation checks. MLX uses macOS physical footprint. llama.cpp uses resident set size, including mapped weights. The metrics differ and exclude VS Code.
 
 ## OpenInline 0.1.1 test setup
 
@@ -30,7 +58,7 @@ The slowest 43 requests took at least one second. None matched the formatted ref
 
 The [gap list](heldout/gaps.tsv) records the source pair ID, character offset, length and kind for each case. It comes from an earlier Go completion study. That study partitioned [Go Fix SFT](https://huggingface.co/datasets/sumpterc/go-fix-sft/tree/2437eac046ed6318d9b42d332b54ca516bdb5959) by repository, using 421 gaps from the upstream train partition and 91 from its test partition. None of the 119 repositories appears in the study’s editor training or validation sets. We cannot rule out prior exposure during Qwen training.
 
-Use Python 3.11 or later with Polars, the Hugging Face CLI, Node.js 22 or 24 and Go. For the original results, run [oMLX](https://docs.openinline.dev/providers/omlx/) with the BF16 checkpoint, `--no-cache` and `--max-concurrent-requests 1`. For the [server comparison](#stock-servers-and-prompt-caching), use the corresponding flags below. Replace `MODEL_ID` with the ID from your server. Run these commands from the repository root in a POSIX shell. Use a directory outside the project for the downloaded files.
+Use Python 3.11 or later with Polars, the Hugging Face CLI, Node.js 22 or 24 and Go. For the original 0.1.1 results, run [oMLX](https://docs.openinline.dev/providers/omlx/) with the research-licensed 3B BF16 checkpoint, `--no-cache` and `--max-concurrent-requests 1`. For the [server comparison](#stock-servers-and-prompt-caching), use the corresponding flags below. Replace `MODEL_ID` with the ID from your server. Run these commands from the repository root in a POSIX shell. Use a directory outside the project for the downloaded files.
 
 ```sh
 npm ci --ignore-scripts
