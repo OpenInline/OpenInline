@@ -34,4 +34,6 @@ Use public VS Code APIs and keep the extension free of runtime npm dependencies.
 
 Run `npm run format` and the checks above. Update the README, setting descriptions and changelog as needed. Use synthetic examples and remove private code, paths and credentials from reports. Report [security issues](SECURITY.md) privately.
 
+Check the CodeQL and dependency review results on your pull request. Dependency review fails if a change introduces a known vulnerability, including in development tools. Update or remove the affected dependency and rerun the tests.
+
 Maintainers can use the [release checklist](RELEASING.md).
