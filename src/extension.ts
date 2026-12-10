@@ -11,6 +11,8 @@ class Provider implements vs.InlineCompletionItemProvider {
   private session = new Session();
   private index = new ContextIndex();
   private revision = 0;
+  private options?: ReturnType<typeof settings>;
+  private credential?: Thenable<string | undefined>;
   private activeUri?: string;
   private counters = {
     calls: 0,
@@ -29,6 +31,25 @@ class Provider implements vs.InlineCompletionItemProvider {
   };
 
   constructor(private readonly secrets: vs.SecretStorage) {}
+
+  // Settings and SecretStorage are shared across calls. Drop both on any
+  // configuration or secret change before permitting another completion.
+  reload() {
+    this.options = undefined;
+    this.credential = undefined;
+    this.invalidate();
+  }
+
+  private apiKey(base: string) {
+    if (!this.credential) {
+      const pending = this.secrets.get(secretName(base));
+      this.credential = pending;
+      pending.then(undefined, () => {
+        if (this.credential === pending) this.credential = undefined;
+      });
+    }
+    return this.credential;
+  }
 
   metrics() {
     if (!settings().metrics)
@@ -60,7 +81,6 @@ class Provider implements vs.InlineCompletionItemProvider {
     context: vs.InlineCompletionContext,
     token: vs.CancellationToken,
   ) {
-    if (this.enabledMetrics()) this.counters.calls++;
     const revision = ++this.revision;
     const version = doc.version;
     const folder = vs.workspace.getWorkspaceFolder(doc.uri);
@@ -82,7 +102,8 @@ class Provider implements vs.InlineCompletionItemProvider {
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
     try {
-      const cfg = settings();
+      const cfg = (this.options ??= settings());
+      if (cfg.metrics) this.counters.calls++;
       if (
         !cfg.enabled ||
         !cfg.model ||
@@ -112,7 +133,7 @@ class Provider implements vs.InlineCompletionItemProvider {
             cfg.definitions && !selected
               ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs)
               : [],
-            this.secrets.get(secretName(cfg.base)),
+            this.apiKey(cfg.base),
           ]);
           signal.throwIfAborted();
           const prompt = promptFor(gap, cfg.template, snippets, basename(doc.fileName));
@@ -186,10 +207,10 @@ export function activate(ctx: vs.ExtensionContext) {
       if (e.contentChanges.length && e.document.languageId === "go")
         provider.invalidate(e.document);
     }),
-    vs.workspace.onDidChangeConfiguration(reset),
+    vs.workspace.onDidChangeConfiguration(() => provider.reload()),
     vs.workspace.onDidChangeWorkspaceFolders(reset),
     vs.window.onDidChangeActiveTextEditor(reset),
-    ctx.secrets.onDidChange(reset),
+    ctx.secrets.onDidChange(() => provider.reload()),
     watcher,
     watcher.onDidCreate(reset),
     watcher.onDidDelete(reset),
