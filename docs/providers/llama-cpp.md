@@ -34,7 +34,7 @@ llama-server -m qwen2.5-coder-1.5b-q8_0.gguf --alias coder \
   --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 4
 ```
 
-Our [drafting measurements](../performance/results.md#llamacpp-drafting-and-memory) used the research-licensed 3B model on build 12977. We used ordinary decoding for the 1.5B comparison. Check `llama-server --help` for your version. To compare speeds, use the same `--cache-ram` value with and without drafting.
+Our [drafting measurements](../performance/results.md#llamacpp-drafting-and-memory) used Qwen2.5-Coder 3B under its research license on build 12977. We used ordinary decoding for the 1.5B comparison. Check `llama-server --help` for your version. To compare speeds, use the same `--cache-ram` value with and without drafting.
 
 ## Connect
 

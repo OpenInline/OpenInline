@@ -68,7 +68,7 @@ Your server receives code around the cursor, including unsaved edits, and may lo
 
 **Can I work offline?** Yes. Install OpenInline, the server and the model locally before disconnecting.
 
-**Can I use it at work?** OpenInline is MIT licensed. Qwen2.5-Coder 1.5B and 7B use Apache 2.0. The 3B model requires a separate commercial license. Check [model terms](https://docs.openinline.dev/models/#model-licenses) and your employer’s policies.
+**Can I use it at work?** OpenInline is MIT licensed. All three models in the performance table use Apache 2.0. Commercial use of Qwen2.5-Coder 3B requires a separate license. Check [model terms](https://docs.openinline.dev/models/#model-licenses) and your employer’s policies.
 
 **Can I keep using GitHub Copilot?** Yes. Keep chat enabled. If suggestions compete, disable one provider’s inline completions for Go.
 
