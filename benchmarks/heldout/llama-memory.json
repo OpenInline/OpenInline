@@ -1,0 +1,30 @@
+{
+  "plain": {
+    "cacheMiB": 0,
+    "samples": 737,
+    "intervalMs": 250,
+    "peakRssBytes": 3782410240,
+    "peakPhysicalFootprintBytes": 636374712
+  },
+  "ngram": {
+    "cacheMiB": 0,
+    "samples": 635,
+    "intervalMs": 250,
+    "peakRssBytes": 3788521472,
+    "peakPhysicalFootprintBytes": 642829960
+  },
+  "ngram256": {
+    "cacheMiB": 256,
+    "samples": 639,
+    "intervalMs": 250,
+    "peakRssBytes": 4585046016,
+    "peakPhysicalFootprintBytes": 1430147320
+  },
+  "ngram8192": {
+    "cacheMiB": 8192,
+    "samples": 567,
+    "intervalMs": 250,
+    "peakRssBytes": 14924890112,
+    "peakPhysicalFootprintBytes": 11785449448
+  }
+}

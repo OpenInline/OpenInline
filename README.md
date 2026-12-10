@@ -74,6 +74,8 @@ hf download ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF qwen2.5-coder-3b-q8_0.gguf --loc
 llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias coder --host 127.0.0.1 --port 8080 -c 8192 -np 1
 ```
 
+For lower memory use, try `--cache-ram 0`. See [llama.cpp benchmarks](benchmarks/README.md#llamacpp-memory-and-n-gram-drafting) for the trade-offs and optional n-gram drafting.
+
 In VS Code, add these entries to your User Settings.
 
 ```json
@@ -99,7 +101,7 @@ Other servers can work if they stream raw FIM completions at `POST /v1/completio
 
 ## Performance
 
-We tested **670 Go completions across 153 repositories** using the official [Qwen2.5-Coder 3B Base](https://huggingface.co/Qwen/Qwen2.5-Coder-3B) BF16 model on oMLX. Tests ran on an M5 Ultra Mac Studio with 256 GB of memory and no speculative decoding.
+We tested **670 Go completions across 153 repositories** with OpenInline 0.1.1 and the official [Qwen2.5-Coder 3B Base](https://huggingface.co/Qwen/Qwen2.5-Coder-3B) BF16 model on oMLX. Tests ran on an M5 Ultra Mac Studio with 256 GB of memory and no speculative decoding.
 
 | Go workload | Median | p95 | Matched after `gofmt` |
 |---|---:|---:|---:|
@@ -188,7 +190,7 @@ Run **OpenInline: Open Settings** or use the `openInline.` prefix in User Settin
 | `enabled` | `true` | Enable suggestions and allow model warm-up. |
 | `autoTrigger` | `true` | Request suggestions as you type. |
 | `debounceMs` | `0` | Wait 0–2000 ms before a new automatic request. Manual requests and matching suggestions skip the delay. |
-| `multiline` | `auto` | `auto` follows language rules. `adaptive` favors one complete line inside a Go expression. `singleLine` always stops at a line break. `multiline` allows more lines after a block. |
+| `multiline` | `auto` | `auto` follows language rules. [`adaptive`](benchmarks/README.md#go-stopping-modes) favors one complete line inside a Go expression. `singleLine` always stops at a line break. `multiline` allows more lines after a block. |
 | `maxTokens` | `128` | Limit each suggestion to 1–1024 new tokens. |
 | `temperature` | `0.1` | Sampling temperature from 0 to 2. Use 0 for greedy decoding where supported. |
 

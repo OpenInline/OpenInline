@@ -1,6 +1,6 @@
 # Go completion benchmarks
 
-OpenInline 0.1.1 was tested on two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
+OpenInline 0.2.0 adds tests for [Go stopping modes](#go-stopping-modes) and [llama.cpp memory and drafting](#llamacpp-memory-and-n-gram-drafting). The original oMLX benchmarks below used OpenInline 0.1.1 and two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
 
 ## Test setup
 
@@ -105,6 +105,53 @@ hf download mlx-community/Qwen2.5-Coder-3B-4bit --revision 529a507eac8bcf5117c34
 The [Q8](mlx-q8.json) and [Q4](mlx-q4.json) records use the same case IDs as BF16. Each timing includes requests with no suggestion. Missing suggestions count as misses and cannot pass a build. These results compare complete downloads. The tokenizers differ in their end-of-text settings, so the comparison cannot isolate the effect of bit width.
 
 Weight files total 6.17 GB for BF16, 3.28 GB for Q8 and 1.74 GB for Q4. We [sampled the oMLX process](mlx-memory.json) every 250 ms from startup through warm-up and the first 64 current-file requests in a separate run per model. Peak memory is the highest macOS physical footprint observed, in decimal GB. It excludes VS Code and other processes. Allow additional RAM for the rest of the system and longer contexts.
+
+## Go stopping modes
+
+Keep `openInline.multiline` on `auto` for multi-statement suggestions. Try `adaptive` if you often finish a Go expression and the model adds an unwanted second statement. It can stop at the first complete line. Open blocks, unfinished expressions and blank lines still use automatic stopping.
+
+We compared both modes in OpenInline 0.2.0 with the same 512 gaps, then tested 384 different gaps from Go standard-library test files. Each row shows **auto → adaptive**. The GGUF runs used llama.cpp with the public Q8_0 model and no speculative decoding. The MLX run used oMLX with the public 8-bit model.
+
+| Suite | Gaps | Formatted matches | Parsed | Median |
+|---|---:|---:|---:|---:|
+| GGUF | 512 | 247 → 260 | 456 → 470 | 232.0 → 226.5 ms |
+| MLX | 512 | 246 → 252 | 449 → 458 | 188.0 → 187.1 ms |
+| Stress test (GGUF) | 384 | 137 → 131 | 325 → 342 | 290.6 → 250.4 ms |
+
+The stress test used 96 gaps of each kind. Adaptive stopping gained six matches within single statements but lost 12 when the gap started mid-statement and included a second statement. Matches were unchanged for multiline constructs and pairs of statements starting on a blank line. A shorter answer can parse and still omit requested code.
+
+These [per-gap scores](heldout/stopping.tsv) come from separate live runs. Sampling can change the output, and we used the 512 gaps during development. To try both modes, run the [512-case benchmark](#reproduce-the-512-cases) twice, adding `--adaptive` after the model ID on the second run.
+
+## llama.cpp memory and n-gram drafting
+
+For a single autocomplete client on a memory-constrained machine, try `--cache-ram 0` first. It disables the server’s extra RAM cache for past prompts. The active context and OpenInline’s suggestion cache still work. Repeatedly switching between long prompts may benefit from a larger server cache.
+
+We ran the [same 512 gaps](#reproduce-the-512-cases) with OpenInline 0.2.0, the public [Qwen2.5-Coder 3B Q8_0 GGUF](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF/tree/3b5e565e0306b2329d8a85ce2fc3767ffc694364) and llama.cpp build 12977 on Metal. Each row used a fresh server, a warm-up request, one slot and automatic stopping. All four runs returned **identical suggestions** on all 512 gaps. Of those, 247 matched after formatting and 456 parsed.
+
+| N-gram lookup / draft | Cache limit (MiB) | Peak resident memory | First text (median) | Median | p95 | Matches within 250 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Off | 0 | 3.78 GB | 140.8 ms | 231.5 ms | 838.0 ms | 191 |
+| 3 / 4 | 0 | 3.79 GB | 140.8 ms | 225.0 ms | 569.7 ms | 210 |
+| 3 / 4 | 256 | 4.59 GB | 142.5 ms | 225.8 ms | 569.2 ms | 206 |
+| 3 / 4 | 8192 | 14.92 GB | 144.8 ms | 226.2 ms | 550.6 ms | 205 |
+
+With these settings, llama.cpp looks for an earlier occurrence of the last three tokens. It proposes up to four tokens that followed that occurrence and lets the model verify them. It needs no second model or extension setting. With the extra cache off, the biggest gain was on long responses. Among the 247 matching answers, p95 fell from 299 to 280 ms.
+
+Identical results on isolated prompts do not guarantee identical suggestions while typing. We also replayed 48 positions six times each in VS Code, typing three characters per position. With the default server cache, regular decoding and n-gram drafting each matched 212 of 288 final answers. On the four passes at 80 ms between characters, p95 after the last edit fell from 759 to 557 ms. Timing affected which requests reused earlier text.
+
+[Per-gap measurements](heldout/llama.tsv) use the zero-based order of the gap list. We [sampled resident memory](heldout/llama-memory.json) every 250 ms through the 512 requests and 144 follow-up requests across one, four or twelve files. Resident memory includes mapped model pages and differs from the macOS physical footprint reported for oMLX. The 8,192 MiB default in this build filled up during a long run with unrelated prompts. Short sessions may use much less. All tests used the same 256 GB Mac Studio.
+
+The cache helped when revisiting identical prompts. On 36 follow-up requests cycling through four previously used files, median time to first text was 10 ms with the default cache and 198 ms with it off. On 36 consecutive edits with new prompts, both took about 197 ms. These follow-ups deliberately bypassed the extension’s own suggestion cache.
+
+To reproduce the low-memory n-gram run, use the [llama.cpp setup](../README.md#llamacpp) with these options. Run the [512-case benchmark](#reproduce-the-512-cases) against `http://127.0.0.1:8080/v1` with model ID `original`.
+
+```sh
+llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias original \
+  --host 127.0.0.1 --port 8080 -c 8192 -np 1 --seed 4107 --cache-ram 0 \
+  --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 4
+```
+
+Omit the final line and the preceding backslash for regular decoding. Check `llama-server --help` for flag names in your build.
 
 ## Short server comparison
 
