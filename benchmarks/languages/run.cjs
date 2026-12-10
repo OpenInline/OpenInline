@@ -6,9 +6,13 @@ const { performance } = require("node:perf_hooks");
 
 async function run() {
   const [base, model, ...flags] = process.argv.slice(2);
-  if (!model || flags.some((flag) => !["--compare", "--extra"].includes(flag)))
+  if (
+    !model ||
+    (flags.includes("--extra") && flags.includes("--expanded")) ||
+    flags.some((flag) => !["--compare", "--extra", "--expanded"].includes(flag))
+  )
     throw Error(
-      "Usage: node benchmarks/languages/run.cjs <loopback-api-base> <model> [--compare] [--extra]",
+      "Usage: node benchmarks/languages/run.cjs <loopback-api-base> <model> [--compare] [--extra | --expanded]",
     );
   const server = { base: endpoint(base), key: process.env.OPENINLINE_BENCH_KEY };
   await warmUp(server, model, AbortSignal.timeout(30000));
@@ -19,9 +23,12 @@ async function run() {
     python: "py",
     java: "java",
   })) {
-    const cases = flags.includes("--extra")
-      ? require("./holdout.json").filter((c) => c.lang === language)
-      : require("./" + language + ".json");
+    const cases =
+      flags.includes("--extra") || flags.includes("--expanded")
+        ? require(flags.includes("--extra") ? "./holdout.json" : "./expanded.json").filter(
+            (c) => c.lang === language,
+          )
+        : require("./" + language + ".json");
     for (const { id, source, answer } of cases) {
       const [left, right] = source.split("<gap>");
       const gap = windowFor({ left, right }, "responsive");

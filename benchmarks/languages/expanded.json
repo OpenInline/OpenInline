@@ -1,0 +1,338 @@
+[
+  {
+    "lang": "typescript",
+    "id": "first-generic",
+    "source": "function first<T>(items: readonly T[]): T | undefined {\n  return items[<gap>];\n}\n",
+    "answer": "0",
+    "check": "first([\"a\",\"b\"]) === \"a\" && first([]) === undefined"
+  },
+  {
+    "lang": "typescript",
+    "id": "nullish",
+    "source": "function label(value?: string): string {\n  return value <gap> \"unknown\";\n}\n",
+    "answer": "??",
+    "check": "label() === \"unknown\" && label(\"\") === \"\""
+  },
+  {
+    "lang": "typescript",
+    "id": "optional",
+    "source": "type User = { profile?: { name: string } };\nfunction nameOf(user: User) {\n  return user.profile<gap>name;\n}\n",
+    "answer": "?.",
+    "check": "nameOf({}) === undefined && nameOf({profile:{name:\"T\"}}) === \"T\""
+  },
+  {
+    "lang": "typescript",
+    "id": "narrow",
+    "source": "function size(input: string | number) {\n  if (typeof input === \"string\") return input.<gap>;\n  return input;\n}\n",
+    "answer": "length",
+    "check": "size(\"xyz\") === 3 && size(0) === 0"
+  },
+  {
+    "lang": "typescript",
+    "id": "unique",
+    "source": "function unique<T>(values: T[]): T[] {\n  return Array.from(new <gap>(values));\n}\n",
+    "answer": "Set",
+    "check": "unique([2,1,2]).join() === \"2,1\""
+  },
+  {
+    "lang": "typescript",
+    "id": "key-access",
+    "source": "function get<T, K extends keyof T>(obj: T, key: K): T[K] {\n  return <gap>;\n}\n",
+    "answer": "obj[key]",
+    "check": "get({name:\"a\",id:2},\"id\") === 2"
+  },
+  {
+    "lang": "typescript",
+    "id": "named-type",
+    "source": "interface Point { x: number; y: number }\nfunction translate(p: Point, dx: number, dy: number): Point {\n  return { x: p.x + dx, y: <gap> };\n}\n",
+    "answer": "p.y + dy",
+    "check": "translate({x:0,y:2},5,-1).y === 1"
+  },
+  {
+    "lang": "typescript",
+    "id": "overload",
+    "source": "function wrap(x: number): number[];\nfunction wrap(x: string): string[];\nfunction wrap(x: number | string) {\n  return [<gap>];\n}\n",
+    "answer": "x",
+    "check": "wrap(\"a\")[0] === \"a\" && wrap(1)[0] === 1"
+  },
+  {
+    "lang": "typescript",
+    "id": "predicate",
+    "source": "function defined<T>(x: T | undefined): x is T {\n  return x <gap> undefined;\n}\n",
+    "answer": "!==",
+    "check": "defined(0) && !defined(undefined)"
+  },
+  {
+    "lang": "typescript",
+    "id": "reduce",
+    "source": "function total(items: { cost: number }[]) {\n  return items.reduce((sum, item) => <gap>, 0);\n}\n",
+    "answer": "sum + item.cost",
+    "check": "total([{cost:3},{cost:5}]) === 8 && total([]) === 0"
+  },
+  {
+    "lang": "typescript",
+    "id": "template",
+    "source": "function greet(name: string) {\n  return `Hello, ${<gap>}!`;\n}\n",
+    "answer": "name",
+    "check": "greet(\"Ada\") === \"Hello, Ada!\""
+  },
+  {
+    "lang": "typescript",
+    "id": "loop",
+    "source": "function double(values: number[]): number[] {\n  const out: number[] = [];\n  for (const value of values) {\n    <gap>\n  }\n  return out;\n}\n",
+    "answer": "out.push(value * 2);",
+    "check": "double([2,-3]).join() === \"4,-6\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "utf8",
+    "source": "function fromHex(hex) {\n  return Buffer.from(hex, <gap>).toString(\"utf8\");\n}\n",
+    "answer": "\"hex\"",
+    "check": "fromHex(\"c3a9\") === \"é\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "base64",
+    "source": "function toBase64(text) {\n  return Buffer.from(text).toString(<gap>);\n}\n",
+    "answer": "\"base64\"",
+    "check": "toBase64(\"abc\") === \"YWJj\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "path",
+    "source": "const path = require(\"node:path\");\nfunction extension(file) {\n  return path.<gap>(file);\n}\n",
+    "answer": "extname",
+    "check": "extension(\"a.b.c\") === \".c\" && extension(\".git\") === \"\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "url",
+    "source": "function hostname(url) {\n  return new URL(url).<gap>;\n}\n",
+    "answer": "hostname",
+    "check": "hostname(\"https://example.org:8080/a\") === \"example.org\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "query",
+    "source": "function allTags(query) {\n  return new URLSearchParams(query).<gap>(\"tag\");\n}\n",
+    "answer": "getAll",
+    "check": "allTags(\"tag=a&tag=b\").join() === \"a,b\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "json",
+    "source": "function decode(json) {\n  return JSON.<gap>(json);\n}\n",
+    "answer": "parse",
+    "check": "decode('{\"a\":2}').a === 2"
+  },
+  {
+    "lang": "nodejs",
+    "id": "falsy",
+    "source": "function isPresent(x) {\n  return x !== undefined && x !== <gap>;\n}\n",
+    "answer": "null",
+    "check": "isPresent(0) && !isPresent(null) && !isPresent(undefined)"
+  },
+  {
+    "lang": "nodejs",
+    "id": "reverse",
+    "source": "function reversed(values) {\n  return [...values].<gap>();\n}\n",
+    "answer": "reverse",
+    "check": "reversed([1,3,2]).join() === \"2,3,1\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "own",
+    "source": "function owns(obj, key) {\n  return Object.prototype.hasOwnProperty.<gap>(obj, key);\n}\n",
+    "answer": "call",
+    "check": "owns({x:1},\"x\") && !owns({},\"toString\")"
+  },
+  {
+    "lang": "nodejs",
+    "id": "array",
+    "source": "function last(values) {\n  return values[<gap>];\n}\n",
+    "answer": "values.length - 1",
+    "check": "last([1,2]) === 2 && last([]) === undefined"
+  },
+  {
+    "lang": "nodejs",
+    "id": "destructure",
+    "source": "function swap(a, b) {\n  return [<gap>];\n}\n",
+    "answer": "b, a",
+    "check": "swap(1,2).join() === \"2,1\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "map",
+    "source": "function countWords(words) {\n  const counts = new Map();\n  for (const word of words) {\n    counts.set(word, <gap>);\n  }\n  return counts;\n}\n",
+    "answer": "(counts.get(word) || 0) + 1",
+    "check": "countWords([\"a\",\"b\",\"a\"]).get(\"a\") === 2"
+  },
+  {
+    "lang": "python",
+    "id": "slice",
+    "source": "def reverse(text):\n    return text[<gap>]\n",
+    "answer": "::-1",
+    "check": "reverse(\"abc\") == \"cba\""
+  },
+  {
+    "lang": "python",
+    "id": "comprehension",
+    "source": "def squares(xs):\n    return [<gap> for x in xs]\n",
+    "answer": "x * x",
+    "check": "squares([-2, 3]) == [4, 9]"
+  },
+  {
+    "lang": "python",
+    "id": "path",
+    "source": "from pathlib import Path\n\ndef extension(path):\n    return Path(path).<gap>\n",
+    "answer": "suffix",
+    "check": "extension(\"x.old.py\") == \".py\""
+  },
+  {
+    "lang": "python",
+    "id": "formatted",
+    "source": "def label(key, value):\n    return f\"{key}={<gap>}\"\n",
+    "answer": "value",
+    "check": "label(\"n\", 3) == \"n=3\""
+  },
+  {
+    "lang": "python",
+    "id": "mapping",
+    "source": "def get_or_zero(counts, key):\n    return counts.<gap>(key, 0)\n",
+    "answer": "get",
+    "check": "get_or_zero({}, \"x\") == 0 and get_or_zero({\"x\": 2}, \"x\") == 2"
+  },
+  {
+    "lang": "python",
+    "id": "exception",
+    "source": "def parse_int(text):\n    try:\n        return int(text)\n    except <gap>:\n        return None\n",
+    "answer": "ValueError",
+    "check": "parse_int(\"bad\") is None and parse_int(\"-5\") == -5"
+  },
+  {
+    "lang": "python",
+    "id": "zip",
+    "source": "def pairs(keys, values):\n    return dict(<gap>(keys, values))\n",
+    "answer": "zip",
+    "check": "pairs([\"a\",\"b\"], [1,2]) == {\"a\":1,\"b\":2}"
+  },
+  {
+    "lang": "python",
+    "id": "dedent",
+    "source": "def sum_even(values):\n    total = 0\n    for n in values:\n        if n % 2 == 0:\n            <gap>\n    return total\n",
+    "answer": "total += n",
+    "check": "sum_even([2, 3, 8]) == 10 and sum_even([]) == 0"
+  },
+  {
+    "lang": "python",
+    "id": "lambda",
+    "source": "def by_age(people):\n    return sorted(people, key=lambda p: <gap>)\n",
+    "answer": "p[\"age\"]",
+    "check": "by_age([{\"age\":5},{\"age\":2}])[0][\"age\"] == 2"
+  },
+  {
+    "lang": "python",
+    "id": "tuple",
+    "source": "def swap(a, b):\n    return <gap>\n",
+    "answer": "b, a",
+    "check": "swap(2,3) == (3,2)"
+  },
+  {
+    "lang": "python",
+    "id": "join",
+    "source": "def comma_separated(values):\n    return \",\".<gap>(values)\n",
+    "answer": "join",
+    "check": "comma_separated([\"x\",\"y\"]) == \"x,y\""
+  },
+  {
+    "lang": "python",
+    "id": "generator",
+    "source": "def negatives(values):\n    for n in values:\n        if n < 0:\n            <gap>\n",
+    "answer": "yield n",
+    "check": "list(negatives([1,-2,-3])) == [-2,-3]"
+  },
+  {
+    "lang": "java",
+    "id": "generic",
+    "source": "class Demo {\n    static <T> T first(java.util.List<T> items) {\n        return items.<gap>(0);\n    }\n}\n",
+    "answer": "get",
+    "check": "first(java.util.List.of(3, 5)) == 3"
+  },
+  {
+    "lang": "java",
+    "id": "null",
+    "source": "class Demo {\n    static boolean isBlank(String s) {\n        return s == null || s.<gap>();\n    }\n}\n",
+    "answer": "isBlank",
+    "check": "isBlank(null) && isBlank(\"  \") && !isBlank(\"a\")"
+  },
+  {
+    "lang": "java",
+    "id": "equals",
+    "source": "class Demo {\n    static boolean equal(String a, String b) {\n        return java.util.Objects.<gap>(a, b);\n    }\n}\n",
+    "answer": "equals",
+    "check": "equal(null, null) && equal(\"z\",new String(\"z\")) && !equal(\"a\",null)"
+  },
+  {
+    "lang": "java",
+    "id": "clamp",
+    "source": "class Demo {\n    static int clamp(int x, int min, int max) {\n        return Math.max(min, Math.<gap>(x, max));\n    }\n}\n",
+    "answer": "min",
+    "check": "clamp(7,1,5) == 5 && clamp(0,1,5) == 1"
+  },
+  {
+    "lang": "java",
+    "id": "array",
+    "source": "class Demo {\n    static int last(int[] values) {\n        return values[<gap>];\n    }\n}\n",
+    "answer": "values.length - 1",
+    "check": "last(new int[]{2,4,7}) == 7"
+  },
+  {
+    "lang": "java",
+    "id": "reverse",
+    "source": "class Demo {\n    static String reverse(String text) {\n        return new StringBuilder(text).<gap>().toString();\n    }\n}\n",
+    "answer": "reverse",
+    "check": "reverse(\"abc\").equals(\"cba\")"
+  },
+  {
+    "lang": "java",
+    "id": "stream",
+    "source": "class Demo {\n    static int sum(int[] values) {\n        return java.util.Arrays.stream(values).<gap>();\n    }\n}\n",
+    "answer": "sum",
+    "check": "sum(new int[]{1,-2,7}) == 6"
+  },
+  {
+    "lang": "java",
+    "id": "parse",
+    "source": "class Demo {\n    static int parse(String s) {\n        return Integer.<gap>(s);\n    }\n}\n",
+    "answer": "parseInt",
+    "check": "parse(\"-25\") == -25"
+  },
+  {
+    "lang": "java",
+    "id": "cast",
+    "source": "class Demo {\n    static double mean(int total, int count) {\n        return (<gap>) total / count;\n    }\n}\n",
+    "answer": "double",
+    "check": "mean(3,2) == 1.5"
+  },
+  {
+    "lang": "java",
+    "id": "format",
+    "source": "class Demo {\n    static String greet(String name) {\n        return String.format(\"Hello, %s!\", <gap>);\n    }\n}\n",
+    "answer": "name",
+    "check": "greet(\"Ada\").equals(\"Hello, Ada!\")"
+  },
+  {
+    "lang": "java",
+    "id": "loop",
+    "source": "class Demo {\n    static int product(int[] values) {\n        int result = 1;\n        for (int value : values) {\n            <gap>\n        }\n        return result;\n    }\n}\n",
+    "answer": "result *= value;",
+    "check": "product(new int[]{-2,3,4}) == -24 && product(new int[]{}) == 1"
+  },
+  {
+    "lang": "java",
+    "id": "except",
+    "source": "class Demo {\n    static int parseOrZero(String s) {\n        try {\n            return Integer.parseInt(s);\n        } catch (<gap> e) {\n            return 0;\n        }\n    }\n}\n",
+    "answer": "NumberFormatException",
+    "check": "parseOrZero(\"oops\") == 0 && parseOrZero(\"4\") == 4"
+  }
+]

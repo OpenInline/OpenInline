@@ -2,6 +2,8 @@
 
 Each case has one `<gap>` in `source`, a reference insertion in `answer` and a separate assertion in `check`. Only the code around the gap goes into the prompt.
 
+The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The checker validates 21 reference programs per language.
+
 ## Results
 
 We compared three ways of processing the same model response for each case. The table counts completed programs that passed their assertion.
@@ -38,6 +40,7 @@ The checker runs only the reference answers. To collect suggestions, substitute 
 ```sh
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare --extra
+node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare --expanded
 ```
 
 Omit `--compare` to run only the language-specific rules. The runner prints JSON records with insertions, exact matches and elapsed time. It never executes generated code. Review suggestions before running them.
