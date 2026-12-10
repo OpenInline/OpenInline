@@ -52,7 +52,12 @@ function check(language, example) {
   }
 }
 for (const language of ["typescript", "nodejs", "python", "java"]) {
-  const cases = require("./" + language + ".json");
+  const cases = [
+    ...require("./" + language + ".json"),
+    ...require("./holdout.json")
+      .filter((c) => c.lang === language)
+      .map((c) => ({ ...c, id: "extra-" + c.id })),
+  ];
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
   for (const sample of cases) {
     try {

@@ -2,6 +2,7 @@ import * as vs from "vscode";
 import { readPower, type Power } from "./power";
 import { settings, secretName, section } from "./settings";
 import { warmUp } from "./transport";
+import { rulesFor } from "./languages";
 import { Metrics } from "./metrics";
 
 export class Runtime {
@@ -39,6 +40,10 @@ export class Runtime {
     if (this.failed) return "Disconnected";
     return this.config.autoTrigger ? "Enabled" : "Manual";
   }
+  private supportedEditor() {
+    const doc = vs.window.activeTextEditor?.document;
+    return doc && rulesFor(doc.languageId, this.config);
+  }
   private render() {
     const state = this.state;
     this.bar.text =
@@ -54,7 +59,7 @@ export class Runtime {
       state +
       ". Click to toggle autocomplete." +
       (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
-    if (vs.window.activeTextEditor?.document.languageId === "go") this.bar.show();
+    if (this.supportedEditor()) this.bar.show();
     else this.bar.hide();
   }
   dashboard() {
@@ -135,7 +140,7 @@ export class Runtime {
     const cfg = this.config;
     if (
       !vs.workspace.isTrusted ||
-      vs.window.activeTextEditor?.document.languageId !== "go" ||
+      !this.supportedEditor() ||
       !cfg?.enabled ||
       !cfg.warmUpModel ||
       !cfg.model ||

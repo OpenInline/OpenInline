@@ -38,6 +38,7 @@ test("documentation links resolve to local files and headings", () => {
     "CONTRIBUTING.md",
     "RELEASING.md",
     "benchmarks/README.md",
+    "benchmarks/languages/README.md",
   ]) {
     const source = fs.readFileSync(file, "utf8");
     for (const link of source.matchAll(/\]\(([^)]+)\)/g)) {

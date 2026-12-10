@@ -1,0 +1,86 @@
+[
+  {
+    "lang": "typescript",
+    "id": "trim",
+    "source": "function clean(s: string): string {\n  return s.<gap>();\n}\n",
+    "answer": "trim",
+    "check": "clean(\" a \") === \"a\" && clean(\"  A B!  \") === \"A B!\""
+  },
+  {
+    "lang": "typescript",
+    "id": "filter",
+    "source": "function positive(a: number[]): number[] {\n  return a.filter(x => <gap>);\n}\n",
+    "answer": "x > 0",
+    "check": "positive([-3,0,4,7]).join() === \"4,7\""
+  },
+  {
+    "lang": "typescript",
+    "id": "loop",
+    "source": "function product(nums: number[]): number {\n  let result = 1;\n  <gap>\n  return result;\n}\n",
+    "answer": "for (const n of nums) {\n    result *= n;\n  }",
+    "check": "product([2,-3,4]) === -24 && product([]) === 1"
+  },
+  {
+    "lang": "nodejs",
+    "id": "path",
+    "source": "const path = require('node:path');\nfunction parentDir(p) {\n  return path.<gap>(p);\n}\n",
+    "answer": "dirname",
+    "check": "parentDir(\"a/b/x.txt\") === \"a/b\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "base64",
+    "source": "function encodeBase64(s) {\n  return Buffer.from(s).toString(<gap>);\n}\n",
+    "answer": "\"base64\"",
+    "check": "encodeBase64(\"abc\") === \"YWJj\""
+  },
+  {
+    "lang": "nodejs",
+    "id": "loop",
+    "source": "function countZeros(xs) {\n  let count = 0;\n  <gap>\n  return count;\n}\n",
+    "answer": "for (const x of xs) {\n    if (x === 0) count++;\n  }",
+    "check": "countZeros([0,1,2,0]) === 2 && countZeros([]) === 0"
+  },
+  {
+    "lang": "python",
+    "id": "trim",
+    "source": "def clean(text):\n    return text.<gap>()\n",
+    "answer": "strip",
+    "check": "clean(\" a \") == \"a\" and clean(\"  A B!  \") == \"A B!\""
+  },
+  {
+    "lang": "python",
+    "id": "list",
+    "source": "def odds(nums):\n    return [n for n in nums if <gap>]\n",
+    "answer": "n % 2 != 0",
+    "check": "odds([1,2,3,4]) == [1,3]"
+  },
+  {
+    "lang": "python",
+    "id": "loop",
+    "source": "def product(values):\n    result = 1\n    <gap>\n    return result\n",
+    "answer": "for x in values:\n        result *= x",
+    "check": "product([2,-3,4]) == -24 and product([]) == 1"
+  },
+  {
+    "lang": "java",
+    "id": "trim",
+    "source": "class Demo {\n    static String clean(String s) {\n        return s.<gap>();\n    }\n}\n",
+    "answer": "trim",
+    "check": "clean(\" a \").equals(\"a\") && clean(\"  A B!  \").equals(\"A B!\")"
+  },
+  {
+    "lang": "java",
+    "id": "sqrt",
+    "source": "class Demo {\n    static double squareRoot(double x) {\n        return Math.<gap>(x);\n    }\n}\n",
+    "answer": "sqrt",
+    "check": "squareRoot(9.0) == 3.0"
+  },
+  {
+    "lang": "java",
+    "id": "loop",
+    "source": "class Demo {\n    static int countZeros(int[] xs) {\n        int count = 0;\n        <gap>\n        return count;\n    }\n}\n",
+    "answer": "for (int x : xs) {\n            if (x == 0) count++;\n        }",
+    "check": "countZeros(new int[]{0,1,2,0}) == 2 && countZeros(new int[]{}) == 0"
+  }
+]

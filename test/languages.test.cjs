@@ -1,0 +1,123 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { processCompletion } = require("../out/completion");
+const { rulesFor, languageIds } = require("../out/languages");
+const { inside } = require("../out/scope");
+const { join, resolve } = require("node:path");
+const enabled = { additionalLanguages: true, genericLanguages: ["rust", "ruby"] };
+const complete = (rule, left, right, raw, mode = "auto") =>
+  processCompletion({ left, right }, raw, mode, rule);
+
+test("additional languages are opt-in, literal, and keep Go rules", () => {
+  const off = { ...enabled, additionalLanguages: false };
+  assert.deepEqual(languageIds(off), ["go"]);
+  assert.equal(rulesFor("rust", off), undefined);
+  assert.equal(rulesFor("typescript", off), undefined);
+  assert.equal(rulesFor("javascriptreact", enabled), "javascript");
+  assert.equal(rulesFor("typescriptreact", enabled), "typescript");
+  assert.equal(rulesFor("python", enabled), "python");
+  assert.equal(rulesFor("java", enabled), "java");
+  assert.equal(rulesFor("ruby", enabled), "generic");
+  assert.equal(rulesFor("plaintext", enabled), undefined);
+  assert.equal(rulesFor("go", enabled), "go");
+});
+test("paths must match their editor language and skip hidden and dependency folders", () => {
+  const root = resolve("fixture");
+  const allowed = (file, id) => inside(root, join(root, file), id);
+  for (const [file, id] of [
+    ["a.ts", "typescript"],
+    ["view.tsx", "typescriptreact"],
+    ["app.cjs", "javascript"],
+    ["app.mjs", "javascript"],
+    ["view.jsx", "javascriptreact"],
+    ["Demo.java", "java"],
+    ["main.py", "python"],
+    ["lib.rs", "rust"],
+  ]) {
+    assert.ok(allowed(file, id));
+    assert.ok(!allowed(file));
+    for (const dir of ["../outside", ".hidden", "vendor", "node_modules", "venv", "__pycache__"])
+      assert.ok(!allowed(dir + "/" + file, id));
+  }
+  assert.ok(!allowed("foo.js", "typescript"));
+  assert.ok(!allowed("foo.go", "ruby"));
+  assert.ok(!allowed("private.key", "ruby"));
+  assert.ok(!allowed("noextension", "ruby"));
+});
+test("shared rules respect FIM markers, suffixes, nesting, and all line modes", () => {
+  assert.deepEqual(complete("generic", "return a +", ";\n}", "b;\n}\nmore"), {
+    text: " b",
+    stop: true,
+  });
+  assert.equal(complete("generic", "a.", "", "name<|file_sep|>other.rs").text, "name");
+  assert.equal(complete("generic", "f(", ")", "g(x)").text, "g(x)");
+  assert.equal(complete("generic", "f(", ")", "x)").text, "x");
+  assert.equal(
+    complete("generic", "  ", "\n  next()", "\n  call()\r\n  next()\r\n  later").text,
+    "call()",
+  );
+  assert.equal(complete("generic", "x = ", "", "a\nb", "singleLine").text, "a");
+  assert.equal(complete("generic", "x = ", ";", "a\nb", "multiline").text, "a\nb");
+  assert.equal(complete("generic", "x = ", "", "a".repeat(4097)).stop, true);
+});
+test("Python keeps indentation once and stops at dedent, including streamed branches", () => {
+  const py = (raw) => complete("python", "def add(xs):\n    ", "\n    return total", raw);
+  assert.equal(py("   for x in xs:\n        total += x").text, "for x in xs:\n        total += x");
+  assert.equal(py("    if x:\n        a()\n    el").stop, false);
+  assert.deepEqual(py("    if x:\n        a()\n    else:\n        b()\n    more()"), {
+    text: "if x:\n        a()\n    else:\n        b()",
+    stop: true,
+  });
+  assert.equal(complete("python", "if a:\n", "", "    pass").text, "    pass");
+  assert.equal(complete("python", "a[", "]", "::-1]").text, "::-1");
+});
+test("Java and JS preserve argument lists and reject unrelated declarations", () => {
+  for (const rule of ["java", "javascript", "typescript"]) {
+    assert.deepEqual(complete(rule, "return obj.", "(original);", "calculate(other);"), {
+      text: "calculate",
+      stop: true,
+    });
+    assert.equal(complete(rule, "return obj.", "(original);", "cal").stop, false);
+    assert.equal(
+      complete(
+        rule,
+        "  ",
+        "\n}",
+        "  if (ok) {\n    log('}');\n  }\n  else {\n    fail();\n  }\n  unrelated()",
+      ).text,
+      "if (ok) {\n    log('}');\n  }\n  else {\n    fail();\n  }",
+    );
+  }
+  assert.equal(
+    complete("java", "return a +", ";\n    }", "b;\n    }\n    static int more()").text,
+    " b",
+  );
+  assert.equal(
+    complete("typescript", "", "", "const f = () => {\n  return 1;\n};\nconst g = 2;").text,
+    "const f = () => {\n  return 1;\n};",
+  );
+  assert.equal(
+    complete("javascript", "  ", "", "\n  for (const x of xs) {\n    use(x);\n  }").text,
+    "for (const x of xs) {\n    use(x);\n  }",
+  );
+});
+test("the original Go entry points are unchanged for all modes", () => {
+  const { finish, boundary } = require("../out/fim");
+  const gap = { left: "package p\nfunc f() {\n\t", right: "\n}\n" };
+  for (const raw of ["\treturn 1", "\tif x {\n\t\tg()\n\t}\n}", "x<|fim_pad|>", "}\n\nfunc g() {"])
+    for (const mode of ["auto", "singleLine", "multiline"])
+      assert.deepEqual(processCompletion(gap, raw, mode, "go"), {
+        text: finish(gap, raw, mode),
+        stop: boundary(gap, raw, mode),
+      });
+});
+test("empty call suffixes preserve method chains and partial calls keep streaming", () => {
+  for (const lang of ["typescript", "javascript", "python", "java"]) {
+    assert.equal(
+      complete(lang, "s.", "();", 'replace("x", "y").trim();').text,
+      'replace("x", "y").trim',
+    );
+    assert.equal(complete(lang, "s.", "(x)", "parse(other)").stop, false);
+    assert.equal(complete(lang, "s.", "(x)", "parse(other).map(x)").text, "parse(other).map");
+  }
+});

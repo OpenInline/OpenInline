@@ -36,8 +36,16 @@ export function settings() {
   const exclude = read<string[]>("exclude");
   if (!Array.isArray(exclude) || !exclude.every((x) => typeof x === "string"))
     throw Error("Invalid exclusions");
+  const genericLanguages = read<string[]>("genericLanguages");
+  if (
+    !Array.isArray(genericLanguages) ||
+    !genericLanguages.every((id) => typeof id === "string" && /^[a-zA-Z0-9_+.-]+$/.test(id))
+  )
+    throw Error("Use literal language IDs");
   return {
     ...destination(),
+    additionalLanguages: read<boolean>("additionalLanguages"),
+    genericLanguages,
     template,
     customTemplate,
     multiline,

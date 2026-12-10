@@ -243,6 +243,101 @@ exports.run = async () => {
     assert.equal(extension.exports.metrics(), "off");
     await change("metrics", true);
     assert.match(extension.exports.metrics(), /^calls 0 .*accepted 0 /);
+    await change("autoTrigger", false);
+    await change("multiline", "auto");
+    await change("timeoutMs", 1500);
+    await change("definitions", true);
+    await change("prefixCharacters", 0);
+    await change("suffixCharacters", 0);
+    await change("debounceMs", 0);
+    await change("completionCache", true);
+    await cmd("workbench.action.focusFirstEditorGroup");
+    async function sample(name, language, source, response, expected) {
+      const [left, right] = source.split("|");
+      const path = vs.Uri.joinPath(folder, name);
+      await writeFile(path.fsPath, left + right);
+      const doc = await vs.workspace.openTextDocument(path);
+      assert.equal(doc.languageId, language);
+      const ed = await vs.window.showTextDocument(doc);
+      const pos = doc.positionAt(left.length);
+      ed.selection = new vs.Selection(pos, pos);
+      await cmd("workbench.action.focusActiveEditorGroup");
+      await sleep(110);
+      const before = requests.length;
+      reply = response;
+      await cmd("openInline.trigger");
+      if (expected === undefined) {
+        await sleep(200);
+        assert.equal(requests.length, before, name);
+        return;
+      }
+      await until(() => requests.length > before, name + " request");
+      assert.ok(!requests.at(-1).prompt.includes("<|file_sep|>"));
+      await sleep(200);
+      await cmd("editor.action.inlineSuggest.commit");
+      await until(() => doc.getText() === left + expected + right, name + " insert");
+      await cmd("undo");
+      await until(() => doc.getText() === left + right, name + " undo");
+      await cmd("editor.action.inlineSuggest.hide");
+    }
+    await sample("before.ts", "typescript", "const n = 1 +|;", "2");
+    await change("additionalLanguages", true);
+    await sample(
+      "index.ts",
+      "typescript",
+      "const email = user.|;",
+      "email;\nconst x = 2;",
+      "email",
+    );
+    await sample("app.js", "javascript", "const file = path.|(p);", "basename(other)", "basename");
+    await sample(
+      "main.py",
+      "python",
+      "def f(xs):\n    |\n    return xs\n",
+      "   for x in xs:\n        print(x)\n    return xs",
+      "for x in xs:\n        print(x)",
+    );
+    await sample(
+      "Demo.java",
+      "java",
+      "class Demo { int x = Math.|(a, b); }",
+      "max(a, b);\n static int bad()",
+      "max",
+    );
+    await sample("before.css", "css", "a { color: |; }", "red");
+    await change("genericLanguages", ["css"]);
+    await sample("styles.css", "css", "a { color: |; }", "red", "red");
+    await change("exclude", ["**/skip.py"]);
+    await sample("skip.py", "python", "x = |", "1");
+    hold = true;
+    const blocked = requests.length;
+
+    await sleep(200);
+    const pendingPath = vs.Uri.joinPath(folder, "pending.js");
+    await writeFile(pendingPath.fsPath, "let n = ");
+    const pendingEditor = await vs.window.showTextDocument(
+      await vs.workspace.openTextDocument(pendingPath),
+    );
+    const end = pendingEditor.document.lineAt(0).range.end;
+    pendingEditor.selection = new vs.Selection(end, end);
+    await sleep(130);
+    reply = "42";
+    void cmd("openInline.trigger");
+    await until(() => requests.length > blocked, "pending JavaScript stream");
+    await change("additionalLanguages", false);
+    await until(() => closed >= blocked + 1, "toggle abort");
+    await cmd("editor.action.inlineSuggest.commit");
+    assert.equal(pendingEditor.document.getText(), "let n = ");
+    hold = false;
+    await sample("after.js", "javascript", "const n = 1 +|;", "2");
+    await sample("after.css", "css", "a { color: |; }", "red");
+    await sample(
+      "after.go",
+      "go",
+      "package demo\nfunc add(a,b int) int { return a +| }",
+      " b",
+      " b",
+    );
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {

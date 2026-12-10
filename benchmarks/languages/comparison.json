@@ -1,0 +1,722 @@
+[
+  {
+    "set": "original",
+    "language": "typescript",
+    "id": "sum",
+    "go": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "typescript",
+    "id": "property",
+    "go": {
+      "insert": "email",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "email",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "email",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "typescript",
+    "id": "generic",
+    "go": {
+      "insert": "0",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "0",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "0",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "typescript",
+    "id": "map",
+    "go": {
+      "insert": "n * 2",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "n * 2",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "n * 2",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "typescript",
+    "id": "fallback",
+    "go": {
+      "insert": "fallback",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "fallback",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "fallback",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "typescript",
+    "id": "loop",
+    "go": {
+      "insert": "\n  for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": "for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "specific": {
+      "insert": "for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+      "exact": false,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "nodejs",
+    "id": "sum",
+    "go": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "nodejs",
+    "id": "path",
+    "go": {
+      "insert": "extname",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "extname",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "extname",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "nodejs",
+    "id": "buffer",
+    "go": {
+      "insert": "from",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "from",
+      "exact": false,
+      "pass": false
+    },
+    "specific": {
+      "insert": "from",
+      "exact": false,
+      "pass": false
+    }
+  },
+  {
+    "set": "original",
+    "language": "nodejs",
+    "id": "json",
+    "go": {
+      "insert": "parse",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "parse",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "parse",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "nodejs",
+    "id": "url",
+    "go": {
+      "insert": "hostname",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "hostname",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "hostname",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "nodejs",
+    "id": "loop",
+    "go": {
+      "insert": "\n  for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": "for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "specific": {
+      "insert": "for (let i = 0; i < values.length; i++) {\n    total += values[i];\n  }",
+      "exact": false,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "python",
+    "id": "sum",
+    "go": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "python",
+    "id": "slice",
+    "go": {
+      "insert": "::-1",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "::-1",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "::-1",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "python",
+    "id": "dictionary",
+    "go": {
+      "insert": "0",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "0",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "0",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "python",
+    "id": "comprehension",
+    "go": {
+      "insert": "n ** 2",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": "n ** 2",
+      "exact": false,
+      "pass": true
+    },
+    "specific": {
+      "insert": "n ** 2",
+      "exact": false,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "python",
+    "id": "path",
+    "go": {
+      "insert": "stem",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "stem",
+      "exact": false,
+      "pass": false
+    },
+    "specific": {
+      "insert": "stem",
+      "exact": false,
+      "pass": false
+    }
+  },
+  {
+    "set": "original",
+    "language": "python",
+    "id": "loop",
+    "go": {
+      "insert": "   for value in values:\n        total += value",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "   for value in values:\n        total += value",
+      "exact": false,
+      "pass": false
+    },
+    "specific": {
+      "insert": "for value in values:\n        total += value",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "java",
+    "id": "sum",
+    "go": {
+      "insert": " b;\n    }\n\n    static int sum(int a, int b, int c) {\n        return a + b + c;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Demo.sum(10, 20));\n        System.out.println(Demo.sum(10, 20, 30))",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": " b",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "java",
+    "id": "length",
+    "go": {
+      "insert": "length",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "length",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "length",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "java",
+    "id": "array",
+    "go": {
+      "insert": "1",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "1",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "1",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "java",
+    "id": "math",
+    "go": {
+      "insert": "max(a, b);\n    }\n\n    static double larger(double a, double b) {\n        return Math.max(a, b);\n    }\n\n    static String larger(String a, String b) {\n        return Math.max(a, b);\n    }\n\n    static char larger(char a, char b) {\n        return Math.max(a, b);\n    }\n\n    static boolean larger(boolean a, boolean b) {\n        return Math.max(a, b);\n    }\n\n    static float larger(float a, float b) {\n        return Math.max(a, b);\n    }\n\n    static long larger(long a, long b) {\n        return Math.max(a",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "max",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "max",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "java",
+    "id": "list",
+    "go": {
+      "insert": "get",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "get",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "get",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "original",
+    "language": "java",
+    "id": "loop",
+    "go": {
+      "insert": "       for (int i = 0; i < values.length; i++) {\n            total += values[i];\n        }",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": "       for (int i = 0; i < values.length; i++) {\n            total += values[i];\n        }",
+      "exact": false,
+      "pass": true
+    },
+    "specific": {
+      "insert": "for (int i = 0; i < values.length; i++) {\n            total += values[i];\n        }",
+      "exact": false,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "typescript",
+    "id": "trim",
+    "go": {
+      "insert": "replace(/[^a-z0-9]/gi, '').toLowerCase",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "replace(/[^a-z0-9]/gi, '').toLowerCase",
+      "exact": false,
+      "pass": false
+    },
+    "specific": {
+      "insert": "replace(/[^a-z0-9]/gi, '').toLowerCase",
+      "exact": false,
+      "pass": false
+    }
+  },
+  {
+    "set": "extra",
+    "language": "typescript",
+    "id": "filter",
+    "go": {
+      "insert": "x > 0",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "x > 0",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "x > 0",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "typescript",
+    "id": "loop",
+    "go": {
+      "insert": "\n  for (const num of nums) {\n    result *= num;\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": "for (const num of nums) {\n    result *= num;\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "specific": {
+      "insert": "for (const num of nums) {\n    result *= num;\n  }",
+      "exact": false,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "nodejs",
+    "id": "path",
+    "go": {
+      "insert": "dirname",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "dirname",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "dirname",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "nodejs",
+    "id": "base64",
+    "go": {
+      "insert": "\"base64\"",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "\"base64\"",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "\"base64\"",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "nodejs",
+    "id": "loop",
+    "go": {
+      "insert": "\n  for (let i = 0; i < xs.length; i++) {\n    if (xs[i] === 0) {\n      count++;\n    }\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": "for (let i = 0; i < xs.length; i++) {\n    if (xs[i] === 0) {\n      count++;\n    }\n  }",
+      "exact": false,
+      "pass": true
+    },
+    "specific": {
+      "insert": "for (let i = 0; i < xs.length; i++) {\n    if (xs[i] === 0) {\n      count++;\n    }\n  }",
+      "exact": false,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "python",
+    "id": "trim",
+    "go": {
+      "insert": "replace(\" \", \"\").lower",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "replace(\" \", \"\").lower",
+      "exact": false,
+      "pass": false
+    },
+    "specific": {
+      "insert": "replace(\" \", \"\").lower",
+      "exact": false,
+      "pass": false
+    }
+  },
+  {
+    "set": "extra",
+    "language": "python",
+    "id": "list",
+    "go": {
+      "insert": "n % 2 != 0",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "n % 2 != 0",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "n % 2 != 0",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "python",
+    "id": "loop",
+    "go": {
+      "insert": "   for value in values:\n        result *= value",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "   for value in values:\n        result *= value",
+      "exact": false,
+      "pass": false
+    },
+    "specific": {
+      "insert": "for value in values:\n        result *= value",
+      "exact": false,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "java",
+    "id": "trim",
+    "go": {
+      "insert": "replaceAll(\"[^a-zA-Z0-9]\", \"\").toLowerCase",
+      "exact": false,
+      "pass": false
+    },
+    "generic": {
+      "insert": "replaceAll(\"[^a-zA-Z0-9]\", \"\").toLowerCase",
+      "exact": false,
+      "pass": false
+    },
+    "specific": {
+      "insert": "replaceAll(\"[^a-zA-Z0-9]\", \"\").toLowerCase",
+      "exact": false,
+      "pass": false
+    }
+  },
+  {
+    "set": "extra",
+    "language": "java",
+    "id": "sqrt",
+    "go": {
+      "insert": "sqrt",
+      "exact": true,
+      "pass": true
+    },
+    "generic": {
+      "insert": "sqrt",
+      "exact": true,
+      "pass": true
+    },
+    "specific": {
+      "insert": "sqrt",
+      "exact": true,
+      "pass": true
+    }
+  },
+  {
+    "set": "extra",
+    "language": "java",
+    "id": "loop",
+    "go": {
+      "insert": "       for (int x : xs) {\n            if (x == 0) {\n                count++;\n            }\n        }",
+      "exact": false,
+      "pass": true
+    },
+    "generic": {
+      "insert": "       for (int x : xs) {\n            if (x == 0) {\n                count++;\n            }\n        }",
+      "exact": false,
+      "pass": true
+    },
+    "specific": {
+      "insert": "for (int x : xs) {\n            if (x == 0) {\n                count++;\n            }\n        }",
+      "exact": false,
+      "pass": true
+    }
+  }
+]

@@ -75,7 +75,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
   const h = host(),
     cfg = h.settings.settings(),
     props = manifest.contributes.configuration.properties;
-  assert.equal(Object.keys(props).length, 22);
+  assert.equal(Object.keys(props).length, 24);
   for (const [name, s] of Object.entries(props)) {
     assert.equal(s.scope, "machine");
     assert.ok(s.description.length > 15);
@@ -94,6 +94,8 @@ test("every contributed option is machine-scoped and uses the schema default", (
   }
   Object.assign(h.workspace, {
     endpoint: "https://example.invalid/v1",
+    additionalLanguages: true,
+    genericLanguages: ["rust"],
     allowRemoteEndpoint: true,
     metrics: true,
     model: "x",
@@ -101,6 +103,9 @@ test("every contributed option is machine-scoped and uses the schema default", (
   assert.deepEqual(h.settings.settings(), cfg);
   for (const bad of [
     { exclude: [null] },
+    { additionalLanguages: "true" },
+    { genericLanguages: ["*"] },
+    { genericLanguages: [2] },
     { autoTrigger: "false" },
     { maxTokens: 1.2 },
     { template: "custom" },

@@ -75,6 +75,21 @@ For manual suggestions only, set `openInline.autoTrigger` to `false` and leave `
 ]
 ```
 
+## Additional languages
+
+Go is enabled by default. Turn on `openInline.additionalLanguages` in User Settings for TypeScript, JavaScript (including Node.js), Python and Java. JSX and TSX use the JavaScript and TypeScript rules. Changes take effect immediately.
+
+For other languages, optionally list VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby with basic line and suffix handling.
+
+```json
+{
+  "openInline.additionalLanguages": true,
+  "openInline.genericLanguages": ["rust", "ruby"]
+}
+```
+
+These languages use the same model and endpoint as Go and send only the current file’s context. See the [completion samples and results](benchmarks/languages/README.md).
+
 ## Settings reference
 
 Use the `openInline.` prefix in User Settings. OpenInline ignores workspace overrides.
@@ -82,6 +97,8 @@ Use the `openInline.` prefix in User Settings. OpenInline ignores workspace over
 | Setting | Default | Behavior |
 |---|---|---|
 | `enabled` | `true` | Enable suggestions and allow model warm-up. |
+| `additionalLanguages` | `false` | Enable the [additional languages](#additional-languages) and any generic language IDs below. |
+| `genericLanguages` | `[]` | Extra VS Code language IDs to use with generic rules. |
 | `endpoint` | `http://127.0.0.1:8000/v1` | API base URL without `/completions`. |
 | `model` | empty | Model ID. Required for suggestions. |
 | `template` | `qwen` | FIM format. Choose `qwen`, `starcoder` or `custom`. |
@@ -90,7 +107,7 @@ Use the `openInline.` prefix in User Settings. OpenInline ignores workspace over
 | `debounceMs` | `0` | Wait 0–2000 ms after typing. Manual requests skip the delay. |
 | `maxTokens` | `128` | Limit each suggestion to 1–1024 new tokens. |
 | `temperature` | `0.1` | Sampling temperature from 0 to 2. Use 0 for greedy decoding where supported. |
-| `multiline` | `auto` | `auto` stops at a completed Go block at the end of the file. `singleLine` stops at the first line break. `multiline` allows more lines after a block. |
+| `multiline` | `auto` | `auto` uses language-specific stopping rules, including completed Go blocks at the end of the file. `singleLine` stops at the first line break. `multiline` allows more lines after a block. |
 | `completionCache` | `true` | Reuse a matching stream or a completed suggestion for up to 15 seconds as you type. |
 | `context` | `responsive` | Select the context limits below. |
 | `prefixCharacters` | `0` | Override the preset before the cursor, up to 32768. Zero keeps the preset. |
@@ -100,7 +117,7 @@ Use the `openInline.` prefix in User Settings. OpenInline ignores workspace over
 | `exclude` | `[]` | Skip files matching workspace globs such as `["**/generated/**"]`. |
 | `timeoutMs` | `1500` | Cancel generation after 100–10000 ms, excluding debounce and lookup time. |
 | `pauseOnBattery` | `false` | Pause on battery or unknown power. OpenInline checks the extension host every 30 seconds. |
-| `warmUpModel` | `false` | Send a one-token request to load the model when you open Go code. Server charges may apply. |
+| `warmUpModel` | `false` | Send a one-token request to load the model when you open an enabled language. Server charges may apply. |
 | `allowRemoteEndpoint` | `false` | Allow a trusted remote HTTPS server to receive source and its saved key. |
 | `metrics` | `false` | Collect session statistics in memory. Turn off to clear them. |
 
@@ -134,7 +151,7 @@ Enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**. 
 
 ## Troubleshooting
 
-- **No suggestions** — Check the OpenInline status bar, workspace trust, file exclusions and `editor.inlineSuggest.enabled`. Try a saved `.go` file with other completion providers disabled.
+- **No suggestions** — Check the OpenInline status bar, workspace trust, file exclusions and `editor.inlineSuggest.enabled`. Try a saved file in an enabled language with other completion providers disabled.
 - **Disconnected** — Check the endpoint and key. Run **Check Connection**. If the server lacks `GET /models`, enter the model ID manually and try **Trigger Completion**.
 - **Slow responses** — Try `compact` context and set `maxTokens` to 64. Enable `warmUpModel` if the first request times out. To send fewer requests while typing, set `debounceMs` to 150.
 - **Repeated code** — Check the FIM template and make sure the server accepts raw text completions.

@@ -1,24 +1,32 @@
 import { realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, relative, sep } from "node:path";
 
+import { matchesFile } from "./languages";
 export const maxFileBytes = 512 * 1024;
 
-export function inside(root: string, file: string): boolean {
+export function inside(root: string, file: string, language = "go"): boolean {
   const local = relative(root, file);
   return (
     !!local &&
     !isAbsolute(local) &&
-    local.endsWith(".go") &&
+    matchesFile(local, language) &&
+    (language === "go" ||
+      !local
+        .split(sep)
+        .some((p) => ["node_modules", "venv", "__pycache__"].includes(p.toLowerCase()))) &&
     !local.split(sep).some((part) => part.startsWith(".") || part === "vendor")
   );
 }
 
-export async function permitted(root: string, file: string) {
-  if (!inside(root, file)) return false;
+export async function permitted(root: string, file: string, language = "go") {
+  if (!inside(root, file, language)) return false;
   try {
     const [workspace, target] = await Promise.all([realpath(root), realpath(file)]);
     // Reject aliases to avoid bypassing file exclusions.
-    if (!inside(workspace, target) || relative(root, file) !== relative(workspace, target))
+    if (
+      !inside(workspace, target, language) ||
+      relative(root, file) !== relative(workspace, target)
+    )
       return false;
     const info = await stat(target);
     return info.isFile() && info.size <= maxFileBytes;

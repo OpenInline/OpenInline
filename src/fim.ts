@@ -87,7 +87,7 @@ const delimiters = new Map([
   ["}", "{"],
 ]);
 
-function repeatsTail(text: string, tail: string): boolean {
+export function repeatsTail(text: string, tail: string): boolean {
   if (!tail.trim() || !text.endsWith(tail)) return false;
   const close = tail.trim();
   const open = delimiters.get(close);
@@ -96,7 +96,7 @@ function repeatsTail(text: string, tail: string): boolean {
   return !open || balance(text, open, close) < 0;
 }
 
-const special = /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\/s>/;
+export const special = /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\/s>/;
 export function finish(gap: Gap, raw: string, mode: Multiline = "auto"): string {
   if (mode === "singleLine") raw = raw.split(/[\r\n]/, 1)[0]!;
   let text = raw.split(special, 1)[0]!.replace(/\r\n/g, "\n");
@@ -123,8 +123,12 @@ export function finish(gap: Gap, raw: string, mode: Multiline = "auto"): string 
       text = text.slice(0, overlap).trimEnd();
     }
   }
+  return restoreSpacing(gap, text);
+}
+
+export function restoreSpacing(gap: Gap, text: string) {
   // Some text-completion servers strip the first space. Restore only a
-  // missing separator before a word in a simple Go expression.
+  // missing separator before a word in a simple expression.
   if (/^[\p{L}\p{N}_]/u.test(text) && !gap.left.includes("\x60")) {
     const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
     if (
