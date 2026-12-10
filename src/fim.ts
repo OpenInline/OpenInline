@@ -42,36 +42,53 @@ export function promptFor(gap: Gap, template: Template, snippets: Snippet[], fil
 }
 
 // Ignore braces inside Go comments, raw strings, interpreted strings and runes.
-export function braceDepth(source: string) {
+function balance(source: string, open: string, close: string) {
   let depth = 0;
   const tokens =
-    /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}]/g;
+    /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
   for (const [token] of source.matchAll(tokens)) {
-    if (token === "{") depth++;
-    if (token === "}") depth--;
+    if (token === open) depth++;
+    if (token === close) depth--;
   }
   return depth;
 }
 
+export const braceDepth = (source: string) => balance(source, "{", "}");
+
+const delimiters = new Map([
+  [")", "("],
+  ["]", "["],
+  ["}", "{"],
+]);
+
+function repeatsTail(text: string, tail: string): boolean {
+  if (!tail.trim() || !text.endsWith(tail)) return false;
+  const close = tail.trim();
+  const open = delimiters.get(close);
+  // In f(g(1)|) the closing parenthesis belongs to g. Only trim a
+  // delimiter that closes something outside the generated text.
+  return !open || balance(text, open, close) < 0;
+}
+
 const special = /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\/s>/;
 export function finish(gap: Gap, raw: string): string {
-  let text = raw.split(special, 1)[0]!.replace(/\r\n/g, "\n").trimEnd();
+  let text = raw.split(special, 1)[0]!.replace(/\r\n/g, "\n");
+  if (gap.right.trim()) text = text.split(/(?<=\n})\n+func\s/, 1)[0]!;
   const indent = indentation(gap.left);
+  text = text.trimEnd();
   if (text.startsWith(indent)) text = text.slice(indent.length);
   // A closing brace may belong to a generated block even if the next line
   // in the file also starts with a brace. Keep it when the file needs both.
   const right = gap.right.replace(/\r\n/g, "\n");
   const lineEnd = right.indexOf("\n");
   const tail = lineEnd < 0 ? right : right.slice(0, lineEnd);
-  if (
-    tail.trim() &&
-    text.endsWith(tail) &&
-    !(tail.trim() === ")" && gap.left.endsWith("(") && text.includes("(") && !text.endsWith("))"))
-  )
-    text = text.slice(0, -tail.length).trimEnd();
+  if (repeatsTail(text, tail)) text = text.slice(0, -tail.length).trimEnd();
   const next = right.match(/^\n+([^\n]+)/)?.[1];
   if (next?.trim()) {
-    const overlap = text.indexOf("\n" + next);
+    const repeated = "\n" + next;
+    const overlap = text.endsWith(repeated)
+      ? text.length - repeated.length
+      : text.indexOf(repeated + "\n");
     if (
       overlap >= 0 &&
       (next.trim().length > 2 || braceDepth(gap.left + text.slice(0, overlap) + right) === 0)
@@ -84,6 +101,8 @@ export function finish(gap: Gap, raw: string): string {
 
 export function boundary(gap: Gap, text: string) {
   if (special.test(text) || text.length > 4096) return true;
+  // A second top-level declaration is outside the current function gap.
+  if (/\n}\n+func\s/.test(text) && gap.right.trim()) return true;
   // Wait for an unambiguous repeated line before ending a stream early.
   const first = gap.right.match(/^\n+([^\n]{6,})/)?.[1];
   if (first && text.includes("\n" + first + "\n")) return true;

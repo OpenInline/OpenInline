@@ -37,3 +37,20 @@ test("ignore non-code braces and allow the final brace at EOF", () => {
   assert.equal(boundary(gap, " b\n}"), true);
   assert.equal(finish(gap, " b\n}"), " b\n}");
 });
+
+test("nested delimiters and similarly named lines belong to the suggestion", () => {
+  const gap = { left: "return join(", right: ")\n" };
+  assert.equal(finish(gap, "first, other(nested())"), "first, other(nested())");
+  assert.equal(finish(gap, "first, other(nested()))"), "first, other(nested())");
+  assert.equal(finish({ left: "x[", right: "]" }, "a[i]"), "a[i]");
+  assert.equal(
+    finish({ left: "", right: "\nreturn foo\n" }, "x\nreturn foobar"),
+    "x\nreturn foobar",
+  );
+});
+test("stop before an unrelated generated function", () => {
+  const gap = { left: "func f(){\n", right: "\n}\n" };
+  const output = "\treturn\n}\n\nfunc g()";
+  assert.equal(boundary(gap, output), true);
+  assert.equal(finish(gap, output), "\treturn");
+});
