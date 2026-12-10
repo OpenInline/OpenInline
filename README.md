@@ -16,10 +16,11 @@
   <a href="#get-started">Get started</a> ·
   <a href="#performance">Performance</a> ·
   <a href="https://docs.openinline.dev/configuration/reference/">Settings</a> ·
+  <a href="#faq">FAQ</a> ·
   <a href="https://docs.openinline.dev/troubleshooting/">Troubleshooting</a>
 </p>
 
-OpenInline suggests Go code as you type in VS Code. A local model reads both sides of the cursor to finish an expression or fill in a function body.
+OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle (FIM) model](https://docs.openinline.dev/models/) reads the code on both sides of the cursor to finish an expression or fill in a function body.
 
 ![OpenInline suggests DisplayName from user.go, completes a Go loop on Tab and opens the performance dashboard.](assets/openinline-demo.gif)
 
@@ -27,9 +28,9 @@ OpenInline suggests Go code as you type in VS Code. A local model reads both sid
 
 - **[Go context across files](https://docs.openinline.dev/configuration/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
 - **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept or **Esc** to dismiss.
-- **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. Once the server and model are installed, you can work offline.
+- **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
 
-Go is enabled by default. [Enable additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) for TypeScript, JavaScript, Python, Java and more.
+Go is enabled by default. [Enable additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) for TypeScript, JavaScript (including Node.js), Python, Java and more.
 
 ## Get started
 
@@ -40,7 +41,7 @@ code --install-extension nick-rose-gh.openinline --pre-release
 ```
 
 1. Start a model server. For Qwen2.5-Coder 3B Base, follow the [oMLX guide for Apple silicon](https://docs.openinline.dev/providers/omlx/) or the [llama.cpp guide](https://docs.openinline.dev/providers/llama-cpp/). You can also use a [compatible text completion server](https://docs.openinline.dev/providers/compatible/).
-2. Run **OpenInline: Open Settings** and enter the API base URL, including `/v1`. If needed, run **OpenInline: Set or Clear API Key**. Then run **OpenInline: Select Model**.
+2. Run **OpenInline: Open Settings** and enter the API base URL, including `/v1`. If needed, run **OpenInline: Set or Clear API Key**. Use **OpenInline: Select Model**, then **OpenInline: Check Connection** to confirm the server lists your model.
 3. Open a saved Go file in a trusted workspace and start typing. For a manual suggestion, run **OpenInline: Trigger Completion**.
 
 [Try the first completion example](https://docs.openinline.dev/getting-started/#4-fill-a-gap) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
@@ -54,12 +55,22 @@ We tested OpenInline 0.2.0 with Qwen2.5-Coder 3B Base on 512 Go gaps from 119 re
 | oMLX 8-bit | 189.0 ms | 762.1 ms | 242/512 |
 | llama.cpp Q8_0 with n-grams | 225.0 ms | 561.5 ms | 247/512 |
 
-Timings exclude prompt construction and rendering. Both servers ran with their extra prompt caches off.
+Timings exclude prompt construction and rendering. Both servers ran with their extra prompt caches off. [Results and methodology](https://docs.openinline.dev/performance/results/)
 
-[Results and methodology](https://docs.openinline.dev/performance/results/) · [Measure your setup](https://docs.openinline.dev/performance/)
+To [measure your setup](https://docs.openinline.dev/performance/), enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**.
 
 ## Privacy
 
 Your server receives code around the cursor, including unsaved edits, and may log requests. For Go, OpenInline can include declarations from up to two related files. Set `openInline.definitions` to `false` for current-file context only. Remote HTTPS requires explicit permission. [Privacy and exclusions](https://docs.openinline.dev/PRIVACY/)
+
+## FAQ
+
+**Can I work offline?** Yes. Install OpenInline, the server and the model locally before disconnecting.
+
+**Can I keep using GitHub Copilot?** Yes. Keep chat enabled. If suggestions compete, disable one provider’s inline completions for Go.
+
+**How much memory do I need?** Our [Q8 tests](https://docs.openinline.dev/providers/#how-much-memory-do-i-need) measured roughly 4–5 GB for the server with extra prompt caching off. Leave room for VS Code, your OS and longer prompts.
+
+[Full FAQ](https://docs.openinline.dev/faq/) · [Troubleshooting](https://docs.openinline.dev/troubleshooting/)
 
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/nick-rose-gh/OpenInline/issues/new/choose) · [Security](SECURITY.md) · [MIT license](LICENSE)

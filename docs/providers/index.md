@@ -8,12 +8,23 @@ Choose one server and set its API base URL in VS Code. All enabled languages sha
 | [oMLX](omlx.md) | MLX model directory on Apple silicon | `http://127.0.0.1:8000/v1` |
 | [Compatible server](compatible.md) | A model that accepts raw FIM prompts | Local HTTP(S) or explicitly allowed remote HTTPS |
 
-Both examples use Qwen2.5-Coder 3B Base. Each download is about 3.3 GB. Allow additional memory for the server, context, editor and operating system. Once you install the extension, server and model locally, completions work offline.
+Both examples use Qwen2.5-Coder 3B Base. Once you install the extension, server and model locally, completions work offline.
 
 !!! note "Working in SSH, a container or WSL?"
     Loopback points to the machine or environment running the workspace extension host. Confirm where the request will go, including any proxy or tunnel, before sending code.
 
-Compare [server latency and cache settings](../performance/results.md#server-comparison) for a single editor.
+## How much memory do I need?
+
+Each example model takes about 3.3 GB on disk. The server also needs memory for the prompt and generation. We measured these peaks on an M5 Ultra Mac Studio with OpenInline 0.2.0 and extra prompt caching disabled.
+
+| Server and model | Peak server memory |
+| --- | --- |
+| [llama.cpp Q8_0](../performance/results.md#llamacpp-drafting-and-memory) without drafting | 3.78 GB resident set size (RSS) |
+| [oMLX 8-bit](../performance/results.md#omlx-prompt-caching) | 4.84 GB physical footprint |
+
+These measurements use different accounting methods. Neither figure is a minimum RAM requirement. Leave room for VS Code, the operating system and other applications.
+
+If memory is tight, start with one model, try the [`compact` context preset](../configuration/reference.md#openinlinecontext) and check your server’s cache settings. In llama.cpp, [`--cache-ram 0`](llama-cpp.md#optional-server-tuning) disables the extra prompt cache. Compare [server latency and cache settings](../performance/results.md#server-comparison) before tuning further.
 
 ## Authentication
 

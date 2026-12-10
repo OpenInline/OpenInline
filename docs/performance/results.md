@@ -104,7 +104,15 @@ The provider ran in VS Code with `gopls` on 158 gaps from 34 other repositories.
 | MLX Community Q8 | 183.4 ms | 767.9 ms | 105/158 |
 | MLX Community Q4 | 164.9 ms | 659.2 ms | 29/158 |
 
+### Rapid typing
+
 The [rapid typing replay](https://github.com/nick-rose-gh/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/README.md#vs-code-provider-replay) reused 48 of those cases. Four calls arrived 80 ms apart. Only the final call was timed and scored. Do not count these as additional independent gaps.
+
+| Checkpoint | Median | p95 | Matched after `gofmt` |
+| --- | ---: | ---: | ---: |
+| Official BF16 | 175.9 ms | 1103.9 ms | 34/48 |
+| MLX Community Q8 | 130.8 ms | 672.2 ms | 35/48 |
+| MLX Community Q4 | 156.0 ms | 629.0 ms | 16/48 |
 
 ### Interpret the scores
 

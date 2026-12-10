@@ -231,10 +231,8 @@ test("public MLX benchmark tables agree with the matched Go cases", () => {
           count("offered") + "/" + rows.length,
         );
       const results = [time(0.5), time(0.95), count("formatted") + "/" + rows.length];
-      if (suite !== "go-typing") {
-        const source = file ? "MLX Community " + label : "Official BF16";
-        checkSiteRow([source, ...(suite === "heldout" ? [time(0.5, "first")] : []), ...results]);
-      }
+      const source = file ? "MLX Community " + label : "Official BF16";
+      checkSiteRow([source, ...(suite === "heldout" ? [time(0.5, "first")] : []), ...results]);
       cells.push(...results);
       if (suite === "heldout") cells.push(count("parse") + "/" + rows.length);
       else {

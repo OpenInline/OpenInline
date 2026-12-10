@@ -66,6 +66,7 @@ nav:
   - Get started:
       - Your first completion: getting-started/index.md
       - Configure suggestions: configuration/index.md
+      - FAQ: faq.md
       - Troubleshooting: troubleshooting/index.md
   - Servers & models:
       - Choose a server: providers/index.md

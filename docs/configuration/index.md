@@ -36,7 +36,7 @@ Choose `singleLine` to stop at the first line break in any language. Choose `mul
 | --- | --- | --- |
 | Go (default) | `.go` | Current file and optional Go declarations |
 | TypeScript, TSX | `.ts`, `.cts`, `.mts`, `.tsx` | Current file |
-| JavaScript, JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
+| JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
 | Python | `.py`, `.pyi`, `.pyw` | Current file |
 | Java | `.java` | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
@@ -81,7 +81,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 
 ## Keyboard shortcuts
 
-To assign a shortcut for manual Go suggestions, add this entry to the array in **Preferences: Open Keyboard Shortcuts (JSON)**. Change the key combination if it conflicts with an existing binding.
+In **Preferences: Open Keyboard Shortcuts (JSON)**, add either or both entries to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Change any shortcut that conflicts with an existing binding.
 
 ```json
 [
@@ -89,8 +89,13 @@ To assign a shortcut for manual Go suggestions, add this entry to the array in *
     "key": "alt+shift+enter",
     "command": "openInline.trigger",
     "when": "editorTextFocus && editorLangId == go"
+  },
+  {
+    "key": "alt+shift+i",
+    "command": "openInline.toggle",
+    "when": "editorTextFocus && editorLangId == go"
   }
 ]
 ```
 
-Use `openInline.toggle` to bind a second shortcut for enabling or disabling suggestions. See the [settings reference](reference.md) for defaults, ranges and presets.
+See the [settings reference](reference.md) for defaults, ranges and presets.
