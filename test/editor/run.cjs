@@ -15,7 +15,7 @@ const binary =
     : windows
       ? path.join(process.env.LOCALAPPDATA, "Programs", "Microsoft VS Code", "Code.exe")
       : "/usr/share/code/code");
-const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "fim-smoke-")));
+const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "openinline-test-")));
 const profile = path.join(temp, "profile"),
   extensions = path.join(temp, "extensions");
 const workspace = path.join(temp, "workspace");
@@ -76,10 +76,10 @@ async function run() {
       "openInline.metrics": true,
     }),
   );
-  fs.writeFileSync(path.join(workspace, "go.mod"), "module example.test/smoke\n\ngo 1.22\n");
+  fs.writeFileSync(path.join(workspace, "go.mod"), "module example.test/demo\n\ngo 1.22\n");
   fs.writeFileSync(
     path.join(workspace, "sum.go"),
-    "package smoke\n\nfunc Sum(a, b int) int {\n\treturn a +\n}\n",
+    "package demo\n\nfunc Sum(a, b int) int {\n\treturn a +\n}\n",
   );
   const env = { ...process.env, HOME: temp };
   delete env.ELECTRON_RUN_AS_NODE;

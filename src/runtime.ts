@@ -52,9 +52,8 @@ export class Runtime {
     this.bar.tooltip =
       "OpenInline — " +
       state +
-      ". Click to toggle autocomplete. " +
-      (this.config?.allowRemote ? "Remote HTTPS permitted. " : "") +
-      "Use OpenInline: Open Settings to configure.";
+      ". Click to toggle autocomplete." +
+      (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
     if (vs.window.activeTextEditor?.document.languageId === "go") this.bar.show();
     else this.bar.hide();
   }

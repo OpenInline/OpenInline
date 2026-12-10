@@ -1,9 +1,9 @@
-# Security policy
+# Reporting a vulnerability
 
-During preview, fixes target the latest revision on main. For a suspected vulnerability, **do not post exploit details, keys, private URLs or project files in a public issue**. Use the repository's Security tab and **Report a vulnerability** when private reporting is available. If that option is missing, request a private contact in a minimal issue without sensitive details. Wait for a private channel before sending the report.
+Use **Security → Report a vulnerability** on the GitHub repository. If private reporting is unavailable, open an issue asking for a private contact. Keep vulnerability details, credentials, private URLs and project files out of public issues.
 
-Include affected versions, host OS, trust state, a minimal invented example, expected behavior and observed impact. If a token may have leaked, revoke it at the server, clear the stored key and disable the extension while investigating.
+In your private report, include the OpenInline and VS Code versions, operating system, workspace trust state, steps to reproduce with sample code, and potential impact.
 
-Review [data flow](PRIVACY.md) before enabling remote inference. Use trusted model servers, keep loopback listeners private and verify release checksums. Review generated code before accepting or running it. Never give a model or workspace a credential in a prompt or a URL.
+If a key may have leaked, revoke it on the server. Select the affected endpoint in VS Code, run **OpenInline: Set or Clear API Key** and submit an empty value. Disable OpenInline while investigating.
 
-Changes to network routing, authentication, scope filtering, logging or context selection require negative tests for unauthorized requests and disclosure. Release artifacts must pass the file allowlist. Only the release draft job receives repository write permission.
+During preview, security fixes target the latest revision on `main`. See [Privacy](PRIVACY.md) for what the extension sends and stores.

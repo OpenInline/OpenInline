@@ -2,7 +2,7 @@
   "name": "openinline",
   "displayName": "OpenInline – Fast Local AI Autocomplete",
   "icon": "assets/open-cursor.png",
-  "description": "Local AI code completion for Go with inline suggestions, optional gopls context and streaming from oMLX, llama.cpp or an OpenAI-compatible FIM server.",
+  "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
   "version": "0.1.0",
   "license": "MIT",
@@ -97,19 +97,19 @@
         "openInline.endpoint": {
           "type": "string",
           "default": "http://127.0.0.1:8000/v1",
-          "description": "OpenAI-compatible API base including /v1. Loopback only unless remote HTTPS is explicitly enabled. Redirects are blocked.",
+          "description": "API base URL, including /v1. Remote servers require HTTPS and explicit permission. Redirects are blocked.",
           "scope": "machine"
         },
         "openInline.model": {
           "type": "string",
           "default": "",
-          "description": "Model ID for text completions. Use OpenInline: Select Model to choose one.",
+          "description": "Model ID for completions. Run OpenInline: Select Model to list available models.",
           "scope": "machine"
         },
         "openInline.template": {
           "type": "string",
           "default": "qwen",
-          "description": "Fill-in-the-middle token format.",
+          "description": "Choose the fill-in-the-middle markers your model expects.",
           "scope": "machine",
           "enum": [
             "qwen",
@@ -125,7 +125,7 @@
         "openInline.context": {
           "type": "string",
           "default": "responsive",
-          "description": "Prefix and suffix limits in characters.",
+          "description": "Limit the text before and after the cursor. Related declarations are additional.",
           "scope": "machine",
           "enum": [
             "compact",
@@ -134,22 +134,22 @@
             "extended"
           ],
           "enumDescriptions": [
-            "2048 / 512",
-            "3072 inside expressions or 4096 at statement starts / 1024",
-            "4096 / 1024",
-            "8192 / 2048"
+            "2048 before the cursor, 512 after.",
+            "4096 at statement starts or 3072 elsewhere, 1024 after.",
+            "4096 before the cursor, 1024 after.",
+            "8192 before the cursor, 2048 after."
           ]
         },
         "openInline.definitions": {
           "type": "boolean",
           "default": true,
-          "description": "Include relevant Go declarations from this trusted workspace folder.",
+          "description": "Include related code from up to two other Go files in the same workspace folder.",
           "scope": "machine"
         },
         "openInline.lookupMs": {
           "type": "number",
           "default": 20,
-          "description": "Time budget for Go definition lookup in milliseconds.",
+          "description": "Milliseconds to wait for Go definitions before continuing without them.",
           "scope": "machine",
           "minimum": 1,
           "maximum": 200
@@ -157,7 +157,7 @@
         "openInline.timeoutMs": {
           "type": "number",
           "default": 1500,
-          "description": "Maximum completion request time in milliseconds.",
+          "description": "Cancel generation after this many milliseconds. Excludes typing delay and definition lookup.",
           "scope": "machine",
           "minimum": 100,
           "maximum": 10000
@@ -165,7 +165,7 @@
         "openInline.exclude": {
           "type": "array",
           "default": [],
-          "description": "Additional workspace-relative file globs to exclude from completions and context.",
+          "description": "Workspace-relative globs for files to skip in suggestions and context, such as **/generated/**.",
           "scope": "machine",
           "items": {
             "type": "string"
@@ -174,14 +174,14 @@
         "openInline.metrics": {
           "type": "boolean",
           "default": false,
-          "description": "Keep aggregate timing and reuse counters in memory. No code, paths or telemetry.",
+          "description": "Keep session statistics in memory for the performance dashboard. Turn off to reset.",
           "scope": "machine"
         },
         "openInline.debounceMs": {
           "type": "integer",
           "default": 0,
           "scope": "machine",
-          "description": "Wait this many milliseconds after typing before starting an automatic request. Manual requests skip the delay.",
+          "description": "Milliseconds to wait after typing. Manual requests skip this delay.",
           "minimum": 0,
           "maximum": 2000
         },
@@ -189,7 +189,7 @@
           "type": "integer",
           "default": 128,
           "scope": "machine",
-          "description": "Maximum number of new tokens per suggestion. Lower this for faster short completions.",
+          "description": "Maximum number of new tokens per suggestion.",
           "minimum": 1,
           "maximum": 1024
         },
@@ -205,19 +205,19 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Request suggestions while typing. Turn off to use OpenInline: Trigger Completion manually."
+          "description": "Request suggestions as you type. Turn off for manual completion only."
         },
         "openInline.completionCache": {
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Reuse matching in-flight and completed suggestions for typed text. Disable to start a fresh request every time."
+          "description": "Reuse matching streams and recent suggestions as you type."
         },
         "openInline.prefixCharacters": {
           "type": "integer",
           "default": 0,
           "scope": "machine",
-          "description": "Maximum characters before the cursor. Zero uses the context preset. Related declarations are counted separately.",
+          "description": "Maximum text before the cursor in UTF-16 units. Zero uses the context preset.",
           "minimum": 0,
           "maximum": 32768
         },
@@ -225,7 +225,7 @@
           "type": "integer",
           "default": 0,
           "scope": "machine",
-          "description": "Maximum characters after the cursor. Zero uses the context preset.",
+          "description": "Maximum text after the cursor in UTF-16 units. Zero uses the context preset.",
           "minimum": 0,
           "maximum": 16384
         },
@@ -233,41 +233,41 @@
           "type": "boolean",
           "default": false,
           "scope": "machine",
-          "description": "Suspend suggestions and warm-up on battery power. Checks the extension host every 30 seconds. Unknown power state also pauses."
+          "description": "Pause suggestions and warm-up on battery or unknown power. Checks the extension host every 30 seconds."
         },
         "openInline.customTemplate": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "With template set to custom, include {{prefix}} and {{suffix}} once each. Optional {{context}} inserts commented declarations.",
+          "description": "For the custom format, include {{prefix}} and {{suffix}} once each. Add {{context}} to include declarations as comments.",
           "maxLength": 4096
         },
         "openInline.allowRemoteEndpoint": {
           "type": "boolean",
           "default": false,
           "scope": "machine",
-          "description": "Allow a non-loopback HTTPS endpoint to receive code, optional related declarations and its stored key. Only enable for a trusted server."
+          "description": "Allow remote HTTPS requests. The server receives source code, any related declarations and its saved key."
         },
         "openInline.warmUpModel": {
           "type": "boolean",
           "default": false,
           "scope": "machine",
-          "description": "Send a one-token synthetic prompt when a configured model becomes active in a Go editor. May load weights and incur server charges."
+          "description": "Request one token with a fixed prompt to load the model when you open Go code. Server charges may apply."
         },
         "openInline.multiline": {
           "type": "string",
           "default": "auto",
           "scope": "machine",
-          "description": "Control where generated suggestions stop.",
+          "description": "Choose when to stop a suggestion.",
           "enum": [
             "auto",
             "singleLine",
             "multiline"
           ],
           "enumDescriptions": [
-            "Use Go-aware block and suffix boundaries.",
+            "Stop after a balanced Go block at the end of the file.",
             "Stop at the first line break.",
-            "Allow multiple lines through the model stop, subject to output and suffix guards."
+            "Allow lines after a completed block. Stop at model markers or repeated code."
           ]
         }
       }

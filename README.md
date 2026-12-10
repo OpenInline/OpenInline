@@ -1,16 +1,16 @@
-# OpenInline – Fast Local AI Autocomplete
+# OpenInline
 
-OpenInline suggests Go code at the cursor in desktop VS Code. It sends the code before and after the gap to a fill-in-the-middle (FIM) model. Optional gopls lookups add relevant declarations from the same workspace folder. The extension has no runtime npm dependencies or telemetry service.
+OpenInline suggests Go code as you type in VS Code. It sends the code on both sides of the cursor to a fill-in-the-middle (FIM) model running on your machine. With gopls, it can also include declarations from nearby Go files.
 
-![A VS Code editor showing the suggested b after return a + in a Go function](assets/completion.png)
+![OpenInline suggests b to complete return a + in Go](assets/completion.png)
 
-## First suggestion
+## Get started
 
-1. Start one of the servers below. Choose a **base model trained for FIM**. A chat model may repeat your whole function.
-2. Use VS Code 1.96 or later. In a separate profile run **Extensions: Install from VSIX…** and select `openinline.vsix`. Disable other inline providers in that profile. Keep `editor.inlineSuggest.enabled` on.
-3. Run **OpenInline: Open Settings** from the Command Palette. Set the API base including `/v1`. If needed, run **OpenInline: Set or Clear API Key** and enter the token without a Bearer prefix.
-4. Run **OpenInline: Select Model**. If the server lacks a model list, enter the exact ID in `openInline.model`. The extension stays idle until you choose one. **Check Connection** only checks model discovery.
-5. Open a trusted local folder and save this as `sum.go`. Place the cursor after `+` and run **OpenInline: Trigger Completion**. Tab accepts the gray text, Escape dismisses it, and Undo reverses an acceptance. The Go extension and gopls are optional.
+1. Start a [local server](#server-examples) with a FIM model. It must accept raw prompts at `POST /v1/completions` without adding a chat template.
+2. In desktop VS Code 1.96 or later, run **Extensions: Install from VSIX…** and select `openinline.vsix`. Skip this step if OpenInline is already installed.
+3. Run **OpenInline: Open Settings** from the Command Palette. Set the API base URL, including `/v1`. If the server requires a key, run **OpenInline: Set or Clear API Key** and paste the key without the `Bearer` prefix.
+4. Run **OpenInline: Select Model** or enter the server's model ID in `openInline.model`.
+5. In a trusted workspace, save the example below as `sum.go`. Put the cursor after `+` and run **OpenInline: Trigger Completion**. Press **Tab** to accept or **Escape** to dismiss.
 
 ```go
 package demo
@@ -20,15 +20,19 @@ func Sum(a, b int) int {
 }
 ```
 
-### Server examples
+The server can see unsaved edits and related Go code. Remote HTTPS requires explicit permission. See [Privacy](PRIVACY.md) for file exclusions, credentials and data retention.
 
-**llama.cpp** worked well here with [Qwen2.5-Coder 3B Base Q8_0](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF). With the downloaded GGUF in your current directory, run
+## Server examples
+
+### llama.cpp
+
+Download [Qwen2.5-Coder 3B Base Q8_0](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF) and start `llama-server` from the directory containing the GGUF file.
 
 ```sh
 llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias coder --host 127.0.0.1 --port 8080 -c 8192 -np 1
 ```
 
-Use these VS Code User Settings for that command.
+Use these VS Code User Settings.
 
 ```json
 {
@@ -38,33 +42,31 @@ Use these VS Code User Settings for that command.
 }
 ```
 
-**oMLX** on Apple silicon also worked well with the [original BF16 base](https://huggingface.co/Qwen/Qwen2.5-Coder-3B). Place the model folder under the server's model directory, start oMLX, and choose its advertised ID. For a separate CLI instance with a dedicated model directory, use
+### oMLX
+
+On Apple silicon, place the [Qwen2.5-Coder 3B Base BF16](https://huggingface.co/Qwen/Qwen2.5-Coder-3B) folder in the oMLX model directory. If you use the CLI and keep models under `~/Models`, run
 
 ```sh
 omlx serve --base-path "$HOME/.openinline-omlx" --model-dir "$HOME/Models" --host 127.0.0.1 --port 8000
 ```
 
-Use `http://127.0.0.1:8000/v1` and `qwen`. Enable warm-up if loading the model takes longer than your timeout. Quantization, speculative decoding and MTP belong on the server. No runtime adapter is required. Check model licenses separately.
+Keep the default endpoint and `qwen` template, then run **OpenInline: Select Model**. For model and server comparisons, see the [Go completion benchmarks](benchmarks/README.md).
 
-On a Mac Studio, llama.cpp Q8 and stock oMLX BF16 each matched all 12 short examples over three passes. Median warm generation was 20 ms and 45 ms respectively in the final run. The tested MLX 4-bit conversion and Ollama configuration had substantially lower match rates. See the [reproduction guide and latest measurements](benchmarks/README.md) before comparing hardware. These small tests exclude editor overhead.
+## Commands
 
-## Commands and status
+Search for **OpenInline** in the Command Palette.
 
-All seven commands start with **OpenInline**. Search that name in the Command Palette.
-
-| Command | When to use it |
+| Command | Action |
 |---|---|
-| Open Settings | Review User Settings filtered to this extension. |
-| Select Model | Fetch `GET /v1/models` and save a model ID. |
-| Set or Clear API Key | Store a key for this API base in SecretStorage. Submit an empty input to remove it. Escape leaves it alone. |
-| Check Connection | Verify discovery and check if the selected model is listed. This sends no code. |
-| Toggle Autocomplete | Switch suggestions on or off across this profile. Clicking the Go status item does the same. |
-| Trigger Completion | Request a suggestion now, including in manual mode. This invokes VS Code's inline providers. |
-| Show Performance Dashboard | Open a live view beside the editor. Enable `metrics` to collect data. |
+| Open Settings | Show OpenInline's settings. |
+| Select Model | List models from `GET /models` and save your selection. |
+| Set or Clear API Key | Save a key for this API base. Submit an empty field to delete it or press Escape to cancel. |
+| Check Connection | Check whether the server lists the selected model. This sends no code. |
+| Toggle Autocomplete | Enable or disable suggestions. Clicking OpenInline in the status bar does the same. |
+| Trigger Completion | Ask VS Code's inline providers for a suggestion immediately. |
+| Show Performance Dashboard | Open session statistics beside the editor. Requires `openInline.metrics` for data. |
 
-The Go status item shows **Enabled** or **Manual** when ready, **Generating** or **Warming up** during work, and **Disconnected** after a failed request. Check the server and run Check Connection to retry. **Select model**, **Disabled**, **Invalid settings** and the two **Paused** states explain why requests are idle. Enabled indicates readiness, not a server health probe.
-
-For an optional shortcut, open **Preferences: Open Keyboard Shortcuts (JSON)** and add either entry to the existing array. No shortcuts are claimed by default.
+For manual suggestions only, set `openInline.autoTrigger` to `false` and leave `openInline.enabled` on. To assign shortcuts, add either entry to **Preferences: Open Keyboard Shortcuts (JSON)**.
 
 ```json
 [
@@ -75,36 +77,47 @@ For an optional shortcut, open **Preferences: Open Keyboard Shortcuts (JSON)** a
 
 ## Settings reference
 
-Use the `openInline.` prefix in **User Settings**. All 22 settings are machine-scoped. Workspace values cannot authorize a destination or change these controls.
+Use the `openInline.` prefix in User Settings. OpenInline ignores workspace overrides.
 
-| Setting | Default | Effect and use |
+| Setting | Default | Behavior |
 |---|---|---|
-| `enabled` | `true` | Master switch for completion and warm-up. Explicit setup commands still work. |
-| `endpoint` | `http://127.0.0.1:8000/v1` | API base, without `/completions`. No embedded credentials, queries, fragments or redirects. |
-| `model` | empty | Exact model ID for streaming `POST /v1/completions`. |
-| `template` | `qwen` | Choose `qwen`, `starcoder` or `custom` to match training markers. |
-| `context` | `responsive` | Choose the prefix and suffix limits below. |
-| `definitions` | `true` | Ask Go providers for up to two related files or declarations. Disable for current-file-only prompts. |
-| `lookupMs` | `20` | Wait 1–200 ms for definitions, then fall back to local context. |
-| `timeoutMs` | `1500` | Cancel generation after 100–10000 ms. Raise on slower servers. Excludes lookup and debounce. |
-| `exclude` | `[]` | Extra workspace-relative globs such as `["**/generated/**"]`. Applied to completions and related files. |
-| `metrics` | `false` | Keep local in-memory counters and latency samples. Disable to reset. |
-| `debounceMs` | `0` | Wait 0–2000 ms after typing. Manual invocations skip this wait. |
-| `maxTokens` | `128` | Request 1–1024 new tokens. Shorter limits reduce worst-case generation time. |
-| `temperature` | `0.1` | Request a sampling temperature from 0 to 2. Try 0 for greedy decoding where supported. |
-| `multiline` | `auto` | `auto` stops at Go block boundaries. `singleLine` cuts at the first newline. `multiline` allows further lines at end of file. All retain marker, size and suffix guards. |
-| `autoTrigger` | `true` | Set false for manual invocation only. Keep `enabled` on. |
-| `completionCache` | `true` | Share matching streams and reuse one result for up to 15 seconds when typing through it. Disable to request fresh completions. |
-| `prefixCharacters` | `0` | Override characters before the cursor, up to 32768. Zero uses the preset. |
-| `suffixCharacters` | `0` | Override characters after the cursor, up to 16384. Zero uses the preset. |
-| `pauseOnBattery` | `false` | Pause on battery or unknown power. Checks the extension host every 30 seconds. Setup commands remain available. |
-| `customTemplate` | empty | With `template` set to `custom`, supply a marker string up to 4096 characters. See below. |
-| `allowRemoteEndpoint` | `false` | Permit remote HTTPS. The selected server will receive source and its key. Only enable for a trusted service. |
-| `warmUpModel` | `false` | Send a one-token synthetic request on activation of a configured model in a Go editor. May load weights or incur charges. Uses a 30-second timeout. |
+| `enabled` | `true` | Enable suggestions and allow model warm-up. |
+| `endpoint` | `http://127.0.0.1:8000/v1` | API base URL without `/completions`. |
+| `model` | empty | Model ID. Required for suggestions. |
+| `template` | `qwen` | FIM format. Choose `qwen`, `starcoder` or `custom`. |
+| `customTemplate` | empty | Prompt format for `custom`, up to 4096 characters. |
+| `autoTrigger` | `true` | Request suggestions as you type. |
+| `debounceMs` | `0` | Wait 0–2000 ms after typing. Manual requests skip the delay. |
+| `maxTokens` | `128` | Limit each suggestion to 1–1024 new tokens. |
+| `temperature` | `0.1` | Sampling temperature from 0 to 2. Use 0 for greedy decoding where supported. |
+| `multiline` | `auto` | `auto` stops at a completed Go block at the end of the file. `singleLine` stops at the first line break. `multiline` allows more lines after a block. |
+| `completionCache` | `true` | Reuse a matching stream or a completed suggestion for up to 15 seconds as you type. |
+| `context` | `responsive` | Select the context limits below. |
+| `prefixCharacters` | `0` | Override the preset before the cursor, up to 32768. Zero keeps the preset. |
+| `suffixCharacters` | `0` | Override the preset after the cursor, up to 16384. Zero keeps the preset. |
+| `definitions` | `true` | Include related code from up to two other Go files. Turn off for current-file context only. |
+| `lookupMs` | `20` | Wait 1–200 ms for definitions before continuing without them. |
+| `exclude` | `[]` | Skip files matching workspace globs such as `["**/generated/**"]`. |
+| `timeoutMs` | `1500` | Cancel generation after 100–10000 ms, excluding debounce and lookup time. |
+| `pauseOnBattery` | `false` | Pause on battery or unknown power. OpenInline checks the extension host every 30 seconds. |
+| `warmUpModel` | `false` | Send a one-token request to load the model when you open Go code. Server charges may apply. |
+| `allowRemoteEndpoint` | `false` | Allow a trusted remote HTTPS server to receive source and its saved key. |
+| `metrics` | `false` | Collect session statistics in memory. Turn off to clear them. |
 
-**Context sizes** in UTF-16 units before / after the cursor are `compact` 2048 / 512, `responsive` 3072 / 1024 inside expressions or 4096 / 1024 at statement starts, `balanced` 4096 / 1024 and `extended` 8192 / 2048. Declaration snippets and template markers are additional. Increase the server context window when using long prompts.
+### Context limits
 
-**Custom templates** must contain exactly one `{{prefix}}` and one `{{suffix}}`. Add `{{context}}` once to include commented declarations. Without it, custom templates skip lookup. The extension trims indentation on blank lines and appends a newline to short nonempty suffixes. For example, to express StarCoder-style ordering, use
+Limits use UTF-16 code units. Related declarations and template markers are additional.
+
+| Preset | Before cursor | After cursor |
+|---|---:|---:|
+| `compact` | 2048 | 512 |
+| `responsive` | 4096 at statement starts, otherwise 3072 | 1024 |
+| `balanced` | 4096 | 1024 |
+| `extended` | 8192 | 2048 |
+
+### Custom templates
+
+Use `{{prefix}}` and `{{suffix}}` exactly once each. Include `{{context}}` once to insert related declarations as comments. Omitting it skips definition lookup. This example uses StarCoder markers.
 
 ```json
 {
@@ -113,29 +126,17 @@ Use the `openInline.` prefix in **User Settings**. All 22 settings are machine-s
 }
 ```
 
-**Lower-resource starting point** for a laptop or small desktop. Adjust the timeout to your model's observed speed.
+## Performance
 
-```json
-{
-  "openInline.context": "compact",
-  "openInline.debounceMs": 150,
-  "openInline.maxTokens": 64,
-  "openInline.timeoutMs": 3000,
-  "openInline.pauseOnBattery": true
-}
-```
+Enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**. Median and p95 latency cover the last 100 suggestions, including debounce and reuse. The acceptance rate is the share of returned suggestions accepted in full. VS Code can hide some suggestions, so this rate may understate how often you accept what you see.
 
-## Measuring suggestions
+![Example dashboard from an editor test with one intentional timeout](assets/dashboard.png)
 
-![OpenInline showing the dashboard beside a synthetic Go fixture in VS Code](assets/dashboard.png)
+## Troubleshooting
 
-The dashboard updates once a second while open. Median and p95 cover the last 100 offered suggestions, including debounce and reuse. Other totals span the extension session. Acceptance divides full accepts by returned offers, including suggestions VS Code may hide. Partial accepts do not count as full accepts. Cancellation rate divides canceled eligible calls by eligible calls. A server may keep working after disconnect. Screenshot values come from an automated editor test that deliberately triggers a timeout.
+- **No suggestions** — Check the OpenInline status bar, workspace trust, file exclusions and `editor.inlineSuggest.enabled`. Try a saved `.go` file with other completion providers disabled.
+- **Disconnected** — Check the endpoint and key. Run **Check Connection**. If the server lacks `GET /models`, enter the model ID manually and try **Trigger Completion**.
+- **Slow responses** — Try `compact` context and set `maxTokens` to 64. Enable `warmUpModel` if the first request times out. To send fewer requests while typing, set `debounceMs` to 150.
+- **Repeated code** — Check the FIM template and make sure the server accepts raw text completions.
 
-## Troubleshooting and privacy
-
-- With no suggestion, check the status item, saved Go file, folder trust, exclusions, configured model and VS Code inline suggestions. If needed, try manual mode and disable competing providers.
-- Whole functions or repeated text usually warrant checking the base model, FIM markers, quantization and server chat wrapping. Review output before accepting, especially around incomplete syntax. Go stopping rules are lexical.
-- Only loopback HTTP(S) is enabled by default. In a remote workspace, loopback belongs to the extension host. The server can log code, including unsaved changes. See [privacy](PRIVACY.md) and [security](SECURITY.md).
-- **Migrating from Go Local FIM** — disable the old extension, copy your ten existing User Settings from `goLocalFim.*` to `openInline.*` and re-enter any key. Command IDs now start with `openInline.` and the old `stats` command opens the dashboard. No credentials or profile settings are migrated automatically. To roll back, disable OpenInline and re-enable the prototype.
-
-See [contributing](CONTRIBUTING.md) for building and testing. MIT licensed. No server, model weights or third-party extension code are bundled.
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

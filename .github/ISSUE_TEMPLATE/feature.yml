@@ -6,13 +6,13 @@ body:
     id: need
     attributes:
       label: What workflow would this improve?
-      description: Use an invented example. Omit credentials and proprietary code.
+      description: Describe a specific task. Omit credentials and private code.
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
       label: Desired behavior and alternatives
-      description: Describe defaults and any latency, resource or privacy tradeoffs.
+      description: How should OpenInline behave? What have you tried?
     validations:
       required: true

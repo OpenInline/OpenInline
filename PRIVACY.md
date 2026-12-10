@@ -1,22 +1,37 @@
-# Privacy and data flow
+# Privacy
 
-OpenInline runs in the VS Code workspace extension host. There is no analytics backend. Only enable completions for code that you are allowed to send to the configured server.
+OpenInline runs in the VS Code workspace extension host. It has no telemetry service. Your inference server can log requests and retain code, including unsaved edits.
 
-## What leaves the editor
+## What the server receives
 
-- With a model selected, automatic or manual generation sends a FIM prompt, model ID, stream flag, token cap and temperature to `POST /completions` under your API base. The prompt can include unsaved edits, comments, secrets in source, nearby code and filenames. Template and context limits are described in the [settings reference](README.md#settings-reference).
-- With definitions enabled, the extension asks installed language providers about symbols. It may include up to two other Go files or excerpts from the same workspace folder, including a visible sibling. Small files up to 2048 bytes can be included whole. Longer excerpts are capped at 3072 bytes each. Set `openInline.definitions` to false for current-file-only prompts. Other extensions have their own privacy policies.
-- The extension requires trust, a saved file path inside the workspace, and a Go editor. It skips hidden paths, vendor folders, aliases through symlinks, files above 512 KiB, matching VS Code file/search exclusions and `openInline.exclude` patterns. An ignored file in Git is not necessarily excluded. Use explicit globs and avoid putting credentials in source.
-- Model selection and connection checks request `GET /models` without a code prompt. Optional warm-up sends `// OpenInline warm-up` and requests one token, even when automatic suggestions are off. The server may bill, log or retain requests. Closing a stream does not guarantee that server computation stops.
+| Action | Request |
+|---|---|
+| Automatic or manual suggestion | `POST /completions` with the model ID, prompt, token limit, temperature and streaming flag. |
+| Select Model or Check Connection | `GET /models` without source code. |
+| Optional model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode. |
 
-## Controls
+Requests use the configured API base and its saved bearer token, if present. Canceling a request closes the stream. The server may continue processing it.
 
-Only loopback HTTP(S) endpoints are accepted by default. A remote workspace uses the **extension host's** network and power source. Loopback can also point to a tunnel or a forwarding proxy. Verify who operates your server. To use a remote host, choose a trusted HTTPS API and explicitly enable `openInline.allowRemoteEndpoint` in User Settings. Remote access permits transmission of the same source context. Redirects are refused. Workspace settings cannot authorize it.
+## Which files can contribute code
 
-Keys are stored by normalized API base using VS Code SecretStorage. The server receives its own bearer token. To delete it, select the same base and submit an empty value in **Set or Clear API Key** before removing the extension or disabling remote access. Keys do not follow a change of publisher or extension ID.
+Suggestions require a saved `.go` file in a trusted workspace folder. The prompt includes code around the cursor and may contain comments, filenames or credentials embedded in source.
 
-One matching completion and its document context can remain in memory for 15 seconds after generation. Disable `openInline.completionCache` to turn off that reuse. The definition lookup has a separate in-memory cache invalidated by edits and relevant changes. There is no on-disk index or prompt log. The opt-in dashboard stores counts and up to 100 latency samples in memory. Disable metrics or reload the window to clear them.
+With `openInline.definitions` enabled, OpenInline queries installed Go language providers and may include code from up to two other files in the same workspace folder. A visible sibling file can supply a declaration when lookup fails. Files up to 2048 bytes may be sent whole. Excerpts from larger files are limited to 3072 bytes each. Disable this setting to send only current-file context.
 
-Battery detection is opt-in. It reads the local power supply interface on Linux, runs pmset on macOS or queries Windows Forms power status using noninteractive Windows PowerShell. It sends no battery data to the server.
+OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. Use explicit [exclusion patterns](README.md#settings-reference) for sensitive files. A `.gitignore` entry alone does not exclude a file.
 
-Disable the extension to stop its activity completely. For suspected data exposure, follow [security reporting](SECURITY.md).
+## Network and credentials
+
+By default, OpenInline accepts HTTP or HTTPS on `localhost`, `127.0.0.1` or `[::1]`. In remote workspaces, these addresses refer to the extension host. A local proxy or tunnel can forward requests elsewhere.
+
+Remote HTTPS requires `openInline.allowRemoteEndpoint` in User Settings. Workspace settings cannot grant access. OpenInline rejects redirects and URLs containing credentials, queries or fragments.
+
+VS Code SecretStorage keeps a separate key for each normalized API base. To remove a key, select that endpoint and submit an empty value in **OpenInline: Set or Clear API Key** before disabling remote access or uninstalling.
+
+## Local storage
+
+- The completion cache holds one suggestion and its document context for up to 15 seconds after generation. Disable `openInline.completionCache` to prevent reuse.
+- Definition lookups use a separate memory cache cleared on edits and relevant file or configuration changes.
+- Optional metrics retain session counters and up to 100 latency samples. Turn off `openInline.metrics` or reload the window to clear them.
+
+OpenInline writes no prompt logs or project index to disk. Optional battery checks run on the extension host. Power information stays on that host.

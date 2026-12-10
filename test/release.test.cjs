@@ -3,11 +3,14 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const manifest = require("../package.json");
-test("every setting, command, sample and documentation link is usable", () => {
+test("README commands, defaults and examples match the extension manifest", () => {
   const readme = fs.readFileSync("README.md", "utf8");
   const props = manifest.contributes.configuration.properties;
-  for (const key of Object.keys(props))
-    assert.ok(readme.includes("| `" + key.split(".")[1] + "` |"), key);
+  for (const [key, spec] of Object.entries(props)) {
+    const value = Array.isArray(spec.default) ? JSON.stringify(spec.default) : String(spec.default);
+    const cell = value ? "`" + value + "`" : "empty";
+    assert.ok(readme.includes("| `" + key.split(".")[1] + "` | " + cell + " |"), key);
+  }
   for (const cmd of manifest.contributes.commands)
     assert.ok(readme.includes("| " + cmd.title + " |"), cmd.title);
   for (const block of readme.matchAll(/```json\n([\s\S]+?)\n```/g)) {
@@ -24,8 +27,12 @@ test("every setting, command, sample and documentation link is usable", () => {
         if (spec.minimum !== undefined) assert.ok(value >= spec.minimum && value <= spec.maximum);
       }
   }
+});
+
+test("documentation links resolve to local files and headings", () => {
   for (const file of [
     "README.md",
+    "CHANGELOG.md",
     "SECURITY.md",
     "PRIVACY.md",
     "CONTRIBUTING.md",
@@ -35,8 +42,19 @@ test("every setting, command, sample and documentation link is usable", () => {
     const source = fs.readFileSync(file, "utf8");
     for (const link of source.matchAll(/\]\(([^)]+)\)/g)) {
       if (link[1].startsWith("https://")) continue;
-      const target = path.join(path.dirname(file), link[1].split("#")[0]);
-      assert.ok(fs.existsSync(target), target);
+      const [relative, anchor] = link[1].split("#");
+      const target = relative ? path.join(path.dirname(file), relative) : file;
+      assert.ok(fs.statSync(target).isFile(), target);
+      if (anchor) {
+        const headings = fs.readFileSync(target, "utf8").matchAll(/^#+ (.+)$/gm);
+        const ids = Array.from(headings, ([, title]) =>
+          title
+            .toLowerCase()
+            .replace(/[^a-z0-9 _-]/g, "")
+            .replaceAll(" ", "-"),
+        );
+        assert.ok(ids.includes(anchor), file + " links to missing heading " + link[1]);
+      }
     }
   }
 });

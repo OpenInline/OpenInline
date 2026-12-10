@@ -93,7 +93,9 @@ export function registerCommands(
   );
   command("trigger", async () => {
     if (!read<boolean>("enabled")) {
-      void vs.window.showInformationMessage("Enable OpenInline with Toggle Autocomplete first.");
+      void vs.window.showInformationMessage(
+        "Run OpenInline: Toggle Autocomplete to enable suggestions.",
+      );
       return;
     }
     await vs.commands.executeCommand("editor.action.inlineSuggest.trigger");
@@ -134,7 +136,7 @@ export function registerCommands(
     const model = read<string>("model").trim();
     if (!model || !ids.includes(model))
       void vs.window.showWarningMessage(
-        "Connected. Use OpenInline: Select Model to choose an available model.",
+        "Connected. Run OpenInline: Select Model to choose a listed model.",
       );
     else
       void vs.window.showInformationMessage(

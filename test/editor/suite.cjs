@@ -43,10 +43,13 @@ exports.run = async () => {
     await cfg.update("endpoint", "http://127.0.0.1:" + server.address().port + "/v1", true);
     const doc = await vs.workspace.openTextDocument(vs.Uri.joinPath(folder, "sum.go"));
     const editor = await vs.window.showTextDocument(doc);
-    const extension = vs.extensions.getExtension("nick-rose-gh.openinline");
+    const { publisher, name } = require("../../package.json");
+    const id = publisher + "." + name;
+    const extension = vs.extensions.getExtension(id);
+    assert.ok(extension, "Missing installed extension " + id);
     await extension.activate();
     assert.ok(extension.isActive);
-    assert.ok(extension.extensionPath.includes("nick-rose-gh.openinline-"));
+    assert.ok(extension.extensionPath.includes(id.toLowerCase() + "-"));
     const original = doc.getText();
     const pos = doc.lineAt(3).range.end;
     const move = (p) => {
@@ -252,7 +255,7 @@ exports.run = async () => {
 // boundary without toolchain downloads or a second editor pane.
 async function checkContext(folder, editor, requests, cfg) {
   const uri = vs.Uri.joinPath(folder, "types.go");
-  const declaration = "package smoke\n\ntype Row struct { Name string }\n";
+  const declaration = "package demo\n\ntype Row struct { Name string }\n";
   await writeFile(uri.fsPath, declaration);
   const sibling = await vs.workspace.openTextDocument(uri);
   const stub = vs.languages.registerTypeDefinitionProvider(
@@ -264,7 +267,7 @@ async function checkContext(folder, editor, requests, cfg) {
   try {
     await cfg.update("lookupMs", 200, true);
     const doc = editor.document;
-    const source = "package smoke\n\nfunc Label(v Row) string {\n\treturn v\n}\n";
+    const source = "package demo\n\nfunc Label(v Row) string {\n\treturn v\n}\n";
     await editor.edit((e) =>
       e.replace(new vs.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), source),
     );
