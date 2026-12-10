@@ -15,14 +15,23 @@ Both examples use [Qwen2.5-Coder 1.5B Base under Apache 2.0](../models/index.md#
 
 ## How much memory do I need?
 
-Each 1.5B download is about 1.65 GB. The server also needs memory for the prompt and generation. We measured these peaks on an M5 Ultra Mac Studio with OpenInline 0.2.0 and extra prompt caching disabled.
+Start with **Qwen2.5-Coder 1.5B Base** if memory is limited. In our Go tests, oMLX peaked at **3.27 GB** with this model and **9.68 GB** with Qwen2.5-Coder 7B Base. Leave additional memory for VS Code, your operating system and other applications.
 
-| Server and model | Peak server memory |
-| --- | --- |
-| [llama.cpp Q8_0](../performance/results.md#model-memory) without drafting | 2.07 GB resident set size (RSS) |
-| [oMLX 8-bit](../performance/results.md#model-memory) | 3.27 GB physical footprint |
+**1.5B** and **7B** describe model size in billions of parameters. **8-bit** describes the precision used to store those parameters. For the 1.5B model, download either the MLX files for oMLX or the GGUF file for llama.cpp. You only need one format.
 
-These measurements use different accounting methods. Neither figure is a minimum RAM requirement. Leave room for VS Code, the operating system and other applications.
+The weight files take up disk space. While running, the server also needs memory to process prompts and generate suggestions.
+
+| Model | Server | Weight format | Weights on disk | Peak server memory |
+| --- | --- | --- | ---: | ---: |
+| Qwen2.5-Coder 1.5B Base | oMLX | MLX 8-bit | 1.64 GB | 3.27 GB |
+| Qwen2.5-Coder 7B Base | oMLX | MLX 8-bit | 8.09 GB | 9.68 GB |
+| Qwen2.5-Coder 1.5B Base | llama.cpp | GGUF Q8_0 (8-bit) | 1.65 GB | 2.07 GB |
+
+We tested one model at a time on an M5 Ultra Mac Studio with OpenInline 0.2.0 and extra prompt caching off. We measured the macOS physical footprint for oMLX and resident set size for llama.cpp. The two methods count memory differently, so compare peaks within the same server.
+
+[View the full Go benchmarks](../performance/results.md#base-model-comparison) to compare memory, response times and exact matches across these models, Qwen2.5-Coder 3B and IBM Granite 3B Code.
+
+**Using a separate model for Markdown?** In our writing tests, oMLX peaked at **5.27 GB** with Qwen2.5-Coder 7B Base 4-bit alone. When we kept that model loaded alongside Qwen2.5-Coder 1.5B Base 8-bit for Go, the peak was **7.73 GB**. [See the Markdown and model-switching benchmarks](../performance/markdown.md#markdown-quality-and-latency).
 
 If memory is tight, start with one model, try the [`compact` context preset](../configuration/reference.md#openinlinecontext) and check your server’s cache settings. In llama.cpp, [`--cache-ram 0`](llama-cpp.md#optional-server-tuning) disables the extra prompt cache. Compare [server latency and cache settings](../performance/results.md#server-comparison) before tuning further.
 

@@ -16,7 +16,9 @@ No. Your server loads and runs the model. **OpenInline: Select Model** lists the
 
 ### How much memory do I need?
 
-With Qwen2.5-Coder 1.5B Base and extra prompt caching off, llama.cpp peaked at 2.07 GB RSS and oMLX at 3.27 GB physical footprint. These are different measures of server memory. See [how to budget for your setup](providers/index.md#how-much-memory-do-i-need) before choosing a model.
+In our Go tests with 8-bit models, oMLX peaked at **3.27 GB** for Qwen2.5-Coder 1.5B Base and **9.68 GB** for Qwen2.5-Coder 7B Base. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
+
+[Compare disk space and memory for oMLX and llama.cpp](providers/index.md#how-much-memory-do-i-need) or [see the full Go benchmarks for additional models](performance/results.md#base-model-comparison).
 
 ## Servers and models
 

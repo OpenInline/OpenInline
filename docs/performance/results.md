@@ -52,15 +52,15 @@ We replayed 48 of the editor gaps with four calls 80 ms apart. Each edit added o
 
 #### Model memory
 
-We sampled the server every 250 ms from startup through the editor tests. The first four rows show macOS physical footprint. The GGUF row shows resident set size (RSS), which includes mapped weights. Compare peaks within the same metric. Leave room for VS Code, the OS and other applications.
+We sampled each server every 250 ms from startup through the editor tests. The disk column counts only the model weights. We measured peak memory using macOS physical footprint for oMLX and resident set size (RSS) for llama.cpp. RSS includes mapped model files. Compare peaks within the same metric.
 
-| Model | Weight files | Peak server memory |
-| --- | ---: | ---: |
-| Qwen 1.5B | 1.64 GB | 3.27 GB |
-| Qwen 3B | 3.28 GB | 4.84 GB |
-| Qwen 7B | 8.09 GB | 9.68 GB |
-| Granite 3B | 3.70 GB | 5.78 GB |
-| Qwen 1.5B GGUF | 1.65 GB | 2.07 GB |
+| Model | Server | Weight format | Weights on disk | Peak server memory |
+| --- | --- | --- | ---: | ---: |
+| Qwen2.5-Coder 1.5B Base | oMLX | MLX 8-bit | 1.64 GB | 3.27 GB |
+| Qwen2.5-Coder 3B Base | oMLX | MLX 8-bit | 3.28 GB | 4.84 GB |
+| Qwen2.5-Coder 7B Base | oMLX | MLX 8-bit | 8.09 GB | 9.68 GB |
+| IBM Granite 3B Code Base | oMLX | MLX 8-bit | 3.70 GB | 5.78 GB |
+| Qwen2.5-Coder 1.5B Base | llama.cpp | GGUF Q8_0 (8-bit) | 1.65 GB | 2.07 GB |
 
 [Checkpoint revisions, per-request records and methodology](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/README.md#base-models-for-go-completion)
 
@@ -70,8 +70,8 @@ For this server comparison and the cache, stopping and drafting experiments belo
 
 | Server | Median | p95 | Matched after `gofmt` |
 | --- | ---: | ---: | ---: |
-| oMLX 8-bit | 189.0 ms | 762.1 ms | 242/512 |
-| llama.cpp Q8_0 with n-grams | 225.0 ms | 561.5 ms | 247/512 |
+| oMLX (MLX 8-bit) | 189.0 ms | 762.1 ms | 242/512 |
+| llama.cpp (GGUF Q8_0) with n-grams | 225.0 ms | 561.5 ms | 247/512 |
 
 oMLX returned 233 matching answers within 250 ms, compared with 207 for llama.cpp. A five-match difference overall in one pass is too small to rank their quality.
 
@@ -113,9 +113,9 @@ For fresh edits, try disabling the prefix cache. For exact repeats, the SSD cach
 
 | Test | Gaps | Matches with `auto` | Matches with `adaptive` |
 | --- | ---: | ---: | ---: |
-| llama.cpp Q8_0 | 512 | 247 | 260 |
-| oMLX 8-bit | 512 | 246 | 252 |
-| Go standard library, llama.cpp Q8_0 | 384 | 137 | 131 |
+| llama.cpp (GGUF Q8_0) | 512 | 247 | 260 |
+| oMLX (MLX 8-bit) | 512 | 246 | 252 |
+| Go standard library, llama.cpp (GGUF Q8_0) | 384 | 137 | 131 |
 
 We used the 512 current-file gaps during development. On the separate standard-library test, `adaptive` gained six single-statement matches but lost twelve when a gap started mid-statement and included a second statement. Keep `auto` if you often want both lines.
 
