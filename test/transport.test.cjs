@@ -2,7 +2,14 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createServer } = require("node:http");
 const { once } = require("node:events");
-const { endpoint, models, complete, HttpError } = require("../out/transport");
+const {
+  endpoint,
+  models,
+  complete,
+  HttpError,
+  failureStatus,
+  ResponseError,
+} = require("../out/transport");
 
 async function withServer(t, handle) {
   const http = createServer(handle);
@@ -95,4 +102,27 @@ test("reject malformed response frames without disclosing the body", async (t) =
     Array.fromAsync(complete(s, "local", "prompt", AbortSignal.timeout(1000))),
     /Invalid completion response/,
   );
+});
+
+test("classify malformed stream data separately from connection failures", async (t) => {
+  const frames = [
+    null,
+    { choices: [{ text: { value: "private" }, finish_reason: "stop" }] },
+    { choices: [{ finish_reason: "stop" }] },
+  ];
+  const s = await withServer(t, (_, res) =>
+    res.end("data: " + JSON.stringify(frames.shift()) + "\n\n"),
+  );
+  const read = () => Array.fromAsync(complete(s, "local", "prompt", AbortSignal.timeout(1000)));
+  await assert.rejects(read(), ResponseError);
+  await assert.rejects(read(), ResponseError);
+  assert.deepEqual(await read(), []);
+});
+
+test("request status distinguishes failures without exposing error details", () => {
+  assert.equal(failureStatus(new HttpError(503)), "HTTP 503");
+  assert.equal(failureStatus(new DOMException("slow", "TimeoutError")), "Timed out");
+  assert.equal(failureStatus(new ResponseError("server text")), "Invalid response");
+  assert.equal(failureStatus(new SyntaxError("payload")), "Invalid response");
+  assert.equal(failureStatus(new TypeError("network details")), "Disconnected");
 });

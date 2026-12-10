@@ -8,11 +8,22 @@ Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a tr
 | --- | --- |
 | No OpenInline item | Focus a supported file. Check workspace trust and [language settings](../configuration/index.md#languages-and-file-types). Virtual workspaces are unsupported. |
 | Invalid settings | Check User Settings for invalid types, ranges, endpoint permissions, language IDs or [template placeholders](../models/index.md#custom-templates). |
-| Disabled or Manual | Click **Disabled** to enable. In manual mode trigger a completion or set `autoTrigger` to true. |
-| Select model | Choose an ID or enter `openInline.model` manually. A blank value blocks generation. |
+| Disabled | Click **OpenInline** and turn on **Autocomplete**. |
+| Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
+| Manual | Trigger a completion or turn on **Suggest while typing**. |
+| Select model | Choose an ID or enter `openInline.model` manually. Markdown can also use its own `openInline.markdownModel`. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
 | Warming up or Generating | Wait for the model to load or the request to finish. Check server activity if this repeats. |
-| Disconnected | Check the endpoint, credentials and API response below. |
+| Timed out | The request exceeded its time limit. For a [larger model](#no-suggestions-after-switching-models), check the generation timeout. |
+| HTTP error code | The server replied with an error. Check the code and server logs. |
+| Invalid response | Check the [API format](../providers/compatible.md#api-contract) and whether the stream ended early. |
+| Disconnected | Check that the server is reachable from the extension host. |
+
+## No suggestions after switching models
+
+**Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 3,000 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
+
+Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/index.md) to confirm.
 
 ## Connection and authentication
 
@@ -20,6 +31,12 @@ Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a tr
 - **HTTP 401 or 403.** Confirm the selected endpoint and [replace its saved key](../providers/index.md#authentication). Check whether the account can use this model. Avoid pasting tokens into settings or reports.
 - **HTTP 404 or empty model list.** Check the base path and whether the server exposes `GET /models`. An empty list can also mean no model was discovered. If only completions are available, enter the exact ID manually.
 - **Model listed but no generation.** Confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/index.md) for invalid responses, HTTP errors and timeouts.
+
+## Markdown suggestions
+
+Enable `openInline.markdown` in User Settings and check the [file type and language mode](../configuration/index.md#languages-and-file-types). Additional Languages alone does not enable Markdown. OpenInline may withhold new URLs, mentions, CSV rows or repetitive suggestions. With metrics enabled, **Stop · repetition** in the performance dashboard counts detected loops. Increase `openInline.markdownMaxTokens` if a suggestion ends mid-word. Markdown always stops at the first line break.
+
+If code works but Markdown does not, clear `openInline.markdownModel` to try the code model. A configured override must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
 
 ## Enabled but no suggestion
 

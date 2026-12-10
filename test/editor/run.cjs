@@ -96,8 +96,11 @@ async function run() {
     path.join(workspace, "sum.go"),
     "package demo\n\nfunc Sum(a, b int) int {\n\treturn a +\n}\n",
   );
-  for (const [name, source] of Object.entries(require("./go-samples.cjs")))
-    fs.writeFileSync(path.join(workspace, name), source.replace("|", ""));
+  for (const [name, source] of Object.entries(require("./go-samples.cjs"))) {
+    const parts = source.split("|");
+    if (parts.length !== 2) throw new Error(`Expected one cursor marker in ${name}`);
+    fs.writeFileSync(path.join(workspace, name), parts.join(""));
+  }
   const env = { ...process.env, HOME: temp };
   delete env.ELECTRON_RUN_AS_NODE;
   const install = spawnSync(

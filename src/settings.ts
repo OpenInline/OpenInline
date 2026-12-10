@@ -1,6 +1,8 @@
 import * as vs from "vscode";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
-import { endpoint, HttpError, models } from "./transport";
+import { quickSettings } from "./quickSettings";
+import type { Rules } from "./languages";
+import { endpoint, failureStatus, HttpError, models, type RequestResult } from "./transport";
 export const section = "openInline";
 export const secretName = (base: string) => section + ".token." + base;
 
@@ -48,6 +50,10 @@ export function settings() {
     throw Error("Use literal language IDs");
   return {
     ...destination(),
+    code: read<boolean>("code"),
+    markdown: read<boolean>("markdown"),
+    markdownModel: read<string>("markdownModel").trim(),
+    markdownMaxTokens: read<number>("markdownMaxTokens"),
     additionalLanguages: read<boolean>("additionalLanguages"),
     genericLanguages,
     template,
@@ -73,10 +79,14 @@ export function settings() {
   };
 }
 
+export function modelFor(cfg: ReturnType<typeof settings>, rules?: Rules) {
+  return rules === "markdown" && cfg.markdownModel ? cfg.markdownModel : cfg.model;
+}
+
 export function registerCommands(
   ctx: vs.ExtensionContext,
   stats: () => void,
-  connection: (ok: boolean) => void,
+  connection: (result: RequestResult) => void,
 ) {
   const command = (name: string, action: () => unknown) =>
     ctx.subscriptions.push(
@@ -84,7 +94,6 @@ export function registerCommands(
         try {
           await action();
         } catch (err) {
-          if (["check", "selectModel"].includes(name)) connection(false);
           void vs.window.showErrorMessage(
             "OpenInline — " +
               (err instanceof HttpError
@@ -98,11 +107,38 @@ export function registerCommands(
     vs.commands.executeCommand("workbench.action.openSettings", "@ext:" + ctx.extension.id),
   );
   command("stats", stats);
-  command("toggle", () =>
-    vs.workspace
-      .getConfiguration(section)
-      .update("enabled", !read<boolean>("enabled"), vs.ConfigurationTarget.Global),
-  );
+  const update = (key: string, value: string | boolean | number) =>
+    vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
+  command("toggle", () => update("enabled", !read<boolean>("enabled")));
+  command("quickSettings", async () => {
+    let cfg;
+    try {
+      cfg = settings();
+    } catch {
+      return vs.commands.executeCommand("openInline.settings");
+    }
+    const action = await quickSettings(cfg, async (key, value) => {
+      await update(key, value);
+      return settings();
+    });
+    if (!action) return;
+    if (action === "model" || action === "markdownModel") return selectModel(action);
+    if (action === "timeoutMs") {
+      const { minimum, maximum } = properties["openInline.timeoutMs"]!;
+      const value = await vs.window.showInputBox({
+        title: "Request timeout in milliseconds",
+        value: String(read<number>("timeoutMs")),
+        prompt: "Maximum generation time for code and Markdown",
+        validateInput: (text) =>
+          /^\d+$/.test(text) && Number(text) >= minimum! && Number(text) <= maximum!
+            ? undefined
+            : `Enter a whole number from ${minimum} to ${maximum}.`,
+      });
+      if (value !== undefined) await update(action, Number(value));
+      return;
+    }
+    return vs.commands.executeCommand(section + "." + action);
+  });
   command("trigger", async () => {
     if (!read<boolean>("enabled")) {
       void vs.window.showInformationMessage(
@@ -126,33 +162,65 @@ export function registerCommands(
   async function available() {
     const server = destination();
     const key = await ctx.secrets.get(secretName(server.base));
-    const ids = await models({ ...server, key }, AbortSignal.timeout(5000));
+    let ids: string[];
+    try {
+      ids = await models({ ...server, key }, AbortSignal.timeout(5000));
+    } catch (error) {
+      if (server.base === destination().base) connection(failureStatus(error));
+      throw error;
+    }
     if (server.base !== destination().base) throw Error("Endpoint changed");
     connection(true);
     return { ids, base: server.base };
   }
-  command("selectModel", async () => {
+  async function selectModel(key: "model" | "markdownModel") {
     const { ids, base } = await available();
-    if (!ids.length) {
+    const markdown = key === "markdownModel";
+    if (!ids.length && !markdown) {
       void vs.window.showWarningMessage("No models reported by the server.");
       return;
     }
-    const id = await vs.window.showQuickPick(ids, { title: "Select a fill-in-the-middle model" });
-    if (id && base === destination().base)
-      await vs.workspace
-        .getConfiguration(section)
-        .update("model", id, vs.ConfigurationTarget.Global);
-  });
+    const current = read<string>(key).trim();
+    const choices = ids.map((id) => ({
+      label: id,
+      id,
+      description: id === current ? "Current" : "",
+    }));
+    if (markdown)
+      choices.unshift({
+        label: "Use default model",
+        id: "",
+        description: read<string>("model").trim(),
+      });
+    const choice = await vs.window.showQuickPick(choices, {
+      title: markdown ? "Select a Markdown model" : "Select a fill-in-the-middle model",
+    });
+    if (choice && base === destination().base) await update(key, choice.id);
+  }
+  command("selectModel", () => selectModel("model"));
   command("check", async () => {
     const { ids } = await available();
     const model = read<string>("model").trim();
-    if (!model || !ids.includes(model))
+    const override = read<boolean>("markdown") && read<string>("markdownModel").trim();
+    if (override && !ids.includes(override))
+      void vs.window.showWarningMessage(
+        "Connected. The Markdown model is not listed. Check openInline.markdownModel.",
+      );
+    else if (override && !read<boolean>("code"))
+      void vs.window.showInformationMessage("OpenInline connected. The Markdown model is listed.");
+    else if (override && !model)
+      void vs.window.showInformationMessage(
+        "OpenInline connected. The Markdown model is listed. Select a model for code to enable code suggestions.",
+      );
+    else if (!model || !ids.includes(model))
       void vs.window.showWarningMessage(
         "Connected. Run OpenInline: Select Model to choose a listed model.",
       );
     else
       void vs.window.showInformationMessage(
-        "OpenInline connected. The configured model is listed.",
+        override && override !== model
+          ? "OpenInline connected. Both configured models are listed."
+          : "OpenInline connected. The configured model is listed.",
       );
   });
 }

@@ -1,0 +1,7 @@
+run	baseline	first_model_idle	both_idle_before	switching_median	peak	both_idle_after
+go1	0.255	2.319	6.726	6.757	7.723	6.73
+md1	0.257	4.962	6.729	6.76	7.727	6.733
+gowarm	0.261	2.32	6.727	6.779	7.603	6.729
+mdwarm	0.254	4.966	6.728	6.779	7.612	6.729
+gowarmnow	0.254	2.32	6.726	6.778	7.61	6.728
+mdwarmnow	0.255	4.969	6.727	6.763	7.612	6.728

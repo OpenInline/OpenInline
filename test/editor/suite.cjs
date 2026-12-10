@@ -35,6 +35,10 @@ exports.run = async () => {
     const request = JSON.parse(body);
     requests.push(request);
     res.on("close", () => closed++);
+    if (request.model === "busy") {
+      res.writeHead(503).end();
+      return;
+    }
     res.writeHead(200, { "content-type": "text/event-stream" });
     if (typing) {
       lastRequest = performance.now();
@@ -225,8 +229,15 @@ exports.run = async () => {
     reply = " z";
     await change("timeoutMs", 150);
     await cmd("openInline.trigger");
-    await until(() => state() === "Disconnected", "timed out");
+    await until(() => state() === "Timed out", "timed out");
     hold = false;
+    await change("timeoutMs", undefined);
+    assert.equal(vs.workspace.getConfiguration("openInline").get("timeoutMs"), 3000);
+    await change("model", "busy");
+    await change("warmUpModel", true);
+    await until(() => state() === "HTTP 503", "server busy during warm-up");
+    await change("warmUpModel", false);
+    await change("model", "smoke");
     await cmd("openInline.check");
     assert.equal(modelLists, 1);
     await until(() => state() === "Manual", "connection recovered");
@@ -259,7 +270,6 @@ exports.run = async () => {
     assert.match(extension.exports.metrics(), /^calls 0 .*accepted 0 /);
     await change("autoTrigger", false);
     await change("multiline", "auto");
-    await change("timeoutMs", 1500);
     await change("definitions", true);
     await change("prefixCharacters", 0);
     await change("suffixCharacters", 0);
@@ -292,6 +302,12 @@ exports.run = async () => {
         return;
       }
       await until(() => requests.length > before, name + " request");
+      if (expected === null) {
+        await until(() => state() === "Manual", name + " finished");
+        assert.equal(offers(), priorOffers, name);
+        assert.equal(doc.getText(), left + right, name);
+        return;
+      }
       await until(() => offers() > priorOffers, name + " offer");
       assert.ok(!requests.at(-1).prompt.includes("<|file_sep|>"));
       await sleep(200);
@@ -375,8 +391,50 @@ exports.run = async () => {
       await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
       await change("multiline", "auto");
     }
+    await sample("repeat.go", "go", goSamples["repeat.go"], "drawFrame()\n}", null);
+    await sample(
+      "partial.go",
+      "go",
+      goSamples["partial.go"],
+      "intFrame() {\n\tdrawFrame()\n}",
+      null,
+    );
+    await sample("off.md", "markdown", "See the |", "guide.");
+    assert.equal(state(), "Markdown off");
+    await change("code", false);
+    await sample("length.go", "go", goSamples["length.go"], "items)");
+    assert.equal(state(), "Code off");
+    await change("maxTokens", 73);
+    await change("multiline", "multiline");
+    await change("markdown", true);
+    await sample("intro.md", "markdown", "Read the |", "guide. Next sentence.", "guide.");
+    assert.equal(requests.at(-1).max_tokens, 24);
+    assert.equal(requests.at(-1).model, "smoke");
+    await sample(
+      "review.md",
+      "markdown",
+      "Ask |",
+      "Dr. Kim for details. Next.",
+      "Dr. Kim for details.",
+    );
+    await change("markdownModel", " writer ");
+    await change("markdownMaxTokens", 12);
+    await sample("notes.markdown", "markdown", "## Wed|\n", "nesday\n## Thursday", "nesday");
+    assert.equal(requests.at(-1).max_tokens, 12);
+    assert.equal(requests.at(-1).model, "writer");
+    await change("markdownModel", "   ");
+    await sample("fallback.md", "markdown", "Check the |", "notes.", "notes.");
+    assert.equal(requests.at(-1).model, "smoke");
+    await change("markdownModel", "writer");
+    await change("exclude", ["**/private.md"]);
+    await sample("private.md", "markdown", "Secret: |", "private");
+    await change("exclude", []);
+    await change("multiline", "auto");
     await sample("before.ts", "typescript", "const n = 1 +|;", "2");
     await change("additionalLanguages", true);
+    await sample("off.ts", "typescript", "const n = 1 +|;", "2");
+    assert.equal(state(), "Code off");
+    await change("code", true);
     await sample(
       "index.ts",
       "typescript",
@@ -384,6 +442,7 @@ exports.run = async () => {
       "email;\nconst x = 2;",
       "email",
     );
+    assert.equal(requests.at(-1).model, "smoke");
     await sample("app.js", "javascript", "const file = path.|(p);", "basename(other)", "basename");
     await sample(
       "main.py",
@@ -411,7 +470,9 @@ exports.run = async () => {
     await sample("view.tsx", "typescriptreact", "const title = <h1>{user.|}</h1>;", "name", "name");
     await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
     await sample("before.css", "css", "a { color: |; }", "red");
-    await change("genericLanguages", ["css"]);
+    await change("genericLanguages", ["css", "markdown"]);
+    await change("markdown", false);
+    await sample("disabled.md", "markdown", "See |", "above.");
     await sample("styles.css", "css", "a { color: |; }", "red", "red");
     await change("exclude", ["**/skip.py"]);
     await sample("skip.py", "python", "x = |", "1");
@@ -438,6 +499,8 @@ exports.run = async () => {
     await sample("after.js", "javascript", "const n = 1 +|;", "2");
     await sample("after.css", "css", "a { color: |; }", "red");
     await sample("after.go", "go", goSamples["after.go"], " b", " b");
+    assert.equal(requests.at(-1).max_tokens, 73);
+    assert.equal(requests.at(-1).model, "smoke");
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {

@@ -14,6 +14,12 @@ Download the [8-bit model](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.
 hf download mlx-community/Qwen2.5-Coder-1.5B-8bit --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-8bit"
 ```
 
+If you want a [separate model for Markdown](../configuration/index.md#use-a-different-model-for-writing), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside 1.5B. The same server can serve both folders.
+
+```sh
+hf download mlx-community/Qwen2.5-Coder-7B-4bit --local-dir "$HOME/Models/Qwen2.5-Coder-7B-4bit"
+```
+
 ## Launch and connect
 
 ```sh

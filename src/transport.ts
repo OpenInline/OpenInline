@@ -28,6 +28,16 @@ export class HttpError extends Error {
   }
 }
 
+// Keep prompts, server messages and credentials out of the status bar.
+export function failureStatus(error: unknown) {
+  if (error instanceof HttpError) return `HTTP ${error.status}` as const;
+  if (error instanceof Error && error.name === "TimeoutError") return "Timed out";
+  if (error instanceof ResponseError || error instanceof SyntaxError) return "Invalid response";
+  return "Disconnected";
+}
+
+export type RequestResult = true | ReturnType<typeof failureStatus>;
+
 async function request(server: Server, path: string, signal: AbortSignal, body?: object) {
   const headers = new Headers();
   if (server.key) headers.set("Authorization", "Bearer " + server.key);
@@ -68,19 +78,19 @@ async function* chunks(stream: ReadableStream<Uint8Array>) {
 export async function models(server: Server, signal: AbortSignal): Promise<string[]> {
   let json = "";
   for await (const part of chunks(await request(server, "/models", signal))) json += part;
-  const data: unknown = JSON.parse(json).data;
-  if (!Array.isArray(data)) throw new Error("Invalid models response");
+  const data: unknown = JSON.parse(json)?.data;
+  if (!Array.isArray(data)) throw new ResponseError("Invalid models response");
   return data.map((m) => m?.id).filter((id) => typeof id === "string" && id.length > 0);
 }
 
 function choice(data: string): { text: string; done: boolean } {
   if (data.trim() === "[DONE]") return { text: "", done: true };
   const message = JSON.parse(data);
-  const item = message.choices?.[0];
-  if (message.error || (!item && !message.usage))
+  const item = message?.choices?.[0];
+  if (!message || message.error || (!item && !message.usage))
     throw new ResponseError("Invalid completion response");
   if (!item) return { text: "", done: false };
-  if (typeof item.text !== "string" && !item.finish_reason)
+  if (typeof item.text !== "string" && (item.text != null || !item.finish_reason))
     throw new ResponseError("Expected text completion");
   return { text: item.text ?? "", done: item.finish_reason != null };
 }

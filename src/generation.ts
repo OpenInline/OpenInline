@@ -83,6 +83,9 @@ export async function runRequest(
       else if (error instanceof ResponseError || error instanceof SyntaxError)
         stats.invalidResponses++;
     }
+    // A fetch or stream abort can surface as AbortError even on timeout.
+    if (!signal.aborted && timeout.signal.aborted)
+      throw new DOMException("Generation timed out", "TimeoutError");
     throw error;
   } finally {
     clearTimeout(timer);

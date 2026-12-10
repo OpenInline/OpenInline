@@ -6,12 +6,12 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 
 | Stage | Source in [src/](https://github.com/nick-rose-gh/OpenInline/tree/main/src) | Responsibility |
 | --- | --- | --- |
-| Activate | `extension.ts`, `runtime.ts`, `settings.ts`, `power.ts` | Register providers and commands, read machine settings, manage the status bar, power checks and warm-up |
+| Activate | `extension.ts`, `runtime.ts`, `settings.ts`, `quickSettings.ts`, `power.ts` | Register providers and commands, read machine settings, manage the status bar, power checks and warm-up |
 | Check eligibility | `languages.ts`, `scope.ts`, `document.ts`, `context.ts` | Check file type, workspace boundaries, exclusions and size. Read the text near the cursor. |
 | Check for reuse | `session.ts` | Cancel stale requests. Look for a matching stream or a recent suggestion in the active editor. |
 | Build a prompt | `fim.ts`, `context.ts` | Trim the text to the configured limits, look up optional Go declarations and apply the template |
 | Generate | `transport.ts`, `generation.ts` | Validate the destination, send the request with its endpoint key, parse responses and enforce timeouts |
-| Offer text | `completion.ts`, `fim.ts`, `extension.ts` | Apply language rules, guard against repeated suffixes and return a current, nonempty inline item |
+| Offer text | `completion.ts`, `fim.ts`, `markdown.ts`, `extension.ts` | Apply language rules, guard against repeated suffixes and return a current, nonempty inline item |
 | Observe | `metrics.ts` | Track optional in-memory counts and rolling timings |
 
 The provider checks document versions and cancellation before returning a result. After cancellation, OpenInline waits up to 80 ms for a matching request to take over the stream when reuse is enabled. Definition caching stores locations and checks permissions again when reading code. See [Privacy](../PRIVACY.md) for lifetimes and content boundaries.

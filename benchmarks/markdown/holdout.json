@@ -1,0 +1,212 @@
+[
+  {
+    "id": "h01",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "## Help\n\n- [Keyboard shortcuts](#keyboard-shortcuts)\n- [Screen readers](#<gap>)\n\n## Keyboard shortcuts\n\n## Screen readers",
+    "answer": "screen-readers"
+  },
+  {
+    "id": "h02",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "See [our setup guide](./setup.md) and [the setup guide in French](./fr/<gap>).",
+    "answer": "setup.md"
+  },
+  {
+    "id": "h03",
+    "domain": "docs",
+    "kind": "structure",
+    "source": "## Example\n\n~~~json\n{\"enabled\": true}\n<gap>\n\nReload the window.",
+    "answer": "~~~"
+  },
+  {
+    "id": "h04",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "## Troubleshooting\n\nThe service listens on port 4621, not the old port 4680.\n\nPoint your client at `http://localhost:<gap>/health`.",
+    "answer": "4621"
+  },
+  {
+    "id": "h05",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "## Authentication\n\nThe API hostname is internal and has not been assigned yet.\n\n**API URL:** <gap>",
+    "answer": "TBD"
+  },
+  {
+    "id": "h06",
+    "domain": "docs",
+    "kind": "facts",
+    "source": "## Offline guide\n\nRun `cache fetch` to download a copy. The next time you need a local copy, run `<gap>",
+    "answer": "cache fetch`"
+  },
+  {
+    "id": "h07",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Saving\n\nThe editor saves changes automatically. You do not have to press <gap> every time you make an edit.",
+    "answer": "Save"
+  },
+  {
+    "id": "h08",
+    "domain": "docs",
+    "kind": "prose",
+    "source": "## Installation\n\nIf the download is interrupted, resume it from where it <gap>",
+    "answer": "left off."
+  },
+  {
+    "id": "h09",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "## Shared folders\n\nRemoving a shortcut only removes it from the sidebar. Deleting the original folder removes its contents for every collaborator.\n\nTo tidy up your sidebar without affecting anyone else, <gap> instead of deleting the folder.",
+    "answer": "remove the shortcut"
+  },
+  {
+    "id": "h10",
+    "domain": "docs",
+    "kind": "passage",
+    "source": "## Reading progress\n\nAn empty circle marks an unread page. A solid circle marks a page you have already read. If you only read part of a page, the circle is half filled.\n\nTo find pages you have never opened, look for <gap>",
+    "answer": "empty circles."
+  },
+  {
+    "id": "h11",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Monday\n\n- [x] Draft invitation\n- [ ] Confirm venue\n- [<gap> invitation\n\n# Tuesday",
+    "answer": " ] Send"
+  },
+  {
+    "id": "h12",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Ideas\n\n## Follow-up\n\nSee also [[Reading list]] and [[Travel plans<gap>.\n\n## Later",
+    "answer": "]]"
+  },
+  {
+    "id": "h13",
+    "domain": "notes",
+    "kind": "structure",
+    "source": "# Agenda\n\n1. Welcome\n2. Introductions\n<gap> Questions\n4. Close",
+    "answer": "3."
+  },
+  {
+    "id": "h14",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Trip\n\nCanceled the hotel in Riga. We’re staying in Tallinn instead.\n\n**Overnight stop:** <gap>\n\n**Transport:** train",
+    "answer": "Tallinn"
+  },
+  {
+    "id": "h15",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Handoff\n\nNo one has volunteered to lead the demo yet.\n\n- Demo lead: <gap>",
+    "answer": "unassigned"
+  },
+  {
+    "id": "h16",
+    "domain": "notes",
+    "kind": "facts",
+    "source": "# Call notes\n\nThe meeting was moved to 16:15 from 13:30.\n\n- [ ] Change calendar reminder to <gap>",
+    "answer": "16:15"
+  },
+  {
+    "id": "h17",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Chores\n\nIt’s getting dark earlier. Remember to turn on the porch <gap> before our guests arrive.",
+    "answer": "light"
+  },
+  {
+    "id": "h18",
+    "domain": "notes",
+    "kind": "prose",
+    "source": "# Reading list\n\nI finished the first two chapters. Next time, pick up where I <gap>",
+    "answer": "left off."
+  },
+  {
+    "id": "h19",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# Retro\n\nThe team spent twenty minutes looking for the video link. It was buried in a chat thread. We want to make the link easy to find even for late joiners.\n\nNext time, put the link in the <gap> when we schedule the call.",
+    "answer": "calendar invitation"
+  },
+  {
+    "id": "h20",
+    "domain": "notes",
+    "kind": "passage",
+    "source": "# Rehearsal\n\nThe second run went better because we paused for questions after each section. On the first run we waited until the very end and people forgot what they wanted to ask.\n\n- [ ] Pause for questions <gap>",
+    "answer": "after each section"
+  },
+  {
+    "id": "h21",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "## Counts\n\n| Batch | Errors |\n| --- | ---: |\n| A | 7 |\n| B | 4 <gap>",
+    "answer": "|"
+  },
+  {
+    "id": "h22",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "# Evaluation\n\n## 1. Method\n\n### 1.1 Design\n\n### 1.<gap> Sample\n\n## 2. Results",
+    "answer": "2"
+  },
+  {
+    "id": "h23",
+    "domain": "reports",
+    "kind": "structure",
+    "source": "## Ratings\n\n| Item | Score |\n<gap>\n| Speed | 4 |\n| Ease of use | 3 |",
+    "answer": "| --- | ---: |"
+  },
+  {
+    "id": "h24",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "# Participation\n\nOf the 80 people invited, 20 attended.\n\nAttendance was <gap>% of those invited.",
+    "answer": "25"
+  },
+  {
+    "id": "h25",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "# Energy use\n\n| Month | kWh |\n| --- | ---: |\n| May | 131 |\n| June | Not measured |\n\n**June consumption:** <gap>",
+    "answer": "Not measured"
+  },
+  {
+    "id": "h26",
+    "domain": "reports",
+    "kind": "facts",
+    "source": "## Totals\n\nThe initial estimate of 52 was corrected to 47 after duplicate records were removed.\n\nThe final count was <gap> records.",
+    "answer": "47"
+  },
+  {
+    "id": "h27",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Interpretation\n\nIt is too early to draw firm con<gap> from one week of data.",
+    "answer": "clusions"
+  },
+  {
+    "id": "h28",
+    "domain": "reports",
+    "kind": "prose",
+    "source": "## Appendix\n\nAll durations are expressed in minutes unless otherwise <gap>",
+    "answer": "noted."
+  },
+  {
+    "id": "h29",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "# Inventory\n\nThe count includes sealed boxes only. Partly used boxes are tracked in a separate sheet, and empty boxes are recycled.\n\nWe excluded <gap> from this count because they are tracked separately.",
+    "answer": "partly used boxes"
+  },
+  {
+    "id": "h30",
+    "domain": "reports",
+    "kind": "passage",
+    "source": "## Findings\n\nIn the first trial, the operator used the old interface. In the second trial, a different operator used the new interface. The second trial took less time.\n\nWe cannot isolate the effect of the interface because <gap>",
+    "answer": "the operator also changed."
+  }
+]

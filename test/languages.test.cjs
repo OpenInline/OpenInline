@@ -148,3 +148,16 @@ test("keep existing arguments when a suggested call contains another call", () =
   );
   assert.equal(complete("generic", "xs.", "(values)", "map(convert(x))").text, "map(convert(x))");
 });
+
+test("code off suppresses Go and all optional code languages, even explicit IDs", () => {
+  const cfg = {
+    ...enabled,
+    genericLanguages: ["go", "markdown", "rust"],
+    code: false,
+    markdown: true,
+  };
+  assert.deepEqual(languageIds(cfg), ["markdown"]);
+  for (const id of ["go", "typescript", "rust"]) assert.equal(rulesFor(id, cfg), undefined);
+  assert.equal(rulesFor("markdown", cfg), "markdown");
+  assert.deepEqual(languageIds({ ...cfg, markdown: false }), []);
+});

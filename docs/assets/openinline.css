@@ -41,6 +41,13 @@ body { font-family: system-ui, sans-serif; }
 .md-typeset :is(pre > code, .admonition, table:not([class])) { border-radius: .4rem; }
 .md-typeset table:not([class]) th { background: var(--wash); color: var(--heading); }
 .md-typeset table:not([class]) { font-size: .73rem; border-color: var(--line); }
+.md-typeset mark {
+  background: var(--wash);
+  color: var(--md-typeset-a-color);
+  font-weight: 600;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 .md-typeset img { border-radius: .45rem; }
 .md-typeset .intro { display: grid; grid-template-columns: 1fr 1fr; gap: 4%; align-items: center; padding: 1.25rem 0; }
 .md-content:has(.intro) { max-width: 60rem; margin: auto; }

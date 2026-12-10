@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -20,6 +20,7 @@
   "main": "./out/extension.js",
   "activationEvents": [
     "onLanguage:go",
+    "onLanguage:markdown",
     "onLanguage:javascript",
     "onLanguage:typescript",
     "onLanguage:javascriptreact",
@@ -56,6 +57,11 @@
   },
   "contributes": {
     "commands": [
+      {
+        "command": "openInline.quickSettings",
+        "title": "Quick Settings",
+        "category": "OpenInline"
+      },
       {
         "command": "openInline.selectModel",
         "title": "Select Model",
@@ -101,6 +107,32 @@
           "description": "Enable inline suggestions in supported languages.",
           "scope": "machine"
         },
+        "openInline.code": {
+          "type": "boolean",
+          "default": true,
+          "description": "Suggest code in Go and any additional programming languages you have enabled. Markdown has its own switch.",
+          "scope": "machine"
+        },
+        "openInline.markdown": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Suggest text in Markdown files using the current file only. Sends nearby text, including unsaved edits, to your configured server. Independent of Additional Languages."
+        },
+        "openInline.markdownModel": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional model ID for Markdown suggestions. Leave blank to use OpenInline: Model. Both models must use the same server and fill-in-the-middle template."
+        },
+        "openInline.markdownMaxTokens": {
+          "type": "integer",
+          "default": 24,
+          "scope": "machine",
+          "description": "Maximum output tokens per Markdown suggestion. Suggestions can stop earlier at a sentence or line break.",
+          "minimum": 1,
+          "maximum": 1024
+        },
         "openInline.additionalLanguages": {
           "type": "boolean",
           "default": false,
@@ -116,7 +148,7 @@
           "uniqueItems": true,
           "default": [],
           "scope": "machine",
-          "description": "Additional VS Code language IDs such as rust or ruby to use with generic completion rules. Requires Additional Languages. Each listed language can send current-file code to your configured server."
+          "description": "Additional VS Code language IDs such as rust or ruby to use with generic completion rules. Requires Additional Languages. Use the separate Markdown switch for Markdown files. Each listed language can send current-file code to your configured server."
         },
         "openInline.endpoint": {
           "type": "string",
@@ -180,7 +212,7 @@
         },
         "openInline.timeoutMs": {
           "type": "integer",
-          "default": 1500,
+          "default": 3000,
           "description": "Cancel generation after this many milliseconds. Excludes typing delay and definition lookup.",
           "scope": "machine",
           "minimum": 100,
@@ -213,7 +245,7 @@
           "type": "integer",
           "default": 128,
           "scope": "machine",
-          "description": "Maximum number of new tokens per suggestion.",
+          "description": "Maximum output tokens per code suggestion. Markdown has its own limit.",
           "minimum": 1,
           "maximum": 1024
         },
@@ -282,7 +314,7 @@
           "type": "string",
           "default": "auto",
           "scope": "machine",
-          "description": "Choose when to stop a suggestion.",
+          "description": "Choose when to stop a code suggestion. Markdown uses its own stopping rules.",
           "enum": [
             "auto",
             "adaptive",

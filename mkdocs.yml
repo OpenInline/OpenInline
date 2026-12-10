@@ -81,6 +81,7 @@ nav:
   - Performance:
       - Understand latency: performance/index.md
       - Published Go results: performance/results.md
+      - Markdown and model switching: performance/markdown.md
   - Development:
       - Architecture: development/index.md
       - Contributing: CONTRIBUTING.md
