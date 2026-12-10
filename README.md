@@ -4,6 +4,7 @@
 <h1 align="center">OpenInline</h1>
 <p align="center"><strong>Fast, local autocomplete for VS Code. Built for Go.</strong></p>
 <p align="center">
+  <a href="https://github.com/nick-rose-gh/OpenInline/actions/workflows/ci.yml"><img alt="Extension checks on main" src="https://github.com/nick-rose-gh/OpenInline/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-16876f">
   <img alt="VS Code 1.96 or later" src="https://img.shields.io/badge/VS_Code-1.96%2B-2477bd">
   <img alt="Preview" src="https://img.shields.io/badge/status-preview-94621a">
