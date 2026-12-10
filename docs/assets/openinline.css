@@ -44,7 +44,7 @@ body { font-family: system-ui, sans-serif; }
 .md-typeset img { border-radius: .45rem; }
 .md-typeset .intro { display: grid; grid-template-columns: 1fr 1fr; gap: 4%; align-items: center; padding: 1.25rem 0; }
 .md-content:has(.intro) { max-width: 60rem; margin: auto; }
-.md-typeset .intro h1 { font-size: clamp(2rem, 4vw, 3.15rem); line-height: 1.08; letter-spacing: -.05em; margin: .6rem 0 1rem; }
+.md-typeset .intro h1 { text-wrap: balance; font-size: clamp(2rem, 4vw, 3.15rem); line-height: 1.08; letter-spacing: -.05em; margin: .6rem 0 1rem; }
 .md-typeset .intro p { font-size: .94rem; color: var(--md-default-fg-color--light); }
 .md-typeset .eyebrow { font-size: .69rem; letter-spacing: .115em; font-weight: 720; text-transform: uppercase; color: var(--md-typeset-a-color); }
 .md-typeset .md-button { font-size: .78rem; padding: .62em 1.1em; margin: .25rem .2rem 0 0; border-radius: .4rem; border: 1px solid var(--line); color: var(--heading); }

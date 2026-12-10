@@ -1,6 +1,6 @@
 # Run llama.cpp
 
-Use `llama-server` to load a GGUF model file. The example uses [Qwen2.5-Coder 3B Base Q8_0](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF). The published MLX timings apply to a different runtime and checkpoint.
+Use `llama-server` to load a GGUF model file. The example uses [Qwen2.5-Coder 3B Base Q8_0](https://huggingface.co/ggml-org/Qwen2.5-Coder-3B-Q8_0-GGUF). For measurements with this model, see [llama.cpp performance](../performance/results.md#llamacpp-drafting-and-memory).
 
 ## Install the tools
 
@@ -20,7 +20,21 @@ Start the server in that directory and leave the terminal open. Use an available
 llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias coder --host 127.0.0.1 --port 8080 -c 8192 -np 1
 ```
 
-`--alias` sets the model ID. This example uses one parallel slot and an 8192-token context. Wait for the server to finish loading.
+`--alias` sets the model ID. This example uses one parallel slot and an 8,192-token context. Wait for the server to finish loading.
+
+## Optional server tuning
+
+If memory is tight, append `--cache-ram 0` to the server command. This disables the extra cache for previous prompts. Returning to an identical prompt can take longer.
+
+To try n-gram drafting, stop the server and run this command in the same directory. It uses the last three tokens to find a previous match and proposes up to four more tokens. No second model or OpenInline setting is needed.
+
+```sh
+llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias coder \
+  --host 127.0.0.1 --port 8080 -c 8192 -np 1 --cache-ram 0 \
+  --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 4
+```
+
+We tested these flags on build 12977. Check `llama-server --help` for your version. To compare speeds, use the same `--cache-ram` value with and without drafting.
 
 ## Connect
 

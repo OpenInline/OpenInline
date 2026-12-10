@@ -18,7 +18,8 @@
   <a href="#performance">Performance</a> ·
   <a href="#settings-reference">Settings</a> ·
   <a href="#privacy">Privacy</a> ·
-  <a href="#faq">FAQ</a>
+  <a href="#faq">FAQ</a> ·
+  <a href="https://docs.openinline.dev/">Docs</a>
 </p>
 
 OpenInline suggests code as you type using a model running on your machine. A fill-in-the-middle (FIM) model sees the code on both sides of the cursor, so it can complete a line or fill in a function body.

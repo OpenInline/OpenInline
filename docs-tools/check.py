@@ -47,6 +47,10 @@ def check_examples(pages):
                               "additionalProperties": False, "minProperties": 1})
     headings = pages[BASE + "configuration/reference/"].select("article h2 code")
     require({h.text for h in headings} == properties.keys(), "Incomplete settings reference")
+    for heading in headings:
+        description = heading.parent.find_next_sibling("p")
+        require(description and description.get_text() == properties[heading.text]["description"],
+                f"Rendered description differs from the manifest: {heading.text}")
     commands = pages[BASE + "configuration/"].article.get_text()
     for command in data["commands"]:
         require(command["command"] in commands and command["title"] in commands,

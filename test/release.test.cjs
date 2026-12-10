@@ -125,6 +125,12 @@ test("README Go performance figures match the expanded benchmark records", () =>
     512,
   );
 });
+function checkSiteRow(cells) {
+  const page = fs.readFileSync("docs/performance/results.md", "utf8");
+  const row = "| " + cells.join(" | ") + " |";
+  assert.ok(page.includes(row), row);
+}
+
 test("public MLX benchmark tables agree with the matched Go cases", () => {
   const doc = fs.readFileSync("benchmarks/README.md", "utf8");
   const memory = require("../benchmarks/mlx-memory.json");
@@ -164,6 +170,10 @@ test("public MLX benchmark tables agree with the matched Go cases", () => {
           count("offered") + "/" + rows.length,
         );
       const results = [time(0.5), time(0.95), count("formatted") + "/" + rows.length];
+      if (suite !== "go-typing") {
+        const source = file ? "MLX Community " + label : "Official BF16";
+        checkSiteRow([source, ...(suite === "heldout" ? [time(0.5, "first")] : []), ...results]);
+      }
       if (precision === "q8") {
         const row = "| " + [workload, ...results].join(" | ") + " |";
         assert.ok(readme.includes(row), row);
@@ -239,6 +249,13 @@ test("llama.cpp comparison agrees with the recorded latency and memory samples",
     const rank = (a, p) => [...a].sort((a, b) => a - b)[Math.ceil(p * a.length) - 1].toFixed(1);
     const within = rows.filter((r, i) => r.matched && times[i] <= 250).length;
     const info = memory[name];
+    checkSiteRow([
+      name === "plain" ? "Off" : "On",
+      info.cacheMiB.toLocaleString("en-US") + " MiB",
+      rank(times, 0.5) + " ms",
+      rank(times, 0.95) + " ms",
+      (info.peakRssBytes / 1e9).toFixed(2) + " GB",
+    ]);
     const line = [
       name === "plain" ? "Off" : "3 / 4",
       info.cacheMiB,
@@ -261,10 +278,10 @@ test("Go stopping comparison covers both full suites and the four stress cases",
     .slice(1)
     .map((line) => line.split("\t"));
   assert.equal(rows.length, 1408);
-  for (const [id, name, n] of [
-    ["gguf", "GGUF", 512],
-    ["mlx", "MLX", 512],
-    ["stress", "Stress test (GGUF)", 384],
+  for (const [id, name, n, siteLabel] of [
+    ["gguf", "GGUF", 512, "llama.cpp Q8_0"],
+    ["mlx", "MLX", 512, "oMLX 8-bit"],
+    ["stress", "Stress test (GGUF)", 384, "Go standard library, llama.cpp Q8_0"],
   ]) {
     const suite = rows.filter((row) => row[0] === id);
     assert.equal(suite.length, n);
@@ -280,6 +297,7 @@ test("Go stopping comparison covers both full suites and the four stress cases",
         `| ${name} | ${n} | ${count(5)} → ${count(6)} | ${count(7)} → ${count(8)} | ${median(3)} → ${median(4)} ms |`,
       ),
     );
+    checkSiteRow([siteLabel, n, count(5), count(6)]);
     if (id === "stress") {
       for (const [kind, change] of Object.entries({
         inline: 6,

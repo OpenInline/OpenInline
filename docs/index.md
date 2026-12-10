@@ -8,11 +8,11 @@ hide:
 <div class="intro" markdown>
 <div markdown>
 
-<span class="eyebrow">OpenInline for VS Code</span>
+<span class="eyebrow">OpenInline</span>
 
-# Local code completion, right at the cursor
+# Local code completion for VS Code
 
-OpenInline uses the code on both sides of your cursor to suggest what belongs in the gap. Connect a model you run yourself and press ++tab++ to accept a suggestion.
+OpenInline uses a local model to suggest Go code as you type. It reads both sides of the cursor and can use definitions from other Go files. Press ++tab++ to accept.
 
 [Get started :material-arrow-right:](getting-started/index.md){ .md-button .md-button--primary }
 [Marketplace :material-open-in-new:](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline){ .md-button }
@@ -45,7 +45,7 @@ OpenInline uses the code on both sides of your cursor to suggest what belongs in
 
     Match your model’s fill-in-the-middle markers to the prompt OpenInline sends.
 
-    [Understand FIM :material-arrow-right:](models/index.md)
+    [See how prompts work :material-arrow-right:](models/index.md)
 
 -   :material-tune-variant: **Control suggestions**
 
