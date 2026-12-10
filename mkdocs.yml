@@ -1,0 +1,61 @@
+site_name: OpenInline
+site_url: https://docs.openinline.dev/
+site_description: Set up local inline code completion in VS Code with OpenInline, select a FIM server and tune Go context.
+repo_url: https://github.com/nick-rose-gh/OpenInline
+repo_name: GitHub
+edit_uri: edit/main/docs/
+strict: true
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+    absolute_links: relative_to_docs
+theme:
+  name: material
+  custom_dir: docs-tools/overrides
+  font: false
+  logo: assets/open-cursor.png
+  favicon: assets/open-cursor.png
+  palette:
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark theme
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light theme
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - content.action.edit
+    - content.code.copy
+    - search.highlight
+plugins:
+  - search
+hooks:
+  - docs-tools/reference.py
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.keys
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
