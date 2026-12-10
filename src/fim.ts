@@ -1,5 +1,5 @@
 export type Template = "qwen" | "starcoder";
-export type Preset = "compact" | "balanced" | "extended";
+export type Preset = "compact" | "responsive" | "balanced" | "extended";
 export interface Gap {
   left: string;
   right: string;
@@ -9,7 +9,12 @@ export interface Snippet {
   text: string;
 }
 
-const limits = { compact: [2048, 512], balanced: [4096, 1024], extended: [8192, 2048] } as const;
+const limits = {
+  compact: [2048, 512],
+  responsive: [3072, 1024],
+  balanced: [4096, 1024],
+  extended: [8192, 2048],
+} as const;
 
 export function windowFor(gap: Gap, preset: Preset): Gap {
   const [prefix, suffix] = limits[preset];

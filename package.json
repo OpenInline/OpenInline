@@ -105,16 +105,18 @@
         },
         "goLocalFim.context": {
           "type": "string",
-          "default": "balanced",
+          "default": "responsive",
           "description": "Prefix and suffix limits in characters.",
           "scope": "machine",
           "enum": [
             "compact",
+            "responsive",
             "balanced",
             "extended"
           ],
           "enumDescriptions": [
             "2048 / 512",
+            "3072 / 1024",
             "4096 / 1024",
             "8192 / 2048"
           ]

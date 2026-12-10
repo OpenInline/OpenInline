@@ -54,3 +54,10 @@ test("stop before an unrelated generated function", () => {
   assert.equal(boundary(gap, output), true);
   assert.equal(finish(gap, output), "\treturn");
 });
+
+test("responsive preset keeps the suffix budget while shortening the prefix", () => {
+  const text = "x".repeat(5000);
+  const result = windowFor({ left: text, right: text }, "responsive");
+  assert.equal(result.left.length, 3072);
+  assert.equal(result.right.length, 1024);
+});
