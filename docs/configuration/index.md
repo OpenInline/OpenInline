@@ -41,7 +41,7 @@ Choose `singleLine` to stop at the first line break in any language. Choose `mul
 | Java | `.java` | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
-Set `openInline.additionalLanguages` to `true` to enable the built-in languages. To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
+Set `openInline.additionalLanguages` to `true` to enable the [built-in languages](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
 
 ```json
 {
@@ -79,4 +79,18 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
 
-See the [settings reference](reference.md) for defaults, ranges and presets.
+## Keyboard shortcuts
+
+To assign a shortcut for manual Go suggestions, add this entry to the array in **Preferences: Open Keyboard Shortcuts (JSON)**. Change the key combination if it conflicts with an existing binding.
+
+```json
+[
+  {
+    "key": "alt+shift+enter",
+    "command": "openInline.trigger",
+    "when": "editorTextFocus && editorLangId == go"
+  }
+]
+```
+
+Use `openInline.toggle` to bind a second shortcut for enabling or disabling suggestions. See the [settings reference](reference.md) for defaults, ranges and presets.

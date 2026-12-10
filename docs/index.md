@@ -1,5 +1,5 @@
 ---
-title: OpenInline
+title: Local code completion for VS Code
 hide:
   - navigation
   - toc

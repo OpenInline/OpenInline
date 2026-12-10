@@ -23,7 +23,7 @@ Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a tr
 
 ## Enabled but no suggestion
 
-Check `editor.inlineSuggest.enabled` and temporarily disable competing inline providers. Save the file inside the workspace and check its language mode. Hidden paths, symlink aliases, vendor directories, files over 512 KiB and [excluded paths](../PRIVACY.md#which-files-can-contribute-code) can suppress requests. An empty or whitespace-only answer yields no offer.
+Check `editor.inlineSuggest.enabled` and temporarily disable competing inline providers. You can keep another assistant’s chat features enabled while disabling its inline suggestions. Save the file inside the workspace and check its language mode. Hidden paths, symlink aliases, vendor directories, files over 512 KiB and [excluded paths](../PRIVACY.md#which-files-can-contribute-code) can suppress requests. An empty or whitespace-only answer yields no offer.
 
 ## Repeated code, explanations or missing fields
 

@@ -19,15 +19,15 @@ On Windows use `py -3.12 -m venv .venv-docs` and `.venv-docs\Scripts\Activate.ps
 ## Update a page
 
 - Edit Markdown under `docs/` and register new pages in `mkdocs.yml`. Use relative links to Markdown files and descriptive image alternatives.
-- `docs-tools/reference.py` imports root policies, release and contribution documents, the changelog and selected images. Edit those originals. The settings reference reads `package.json` during each build. Keep settings examples in fenced `json` blocks.
-- The checker validates links, anchors, assets, navigation, canonical URLs, the sitemap, search entries, setting descriptions and JSON examples. Review wording against the runtime when settings change.
+- `docs-tools/reference.py` imports root policies, release and contribution documents, the changelog and selected images. Edit those originals. The settings reference reads `package.json` during each build. Keep settings and keyboard shortcut examples in fenced `json` blocks.
+- The checker validates site links, including links from both READMEs, plus navigation, assets, canonical URLs, the sitemap, search entries, setting descriptions and JSON examples. Review wording against the runtime when settings change.
 - Add new [performance results](../performance/results.md) under their implementation version with links to committed records. Keep versions and timing boundaries explicit. Run `npm test` to check the tables against the benchmark records.
 
-The site uses [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) with system fonts and local search. Check [upstream maintenance](https://squidfunk.github.io/mkdocs-material/contributing/) before upgrading. Review the theme and MkDocs 1.x together before Material’s scheduled support end on May 5, 2027. Recreate the environment and run the checks after updating pins.
+The site uses [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) with system fonts and local search. Review the theme and MkDocs 1.x before [maintenance ends on May 5, 2027](https://squidfunk.github.io/mkdocs-material/contributing/). Recreate the environment and run the checks after changing dependency versions.
 
 ## Maintain GitHub Pages
 
-GitHub Actions deploys the site to [docs.openinline.dev](https://docs.openinline.dev/). If the address changes, update **Settings → Pages**, DNS, `docs/CNAME`, `site_url` in `mkdocs.yml` and the expected URL in `docs-tools/check.py`. Keep HTTPS enforced and restrict the `github-pages` environment to `main`. Check the home page and a nested page after deployment.
+GitHub Actions deploys the site to [docs.openinline.dev](https://docs.openinline.dev/). If the address changes, update **Settings → Pages**, DNS, `docs/CNAME`, `site_url` in `mkdocs.yml` and the expected URL in `docs-tools/check.py`. Update the extension homepage and links to the site throughout the repository. Keep HTTPS enforced and restrict the `github-pages` environment to `main`. Check the home page and a nested page after deployment.
 
 The [documentation workflow](https://github.com/nick-rose-gh/OpenInline/blob/main/.github/workflows/docs.yml) checks relevant pull requests with read-only access. A relevant push to `main` or a manual run on `main` builds and uploads the site. Only the deployment job gets Pages write and OIDC permissions.
 

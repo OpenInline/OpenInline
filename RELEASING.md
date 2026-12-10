@@ -2,7 +2,7 @@
 
 ## Before tagging
 
-- Confirm the publisher, repository, homepage and issue tracker in `package.json`. Verify that README links and screenshots render on GitHub and in VS Code.
+- Confirm the publisher, repository, homepage and issue tracker in `package.json`. Verify that README links and screenshots render on GitHub and in VS Code. Check the [documentation build](https://docs.openinline.dev/development/documentation/) and confirm that setup instructions match the preview.
 - Check that the changelog matches the manifest version. Review the diff, packaged files and Git history for secrets and personal information.
 - Run the [build and editor tests](CONTRIBUTING.md#build-and-test). Check a live completion, including whitespace, Tab acceptance and Undo.
 - Confirm that CI passes on Linux, macOS and Windows, including the minimum supported VS Code version on Linux. Verify that private vulnerability reporting is available.

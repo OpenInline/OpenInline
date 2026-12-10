@@ -24,7 +24,7 @@ The editor test installs the VSIX into a temporary profile and opens a sample Go
 - To test the first suggestion with a live model, set `OPENINLINE_LIVE_PORT` and `OPENINLINE_LIVE_MODEL`. Use a warm server at `http://127.0.0.1:<port>/v1` without authentication. The test expects a space followed by `b` after `return a +`.
 - To refresh the screenshots, set `OPENINLINE_SCREENSHOT` and `OPENINLINE_DASHBOARD` to temporary PNG paths. Review the captures before copying them to `assets/`.
 
-See [Benchmarks](benchmarks/README.md) for server comparisons.
+See [Benchmarks](benchmarks/README.md) for server comparisons. For changes to the guides, follow the [documentation build and preview instructions](https://docs.openinline.dev/development/documentation/).
 
 ## Pull requests
 

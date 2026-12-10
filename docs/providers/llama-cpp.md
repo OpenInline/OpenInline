@@ -26,7 +26,7 @@ llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias coder --host 127.0.0.1 --port
 
 If memory is tight, append `--cache-ram 0` to the server command. This disables the extra cache for previous prompts. Returning to an identical prompt can take longer.
 
-To try n-gram drafting, stop the server and run this command in the same directory. It uses the last three tokens to find a previous match and proposes up to four more tokens. No second model or OpenInline setting is needed.
+To try n-gram drafting with the extra cache disabled, stop the server and run this command in the same directory. It uses the last three tokens to find a previous match and proposes up to four more tokens. No second model or OpenInline setting is needed.
 
 ```sh
 llama-server -m qwen2.5-coder-3b-q8_0.gguf --alias coder \

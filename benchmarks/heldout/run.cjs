@@ -40,11 +40,46 @@ function summarize(rows) {
     first95: quantile("first", 0.95),
   };
 }
+// Use the same long-file gaps for all three server-cache working sets.
+async function followUps(rows, trial) {
+  const cases = [3, 5, 6, 7, 15, 23, 31, 32, 35, 38, 44, 51].map((i) => rows[i]);
+  const samples = [];
+  for (const width of [1, 4, 12]) {
+    for (let pass = 0; pass < cases.length / width; pass++) {
+      // One file changes on every pass. Four files repeat three times.
+      const group = width === 1 ? [cases[pass]] : cases.slice(0, width);
+      for (let typed = 0; typed <= 3; typed++) {
+        for (const row of group) {
+          const left = row.left + row.answer.slice(0, typed);
+          const { first, ms, text, error } = await trial({ ...row, left }, 1500);
+          samples.push({
+            id: row.id,
+            width,
+            pass,
+            typed,
+            first,
+            ms,
+            exact: text === row.answer.slice(typed),
+            error,
+          });
+        }
+      }
+    }
+  }
+  return samples;
+}
+
 async function main() {
   const rows = JSON.parse(fs.readFileSync(0, "utf8"));
   const flags = process.argv.slice(4);
-  if (rows.length !== 512 || !process.argv[3] || flags.some((f) => f !== "--adaptive"))
-    throw Error("Expected 512 cases, a loopback API base, a model ID and optional --adaptive");
+  if (
+    rows.length !== 512 ||
+    !process.argv[3] ||
+    flags.some((f) => !["--adaptive", "--follow-ups"].includes(f))
+  )
+    throw Error(
+      "Expected 512 cases, a loopback API base, a model ID and optional --adaptive or --follow-ups",
+    );
   const server = { base: endpoint(process.argv[2]), key: process.env.OPENINLINE_BENCH_KEY };
   const opts = {
     model: process.argv[3],
@@ -87,6 +122,7 @@ async function main() {
   if (warm.error || !warm.text.trim()) throw Error("Warm-up failed");
   const samples = [];
   for (const row of rows) samples.push(await trial(row, 1500));
+  const followUpSamples = flags.includes("--follow-ups") ? await followUps(rows, trial) : undefined;
   // Grade after inference so gofmt never runs between timed requests.
   for (const [i, r] of samples.entries()) {
     const { left, right, answer } = rows[i];
@@ -105,12 +141,12 @@ async function main() {
   const summary = summarize(samples);
   console.log(
     JSON.stringify(
-      { model: opts.model, multiline: opts.multiline, summary, byKind, samples },
+      { model: opts.model, multiline: opts.multiline, summary, byKind, samples, followUpSamples },
       null,
       2,
     ),
   );
-  if (summary.error) process.exitCode = 1;
+  if (summary.error || followUpSamples?.some((r) => r.error)) process.exitCode = 1;
 }
 main().catch((e) => {
   console.error(e.name, e.status || "Check the input, gofmt, model ID and local server.");
