@@ -18,7 +18,7 @@ OpenInline puts both sides in a single prompt. It can omit indentation on an oth
 
 | `openInline.template` | Marker order | Related Go declarations |
 | --- | --- | --- |
-| `qwen` | `<\|fim_prefix\|>` → `<\|fim_suffix\|>` → `<\|fim_middle\|>` | File separators with sanitized basenames |
+| `qwen` | `<|fim_prefix|>` → `<|fim_suffix|>` → `<|fim_middle|>` | File separators with sanitized basenames |
 | `starcoder` | `<fim_prefix>` → `<fim_suffix>` → `<fim_middle>` | Comments before the prefix |
 | `custom` | Determined by `customTemplate` | Comments only when requested |
 

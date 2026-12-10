@@ -43,7 +43,8 @@ theme:
     - content.code.copy
     - search.highlight
 plugins:
-  - search
+  - search:
+      separator: '[\s.\-]+'
 hooks:
   - docs-tools/reference.py
 markdown_extensions:
@@ -53,7 +54,8 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
-  - pymdownx.highlight
+  - pymdownx.highlight:
+      pygments_lang_class: true
   - pymdownx.superfences
   - pymdownx.keys
   - pymdownx.emoji:
@@ -86,3 +88,6 @@ nav:
   - Releases:
       - Downloads: releases.md
       - Changelog: CHANGELOG.md
+
+extra_css:
+  - assets/openinline.css
