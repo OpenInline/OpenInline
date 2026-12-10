@@ -104,6 +104,21 @@ test("reject malformed response frames without disclosing the body", async (t) =
   );
 });
 
+test("classify malformed stream data separately from connection failures", async (t) => {
+  const frames = [
+    null,
+    { choices: [{ text: { value: "private" }, finish_reason: "stop" }] },
+    { choices: [{ finish_reason: "stop" }] },
+  ];
+  const s = await withServer(t, (_, res) =>
+    res.end("data: " + JSON.stringify(frames.shift()) + "\n\n"),
+  );
+  const read = () => Array.fromAsync(complete(s, "local", "prompt", AbortSignal.timeout(1000)));
+  await assert.rejects(read(), ResponseError);
+  await assert.rejects(read(), ResponseError);
+  assert.deepEqual(await read(), []);
+});
+
 test("request status distinguishes failures without exposing error details", () => {
   assert.equal(failureStatus(new HttpError(503)), "HTTP 503");
   assert.equal(failureStatus(new DOMException("slow", "TimeoutError")), "Timed out");

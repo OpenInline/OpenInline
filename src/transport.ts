@@ -86,11 +86,11 @@ export async function models(server: Server, signal: AbortSignal): Promise<strin
 function choice(data: string): { text: string; done: boolean } {
   if (data.trim() === "[DONE]") return { text: "", done: true };
   const message = JSON.parse(data);
-  const item = message.choices?.[0];
-  if (message.error || (!item && !message.usage))
+  const item = message?.choices?.[0];
+  if (!message || message.error || (!item && !message.usage))
     throw new ResponseError("Invalid completion response");
   if (!item) return { text: "", done: false };
-  if (typeof item.text !== "string" && !item.finish_reason)
+  if (typeof item.text !== "string" && (item.text != null || !item.finish_reason))
     throw new ResponseError("Expected text completion");
   return { text: item.text ?? "", done: item.finish_reason != null };
 }
