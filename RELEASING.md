@@ -1,9 +1,15 @@
 # Preview release checklist
 
+## Choose a version
+
+During [initial development](https://semver.org/#spec-item-4), use `0.MINOR.PATCH`. Bump the patch for compatible fixes and performance improvements, and the minor for new features or breaking changes. For example, a fix after `0.2.0` becomes `0.2.1`. A new feature starts `0.3.0`. Call out changes to settings, commands or server requirements in the changelog.
+
+Use a unique, increasing numeric version for every Marketplace upload. The [Marketplace preview flag](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#pre-release-extensions) identifies the channel. Suffixes such as `-beta.1` are unsupported. When moving to stable, choose a higher version than the last preview.
+
 ## Before tagging
 
 - Confirm the publisher, repository, homepage and issue tracker in `package.json`. Verify that README links and screenshots render on GitHub and in VS Code. Check the [documentation build](https://docs.openinline.dev/development/documentation/) and confirm that setup instructions match the preview.
-- Check that the changelog matches the manifest version. Review the diff, packaged files and Git history for secrets and personal information.
+- Update `package.json`, `package-lock.json` and the changelog together. Review the diff, packaged files and Git history for secrets and personal information.
 - Run the [build and editor tests](CONTRIBUTING.md#build-and-test). Check a live completion, including whitespace, Tab acceptance and Undo.
 - Confirm that CI passes on Linux, macOS and Windows, including the minimum supported VS Code version on Linux. Verify that private vulnerability reporting is available.
 
@@ -14,11 +20,11 @@
 3. Review the notes and download both attachments. Verify them in the same directory with `shasum -a 256 -c openinline.vsix.sha256` on macOS or `sha256sum -c openinline.vsix.sha256` on Linux.
 4. After review, publish the GitHub prerelease. This does not publish to the Marketplace.
 
-## Verify and publish to the Marketplace
+## Publish to the Marketplace
 
-The manual [Marketplace workflow](.github/workflows/publish.yml) runs on `main` in the `marketplace` environment. Restrict that environment to `main` and configure a required reviewer. The publisher's [Trusted Publishing policy](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing) must match the GitHub owner, repository, workflow filename `publish.yml` and environment name.
+The [Marketplace workflow](.github/workflows/publish.yml) runs manually on `main`. Keep the `marketplace` environment restricted to `main` with a required reviewer. The publisher’s [Trusted Publishing policy](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#secure-automated-publishing-to-visual-studio-marketplace) must match the GitHub owner, repository, workflow filename `publish.yml` and environment name.
 
-1. In **Actions → Publish Marketplace preview → Run workflow**, select `main`. Enter the published tag and the 64-character SHA-256 of the reviewed VSIX.
-2. Choose `verify` to check the release, package and Marketplace token exchange without uploading. Approve the environment request if prompted.
-3. When ready to publish, start a separate run with the same inputs and choose `publish`. Review the tag and digest before approving the deployment. The upload requires a recorded approval for that run.
-4. After Marketplace validation, verify installation in a clean profile and retain the previous package for rollback.
+1. In **Actions → Publish Marketplace preview → Run workflow**, select `main`. Enter the published tag and the reviewed VSIX’s 64-character lowercase SHA-256 digest.
+2. The read-only `validate` job checks the GitHub prerelease, checksum, publisher, extension name, version and preview flag. It uses no Marketplace credentials. A failed check stops the run before approval.
+3. Compare the tag and digest in the job summary with the reviewed package. Approve the `marketplace` deployment once. The `publish` job checks the approval record, downloads the VSIX again and repeats the checks before authenticating and uploading the preview.
+4. After Marketplace validation, verify installation in a clean profile and keep the previous package for rollback.
