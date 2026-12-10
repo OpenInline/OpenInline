@@ -110,6 +110,9 @@ exports.run = async () => {
     assert.ok(
       requests.every((r) => r.model === "smoke" && r.stream && !r.prompt.includes("<|file_sep|>")),
     );
+    hold = false;
+    reply = "Name";
+    await checkContext(folder, editor, requests, cfg);
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {
@@ -117,3 +120,54 @@ exports.run = async () => {
     server.close();
   }
 };
+
+// A deterministic language provider exercises the public gopls integration
+// boundary without toolchain downloads or a second editor pane.
+async function checkContext(folder, editor, requests, cfg) {
+  const uri = vs.Uri.joinPath(folder, "types.go");
+  const declaration = "package smoke\n\ntype Row struct { Name string }\n";
+  await writeFile(uri.fsPath, declaration);
+  const sibling = await vs.workspace.openTextDocument(uri);
+  const stub = vs.languages.registerTypeDefinitionProvider(
+    { language: "go", scheme: "file" },
+    {
+      provideTypeDefinition: () => [new vs.Location(uri, new vs.Position(2, 5))],
+    },
+  );
+  try {
+    await cfg.update("lookupMs", 200, true);
+    const doc = editor.document;
+    const source = "package smoke\n\nfunc Label(v Row) string {\n\treturn v\n}\n";
+    await editor.edit((e) =>
+      e.replace(new vs.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), source),
+    );
+    const pos = doc.lineAt(3).range.end;
+    async function ask() {
+      await cmd("editor.action.inlineSuggest.hide");
+      if (doc.lineAt(3).text.endsWith(".")) {
+        await editor.edit((e) => e.delete(new vs.Range(pos, pos.translate(0, 1))));
+      }
+      editor.selection = new vs.Selection(pos, pos);
+      await sleep(250);
+      const start = requests.length;
+      await cmd("type", { text: "." });
+      const answer = () =>
+        requests.slice(start).find((r) => r.prompt.includes("return v.<|fim_suffix|>"));
+      await until(answer, "receiver context");
+      return answer().prompt;
+    }
+    assert.match(await ask(), /type Row struct \{ Name string \}/);
+    const edit = new vs.WorkspaceEdit();
+    edit.replace(
+      uri,
+      new vs.Range(sibling.positionAt(0), sibling.positionAt(declaration.length)),
+      declaration.replace("Name", "Title"),
+    );
+    assert.ok(await vs.workspace.applyEdit(edit));
+    assert.match(await ask(), /type Row struct \{ Title string \}/);
+    await cfg.update("exclude", ["**/types.go"], true);
+    assert.doesNotMatch(await ask(), /types\.go|type Row struct/);
+  } finally {
+    stub.dispose();
+  }
+}
