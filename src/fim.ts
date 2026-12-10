@@ -17,7 +17,11 @@ const limits = {
 } as const;
 
 export function windowFor(gap: Gap, preset: Preset): Gap {
-  const [prefix, suffix] = limits[preset];
+  // At a new statement the model must infer intent from surrounding code.
+  // Inside an expression the local syntax already constrains the next token.
+  const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
+  const starting = /^[ \t]*[\p{L}_\p{N}]*$/u.test(line);
+  const [prefix, suffix] = limits[preset === "responsive" && starting ? "balanced" : preset];
   return {
     left: gap.left.slice(-prefix).replace(/^[\uDC00-\uDFFF]/, ""),
     right: gap.right.slice(0, suffix).replace(/[\uD800-\uDBFF]$/, ""),

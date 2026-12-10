@@ -21,7 +21,7 @@ All options use the `goLocalFim.` prefix in User Settings. Workspace settings ca
 | `enabled` | Toggle completions without changing other VS Code settings. |
 | `endpoint`, `model` | Loopback API base and exact model ID. No request is made until a model is set, except explicit connection and model-list commands. |
 | `template` | `qwen` by default. Use `starcoder` for models trained on that marker format. |
-| `context` | Prefix / suffix character budgets. `compact` 2048 / 512, `responsive` (default) 3072 / 1024, `balanced` 4096 / 1024, `extended` 8192 / 2048. |
+| `context` | Prefix / suffix character budgets. `compact` 2048 / 512, `responsive` (default) 3072–4096 / 1024, `balanced` 4096 / 1024, `extended` 8192 / 2048. |
 | `definitions`, `lookupMs` | Include up to two related Go files or declarations. Fall back to local context after 20 ms by default. |
 | `timeoutMs` | Cancel a generation after 1500 ms by default. Raise for slower hardware. |
 | `exclude` | Additional workspace-relative globs such as `["**/generated/**"]`. |
