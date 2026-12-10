@@ -43,15 +43,13 @@ jobs:
             version: "1.96.0"
           - os: ubuntu-latest
             version: latest
-          - os: macos-latest
-            version: latest
           - os: windows-latest
             version: latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
       CODE_VERSION: ${{ matrix.version }}
-    steps:
+    steps: &editor-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -79,6 +77,7 @@ jobs:
       - name: Test the packaged extension on macOS
         if: runner.os == 'macOS'
         run: |
+          shasum -a 256 -c openinline.vsix.sha256
           curl -fsSL --retry 3 "https://update.code.visualstudio.com/$CODE_VERSION/darwin-universal/stable" -o "$RUNNER_TEMP/code.zip"
           ditto -xk "$RUNNER_TEMP/code.zip" "$RUNNER_TEMP/vscode"
           export CODE_CLI="$RUNNER_TEMP/vscode/Visual Studio Code.app/Contents/Resources/app/bin/code"
@@ -93,3 +92,38 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP/code.zip" "$env:RUNNER_TEMP/vscode"
           $env:CODE_BINARY = "$env:RUNNER_TEMP/vscode/Code.exe"
           node test/editor/run.cjs
+
+  # Rerunning this job also reruns its macOS dependent with the original VSIX.
+  macos-runner:
+    name: Select macOS runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      label: ${{ steps.select.outputs.label || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.run_attempt == '2'
+        with:
+          persist-credentials: false
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_RUN_ATTEMPT" = 2 ]; then
+            node scripts/macos-capacity.cjs select
+          else
+            echo "label=macos-latest" >> "$GITHUB_OUTPUT"
+          fi
+
+  macos:
+    needs: [package, macos-runner]
+    name: editor (${{ needs.macos-runner.outputs.label }}, latest)
+    runs-on: ${{ needs.macos-runner.outputs.label }}
+    timeout-minutes: 15
+    env:
+      CODE_VERSION: latest
+    steps: *editor-steps

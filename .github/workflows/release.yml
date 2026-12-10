@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   checks:
+    permissions:
+      contents: read
+      actions: read
+      checks: read
     uses: ./.github/workflows/ci.yml
   draft:
     needs: checks
