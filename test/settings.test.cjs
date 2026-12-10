@@ -393,13 +393,20 @@ test("model pickers preserve the other model, support fallback and reject a stal
 
 test("quick timeout uses the manifest bounds and leaves cancelled changes alone", async () => {
   const h = menuHost();
+  assert.equal(h.settings.settings().timeoutMs, 3000);
   for (const value of ["5000", undefined]) {
+    const expected = value === undefined ? 5000 : 3000;
     let valid;
     h.vs.window.showInputBox = async (opts) => {
+      assert.equal(opts.value, String(expected));
       valid = opts.validateInput;
       return value;
     };
     const menu = h.open();
+    assert.equal(
+      menu.items.find((item) => item.action === "timeoutMs").description,
+      expected + " ms",
+    );
     await menu.choose("timeoutMs");
     await menu.done;
     for (const invalid of ["", "99", "10001", "2.5", "1e3"]) assert.ok(valid(invalid));

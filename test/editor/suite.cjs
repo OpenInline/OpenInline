@@ -231,7 +231,8 @@ exports.run = async () => {
     await cmd("openInline.trigger");
     await until(() => state() === "Timed out", "timed out");
     hold = false;
-    await change("timeoutMs", 1500);
+    await change("timeoutMs", undefined);
+    assert.equal(vs.workspace.getConfiguration("openInline").get("timeoutMs"), 3000);
     await change("model", "busy");
     await change("warmUpModel", true);
     await until(() => state() === "HTTP 503", "server busy during warm-up");
@@ -269,7 +270,6 @@ exports.run = async () => {
     assert.match(extension.exports.metrics(), /^calls 0 .*accepted 0 /);
     await change("autoTrigger", false);
     await change("multiline", "auto");
-    await change("timeoutMs", 1500);
     await change("definitions", true);
     await change("prefixCharacters", 0);
     await change("suffixCharacters", 0);

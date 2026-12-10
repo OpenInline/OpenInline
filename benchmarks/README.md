@@ -246,7 +246,7 @@ The runner makes one unscored warm-up request, then repeats the examples in orde
 
 - `exact` counts insertions identical to the reference, including whitespace. `matches` compares the completed files after `gofmt`. `formatted` counts files that `gofmt` could parse. None of these measures whether the program behaves correctly.
 - `first` measures time to the first nonempty text chunk. `ms` measures time to the end of the stream or a local stopping point. Both exclude editor scheduling, rendering and formatting.
-- `p50` and `p95` use nearest-rank percentiles for successful requests. `over1500` counts requests beyond the default editor timeout. Check `errors` before comparing timings.
+- `p50` and `p95` use nearest-rank percentiles for successful requests. `over1500` counts requests that took longer than 1,500 ms, the editor default during these runs. Check `errors` before comparing timings.
 
 ### Short comparison results
 

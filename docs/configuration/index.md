@@ -10,7 +10,7 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 - **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
 - **Suggest while typing** switches between automatic and manual requests.
 - **Default model** applies to code and, by default, Markdown. Choose **Markdown model** for a separate writing model or select **Use default model** to clear the override.
-- **Request timeout** changes the generation limit for both models. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
+- **Request timeout** sets the generation limit for both models. The default is 3,000 ms. Faster suggestions appear as soon as they finish. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
 
 Opening the menu does not query the server. Choose either model entry to request the server’s model list. The menu also links to the performance dashboard and full settings.
 

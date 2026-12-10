@@ -212,7 +212,7 @@
         },
         "openInline.timeoutMs": {
           "type": "integer",
-          "default": 1500,
+          "default": 3000,
           "description": "Cancel generation after this many milliseconds. Excludes typing delay and definition lookup.",
           "scope": "machine",
           "minimum": 100,

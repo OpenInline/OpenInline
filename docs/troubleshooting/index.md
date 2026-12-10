@@ -21,7 +21,7 @@ Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a tr
 
 ## No suggestions after switching models
 
-**Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 1,500 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
+**Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 3,000 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
 
 Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/index.md) to confirm.
 
