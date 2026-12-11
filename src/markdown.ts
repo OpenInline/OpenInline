@@ -8,17 +8,24 @@ function novelLink(gap: Gap, before: string, text: string, tail: string) {
   const link = /https?:\/\/[^\s)`<>]+|www\.[^\s)`<>]+|@[\w.-]+/gi;
   const line = before + text + tail;
   let known: Set<string> | undefined;
-  for (const m of line.matchAll(link)) {
-    if (m.index + m[0].length <= before.length || m.index >= before.length + text.length) continue;
+  for (const match of line.matchAll(link)) {
+    const destination = match[0];
+    if (
+      match.index + destination.length <= before.length ||
+      match.index >= before.length + text.length
+    ) {
+      continue;
+    }
     if (
       /^\d{1,5}$/.test(text) &&
       before.endsWith(":") &&
-      /^https?:/i.test(m[0]) &&
+      /^https?:/i.test(destination) &&
       (gap.left + "\n" + gap.right).match(/\b\d+\b/g)?.includes(text)
-    )
+    ) {
       continue;
+    }
     known ??= new Set((gap.left + "\n" + gap.right).match(link));
-    if (!known.has(m[0])) return true;
+    if (!known.has(destination)) return true;
   }
   return false;
 }
@@ -29,14 +36,21 @@ function repetition(text: string, inFence: boolean) {
   if (text.length < 7) return false;
   const words = text.match(/\S+/g);
   if (!words || words.length < 4) return false;
+
+  // The last token can still grow into a different word on the next delta.
+  const matchAt = (end: number) =>
+    end < words.length || /\s$/.test(text) ? "confirmed" : "pending";
+
   // Some models echo a command's flags as a run of negated switches.
   if (inFence && text.includes("--no-")) {
     const seen = new Set<string>();
     let echoes = 0;
-    for (const word of words) {
+    for (const [index, word] of words.entries()) {
       if (word.startsWith("--no-") && seen.has("--" + word.slice(5))) {
-        if (++echoes === 3) return true;
-      } else echoes = 0;
+        if (++echoes === 3) return matchAt(index + 1);
+      } else {
+        echoes = 0;
+      }
       if (word.startsWith("--")) seen.add(word);
     }
   }
@@ -55,10 +69,35 @@ function repetition(text: string, inFence: boolean) {
       if (start < 0) continue;
       let i = start;
       while (i < end - width && words[i] === words[i + width]) i++;
-      if (i === end - width) return true;
+      if (i === end - width) return matchAt(end);
     }
   }
   return false;
+}
+
+const openers = new Map([
+  [")", "("],
+  ["]", "["],
+  ["}", "{"],
+]);
+
+// In a link such as [text](guide_(v2)), only the outer ')' belongs to the
+// editor. A backslash makes the following delimiter literal.
+function closingOverlap(text: string, closer: string) {
+  const opener = openers.get(closer);
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === "\\") {
+      i++;
+    } else if (char === closer) {
+      if (depth === 0) return i;
+      depth--;
+    } else if (char === opener) {
+      depth++;
+    }
+  }
+  return -1;
 }
 
 function sentenceBoundary(text: string, before: string) {
@@ -104,6 +143,7 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
     text = text.slice(0, end);
     reason = why;
   };
+
   const newline = text.search(/[\r\n]/);
   if (newline >= 0) cut(newline, "line");
   if (!before.trim() && text.startsWith(before)) text = text.slice(before.length);
@@ -119,16 +159,18 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
     !before.trimEnd().endsWith("|") &&
     !tail.trim() &&
     /^\s*\|/.test(text)
-  )
+  ) {
     cut(text.indexOf("|") + 1, "suffix");
+  }
 
   if (tail.trim()) {
-    const overlap = text.indexOf(tail);
-    if (overlap >= 0 && tail.length > 1) cut(overlap, "suffix");
-    if (/^[`\])}]/.test(tail)) {
-      const end = text.indexOf(tail[0]!);
-      if (end >= 0) cut(end, "suffix");
+    let overlap = -1;
+    if (/^[\x60\])}]/.test(tail)) {
+      overlap = closingOverlap(text, tail[0]!);
+    } else if (tail.length > 1) {
+      overlap = text.indexOf(tail);
     }
+    if (overlap >= 0) cut(overlap, "suffix");
     if (/\p{L}$/u.test(before) && /^[\s.,;:!?)]/.test(tail)) {
       const word = text.match(/^\p{L}+(?=[\s.,;:!?])/u);
       if (word) cut(word[0].length, "suffix");
@@ -144,21 +186,32 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
     if (end < text.length || reason) cut(end - Number(duplicate), "sentence");
     else if (duplicate) text = text.slice(0, -1);
   }
+
   // Discard a looping suggestion instead of leaving a partial command.
-  if (!/^\s*\|/.test(before.trim() ? before : text) && repetition(text, !!fence))
-    return { text: "", stop: true, reason: "repetition" as const };
+  if (!/^\s*\|/.test(before.trim() ? before : text)) {
+    const loop = repetition(text, !!fence);
+    if (loop) {
+      return { text: "", stop: loop === "confirmed" || !!reason, reason: "repetition" as const };
+    }
+  }
+
   // Keep the separator when filling a missing list or quote prefix.
-  if (!before.trim() && /^\S/.test(tail) && /^\s*(?:\d+[.)]|[-*+>])\s+$/.test(text))
+  if (!before.trim() && /^\S/.test(tail) && /^\s*(?:\d+[.)]|[-*+>])\s+$/.test(text)) {
     text = text.trimEnd() + " ";
-  else text = text.trimEnd();
+  } else {
+    text = text.trimEnd();
+  }
+
   if (
     text &&
     ((fence &&
       /^\s*(?:`{3,}|~{3,})[ \t]*(?:csv|tsv)\b/i.test(fence) &&
       !/^(?:`+|~+)$/.test(text.trim())) ||
       novelLink(gap, before, text, tail))
-  )
+  ) {
     text = "";
+  }
+
   return guardAdjacent(
     context,
     { text, stop: !!reason, reason },

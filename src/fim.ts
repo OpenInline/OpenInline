@@ -59,7 +59,7 @@ export function promptFor(
   const suffix = gap.right && gap.right.length < 1024 ? gap.right + "\n" : gap.right;
 
   if (template !== "qwen") {
-    const comments = snippets.map((s) => s.text.replace(/^/gm, "// ") + "\n").join("");
+    const comments = snippets.map((snippet) => snippet.text.replace(/^/gm, "// ") + "\n").join("");
     if (template === "custom") {
       validateTemplate(custom);
       const values: Record<string, string> = { prefix, suffix, context: comments };
@@ -68,10 +68,10 @@ export function promptFor(
     return `<fim_prefix>${comments}${prefix}<fim_suffix>${suffix}<fim_middle>`;
   }
 
-  const name = (s: string) => s.replace(/[^\w.-]/g, "_");
+  const safeName = (name: string) => name.replace(/[^\w.-]/g, "_");
   const context = snippets.length
-    ? snippets.map((s) => `<|file_sep|>${name(s.name)}\n${s.text}\n`).join("") +
-      `<|file_sep|>${name(file)}\n`
+    ? snippets.map(({ name, text }) => `<|file_sep|>${safeName(name)}\n${text}\n`).join("") +
+      `<|file_sep|>${safeName(file)}\n`
     : "";
   return `${context}<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
 }
@@ -98,6 +98,7 @@ export function firstGoGuard(gap: Gap, text: string): string | undefined {
   const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
   const source = line + text;
   if (!/^\s*(?:if\b|\/\/|\/\*)/.test(source)) return;
+
   // A line that looks like Go can also be inside a multiline comment or a
   // raw string started on an earlier line of the document.
   const preceding = gap.left.slice(0, gap.left.length - line.length);
@@ -109,6 +110,7 @@ export function firstGoGuard(gap: Gap, text: string): string | undefined {
       return token.replace(/[^\r\n]/g, fill);
     })
     .slice(context.length);
+
   // The tested shape is an early exit. A nested body, else chain or a
   // composite literal in the condition should keep the original offer.
   const header =
@@ -117,7 +119,10 @@ export function firstGoGuard(gap: Gap, text: string): string | undefined {
   let depth = 1;
   for (let i = header[0].length; i < code.length; i++) {
     if (code[i] === "{") depth++;
-    if (code[i] !== "}" || --depth !== 0) continue;
+    if (code[i] !== "}") continue;
+    depth--;
+    if (depth !== 0) continue;
+
     const rest = source.slice(i + 1);
     const endOfLine = /^[ \t]*(?:\/\/[^\r\n]*)?(?=\r?\n)/.exec(rest);
     if (!endOfLine) return;
@@ -151,30 +156,40 @@ export function tailOverlap(text: string, tail: string, left: string, python = f
   const suffix = tail.trim();
   if (!suffix || !text) return 0;
   if (!/^[)\]}]+;?$/.test(suffix)) return text.endsWith(tail) ? tail.length : 0;
-  const code = suffix.endsWith(";") && text.endsWith(";") ? text.slice(0, -1) : text;
+  const sharedSemicolon = suffix.endsWith(";") && text.endsWith(";");
+  const code = sharedSemicolon ? text.slice(0, -1) : text;
   if (!delimiters.has(code.at(-1)!)) return 0;
   // Include the cursor line for a literal that starts before the insertion.
   // Open delimiters in the existing code don't belong to the generated text.
   const before = left.slice(left.lastIndexOf("\n") + 1);
   const stack: string[] = [];
-  let start = -1,
-    end = -1;
+  let unmatchedStart = -1;
+  let unmatchedEnd = -1;
+  let balancedEnd = -1;
+
   for (const match of (before + code).matchAll(python ? pythonTokens : tokens)) {
     const token = match[0];
-    const offset = match.index! - before.length;
+    const offset = match.index - before.length;
     if (offset < 0 || token.length !== 1) continue;
     const open = delimiters.get(token);
-    if (!open) stack.push(token);
-    else if (stack.length) {
+    if (!open) {
+      stack.push(token);
+    } else if (stack.length) {
       if (stack.pop() !== open) return 0;
+      if (!stack.length) balancedEnd = offset + 1;
     } else {
-      if (offset !== end) start = offset;
-      end = offset + 1;
+      if (offset !== unmatchedEnd) unmatchedStart = offset;
+      unmatchedEnd = offset + 1;
     }
   }
-  if (end !== code.length) return 0;
-  for (let n = Math.min(text.length - start, suffix.length); n > 0; n--) {
-    if (suffix.startsWith(text.slice(-n))) return n;
+
+  // For outer(|); and a generated inner(x); keep the nested call intact.
+  // Only the semicolon is already supplied by the editor.
+  if (sharedSemicolon && balancedEnd === code.length) return 1;
+  if (unmatchedEnd !== code.length) return 0;
+  const maxOverlap = Math.min(text.length - unmatchedStart, suffix.length);
+  for (let length = maxOverlap; length > 0; length--) {
+    if (suffix.startsWith(text.slice(-length))) return length;
   }
   return 0;
 }
@@ -190,13 +205,12 @@ function topLevelEnd(left: string, text: string) {
   let depth = 0;
   for (const token of source.matchAll(tokens)) {
     if (token[0] === "{") depth++;
-    if (
-      token[0] === "}" &&
-      --depth === 0 &&
-      token.index! >= left.length &&
-      source[token.index! - 1] === "\n"
-    )
-      return token.index! + 1 - left.length;
+    if (token[0] !== "}") continue;
+    depth--;
+
+    if (depth === 0 && token.index >= left.length && source[token.index - 1] === "\n") {
+      return token.index + 1 - left.length;
+    }
   }
 }
 
@@ -250,12 +264,11 @@ function goSuffixMatch(candidate: string, right: string) {
     let depth = 0;
     for (const token of block.matchAll(tokens)) {
       if (token[0] === "{") depth++;
-      if (
-        token[0] === "}" &&
-        --depth === 0 &&
-        !/^[ \t]*else\b/.test(block.slice(token.index! + 1))
-      ) {
-        length = next.length - block.length + token.index! + 1;
+      if (token[0] !== "}") continue;
+      depth--;
+
+      if (depth === 0 && !/^[ \t]*else\b/.test(block.slice(token.index + 1))) {
+        length = next.length - block.length + token.index + 1;
         break;
       }
     }
@@ -337,6 +350,7 @@ export function processGo(
     }
   }
   if (text.startsWith(indent)) text = text.slice(indent.length);
+
   // Compare the first nonblank suggestion line as it would appear in the editor.
   if (next) {
     const code = next.trimStart();

@@ -52,6 +52,16 @@ test("nested calls keep their own delimiters and discard only echoed closers", (
   check("go", "func f() {\n\t", "}", "run()\n\tlog()", "run()\n\tlog()", "multiline");
 });
 
+test("nested expressions keep their own closers without inserting a second semicolon", () => {
+  for (const language of ["typescript", "java", "javascript"]) {
+    for (const text of ["read(x)", "read(x);", "read(x));"]) {
+      check(language, "print(", ");", text, "read(x)");
+    }
+    check(language, "print(", ");", "items[0];", "items[0]");
+    check(language, "print(", ");", 'read(");");', 'read(");")');
+  }
+});
+
 test("Go checks the body before suppressing an adjacent header or comment", () => {
   const header = "// Check the input.\n\t";
   const block = "if debug {\n\t\tlog.End()\n\t}";
@@ -193,6 +203,49 @@ test("Go compares adjacent statements even when the cursor is partway through on
   }
 });
 
+test("a suffix header after a useful statement does not discard a different body", () => {
+  for (const [rule, block] of Object.entries(examples)) {
+    const prefix = "prepare()\n  ";
+    const changed = block.replace("saveDraft", "loadDraft");
+    const comment = rule === "python" ? "# Preview" : "// Preview";
+    for (const heading of ["", comment + "\n  "]) {
+      const suffix = "\n  " + heading + block + "\n  finish()";
+      check(rule, "  ", suffix, prefix + heading + changed, prefix + heading + changed);
+      check(rule, "  ", suffix, prefix + heading + block, "prepare()");
+      check(rule, "  ", suffix, prefix + heading + block + "\n  finish()", "prepare()");
+    }
+  }
+  const suite = "if ready:\n    notify()";
+  const longer = "setup()\n" + suite + "\n    audit()";
+  check("python", "", "\n" + suite, longer, longer);
+});
+
+test("suffix matching compares the final branch before removing a copied block", () => {
+  for (const [language, block] of [
+    ["typescript", "if (ok) {\n  save();\n} else {\n  log();\n}"],
+    ["java", "if (ok) {\n  save();\n}\nelse {\n  log();\n}"],
+    ["python", "if ok:\n  save()\nelse:\n  log()"],
+  ]) {
+    const suffix = "\n" + block + "\nfinish()";
+    const changed = "prepare()\n" + block.replace("log", "notify");
+    check(language, "", suffix, changed, changed);
+    check(language, "", suffix, "prepare()\n" + block, "prepare()");
+    check(language, "", suffix, "prepare()\n" + block + "\nfinish()", "prepare()");
+  }
+});
+
+test("Markdown links preserve balanced and escaped delimiters before the existing closer", () => {
+  for (const path of ["docs_(new)/guide", "v1_(a_(b))", "guide\\)v2"]) {
+    check("markdown", "See [help](", ")", path + ") more", path);
+  }
+  check("markdown", "Status [", "](guide.md)", "Open [beta]](guide.md)", "Open [beta]");
+});
+
+test("Markdown repetition waits for the last word to finish across deltas", () => {
+  check("markdown", "", "", "a row a row a rowboat.", "a row a row a rowboat.");
+  check("markdown", "", "", "a row a row a row", "");
+  check("markdown", "", "", "a row a row a row and more", "");
+});
 test("long Go streams preserve each preview, then freeze at the copied suffix", () => {
   const gap = {
     left: ("\ttotal := 0\n".repeat(400) + "\t").slice(-4096),

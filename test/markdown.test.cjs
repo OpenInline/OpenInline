@@ -112,7 +112,10 @@ test("Markdown withholds looping phrases and repeated command switches", () => {
     "tool --quiet --verbose --watch --quiet --verbose --watch",
     "preview --host here --port 8000 --watch --no-watch --no-host --no-port",
   ]) {
-    assert.deepEqual(md("```sh\n", raw), { text: "", stop: true, reason: "repetition" });
+    const preview = md("```sh\n", raw);
+    assert.equal(preview.text, "");
+    assert.equal(preview.reason, "repetition");
+    assert.deepEqual(md("```sh\n", raw + " "), { text: "", stop: true, reason: "repetition" });
   }
   assert.equal(md("Note: ", "try again try again try again").reason, "repetition");
   assert.equal(md("Keep ", "this. again again again again").text, "this.");
