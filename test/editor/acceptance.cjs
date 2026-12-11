@@ -97,14 +97,18 @@ async function guardPicker(test) {
       () => (automatic ? cmd("type", { text: "i" }) : cmd("openInline.trigger")),
       "bounds " + choice,
     );
+    // Enabling automatic suggestions after Undo can also trigger a request
+    // for the blank line. Wait for the prompt at the cursor being tested.
+    const cursor = automatic ? "\n\ti<|fim_suffix|>" : "\n<|fim_suffix|>";
+    const matching = () => requests.slice(before).filter(({ prompt }) => prompt.includes(cursor));
+    await until(() => matching().length > 0, "bounds " + choice + " prompt");
+
     // A refetch while selecting the alternative must reuse this offer.
     mock.reply = "unexpectedSecondRequest";
     const expected = choice === "full" ? both : first;
     await mark("bounds-" + choice);
-    const prompt = requests[before].prompt;
     const assertSingleRequest = () => {
-      const matching = requests.slice(before).filter((request) => request.prompt === prompt);
-      assert.equal(matching.length, 1, "cycling the offered choices: " + choice);
+      assert.equal(matching().length, 1, "cycling the offered choices: " + choice);
     };
     await until(() => {
       assertSingleRequest();
