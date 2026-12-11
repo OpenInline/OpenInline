@@ -158,3 +158,26 @@ test("movement cancels an unfinished job without discarding previous positions",
   assert.equal(await s.suggest(origin, fresh().signal, async () => "wrong"), "one");
   s.clear();
 });
+
+test("an ordinary request cannot reuse an in-flight guided completion at the same cursor", async () => {
+  const s = new Session();
+  const origin = { ...gap, historyVersion: 0 };
+  let release;
+  const guided = s.suggest(
+    origin,
+    fresh().signal,
+    (_signal, progress) => {
+      progress("guided");
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    },
+    undefined,
+    false,
+  );
+  const ordinary = s.suggest(origin, fresh().signal, async () => "ordinary");
+  release("guided");
+  assert.equal(await ordinary, "ordinary");
+  assert.equal(await guided, "");
+  s.clear();
+});
