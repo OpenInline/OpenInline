@@ -4,7 +4,21 @@ const { execFileSync } = require("node:child_process");
 const { appendFileSync } = require("node:fs");
 const { setTimeout: sleep } = require("node:timers/promises");
 
-const queueMs = 6 * 60_000;
+const minute = 60_000;
+const queueMs = 6 * minute;
+const clock = { now: Date.now, wait: sleep };
+
+// Leave time for checkout, artifact uploads and diagnostics inside each job.
+// These deadlines fail the phase. Only choose() can interpret queue capacity.
+const limits = {
+  discovery: minute,
+  selection: 7 * minute,
+  package: 15 * minute,
+  claim: 9 * minute,
+  result: 18 * minute,
+  retirement: 2 * minute,
+};
+
 const workerPath = ".github/workflows/macos-arm.yml";
 const parentPath = (ref) =>
   ref.startsWith("refs/tags/") ? ".github/workflows/release.yml" : ".github/workflows/ci.yml";
@@ -86,56 +100,111 @@ function requirePassed(job, claim) {
   }
 }
 
-async function poll(read) {
-  for (;;) {
-    const result = read();
+function status(item) {
+  if (!item) return "missing";
+  return item.conclusion ?? item.status ?? "unknown";
+}
+
+function armState(worker, job) {
+  const assigned = job?.runner_id || job?.runner_name ? "assigned" : "unassigned";
+  return `run ${worker.id} attempt ${worker.run_attempt}, Apple silicon ${status(job)} (${assigned})`;
+}
+
+async function poll(phase, limit, read, time, interval = 10_000) {
+  const deadline = time.now() + limit;
+  let last = "no response";
+  const observe = (state) => {
+    last = state;
+  };
+
+  while (time.now() < deadline) {
+    let result;
+    try {
+      result = read(observe);
+    } catch (error) {
+      throw Error(`${phase} failed (${last}). ${error.message}`, { cause: error });
+    }
+
+    const remaining = deadline - time.now();
+    if (remaining < 0) break;
     if (result !== undefined) return result;
-    await sleep(10_000);
+    if (!remaining) break;
+
+    await time.wait(Math.min(interval, remaining));
   }
+
+  throw Error(`Timed out during ${phase} after ${limit / 1000}s. Last observed ${last}.`);
+}
+
+function companion(get, run, path, time, title) {
+  return poll(
+    "companion discovery",
+    limits.discovery,
+    (observe) => {
+      observe(`no matching ${path} for run ${run.id}`);
+      return sibling(get, run, path, title);
+    },
+    time,
+  );
 }
 
 // Retire the unused reservation when Intel finishes. GitHub counts a canceled
 // check as red, so after a successful parent run, rerequest only its bookkeeping
 // to record the ARM test as skipped.
-async function settle(parent, get, post, wait = sleep) {
+async function settle(parent, get, post, wait = sleep, now = Date.now) {
   if (
     !["success", "failure", "cancelled"].includes(parent.conclusion) ||
     !["push", "pull_request"].includes(parent.event) ||
     ![".github/workflows/ci.yml", ".github/workflows/release.yml"].includes(parent.path)
-  )
+  ) {
     return;
+  }
+
   const intel = jobs(get, parent).find(
     (j) =>
       /^(checks \/ )?macOS editor$/.test(j.name) &&
       j.labels.length === 1 &&
       j.labels[0] === "macos-26-intel",
   );
-  if (!intel || !["success", "failure", "cancelled", "timed_out"].includes(intel.conclusion))
+  if (!intel || !["success", "failure", "cancelled", "timed_out"].includes(intel.conclusion)) {
     return;
+  }
+
   const { artifacts } = get(`actions/runs/${parent.id}/artifacts?per_page=100`);
   const tickets = artifacts.filter((a) => !a.expired && /^macos-intel-\d+-1$/.test(a.name));
   if (tickets.length !== 1 || artifacts.some((a) => a.name.startsWith("macos-arm-"))) return;
+
   const [, , id] = tickets[0].name.split("-");
   const path = `actions/runs/${id}`;
   let worker = get(path);
   if (worker.path !== workerPath || worker.run_attempt !== 1 || !sameEvent(parent, worker)) return;
   const arm = jobs(get, worker).find((j) => j.name === "Apple silicon");
   if (!arm) return;
+
   if (worker.status !== "completed") {
     // An assigned worker sees the Intel ticket and exits on its own.
     if (arm.runner_id || arm.runner_name) return;
     if (arm.status !== "queued") return;
+
     try {
       post(`${path}/cancel`);
     } catch (error) {
       if (get(path).status !== "completed") throw error;
     }
-    for (let i = 0; i < 24 && worker.status !== "completed"; i++) {
-      await wait(5000);
-      worker = get(path);
-    }
-    if (worker.status !== "completed") throw Error("Timed out retiring the ARM reservation");
+
+    worker = await poll(
+      "ARM reservation retirement",
+      limits.retirement,
+      (observe) => {
+        const current = get(path);
+        observe(`run ${id} ${status(current)}`);
+        if (current.status === "completed") return current;
+      },
+      { now, wait },
+      5000,
+    );
   }
+
   const final = jobs(get, worker).find((j) => j.name === "Apple silicon");
   if (
     parent.conclusion === "success" &&
@@ -151,82 +220,148 @@ async function settle(parent, get, post, wait = sleep) {
   }
 }
 
-async function main(mode) {
-  const env = process.env;
-  const get = (path) =>
-    JSON.parse(
-      execFileSync("gh", ["api", `repos/${env.GITHUB_REPOSITORY}/${path}`], { encoding: "utf8" }),
-    );
-  const output = (key, value) => appendFileSync(env.GITHUB_OUTPUT, `${key}=${value}\n`);
-  if (mode === "settle") {
-    if (!/^\d+$/.test(env.SOURCE_RUN)) throw Error("Missing parent run ID");
-    return settle(get(`actions/runs/${env.SOURCE_RUN}`), get, (path) => {
-      execFileSync("gh", ["api", "--method", "POST", `repos/${env.GITHUB_REPOSITORY}/${path}`]);
-    });
-  }
+function selectRunner(get, worker, pkg, time) {
+  return poll(
+    "macOS runner selection",
+    limits.selection,
+    (observe) => {
+      const all = jobs(get, worker);
+      const prepare = all.find((j) => j.name === "Wait for verified VSIX");
+      const job = all.find((j) => j.name === "Apple silicon");
+      observe(`${armState(worker, job)}, preparation ${status(prepare)}`);
+
+      if (prepare?.status === "completed" && prepare.conclusion !== "success") {
+        throw Error("The ARM preparation job did not pass");
+      }
+
+      return choose(job, time.now(), Date.parse(pkg.completed_at), () =>
+        get(`check-runs/${job.id}/annotations`),
+      );
+    },
+    time,
+  );
+}
+
+function packageReady(get, parent, time) {
+  return poll(
+    "verified VSIX preparation",
+    limits.package,
+    (observe) => {
+      const current = get(`actions/runs/${parent.id}`);
+      if (current.status === "completed" || current.run_attempt !== 1) return false;
+
+      const pkg = packageJob(get, current);
+      observe(`parent ${parent.id} ${status(current)}, package ${status(pkg)}`);
+      if (pkg?.status === "completed") return pkg.conclusion === "success";
+    },
+    time,
+  );
+}
+
+function artifactClaim(get, parentId, key, time) {
+  return poll(
+    "VSIX claim",
+    limits.claim,
+    (observe) => {
+      const { artifacts } = get(`actions/runs/${parentId}/artifacts?per_page=100`);
+      const artifact = artifacts.find((a) => a.name === `macos-arm-${key}` && !a.expired);
+      const intel = artifacts.some((a) => a.name === `macos-intel-${key}`);
+      if (artifact && intel) throw Error("Conflicting macOS claims");
+      if (artifact) return artifact;
+      if (intel) return null;
+
+      const parent = get(`actions/runs/${parentId}`);
+      observe(`parent ${parentId} ${status(parent)}, no claim for ${key}`);
+      if (parent.status === "completed") return null;
+    },
+    time,
+  );
+}
+
+function testResult(get, worker, time) {
+  return poll(
+    "Apple silicon test result",
+    limits.result,
+    (observe) => {
+      const job = jobs(get, worker).find((j) => j.name === "Apple silicon");
+      observe(armState(worker, job));
+      if (job?.status === "completed") return job;
+    },
+    time,
+  );
+}
+
+async function handoff(mode, { env, get, output, summary, time = clock }) {
   const run = get(`actions/runs/${env.GITHUB_RUN_ID}`);
   const workerKey = (r) => `${r.id}-${r.run_attempt}`;
+
   if (mode === "select") {
     // GitHub only reruns the requested workflow, not independently triggered siblings.
     if (run.run_attempt > 1) return output("runner", "intel");
     const pkg = packageJob(get, run);
     if (pkg?.conclusion !== "success") throw Error("Expected a successful package job");
+
     const title = `Apple silicon ${env.GITHUB_REF} @ ${env.GITHUB_SHA}`;
-    const worker = await poll(() => sibling(get, run, workerPath, title));
-    const runner = await poll(() => {
-      const job = jobs(get, worker).find((j) => j.name === "Apple silicon");
-      return choose(job, Date.now(), Date.parse(pkg.completed_at), () =>
-        get(`check-runs/${job.id}/annotations`),
-      );
-    });
+    const worker = await companion(get, run, workerPath, time, title);
+    const runner = await selectRunner(get, worker, pkg, time);
     output("worker", workerKey(worker));
     output("runner", runner);
-    const url = worker.html_url;
+
     const message =
       runner === "arm"
         ? "Apple silicon acquired the editor test."
         : "Apple silicon was unavailable. Intel takes over.";
-    appendFileSync(env.GITHUB_STEP_SUMMARY, `${message} [Apple silicon run](${url})\n`);
+    summary(`${message} [Apple silicon run](${worker.html_url})\n`);
   } else if (mode === "prepare") {
-    const parent = await poll(() => sibling(get, run, parentPath(env.GITHUB_REF)));
-    const ready = await poll(() => {
-      const current = get(`actions/runs/${parent.id}`);
-      if (current.status === "completed" || current.run_attempt !== 1) return false;
-      const pkg = packageJob(get, current);
-      if (pkg?.status === "completed") return pkg.conclusion === "success";
-    });
-    if (ready) output("run", parent.id);
+    const parent = await companion(get, run, parentPath(env.GITHUB_REF), time);
+    if (await packageReady(get, parent, time)) output("run", parent.id);
   } else if (mode === "source") {
     const parentId = env.SOURCE_RUN;
     if (!/^\d+$/.test(parentId)) throw Error("Missing source run");
-    const key = workerKey(run);
-    const claim = await poll(() => {
-      const { artifacts } = get(`actions/runs/${parentId}/artifacts?per_page=100`);
-      const artifact = artifacts.find((a) => a.name === `macos-arm-${key}` && !a.expired);
-      if (artifact) return artifact;
-      if (artifacts.some((a) => a.name === `macos-intel-${key}`)) return null;
-      if (get(`actions/runs/${parentId}`).status === "completed") return null;
-    });
-    if (claim) {
-      output("claim", claim.id);
-    }
+
+    const claim = await artifactClaim(get, parentId, workerKey(run), time);
+    if (claim) output("claim", claim.id);
   } else if (mode === "result") {
-    if (!/^\d+-\d+$/.test(env.ARM_WORKER) || !/^\d+$/.test(env.ARM_CLAIM))
+    if (!/^\d+-\d+$/.test(env.ARM_WORKER) || !/^\d+$/.test(env.ARM_CLAIM)) {
       throw Error("Missing ARM handoff");
+    }
+
     const [id, run_attempt] = env.ARM_WORKER.split("-");
-    const job = await poll(() => {
-      const job = jobs(get, { id, run_attempt }).find((j) => j.name === "Apple silicon");
-      if (job?.status === "completed") return job;
-    });
+    const job = await testResult(get, { id, run_attempt }, time);
     requirePassed(job, env.ARM_CLAIM);
   } else {
     throw Error("Unknown macOS queue command");
   }
 }
 
-if (require.main === module)
+async function main(mode) {
+  const env = process.env;
+  // A stalled API call must not occupy the entire job timeout.
+  const options = { encoding: "utf8", timeout: 20_000 };
+  const get = (path) =>
+    JSON.parse(execFileSync("gh", ["api", `repos/${env.GITHUB_REPOSITORY}/${path}`], options));
+
+  if (mode === "settle") {
+    if (!/^\d+$/.test(env.SOURCE_RUN)) throw Error("Missing parent run ID");
+    return settle(get(`actions/runs/${env.SOURCE_RUN}`), get, (path) => {
+      const args = ["api", "--method", "POST", `repos/${env.GITHUB_REPOSITORY}/${path}`];
+      execFileSync("gh", args, options);
+    });
+  }
+
+  return handoff(mode, {
+    env,
+    get,
+    output: (key, value) => appendFileSync(env.GITHUB_OUTPUT, `${key}=${value}\n`),
+    summary: (text) => appendFileSync(env.GITHUB_STEP_SUMMARY, text),
+  });
+}
+
+if (require.main === module) {
   main(process.argv[2]).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { choose, requirePassed, sibling, settle };
+}
+
+module.exports = { choose, requirePassed, sibling, settle, handoff };
