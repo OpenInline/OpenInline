@@ -1,6 +1,6 @@
 import { boundedOutput } from "./output";
 import type { Gap, StopReason } from "./fim";
-import { guardAdjacent } from "./adjacent";
+import { adjacentContext, guardAdjacent } from "./adjacent";
 
 // Inspect the assembled line so splitting a URL across stream chunks or the
 // cursor cannot hide it. A known port may complete an existing host.
@@ -92,10 +92,13 @@ function openFence(left: string) {
   return opening?.[0];
 }
 
+export function markdownContext(gap: Gap) {
+  return { ...adjacentContext(gap), fence: openFence(gap.left) };
+}
+
 // A Markdown suggestion stays on one line, even with multiline code enabled.
-export function processMarkdown(gap: Gap, raw: string) {
-  const before = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
-  const tail = gap.right.split(/\r?\n/, 1)[0]!;
+export function processMarkdown(gap: Gap, raw: string, context = markdownContext(gap)) {
+  const { before, tail, fence } = context;
   let { text, reason } = boundedOutput(raw);
   const cut = (end: number, why: StopReason) => {
     text = text.slice(0, end);
@@ -133,7 +136,6 @@ export function processMarkdown(gap: Gap, raw: string) {
   }
 
   // A period in a fenced command (for example, `git add .`) is literal.
-  const fence = openFence(gap.left);
   const sentence = fence ? undefined : sentenceBoundary(text, before);
   if (sentence !== undefined) {
     const end = sentence + 1;
@@ -158,7 +160,7 @@ export function processMarkdown(gap: Gap, raw: string) {
   )
     text = "";
   return guardAdjacent(
-    gap,
+    context,
     { text, stop: !!reason, reason },
     sentence === undefined ? "markdown" : "sentence",
   );

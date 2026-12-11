@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { processCompletion } = require("../out/completion");
+const { completionStream, processCompletion } = require("../out/completion");
 
 // Replay the same response as one event, one character at a time, and at every
 // two-event split. Honor local stops exactly as the streaming client does.
@@ -10,11 +10,14 @@ function check(rule, left, right, raw, want, mode = "auto") {
     const gap = { left: convert(left), right: convert(right) };
     const input = convert(raw);
     function replay(parts) {
-      let received = "",
-        result;
+      const append = completionStream(gap, mode, rule);
+      let received = "";
+      let result;
+
       for (const part of parts) {
         received += part;
-        result = processCompletion(gap, received, mode, rule);
+        result = append(part);
+        assert.deepEqual(result, processCompletion(gap, received, mode, rule));
         if (result.stop) break;
       }
       assert.equal(result.text, want, rule + " " + JSON.stringify(parts));
@@ -188,4 +191,26 @@ test("Go compares adjacent statements even when the cursor is partway through on
     check("go", "\tflush(queue)\n\tflu", "\n}", "sh(queue)", "", mode);
     check("go", "\tflush(queue)\n\tflu", "\n}", "sh(queue).wait()", "sh(queue).wait()", mode);
   }
+});
+
+test("long Go streams preserve each preview, then freeze at the copied suffix", () => {
+  const gap = {
+    left: ("\ttotal := 0\n".repeat(400) + "\t").slice(-4096),
+    right: ("\n\treturn total\n}" + "\n// Next".repeat(150)).slice(0, 1024),
+  };
+  const append = completionStream(gap, "auto", "go");
+  let raw = "";
+
+  for (let i = 1; i <= 256; i++) {
+    for (const part of ["\ttotal", " +=", " " + i, "\n"]) {
+      raw += part;
+      const preview = append(part);
+      assert.equal(preview.stop, false);
+      assert.equal(preview.text, raw.trim());
+    }
+  }
+
+  const stopped = append("\treturn total\n");
+  assert.deepEqual(stopped, { text: raw.trim(), stop: true, reason: "suffix" });
+  assert.deepEqual(append("ignored"), stopped);
 });

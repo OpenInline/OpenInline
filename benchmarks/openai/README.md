@@ -80,7 +80,9 @@ Per million tokens, Luna’s ordinary input, cached input, 30-minute writes and 
 
 The organization dashboard showed an approximately $0.16 increase over the test period, consistent with the receipt-based estimate. The dashboard total covers organization activity during that period.
 
-To repeat the run, set the key-file variable described above and build the extension. Use a fresh results path for an independent sweep. Reusing the same file resumes its recorded model and gap pairs.
+To repeat the run, set the key-file variable described above and build the extension. Use a fresh results path for an independent sweep. Reusing the same file resumes its recorded model and gap pairs, including errors. Each line carries a fingerprint of the complete sweep, including fixture revisions, prompts, model order, request settings and receipt collection mode. The runner rejects mismatched or older unmarked files before sending a request.
+
+Both runners apply the editor’s output limit, cursor-marker check and local stopping rules. The frozen runner normally drains the stream for usage after a local stop. Add `--no-drain` to close the stream immediately at that stop. This can leave usage unavailable. In either mode, later text deltas cannot change the insertion. If the stream fails after a local stop, the default run keeps the insertion and records a missing receipt in `receiptError`. Exclude missing receipts from cost estimates.
 
 ~~~sh
 node benchmarks/openai/frozen.cjs "$DATA/go-gaps.json" "$DATA/frozen-responses.jsonl"

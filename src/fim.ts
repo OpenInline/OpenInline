@@ -1,14 +1,16 @@
 import { boundedOutput } from "./output";
-import { guardAdjacent } from "./adjacent";
+import { adjacentContext, guardAdjacent } from "./adjacent";
 export { special } from "./output";
 
 export type Template = "qwen" | "starcoder" | "custom";
 export type Multiline = "auto" | "adaptive" | "singleLine" | "multiline";
 export type Preset = "compact" | "responsive" | "balanced" | "extended";
+
 export interface Gap {
   left: string;
   right: string;
 }
+
 export interface Snippet {
   name: string;
   text: string;
@@ -55,11 +57,7 @@ export function promptFor(
   const indent = indentation(gap.left);
   const prefix = gap.left.slice(0, gap.left.length - indent.length);
   const suffix = gap.right && gap.right.length < 1024 ? gap.right + "\n" : gap.right;
-  const name = (s: string) => s.replace(/[^\w.-]/g, "_");
-  const context = snippets.length
-    ? snippets.map((s) => `<|file_sep|>${name(s.name)}\n${s.text}\n`).join("") +
-      `<|file_sep|>${name(file)}\n`
-    : "";
+
   if (template !== "qwen") {
     const comments = snippets.map((s) => s.text.replace(/^/gm, "// ") + "\n").join("");
     if (template === "custom") {
@@ -69,6 +67,12 @@ export function promptFor(
     }
     return `<fim_prefix>${comments}${prefix}<fim_suffix>${suffix}<fim_middle>`;
   }
+
+  const name = (s: string) => s.replace(/[^\w.-]/g, "_");
+  const context = snippets.length
+    ? snippets.map((s) => `<|file_sep|>${name(s.name)}\n${s.text}\n`).join("") +
+      `<|file_sep|>${name(file)}\n`
+    : "";
   return `${context}<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
 }
 
@@ -276,11 +280,22 @@ function endsBeforeTail(first: string, left: string, tail: string) {
   );
 }
 
-export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
-  let { text, reason } = boundedOutput(raw);
-  text = text.replace(/\r\n?/g, "\n");
+export function codeContext(gap: Gap) {
   const right = gap.right.replace(/\r\n?/g, "\n");
   const tail = right.split("\n", 1)[0]!;
+  const next = right.match(/^(?:[ \t]*\n)+([^\n]+)/)?.[1]?.trimEnd();
+  return { right, tail, next, indent: indentation(gap.left), adjacent: adjacentContext(gap) };
+}
+
+export function processGo(
+  gap: Gap,
+  raw: string,
+  mode: Multiline = "auto",
+  context = codeContext(gap),
+) {
+  const { right, tail, next, indent, adjacent } = context;
+  let { text, reason } = boundedOutput(raw);
+  text = text.replace(/\r\n?/g, "\n");
   const newline = text.indexOf("\n");
   if (mode === "adaptive") {
     mode =
@@ -321,17 +336,14 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
       reason = "block";
     }
   }
-  const indent = indentation(gap.left);
   if (text.startsWith(indent)) text = text.slice(indent.length);
   // Compare the first nonblank suggestion line as it would appear in the editor.
-  const next = right.match(/^(?:[ \t]*\n)+([^\n]+)/)?.[1]?.trimEnd();
   if (next) {
     const code = next.trimStart();
     const body = text.replace(/^(?:[ \t]*\n)+/, "");
     const first = body.split("\n", 1)[0]!;
     if (code.length > 2 && first.trim()) {
-      const prefix = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
-      const line = body === text ? prefix + restoreSpacing(gap, first) : first;
+      const line = body === text ? adjacent.before + restoreSpacing(gap, first) : first;
       if (line.trim() === code) {
         const match = goSuffixMatch(code + body.slice(first.length), right);
         if (match)
@@ -358,7 +370,11 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
   text = text.trimEnd();
   const overlap = tailOverlap(text, tail, gap.left);
   if (overlap) text = text.slice(0, -overlap).trimEnd();
-  return guardAdjacent(gap, { text: restoreSpacing(gap, text), stop: !!reason, reason }, "code");
+  return guardAdjacent(
+    adjacent,
+    { text: restoreSpacing(gap, text), stop: !!reason, reason },
+    "code",
+  );
 }
 
 export function finish(gap: Gap, raw: string, mode?: Multiline) {
