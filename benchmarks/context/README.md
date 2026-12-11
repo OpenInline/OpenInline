@@ -38,6 +38,49 @@ We repeated the comparison on 61 Go files from different repositories and 24 gap
 
 The 7B gain did not repeat. On this set, the summary and outline helped three Go cases and hurt five. The file name alone helped two, which warrants a larger test. Adding even an empty file changed answers, so we cannot attribute every difference to the contents of the summary.
 
+## File labels
+
+This follow-up used the same two checkpoints and request settings. It required no summary or additional model call. We reconstructed all 512 Go gaps from 119 repositories and kept the immediate parent directory from the pinned snapshot. For the 28 files at the repository root we used the filename alone. The extension does not send these new labels.
+
+We tried `Golang routers/create.go` and `// Golang routers/create.go` as separate first lines after the FIM prefix marker. A third variant placed `<|file_sep|>routers/create.go` on a line before the FIM prefix marker. The model still saw exactly the same code on either side of the cursor. No related code snippets were attached.
+
+We scored 512 gaps per model. A gain means a previously missed gap matched after formatting. A loss means the reverse.
+
+| Prompt | 1.5B matches | 1.5B gains / losses | 7B matches | 7B gains / losses |
+| --- | ---: | ---: | ---: | ---: |
+| None | 237 | — | 283 | — |
+| Plain label | 231 | 9 / 15 | 277 | 6 / 12 |
+| Comment | 235 | 6 / 8 | 280 | 5 / 8 |
+| Path with file separator | 221 | 16 / 32 | 288 | 15 / 10 |
+
+Neither text label improved the overall score. Their median paired latency cost was under 1 ms on both models. Qwen’s path marker gained five matches on 7B and lost 16 on 1.5B. On 7B, three of the five extra matches came from the initial 80 cases. The other 432 cases gained two. When the start of the file fell outside the context window, the marker gained one match on 7B and lost eight on 1.5B across 231 gaps. These results do not support adding a label by default.
+
+On the original 80 Go gaps we also tried the filename alone after Qwen’s file separator and a comment that included the package, such as `// Golang routers/create.go (package api)`. The benchmark scanned up to the first 8,192 characters before the cursor for the package declaration. All 512 names agreed with Go’s parser. The package and directory names were identical in 428 cases.
+
+| Prompt | 1.5B matches | 1.5B gains / losses | 7B matches | 7B gains / losses |
+| --- | ---: | ---: | ---: | ---: |
+| None | 38 | — | 39 | — |
+| Plain label | 37 | 3 / 4 | 39 | 2 / 2 |
+| Comment | 39 | 2 / 1 | 38 | 0 / 1 |
+| Path with file separator | 35 | 2 / 5 | 42 | 4 / 1 |
+| Comment with package | 39 | 2 / 1 | 38 | 0 / 1 |
+| Filename with file separator | 36 | 2 / 4 | 40 | 3 / 2 |
+
+The path marker looked promising on 7B in the 80-case sample, so we ran it on the other 432 cases in a separate session. We repeated 27 baseline requests per model to check consistency. All 54 repeats produced the same suggestion digests. We omit paired timing differences for path comparisons across sessions.
+
+See [file label results](metadata.tsv) for paired wins and losses, response times and subsets. The full-prefix group includes all text before the gap. In the truncated-prefix group some of that text fell outside the context window. The sample, replication and remaining groups partition the 512 cases into the original 80, the next 61 and the remaining 371. Other groups overlap. Each timing delta is the median of the per-gap differences against the unmodified prompt. Timing excludes grading and editor overhead.
+
+To repeat this comparison, use the same setup as in [Reproduce](#reproduce). The optional `--parent` flag extracts just the parent name alongside the usual fields.
+
+```sh
+"$DATA/venv/bin/python" benchmarks/heldout/reconstruct.py "$DATA" --parent > "$OUT/labels.json"
+node benchmarks/context/check.cjs --go --parent < "$OUT/labels.json"
+for suite in metadata marker; do
+  node benchmarks/context/run.cjs http://127.0.0.1:8000/v1 "$MODEL" "$suite" \
+    < "$OUT/labels.json" > "$OUT/$suite.jsonl"
+done
+```
+
 ## What a hint can change
 
 A single comment changed both models’ answer to the same Go prompt. For `return strings.▏(s, value)`, asking whether the string starts with the value produced `HasPrefix`. Asking whether it ends with the value produced `HasSuffix`. The comment was part of the prompt only.
@@ -102,7 +145,7 @@ A summary request sends the entire eligible document even if the user never requ
 
 ## How we tested
 
-These 0.4.0 experiments run outside the extension. Across both checkpoints we recorded 7,402 foreground completion requests, excluding warm-ups, summary requests and reused results. We used the OpenInline 0.3.0 prompt builder, streaming client and stopping rules directly. We ran [Qwen2.5-Coder 1.5B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit/tree/3f5e9928d58e9fc4071265862aa220cfd4258ab8) and [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit/tree/cab20e400ce53ba487d9403ad7fddc3db793277b) separately on an M5 Ultra Mac Studio with 256 GB of memory. The local oMLX server used one request slot, no paged cache and ordinary decoding. We used temperature zero, a 3-second completion timeout, the responsive context preset and limits of 128 Go tokens or 24 Markdown tokens. There was no editor, cross-file definition lookup or suggestion cache in the request path.
+These 0.4.0 experiments run outside the extension. The original experiments used 7,402 foreground completion requests across both checkpoints, excluding warm-ups, summary requests and reused results. The [file label follow-up](#file-labels) added 4,470 requests including 54 repeated baselines. We used the OpenInline 0.3.0 prompt builder, streaming client and stopping rules directly. We ran [Qwen2.5-Coder 1.5B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit/tree/3f5e9928d58e9fc4071265862aa220cfd4258ab8) and [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit/tree/cab20e400ce53ba487d9403ad7fddc3db793277b) separately on an M5 Ultra Mac Studio with 256 GB of memory. The local oMLX server used one request slot, no paged cache and ordinary decoding. We used temperature zero, a 3-second completion timeout, the responsive context preset and limits of 128 Go tokens or 24 Markdown tokens. There was no editor, cross-file definition lookup or suggestion cache in the request path.
 
 We removed the target before constructing any summary, outline or expanded window. For the generated summary, the non-FIM request used the whole remaining file and asked the same model for a one-sentence description. We allowed up to 48 tokens and kept the first sentence or available fragment. A summary was generated once per gap and reused across prompt variants. This simulates a cache hit. The timing tests issued fresh background requests to simulate misses.
 

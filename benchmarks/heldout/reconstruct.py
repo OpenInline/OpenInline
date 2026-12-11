@@ -29,7 +29,7 @@ for split, expected in [
     for key, repo, name, text, digest in rows.iter_rows():
         if hashlib.sha256(text.encode()).hexdigest() != digest:
             raise ValueError(f"Unexpected source hash for {key}")
-        files[key] = (repo.lower(), Path(name).name, text)
+        files[key] = (repo.lower(), Path(name), text)
 
 cases = []
 for i, gap in enumerate(gaps):
@@ -38,8 +38,10 @@ for i, gap in enumerate(gaps):
     end = start + int(gap["length"])
     if not 0 <= start < end <= len(text):
         raise ValueError(f"Invalid gap at row {i}")
-    cases.append(dict(id=i, kind=gap["kind"], file=name, repo=repo,
+    cases.append(dict(id=i, kind=gap["kind"], file=name.name, repo=repo,
                       left=text[:start], right=text[end:], answer=text[start:end]))
+    if "--parent" in sys.argv[2:]:
+        cases[-1]["parent"] = name.parent.name
 if len(cases) != 512 or len({c["repo"] for c in cases}) != 119:
     raise ValueError("Unexpected benchmark size")
 json.dump(cases, sys.stdout)

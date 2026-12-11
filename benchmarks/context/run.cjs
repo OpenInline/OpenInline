@@ -7,7 +7,10 @@ const { endpoint, complete, warmUp } = require("../../out/transport");
 const { generate } = require("../../out/generation");
 const { corpus, distant, replication, transfer } = require("./cases.cjs");
 const { build, short, outline, extraPrompt, summaryPrompt } = require("./prompts.cjs");
+const { metadataCases, metadataPrompt } = require("./metadata.cjs");
 const suites = {
+  marker: ["path"],
+  metadata: ["base", "filename", "path", "plain", "comment", "package"],
   transfer: ["base", "comment", "evidence", "assisted"],
   replication: ["base", "filename", "empty", "outline", "summary", "combo"],
   corpus: [
@@ -69,7 +72,8 @@ async function summarize(server, r, signal = AbortSignal.timeout(15000)) {
   return { summary, ms: performance.now() - start };
 }
 async function run() {
-  const arms = suites[suite];
+  const variants = suites[suite];
+  const fileLabels = suite === "metadata" || suite === "marker";
   if (!url || !model || !Object.hasOwn(suites, suite))
     throw Error("Expected loopback URL, model ID and suite: " + Object.keys(suites).join(", "));
   const server = { base: endpoint(url) };
@@ -79,13 +83,13 @@ async function run() {
   else if (suite === "distant") rows = distant();
   else {
     const go = JSON.parse(fs.readFileSync(0, "utf8"));
-    rows = suite === "replication" ? replication(go) : corpus(go);
+    rows = fileLabels ? metadataCases(go) : suite === "replication" ? replication(go) : corpus(go);
     if (suite === "extended") rows.push(...distant());
   }
   const index = new Map(rows.map((r) => [r.id, r]));
   const summaries = new Map();
   await warmUp(server, model, AbortSignal.timeout(30000));
-  if (suite !== "intent" && suite !== "transfer") {
+  if (suite !== "intent" && suite !== "transfer" && !fileLabels) {
     for (const r of rows) {
       const { summary, ms } = await summarize(server, r);
       summaries.set(r.id, summary);
@@ -107,6 +111,11 @@ async function run() {
       r.previous = [1, 2].map((k) => ordered[(ordered.indexOf(r) + k) % ordered.length]);
   }
   for (const [i, r] of tests.entries()) {
+    if (suite === "marker" && r.split === "sample") continue;
+    let arms = variants;
+    if (suite === "metadata" && r.split !== "sample") arms = ["base", "comment", "plain"];
+    // Spot-check the baseline on a deterministic subset during the follow-up.
+    if (suite === "marker" && i % 17 === 0) arms = ["base", "path"];
     const reference = r.lang === "go" ? await formatted(r.left + r.answer + r.right) : null;
     if (r.lang === "go" && !reference) throw Error("Invalid Go reference " + r.id);
     // Rotate the first variant and alternate direction for the paired trials.
@@ -144,8 +153,11 @@ async function run() {
       const variant =
         { intro: "outline", staleOutline: "outline", stale: "summary", cached: "summary" }[arm] ??
         arm;
-      const { prompt, gap } =
-        suite === "extended" ? extraPrompt(r, arm, summary) : build(r, variant, summary, opts);
+      const { prompt, gap } = fileLabels
+        ? metadataPrompt(r, arm)
+        : suite === "extended"
+          ? extraPrompt(r, arm, summary)
+          : build(r, variant, summary, opts);
       const signal = AbortSignal.timeout(3000);
       let text = "",
         first = null,

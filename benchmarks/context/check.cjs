@@ -39,8 +39,41 @@ assert(!summaryPrompt(sample).includes(sample.answer));
 assert(!summaryPrompt(sample).includes("<|fim_"));
 assert.equal(short("First sentence. Next sentence."), "First sentence.");
 assert.equal(short("Text <|fim_suffix|>."), "Text < |fim_suffix|>.");
+const { labels, metadataPrompt, metadataCases } = require("./metadata.cjs");
+const sampleFile = {
+  file: "create.go",
+  parent: "routers",
+  left: "//go:build linux\n/* package fake */\npackage api\nfunc create() {\n\t",
+  right: "\n}",
+};
+assert.deepEqual(labels(sampleFile), { file: "create.go", path: "routers/create.go", pkg: "api" });
+assert.equal(labels({ ...sampleFile, parent: "" }).path, "create.go");
+assert.equal(labels({ ...sampleFile, left: "package incom" }).pkg, undefined);
+assert.equal(labels({ ...sampleFile, left: "/* unfinished\npackage fake\n" }).pkg, undefined);
+assert.equal(labels({ ...sampleFile, left: "package voorbeeld_test\n" }).pkg, "voorbeeld_test");
+assert(!/[<>|\n]/.test(labels({ ...sampleFile, parent: "bad\n<|fim_suffix|>" }).path));
+const baseline = metadataPrompt(sampleFile, "base");
+assert.equal(baseline.prompt, promptFor(baseline.gap, "qwen", [], sampleFile.file));
+for (const [arm, line] of Object.entries({
+  plain: "Golang routers/create.go",
+  comment: "// Golang routers/create.go",
+  package: "// Golang routers/create.go (package api)",
+  filename: "<|file_sep|>create.go",
+  path: "<|file_sep|>routers/create.go",
+})) {
+  const variant = metadataPrompt(sampleFile, arm);
+  assert.deepEqual(variant.gap, baseline.gap);
+  assert.equal(variant.prompt.replace(line + "\n", ""), baseline.prompt);
+}
 if (process.argv.includes("--go")) {
   const go = JSON.parse(fs.readFileSync(0, "utf8"));
+  if (process.argv.includes("--parent")) {
+    const metadata = metadataCases(go);
+    assert.equal(metadata.filter((r) => r.parent).length, 484);
+    assert.equal(metadata.filter((r) => r.split === "sample").length, 80);
+    assert.equal(metadata.filter((r) => r.split === "replication").length, 61);
+    assert(metadata.every((r) => labels(r).pkg && !/[\\/]/.test(r.parent + r.file)));
+  }
   const rows = corpus(go),
     other = replication(go);
   assert.equal(rows.length, 140);
