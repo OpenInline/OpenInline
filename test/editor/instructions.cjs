@@ -1,0 +1,124 @@
+const vs = require("vscode");
+const assert = require("node:assert/strict");
+const { cmd, uri, mark } = require("./fixture.cjs");
+
+async function projectSchema() {
+  const project = uri(".openinline.json");
+  await mark(".openinline.json", '{ "markdown": {  } }');
+  await vs.workspace.openTextDocument(project);
+  const suggestions = await cmd(
+    "vscode.executeCompletionItemProvider",
+    project,
+    new vs.Position(0, 16),
+  );
+  const fields = suggestions.items.map((i) =>
+    typeof i.label === "string" ? i.label : i.label.label,
+  );
+  assert.ok(
+    fields.includes("convention") && fields.includes("example"),
+    "Missing project schema fields: " + fields,
+  );
+}
+
+async function guided(test, file, source, convention, instruction, answer, example) {
+  const { change, requests, until, offer } = test;
+  const { editor, doc } = await test.open(file, source);
+  await test.focus(editor, doc.positionAt(source.length));
+  const prior = requests.length;
+  const other = "Other language convention";
+  await mark(
+    ".openinline.json",
+    JSON.stringify({
+      go: { convention: example ? other : convention },
+      markdown: {
+        convention: example ? convention : other,
+        example: example ?? "Example from Markdown",
+      },
+    }),
+  );
+  assert.equal(requests.length, prior);
+  test.mock.reply = answer;
+
+  async function input(text, suffix = "") {
+    const count = requests.length;
+    await mark("guide-" + file + "-completeWithInstructions" + suffix, text);
+    await offer(() => cmd("openInline.completeWithInstructions"), file + suffix);
+    assert.ok(requests.length > count, file + suffix);
+    return requests.at(-1).prompt;
+  }
+
+  let watcher;
+  if (file === "guided.md") {
+    watcher = vs.workspace.createFileSystemWatcher("**/background.go");
+    watcher.onDidCreate(() => mark("background-seen"));
+  }
+  let prompt;
+  try {
+    prompt = await input(instruction);
+  } finally {
+    watcher?.dispose();
+  }
+  assert.ok(prompt.includes(convention) && prompt.includes(instruction), prompt);
+  assert.ok(!prompt.includes(other) && !prompt.includes("Example from Markdown"), prompt);
+  if (example) assert.ok(prompt.includes(example), prompt);
+  await test.commit(doc);
+  assert.equal(doc.getText(), source + answer, file);
+  await cmd("undo");
+  await until(() => doc.getText() === source, "undo guided completion");
+
+  const after = requests.length;
+  await offer(() => cmd("openInline.trigger"), "ordinary " + file);
+  assert.ok(requests.length > after, "fresh ordinary request");
+  const ordinary = requests.at(-1).prompt;
+  for (const text of [instruction, convention, example].filter(Boolean))
+    assert.ok(!ordinary.includes(text), ordinary);
+  await cmd("editor.action.inlineSuggest.hide");
+
+  const skipped = await input("Only this instruction", "-skip");
+  assert.ok(skipped.includes("Only this instruction"), skipped);
+  for (const text of [convention, example].filter(Boolean))
+    assert.ok(!skipped.includes(text), skipped);
+  await cmd("editor.action.inlineSuggest.hide");
+
+  await change("exclude", ["**/.openinline.json"]);
+  const isolated = await input("Use only my hint", "-excluded");
+  assert.ok(isolated.includes("Use only my hint") && !isolated.includes(convention), isolated);
+  await change("exclude", []);
+  await cmd("editor.action.inlineSuggest.hide");
+  return prompt;
+}
+
+async function instructions(test) {
+  await guided(
+    test,
+    "guided.go",
+    "package demo\nfunc add(a, b int) int {\n\treturn a +",
+    "Use the arguments",
+    "Add the second value",
+    " b",
+  );
+  const afterGuard =
+    "package demo\nfunc tiles(n int) int {\n\tif n == 1 {\n\t\treturn 2\n\t}\n\n\t";
+  const nextGuard = "Return 5 for tile 4";
+  const guardPrompt = await guided(
+    test,
+    "guided-guard.go",
+    afterGuard,
+    "Use early returns",
+    nextGuard,
+    "if n == 4 {\n\t\treturn 5\n\t}",
+  );
+  assert.ok(guardPrompt.includes(afterGuard + "// " + nextGuard + "\n<|fim_suffix|>"), guardPrompt);
+  await test.change("markdown", true);
+  await guided(
+    test,
+    "guided.md",
+    "# Release\n\nIssue: ",
+    "Use the OPS key",
+    "Reference ticket 284",
+    "OPS-284",
+    "Issue: OPS-179",
+  );
+}
+
+module.exports = { projectSchema, instructions };

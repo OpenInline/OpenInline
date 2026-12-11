@@ -1,4 +1,5 @@
 const vs = require("vscode");
+const { snapshot } = require("./fixture.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -31,7 +32,7 @@ exports.run = async () => {
     await set(key, value);
   const ext = vs.extensions.getExtension("nick-rose-gh.openinline");
   const api = await ext.activate();
-  const count = (key) => Number(api.metrics().match(new RegExp("\\b" + key + " (\\d+)"))?.[1] || 0);
+  const count = (key) => snapshot(api)[key];
   mark("ready");
   await wait("focused");
   mark("key-prompt");

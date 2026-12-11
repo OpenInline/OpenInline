@@ -1,0 +1,223 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { records, checkRow, checkSiteRow } = require("./benchmark-data.cjs");
+
+const passingVerdicts = new Set([
+  "referenceMatch",
+  "sameGoTokens",
+  "testsPassed",
+  "regionTestsPassed",
+  "packageTestsPassed",
+]);
+
+test("Go workload summaries match all recorded samples", () => {
+  for (const file of ["heldout.json", "go-editor.json", "go-typing.json"]) {
+    const { samples, summary, byKind } = require("../benchmarks/" + file);
+    assert.equal(new Set(samples.map((row) => row.id)).size, samples.length);
+    for (const [kind, totals] of Object.entries({ all: summary, ...byKind })) {
+      const group = samples.filter((row) => kind === "all" || row.kind === kind);
+      assert.equal(group.length, totals.n);
+      for (const key of ["offered", "exact", "formatted", "parse", "error"])
+        assert.equal(group.filter((row) => row[key]).length, totals[key], file + " " + key);
+      for (const field of ["ms", "first"]) {
+        const times = group
+          .map((row) => row[field])
+          .filter(Number.isFinite)
+          .sort((a, b) => a - b);
+        if (!times.length) continue;
+        for (const p of [50, 95])
+          assert.equal(
+            Number(times[Math.ceil((times.length * p) / 100) - 1].toFixed(1)),
+            totals[field + p],
+            file + " " + kind + " " + field + p,
+          );
+      }
+    }
+    if (summary.buildEligible) {
+      assert.equal(samples.filter((x) => x.build).length, summary.buildEligible);
+      assert.equal(samples.filter((x) => x.build === "pass").length, summary.built);
+    }
+  }
+  const editor = require("../benchmarks/go-editor.json");
+  const rapid = require("../benchmarks/go-typing.json");
+  assert.ok(rapid.samples.every((row) => editor.samples.some((x) => x.id === row.id)));
+  assert.equal(editor.cross.filter((row) => row.passed).length, 36);
+  assert.equal(
+    fs.readFileSync("benchmarks/heldout/gaps.tsv", "utf8").trim().split("\n").length - 1,
+    512,
+  );
+});
+
+test("base model results use the same Go gaps, typing sequences and build targets", () => {
+  const dir = "benchmarks/heldout/";
+  const models = require("../benchmarks/heldout/models.json");
+  const [header, ...lines] = fs
+    .readFileSync(dir + "models.tsv", "utf8")
+    .trimEnd()
+    .split("\n");
+  assert.equal(header, "run\tsuite\tid\toffered\texact\tmatched\tparsed\ttimeout\tbuild\ttotal_ms");
+  const rows = lines.map((line) => {
+    const [run, suite, id, offered, exact, matched, parsed, timeout, build, ms] = line.split("\t");
+    for (const flag of [offered, exact, matched, parsed]) assert.match(flag, /^[01]$/);
+    assert.ok(+ms > 0 && Number.isFinite(+ms));
+    assert.ok(+exact <= +matched && +matched <= +parsed && +parsed <= +offered);
+    if (suite === "heldout") assert.match(timeout, /^[01]$/);
+    else assert.equal(timeout, "");
+    return { run, suite, id: +id, ms: +ms, offered: +offered, matched: +matched, build };
+  });
+  const names = {
+    q15: "Qwen 1.5B",
+    q3: "Qwen 3B",
+    q7: "Qwen 7B",
+    ibm3: "Granite 3B",
+    cpp15: "Qwen 1.5B GGUF",
+  };
+  assert.equal(rows.length, Object.keys(names).length * (512 + 158 + 48));
+  for (const [run, name] of Object.entries(names)) {
+    const model = models[run];
+    assert.match(model.revision, /^[0-9a-f]{40}$/);
+    assert.equal(model.template, run === "ibm3" ? "starcoder" : "qwen");
+    assert.equal(model.metric, run === "cpp15" ? "rss" : "phys_footprint");
+    const gb = (bytes) => (bytes / 1e9).toFixed(2) + " GB";
+    const checkpoint = {
+      q15: "Qwen2.5-Coder 1.5B Base",
+      q3: "Qwen2.5-Coder 3B Base",
+      q7: "Qwen2.5-Coder 7B Base",
+      ibm3: "IBM Granite 3B Code Base",
+      cpp15: "Qwen2.5-Coder 1.5B Base",
+    }[run];
+    const format = run === "cpp15" ? ["llama.cpp", "GGUF Q8_0 (8-bit)"] : ["oMLX", "MLX 8-bit"];
+    const memory = [checkpoint, ...format, gb(model.weightBytes), gb(model.peakBytes)];
+    checkSiteRow(memory);
+    if (["q15", "q7", "cpp15"].includes(run)) {
+      const guide = fs.readFileSync("docs/providers/index.md", "utf8");
+      checkRow(guide, memory);
+    }
+    for (const suite of ["heldout", "go-editor", "go-typing"]) {
+      const samples = rows.filter((r) => r.run === run && r.suite === suite);
+      const previous = require("../benchmarks/" + suite + ".json").samples;
+      const ids = (list) => list.map((r) => r.id);
+      assert.deepEqual(ids(samples), ids(previous));
+      const builds = (list) => list.filter((r) => r.build);
+      assert.deepEqual(ids(builds(samples)), ids(builds(previous)));
+      for (const r of builds(samples)) assert.match(r.build, /^(pass|fail|missing)$/);
+      const times = samples.map((r) => r.ms).sort((a, b) => a - b);
+      const time = (p) => times[Math.ceil(times.length * p) - 1].toFixed(1) + " ms";
+      const fraction = (key) => samples.filter((r) => r[key]).length + "/" + samples.length;
+      const hits = samples.filter((r) => r.matched && r.ms <= 250).length;
+      const built = samples.filter((r) => r.build === "pass").length + "/" + builds(samples).length;
+      const cells = [name, time(0.5), time(0.95)];
+      checkSiteRow([
+        ...cells,
+        fraction("offered"),
+        fraction("matched"),
+        suite === "heldout" ? hits : built,
+      ]);
+    }
+  }
+});
+
+test("published correctness and speed use the frozen gaps and all 512 timings", () => {
+  const dir = "benchmarks/heldout/behavior/";
+  const ids = require("../benchmarks/heldout/behavior/correctness-v1.json").map((r) => r.id);
+  const readme = fs.readFileSync("README.md", "utf8");
+  const report = fs.readFileSync(dir + "model-comparison.md", "utf8");
+  const groups = new Map();
+  for (const row of records(dir + "model-comparison.tsv")) {
+    if (!groups.has(row.model)) groups.set(row.model, []);
+    groups.get(row.model).push({
+      id: Number(row.gap),
+      ms: Number(row.completion_ms),
+      verdict: row.v1_verdict,
+    });
+  }
+  assert.equal(groups.size, 8);
+  const inconclusive = new Set(["unverified", "requestError"]);
+  const miss = new Set([
+    "testsFailed",
+    "regionTestsFailed",
+    "packageTestsFailed",
+    "buildFailed",
+    "invalidSyntax",
+    "noSuggestion",
+  ]);
+  for (const [model, rows] of groups) {
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      Array.from({ length: 512 }, (_, i) => i),
+    );
+    const graded = rows.filter((r) => r.verdict);
+    assert.deepEqual(
+      graded.map((r) => r.id),
+      ids,
+    );
+    for (const { verdict } of graded)
+      assert.ok(
+        passingVerdicts.has(verdict) || miss.has(verdict) || inconclusive.has(verdict),
+        verdict,
+      );
+    assert.ok(rows.every((r) => Number.isFinite(r.ms) && r.ms > 0));
+    const correct = graded.filter((r) => passingVerdicts.has(r.verdict));
+    const unknown = graded.filter((r) => inconclusive.has(r.verdict)).length;
+    const fast = correct.filter((r) => r.ms <= 250).length;
+    const times = rows.map((r) => r.ms).sort((a, b) => a - b);
+    const latency = (p) => times[Math.ceil(times.length * p) - 1];
+    const pair = latency(0.5).toFixed(1) + " / " + latency(0.95).toFixed(1);
+    const counts = [model, correct.length, unknown, fast];
+    // The full report also lists first-token time, offers, errors and peak memory.
+    checkRow(report, [...counts, pair, /^\d+\.\d$/, /^\d+$/, /^\d+$/, /^\d+\.\d{2}$/]);
+    checkSiteRow([...counts, pair + " ms", /^\d+\.\d{2} GB$/]);
+    if (model.startsWith("Qwen2.5-Coder ")) {
+      const label = model.replace("Qwen2.5-Coder ", "").replace(/Q(\d+)/, "$1-bit");
+      const cells = [label, correct.length, fast, Math.round(latency(0.5)) + " ms"];
+      checkRow(readme, cells);
+    }
+  }
+});
+
+test("editor comparison reports the same frozen gaps for all four providers", () => {
+  const dir = "benchmarks/heldout/editor/";
+  const totals = JSON.parse(fs.readFileSync(dir + "summary.json", "utf8"));
+  const page = fs.readFileSync("docs/performance/extensions.md", "utf8");
+  const ids = require("../benchmarks/heldout/behavior/correctness-v1.json").map((r) => r.id);
+  const data = records(dir + "per-gap.tsv");
+  const names = {
+    openinline: "OpenInline",
+    continue: "Continue",
+    twinny: "Twinny",
+    llama: "llama.vscode",
+  };
+  assert.equal(data.length, 4 * 512);
+  for (const [id, label] of Object.entries(names)) {
+    const rows = data.filter((r) => r.provider === id);
+    assert.deepEqual(
+      rows.map((r) => +r.gap),
+      Array.from({ length: 512 }, (_, i) => i),
+    );
+    assert.deepEqual(
+      rows.filter((r) => r.v1_verdict).map((r) => +r.gap),
+      ids,
+    );
+    const confirmed = rows.filter((r) => passingVerdicts.has(r.v1_verdict));
+    const unknown = rows.filter((r) => r.v1_verdict === "unverified").length;
+    const offers = rows.filter(
+      (r) => r.gap_insertion === "1" || r.changed_surrounding_text === "1",
+    ).length;
+    const timings = rows.map((r) => +r.callback_ms).sort((a, b) => a - b);
+    const t = totals[id];
+    assert.equal(
+      rows.reduce((n, r) => n + Number(r.completion_requests), 0),
+      t.wire,
+    );
+    const row = [
+      label + " " + t.version.version + (id === "openinline" ? " preview" : ""),
+      confirmed.length,
+      unknown,
+      confirmed.filter((r) => +r.callback_ms <= 250).length,
+      offers,
+      Math.round(timings[255]) + " / " + Math.round(timings[486]) + " ms",
+    ];
+    checkRow(page, row);
+  }
+});

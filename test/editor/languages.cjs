@@ -1,0 +1,193 @@
+const assert = require("node:assert/strict");
+const { setTimeout: sleep } = require("node:timers/promises");
+const { cmd } = require("./fixture.cjs");
+const goSamples = require("./go-samples.cjs");
+
+// Omitting expected means the server must never receive a request.
+// A null expectation means we expect a request but no suggestion.
+function samples(test) {
+  const { requests, metrics, state, until, mock } = test;
+  return async function sample(name, language, source, response, expected) {
+    const [left, right] = source.split("|");
+    const seeded = Object.hasOwn(goSamples, name);
+    const { doc, editor } = await test.open(name, seeded ? undefined : left + right);
+    assert.equal(doc.languageId, language);
+    await test.focus(editor, doc.positionAt(left.length));
+    const prior = metrics().offered;
+    const before = requests.length;
+    mock.reply = response;
+    await cmd("openInline.trigger");
+    if (expected === undefined) {
+      await sleep(200);
+      assert.equal(requests.length, before, name);
+      return;
+    }
+
+    await until(() => requests.length > before, name + " request");
+    if (expected === null) {
+      await until(
+        () => mock.closed.has(requests[before]) && state() === "Manual",
+        name + " finished",
+      );
+      assert.equal(metrics().offered, prior, name);
+      assert.equal(doc.getText(), left + right, name);
+      return;
+    }
+    await until(() => metrics().offered > prior, name + " offer");
+    assert.ok(!requests.at(-1).prompt.includes("<|file_sep|>"));
+    await test.commit(doc);
+    assert.equal(doc.getText(), left + expected + right, name);
+    await cmd("undo");
+    await until(() => doc.getText() === left + right, name + " undo");
+    await cmd("editor.action.inlineSuggest.hide");
+  };
+}
+
+function legacy(extension) {
+  return ["0.1.0", "0.1.1"].includes(extension.packageJSON.version);
+}
+
+async function go(test) {
+  const sample = samples(test);
+  const { change, extension } = test;
+  if (extension.packageJSON.version !== "0.1.0") {
+    await sample("length.go", "go", goSamples["length.go"], "items)\n}", "items");
+    await sample(
+      "block.go",
+      "go",
+      goSamples["block.go"],
+      "work()\n}\n\nfunc extra() {\n}",
+      "work()\n}",
+    );
+  }
+  // The benchmark can also run against either released 0.1.x package.
+  if (!legacy(extension)) {
+    await change("multiline", "adaptive");
+    await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
+    await change("multiline", "auto");
+  }
+  await sample("repeat.go", "go", goSamples["repeat.go"], "drawFrame()\n}", null);
+
+  if (!legacy(extension)) {
+    await sample(
+      "nested.go",
+      "go",
+      goSamples["nested.go"],
+      "string(getBytes())",
+      "string(getBytes())",
+    );
+    const trace = "if debug {\n\t\tlog.Start()\n\t}";
+
+    await sample("trace.go", "go", goSamples["trace.go"], trace, trace);
+  }
+  const guard = "// Leave the canvas blank.\n\tif brush == 0 {\n\t\treturn\n\t}";
+  await sample("guard.go", "go", goSamples["guard.go"], guard + "\n\n\t" + guard, null);
+  await sample("partial.go", "go", goSamples["partial.go"], "intFrame() {\n\tdrawFrame()\n}", null);
+}
+
+async function markdown(test) {
+  const sample = samples(test);
+  const { change, state, requests } = test;
+  await sample("off.md", "markdown", "See the |", "guide.");
+  assert.equal(state(), "Markdown off");
+  await change("code", false);
+  await sample("length.go", "go", goSamples["length.go"], "items)");
+  assert.equal(state(), "Code off");
+  await change("maxTokens", 73);
+  await change("multiline", "multiline");
+  await change("markdown", true);
+  await sample("intro.md", "markdown", "Read the |", "guide. Next sentence.", "guide.");
+  assert.equal(requests.at(-1).max_tokens, 24);
+  assert.equal(requests.at(-1).model, "smoke");
+  await sample("outline.md", "markdown", "## Field notes\n\n## |", "Field notes", null);
+  await sample("recap.md", "markdown", "Bring |\n\nBring a compass.", "a compass.", null);
+  await sample(
+    "review.md",
+    "markdown",
+    "Ask |",
+    "Dr. Kim for details. Next.",
+    "Dr. Kim for details.",
+  );
+  await change("markdownModel", " writer ");
+  await change("markdownMaxTokens", 12);
+  await sample("notes.markdown", "markdown", "## Wed|\n", "nesday\n## Thursday", "nesday");
+  assert.equal(requests.at(-1).max_tokens, 12);
+  assert.equal(requests.at(-1).model, "writer");
+  await change("markdownModel", "   ");
+  await sample("fallback.md", "markdown", "Check the |", "notes.", "notes.");
+  assert.equal(requests.at(-1).model, "smoke");
+  await change("markdownModel", "writer");
+  await change("exclude", ["**/private.md"]);
+  await sample("private.md", "markdown", "Secret: |", "private");
+}
+
+async function additionalLanguages(test) {
+  const sample = samples(test);
+  const { change, state, requests, extension } = test;
+  await sample("before.ts", "typescript", "const n = 1 +|;", "2");
+  await change("additionalLanguages", true);
+  await sample("off.ts", "typescript", "const n = 1 +|;", "2");
+  assert.equal(state(), "Code off");
+  await change("code", true);
+  await sample("notify.ts", "typescript", "  |\n\n  notify(reader);", "notify(reader);", null);
+  await sample("flush.py", "python", "if ready:\n    flush()\n\n|", "if ready:\n    flush()", null);
+  await sample("index.ts", "typescript", "const email = user.|;", "email;\nconst x = 2;", "email");
+  assert.equal(requests.at(-1).model, "smoke");
+  await sample("app.js", "javascript", "const file = path.|(p);", "basename(other)", "basename");
+  await sample(
+    "main.py",
+    "python",
+    "def f(xs):\n    |\n    return xs\n",
+    "   for x in xs:\n        print(x)\n    return xs",
+    "for x in xs:\n        print(x)",
+  );
+  await sample(
+    "Demo.java",
+    "java",
+    "class Demo { int x = Math.|(a, b); }",
+    "max(a, b);\n static int bad()",
+    "max",
+  );
+  if (!legacy(extension)) {
+    await sample(
+      "join.py",
+      "python",
+      'def csv(values):\n    return ",".|(values)\n',
+      "join(str(value) for value in values)",
+      "join",
+    );
+  }
+  await sample("view.tsx", "typescriptreact", "const title = <h1>{user.|}</h1>;", "name", "name");
+  await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
+  await sample("before.css", "css", "a { color: |; }", "red");
+  await change("genericLanguages", ["css", "markdown"]);
+  await change("markdown", false);
+  await sample("disabled.md", "markdown", "See |", "above.");
+  await sample("styles.css", "css", "a { color: |; }", "red", "red");
+  await change("exclude", ["**/skip.py"]);
+  await sample("skip.py", "python", "x = |", "1");
+}
+
+async function toggleLanguages(test) {
+  const sample = samples(test);
+  const { change, mock, requests, until } = test;
+  const { editor, doc } = await test.open("pending.js", "let n = ");
+  await test.focus(editor, doc.lineAt(0).range.end);
+  mock.hold = true;
+  mock.reply = "42";
+  const pending = cmd("openInline.trigger");
+  await until(() => requests.length, "pending JavaScript stream");
+  await change("additionalLanguages", false);
+  await until(() => mock.closed.has(requests[0]), "toggle abort");
+  await pending;
+  await cmd("editor.action.inlineSuggest.commit");
+  assert.equal(doc.getText(), "let n = ");
+  mock.hold = false;
+  await sample("after.js", "javascript", "const n = 1 +|;", "2");
+  await sample("after.css", "css", "a { color: |; }", "red");
+  await sample("after.go", "go", goSamples["after.go"], " b", " b");
+  assert.equal(requests.at(-1).max_tokens, 73);
+  assert.equal(requests.at(-1).model, "smoke");
+}
+
+module.exports = { go, markdown, additionalLanguages, toggleLanguages };

@@ -1,6 +1,10 @@
 // Seed the workspace before startup. Creating a Go file while triggering a
 // completion also schedules a context invalidation through the file watcher.
 module.exports = {
+  "label.go": "package demo\n\nfunc Label(v Row) string {\n\treturn v|\n}\n",
+  "types.go": "package demo\n\ntype Row struct { Name string }\n|",
+  "nested.go": "package demo\nfunc f(){\n\tprintln(len(|))\n}",
+  "trace.go": "package demo\nfunc f(){\n\t|\n\tif debug {\n\t\tlog.End()\n\t}\n}",
   "repeat.go":
     "package demo\n" +
     "// A long file with the cursor beyond the prompt window.\n".repeat(400) +
