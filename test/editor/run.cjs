@@ -193,6 +193,17 @@ async function run() {
       })()`,
       "focused sum.go editor",
     );
+    // VS Code schedules its inline completion controller at renderer idle.
+    // Queue behind that initialization so the first keystroke has a listener.
+    const idle = await send(
+      "Runtime.evaluate",
+      {
+        expression: "new Promise(resolve => requestIdleCallback(() => resolve(true)))",
+        awaitPromise: true,
+      },
+      sessionId,
+    );
+    if (!idle.result.value) throw Error("The editor did not finish idle initialization");
     mark("focused");
     await wait("tab");
     await waitForEditor(
