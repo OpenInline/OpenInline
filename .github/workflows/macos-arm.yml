@@ -1,0 +1,50 @@
+name: Apple silicon editor
+run-name: Apple silicon ${{ github.ref }} @ ${{ github.sha }}
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+
+# Run PR code in its ordinary pull_request context, including for forks.
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: openinline-arm-${{ github.run_id }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    name: Wait for verified VSIX
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    outputs:
+      run: ${{ steps.package.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/macos-capacity.cjs prepare
+  arm:
+    name: Apple silicon
+    needs: prepare
+    if: needs.prepare.outputs.run
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: source
+        env:
+          SOURCE_RUN: ${{ needs.prepare.outputs.run }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/macos-capacity.cjs source
+      - name: Test claimed VSIX ${{ steps.source.outputs.claim }}
+        if: steps.source.outputs.claim
+        uses: ./.github/actions/macos-editor
+        with:
+          source-run: ${{ needs.prepare.outputs.run }}
