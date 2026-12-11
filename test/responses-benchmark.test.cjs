@@ -138,12 +138,15 @@ test("frozen resumes require the same prompt, settings and complete fixture revi
   for (const changed of [
     frozen.plan([{ ...row, gap: { ...row.gap, left: "return y + " } }, other]),
     frozen.plan([row, other], false),
+    frozen.plan([row, other], true, "other-processor"),
     frozen.plan([row, { ...other, revision: "v2" }]),
   ]) {
     assert.throws(() => frozen.resume(previous, changed), /fingerprint/);
   }
 
   assert.throws(() => frozen.resume("{}\n", sweep), /fingerprint/);
+  const incomplete = JSON.stringify({ ...result, text: undefined }) + "\n";
+  assert.throws(() => frozen.resume(incomplete, sweep), /Missing completion/);
   assert.throws(() => frozen.resume(previous + previous, sweep), /duplicate/);
   assert.throws(() => frozen.resume(previous.trimEnd(), sweep), /Incomplete/);
 });

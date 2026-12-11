@@ -12,6 +12,7 @@ function cases(file) {
   const manifest = require("../heldout/behavior/correctness-v1.json");
   const selected = manifest.map(({ id, gap_sha256 }) => {
     const row = go.get(id);
+    if (!row) throw Error("Missing Go fixture " + id);
     const hash = createHash("sha256")
       .update(JSON.stringify([row.left, row.answer, row.right]))
       .digest("hex");
@@ -26,7 +27,7 @@ function cases(file) {
       .slice(1)
       .map((line) => line.split("\t")[1]),
   );
-  const md = ["cases", "passages", "holdout"]
+  const markdown = ["cases", "passages", "holdout"]
     .flatMap((f) => require("../markdown/" + f + ".json"))
     .filter((r) => ids.has(r.id))
     .map(({ id, source }) => {
@@ -38,20 +39,31 @@ function cases(file) {
     selected.length !== 107 ||
     new Set(selected.map((r) => r.id)).size !== 107 ||
     ids.size !== 60 ||
-    md.length !== 60 ||
-    new Set(md.map((r) => r.id)).size !== 60
-  )
+    markdown.length !== 60 ||
+    new Set(markdown.map((r) => r.id)).size !== 60
+  ) {
     throw Error("Unexpected comparison cohort");
-  return [...selected, ...md];
+  }
+  return [...selected, ...markdown];
 }
 
 const url = "https://api.openai.com/v1/responses";
 const timeoutMs = 30000;
 const mode = "auto";
 
+// The same prompt and deltas can yield different insertions after a change
+// to local filtering. Never resume a run with a different compiled processor.
+function processorRevision() {
+  const hash = createHash("sha256");
+  for (const name of ["completion", "fim", "adjacent", "markdown", "output"]) {
+    hash.update(fs.readFileSync(require.resolve("../../out/" + name)));
+  }
+  return hash.digest("hex");
+}
+
 // Hash the entire sweep before opening the key file. Even a change to a
 // fixture we haven't reached yet makes this a different comparison.
-function plan(rows, drain = true) {
+function plan(rows, drain = true, processor = processorRevision()) {
   const requests = [];
   for (const [i, row] of rows.entries()) {
     const { instructions, input, marker } = infillPrompt(row.language, row.gap);
@@ -74,7 +86,7 @@ function plan(rows, drain = true) {
   }
 
   const fingerprint = createHash("sha256")
-    .update(JSON.stringify({ url, timeoutMs, mode, requests }))
+    .update(JSON.stringify({ url, timeoutMs, mode, processor, requests }))
     .digest("hex");
   return { requests, fingerprint };
 }
@@ -90,8 +102,12 @@ function resume(previous, { requests, fingerprint }) {
   for (const line of previous.split("\n")) {
     if (!line) continue;
     const result = JSON.parse(line);
-    if (result.fingerprint !== fingerprint)
+    if (result?.fingerprint !== fingerprint) {
       throw Error("Results fingerprint mismatch. Use a fresh results file.");
+    }
+    if (typeof result.text !== "string" && !result.error) {
+      throw Error("Missing completion or error in results file");
+    }
 
     const key = pair(result);
     if (!expected.has(key) || done.has(key)) throw Error("Unexpected or duplicate result");
@@ -144,27 +160,32 @@ async function trial({ language, id, gap, model, marker, body, drain }, key) {
         const line = pending.slice(0, end).trimEnd();
         pending = pending.slice(end + 1);
         if (!line.startsWith("data:")) continue;
-        const e = JSON.parse(line.slice(5));
-        if (e.type === "response.output_text.delta" && ready === null && !refused) {
-          if (typeof e.delta !== "string") throw Error("Unsuccessful stream");
-          if (!e.delta) continue;
+        const event = JSON.parse(line.slice(5));
+        if (typeof event?.type !== "string") throw Error("Unsuccessful stream");
+
+        if (event.type === "response.output_text.delta" && ready === null && !refused) {
+          if (typeof event.delta !== "string") throw Error("Unsuccessful stream");
+          if (!event.delta) continue;
           first ??= clock();
-          const completion = append(e.delta);
+          const completion = append(event.delta);
           text = completion.text;
           if (completion.stop) {
             ready = clock();
             if (!drain) return finish();
           }
         }
-        if (e.type === "response.refusal.delta" && ready === null) refused = true;
-        if (e.type === "response.failed" || e.type === "error") throw Error("Unsuccessful stream");
-        if (e.type === "response.completed" || e.type === "response.incomplete") {
+        if (event.type === "response.refusal.delta" && ready === null) refused = true;
+        if (event.type === "response.failed" || event.type === "error") {
+          throw Error("Unsuccessful stream");
+        }
+        if (event.type === "response.completed" || event.type === "response.incomplete") {
           if (
-            e.type === "response.incomplete" &&
-            e.response.incomplete_details?.reason !== "max_output_tokens"
-          )
+            event.type === "response.incomplete" &&
+            event.response?.incomplete_details?.reason !== "max_output_tokens"
+          ) {
             throw Error("Incomplete response");
-          return finish(e.response);
+          }
+          return finish(event.response);
         }
       }
     }
