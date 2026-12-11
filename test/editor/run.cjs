@@ -271,6 +271,11 @@ async function run() {
             await sleep(150);
           }
           await send("Input.insertText", { text }, sessionId);
+          if (file === "guide-guided.md-completeWithInstructions") {
+            // Changing Go context must not cancel a pending Markdown instruction.
+            fs.writeFileSync(path.join(workspace, "background.go"), "package demo\n");
+            await wait("background-seen");
+          }
           await sleep(150);
           for (const type of ["rawKeyDown", "keyUp"])
             await send(

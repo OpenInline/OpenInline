@@ -2,6 +2,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createServer } = require("node:http");
 const { once } = require("node:events");
+const { runRequest } = require("../out/generation");
+const { Metrics } = require("../out/metrics");
 const {
   endpoint,
   models,
@@ -21,6 +23,50 @@ async function withServer(t, handle) {
   });
   return { base: "http://127.0.0.1:" + http.address().port + "/v1/", key: "test" };
 }
+test("waiting for optional FIM usage cannot time out a finished insertion", async (t) => {
+  let finish = true;
+  const server = await withServer(t, (_, res) => {
+    res.write(
+      "data: " +
+        JSON.stringify({ choices: [{ text: "total", finish_reason: finish ? "stop" : null }] }) +
+        "\n\n",
+    );
+    // Leave the connection open with no receipt or terminator.
+  });
+  const metrics = new Metrics();
+  const request = (timeoutMs, controller = new AbortController(), progress = () => {}) =>
+    runRequest(
+      server,
+      {
+        model: "local",
+        maxTokens: 64,
+        temperature: 0,
+        multiline: "auto",
+        inputPricePerMillion: 1,
+        timeoutMs,
+      },
+      "prompt",
+      controller.signal,
+      { left: "return ", right: "\n}" },
+      "go",
+      progress,
+      metrics,
+    );
+  assert.equal(await request(1500), "total");
+  assert.equal(metrics.timeouts, 0);
+  assert.equal(metrics.price.receipts, 0);
+  assert.equal(metrics.price.pricedRequests, 1);
+  const cancel = new AbortController();
+  await assert.rejects(
+    request(1500, cancel, () => setImmediate(() => cancel.abort())),
+    { name: "AbortError" },
+  );
+  assert.equal(metrics.abortedAfterText, 1);
+  finish = false;
+  await assert.rejects(request(150), { name: "TimeoutError" });
+  assert.equal(metrics.timeouts, 1);
+});
+
 test("restrict origins, credentials and redirects", async (t) => {
   for (const value of [
     "https://localhost.example",

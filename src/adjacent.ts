@@ -1,3 +1,4 @@
+import { clipOutput, outputLimit } from "./output";
 import type { Gap, StopReason } from "./fim";
 
 // Compare the insertion as it will appear in the document, including text
@@ -73,6 +74,9 @@ export function guardAdjacent(
   result: Result,
   kind: "code" | "markdown" | "sentence",
 ): Result {
+  // Restoring a missing separator can add a character after the raw limit.
+  if (result.text.length > outputLimit)
+    result = { text: clipOutput(result.text), stop: true, reason: "limit" };
   const copy = adjacentCopy(gap, result.text, kind);
   // A later chunk can extend an identical line into a different statement.
   return copy ? { text: "", stop: result.stop, reason: copy } : result;

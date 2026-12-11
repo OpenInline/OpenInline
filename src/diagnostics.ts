@@ -1,5 +1,6 @@
 import * as vs from "vscode";
 import { excluded } from "./context";
+import { bufferFits } from "./document";
 import { rulesFor } from "./languages";
 import type { Runtime } from "./runtime";
 import { permitted } from "./scope";
@@ -37,12 +38,14 @@ async function editorCheck(cfg: ReturnType<typeof settings>) {
     return "The active file matches an exclusion. Check openInline.exclude, files.exclude and search.exclude.";
   if (!(await permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId)))
     return "The active file failed the on-disk path, file type or 512 KiB size check.";
-  return "The active file passes the language, path and on-disk size checks.";
+  if (!bufferFits(doc)) return "The active editor buffer exceeds 512 KiB, including unsaved edits.";
+  return "The active file passes the language, path and size checks.";
 }
 
 export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtime) {
   const changed = "Settings changed during the check. Run diagnostics again.";
   const cfg = runtime.config;
+  const signal = runtime.configurationSignal;
   const status = runtime.state;
   const hint = advice(status);
   const lines = [
@@ -61,7 +64,7 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   lines.push(await editorCheck(cfg));
   if (cfg.enabled && !cfg.autoTrigger)
     lines.push("Automatic suggestions are off. Use OpenInline: Trigger Completion.");
-  if (runtime.config !== cfg) return changed;
+  if (signal.aborted || runtime.config !== cfg) return changed;
   let key;
   try {
     key = await ctx.secrets.get(secretName(cfg.base));
@@ -76,11 +79,11 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
       ? "An API key is stored for this endpoint."
       : "No API key is stored for this endpoint. Local servers may allow anonymous access.",
   );
-  if (runtime.config !== cfg) return changed;
+  if (signal.aborted || runtime.config !== cfg) return changed;
   try {
     const ids = await models(
       { base: cfg.base, allowRemote: cfg.allowRemote, key },
-      AbortSignal.timeout(5000),
+      AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     );
     lines.push("GET /models succeeded. Listed models: " + ids.length + ".");
     const check = (setting: string, id: string) => {
@@ -104,6 +107,6 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
         : advice(result);
     lines.push("GET /models failed: " + result + ". " + hint);
   }
-  if (cfg !== runtime.config) return changed;
+  if (signal.aborted || cfg !== runtime.config) return changed;
   return lines.join("\n");
 }

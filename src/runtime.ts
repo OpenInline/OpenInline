@@ -14,11 +14,24 @@ export class Runtime {
   private panel?: vs.WebviewPanel;
   private refresh?: NodeJS.Timeout;
   private timer?: NodeJS.Timeout;
-  private warm?: { model: string; controller: AbortController };
+  private warm?: { model: string; controller: AbortController; superseded?: boolean };
   private warmed = new Set<string>();
   private epoch = 0;
   private active = 0;
-  private failure?: ReturnType<typeof failureStatus>;
+  private discoveryFailure?: ReturnType<typeof failureStatus>;
+  private readonly generationFailures = new Map<string, ReturnType<typeof failureStatus>>();
+  private readonly warmFailures = new Map<string, ReturnType<typeof failureStatus>>();
+  private configuration = new AbortController();
+  get configurationSignal() {
+    return this.configuration.signal;
+  }
+  private get failure() {
+    if (!this.config) return;
+    const model = modelFor(this.config, this.supportedEditor());
+    return (
+      this.generationFailures.get(model) ?? this.warmFailures.get(model) ?? this.discoveryFailure
+    );
+  }
   constructor(
     private secrets: vs.SecretStorage,
     private reset: () => void,
@@ -90,24 +103,35 @@ export class Runtime {
     }
   }
   connection(result: RequestResult) {
-    this.failure = result === true ? undefined : result;
+    this.discoveryFailure = result === true ? undefined : result;
     this.render();
   }
-  start() {
+  start(model: string) {
     const epoch = this.epoch;
     this.active++;
     this.render();
     return (result?: RequestResult) => {
       if (epoch !== this.epoch) return;
       this.active--;
-      if (result === undefined) this.render();
-      else this.connection(result);
+      if (result !== undefined) {
+        if (this.warm?.model === model) this.warm.superseded = true;
+        this.warmFailures.delete(model);
+        if (result === true) {
+          this.generationFailures.delete(model);
+          this.discoveryFailure = undefined;
+        } else this.generationFailures.set(model, result);
+      }
+      this.render();
     };
   }
   reload(secret = false, allowWarmUp = true) {
     this.epoch++;
     this.active = 0;
-    this.failure = undefined;
+    this.configuration.abort();
+    this.configuration = new AbortController();
+    this.discoveryFailure = undefined;
+    this.generationFailures.clear();
+    this.warmFailures.clear();
     clearInterval(this.timer);
     this.warm?.controller.abort();
     this.warm = undefined;
@@ -194,10 +218,11 @@ export class Runtime {
         );
         if (!controller.signal.aborted) {
           this.warmed.add(model);
-          this.failure = undefined;
+          this.warmFailures.delete(model);
         }
       } catch (error) {
-        if (!controller.signal.aborted) this.failure = failureStatus(error);
+        if (!controller.signal.aborted && !this.warm?.superseded)
+          this.warmFailures.set(model, failureStatus(error));
       } finally {
         if (this.warm?.controller === controller) {
           this.warm = undefined;
@@ -207,6 +232,7 @@ export class Runtime {
     })();
   }
   dispose() {
+    this.configuration.abort();
     this.epoch++;
     clearInterval(this.timer);
     clearInterval(this.refresh);

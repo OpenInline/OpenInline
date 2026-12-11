@@ -1,5 +1,6 @@
 import { processCompletion } from "./completion";
 import type { Gap, Multiline, StopReason } from "./fim";
+import { outputLimit } from "./output";
 import type { Rules } from "./languages";
 import type { Metrics } from "./metrics";
 import { complete, HttpError, ResponseError, type Server, type Prompt } from "./transport";
@@ -32,7 +33,7 @@ export async function generate(
   for await (const part of complete(server, options.model, prompt, signal, options, usage)) {
     if (!part) continue;
     observe?.(raw ? "chunk" : "first", part.length);
-    raw += part.slice(0, 4097 - raw.length);
+    raw += part.slice(0, outputLimit + 1 - raw.length);
     if (marker && raw.includes(marker)) {
       progress("");
       observe?.("marker", 0);
@@ -63,10 +64,13 @@ export async function runRequest(
 ) {
   const ready = performance.now();
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), options.timeoutMs);
+  const timer = setTimeout(
+    () => timeout.abort(new DOMException("Generation timed out", "TimeoutError")),
+    options.timeoutMs,
+  );
   let received = false;
   try {
-    return await generate(
+    const text = await generate(
       server,
       options,
       prompt,
@@ -86,6 +90,8 @@ export async function runRequest(
       },
       stats?.price.start(options.model, typeof prompt !== "string", options),
     );
+    signal.throwIfAborted();
+    return text;
   } catch (error) {
     if (stats) {
       if (signal.aborted) stats[received ? "abortedAfterText" : "abortedBeforeText"]++;

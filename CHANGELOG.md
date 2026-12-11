@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 (preview)
+
+- Keep required closing delimiters in nested calls and preserve distinct Go blocks that share a comment or opening line.
+- Preserve Markdown images, query strings and numbers when the server splits them across events. Apply the same output limit across languages.
+- Keep finished suggestions when a token receipt is late or missing. The dashboard shows how many priced requests reported usage.
+- Show generation errors for the active model and cancel stale model discovery when settings or credentials change.
+- Preserve one-time instructions across unrelated file changes. Report oversized unsaved buffers in **Run Diagnostics**.
+
 ## 0.5.1 (preview)
 
 - Choose the first Go guard with **Show Next Inline Suggestion**, then press Tab. Tab accepts the full suggestion by default. [See the demonstration](https://docs.openinline.dev/configuration/#accept-the-first-go-guard).

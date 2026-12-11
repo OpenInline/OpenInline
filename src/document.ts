@@ -1,6 +1,15 @@
 import type * as vs from "vscode";
 import { maxFileBytes } from "./scope";
 
+// Avoid copying large buffers when the character count alone is conclusive.
+export function bufferFits(doc: vs.TextDocument) {
+  const units = doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end);
+  return (
+    units <= maxFileBytes &&
+    (units * 3 <= maxFileBytes || Buffer.byteLength(doc.getText()) <= maxFileBytes)
+  );
+}
+
 // The only information retained between reads is size and edit position.
 // Permission checks still run for every request, including cache hits.
 interface State {

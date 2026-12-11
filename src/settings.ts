@@ -2,14 +2,8 @@ import * as vs from "vscode";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
 import { quickSettings } from "./quickSettings";
 import type { Rules } from "./languages";
-import {
-  endpoint,
-  EndpointError,
-  failureStatus,
-  HttpError,
-  models,
-  type RequestResult,
-} from "./transport";
+import type { Runtime } from "./runtime";
+import { endpoint, EndpointError, failureStatus, HttpError, models } from "./transport";
 export const section = "openInline";
 export const secretName = (base: string) => section + ".token." + base;
 
@@ -140,7 +134,7 @@ export function modelFor(cfg: ReturnType<typeof settings>, rules?: Rules) {
 export function registerCommands(
   ctx: vs.ExtensionContext,
   stats: () => void,
-  connection: (result: RequestResult) => void,
+  runtime: Pick<Runtime, "configurationSignal" | "connection">,
   guide: () => unknown,
   cancelPending: () => void = () => {},
   diagnostics: () => Promise<string>,
@@ -221,20 +215,26 @@ export function registerCommands(
   });
   async function available() {
     const server = destination();
+    const signal = runtime.configurationSignal;
+    const current = () => !signal.aborted && server.base === destination().base;
     const key = await ctx.secrets.get(secretName(server.base));
+    if (!current()) return;
     let ids: string[];
     try {
-      ids = await models({ ...server, key }, AbortSignal.timeout(5000));
+      ids = await models({ ...server, key }, AbortSignal.any([signal, AbortSignal.timeout(5000)]));
     } catch (error) {
-      if (server.base === destination().base) connection(failureStatus(error));
+      if (!current()) return;
+      runtime.connection(failureStatus(error));
       throw error;
     }
-    if (server.base !== destination().base) throw Error("Endpoint changed");
-    connection(true);
-    return { ids, base: server.base };
+    if (!current()) return;
+    runtime.connection(true);
+    return { ids, current };
   }
   async function selectModel(key: "model" | "markdownModel") {
-    const { ids, base } = await available();
+    const result = await available();
+    if (!result) return;
+    const { ids, current: stillCurrent } = result;
     const markdown = key === "markdownModel";
     if (!ids.length && !markdown) {
       void vs.window.showWarningMessage("No models reported by the server.");
@@ -255,11 +255,13 @@ export function registerCommands(
     const choice = await vs.window.showQuickPick(choices, {
       title: markdown ? "Select a Markdown model" : "Select a completion model",
     });
-    if (choice && base === destination().base) await update(key, choice.id);
+    if (choice && stillCurrent()) await update(key, choice.id);
   }
   command("selectModel", () => selectModel("model"));
   command("check", async () => {
-    const { ids } = await available();
+    const result = await available();
+    if (!result) return;
+    const { ids } = result;
     const model = read<string>("model").trim();
     const override = read<boolean>("markdown") && read<string>("markdownModel").trim();
     if (override && !ids.includes(override))

@@ -462,6 +462,21 @@ exports.run = async () => {
       await change("multiline", "auto");
     }
     await sample("repeat.go", "go", goSamples["repeat.go"], "drawFrame()\n}", null);
+    await sample(
+      "nested.go",
+      "go",
+      "package demo\nfunc f(){\n\tprintln(len(|))\n}",
+      "string(getBytes())",
+      "string(getBytes())",
+    );
+    const trace = "if debug {\n\t\tlog.Start()\n\t}";
+    await sample(
+      "trace.go",
+      "go",
+      "package demo\nfunc f(){\n\t|\n\tif debug {\n\t\tlog.End()\n\t}\n}",
+      trace,
+      trace,
+    );
     const guard = "// Leave the canvas blank.\n\tif brush == 0 {\n\t\treturn\n\t}";
     await sample("guard.go", "go", goSamples["guard.go"], guard + "\n\n\t" + guard, null);
     await sample(
@@ -632,7 +647,17 @@ exports.run = async () => {
         );
         assert.equal(requests.length, prior);
         reply = answer;
-        await input("completeWithInstructions", instruction);
+        if (file === "guided.md") {
+          const watcher = vs.workspace.createFileSystemWatcher("**/background.go");
+          watcher.onDidCreate(() =>
+            writeFile(vs.Uri.joinPath(folder, "background-seen").fsPath, "ok"),
+          );
+          try {
+            await input("completeWithInstructions", instruction);
+          } finally {
+            watcher.dispose();
+          }
+        } else await input("completeWithInstructions", instruction);
         await until(() => requests.length > prior, "guided request for " + file);
         const prompt = requests.at(-1).prompt;
         assert.ok(prompt.includes(convention) && prompt.includes(instruction), prompt);

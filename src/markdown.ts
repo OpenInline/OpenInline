@@ -1,4 +1,5 @@
-import { special, type Gap, type StopReason } from "./fim";
+import { boundedOutput } from "./output";
+import type { Gap, StopReason } from "./fim";
 import { guardAdjacent } from "./adjacent";
 
 // Inspect the assembled line so splitting a URL across stream chunks or the
@@ -95,10 +96,7 @@ function openFence(left: string) {
 export function processMarkdown(gap: Gap, raw: string) {
   const before = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
   const tail = gap.right.split(/\r?\n/, 1)[0]!;
-  const marker = raw.search(special);
-  let reason: StopReason | undefined =
-    marker >= 0 ? "marker" : raw.length > 4096 ? "limit" : undefined;
-  let text = raw.slice(0, marker >= 0 ? marker : 4096);
+  let { text, reason } = boundedOutput(raw);
   const cut = (end: number, why: StopReason) => {
     text = text.slice(0, end);
     reason = why;
@@ -111,7 +109,7 @@ export function processMarkdown(gap: Gap, raw: string) {
   // Supply the list marker or closing table pipe without adding another item.
   if (!before.trim() && /^\s+\S/.test(tail)) {
     const list = text.match(/^\s*(?:\d+[.)]|[-*+>])(?=\s|$)/);
-    if (list) cut(list[0].length, "suffix");
+    if (list && list[0].length < text.length) cut(list[0].length, "suffix");
   }
   if (
     before.trimStart().startsWith("|") &&
@@ -140,8 +138,8 @@ export function processMarkdown(gap: Gap, raw: string) {
   if (sentence !== undefined) {
     const end = sentence + 1;
     const duplicate = /^[.!?。！？]/u.test(tail) || /^\s+\S/.test(tail);
-    if (end < text.length || text[sentence] !== ".") cut(end - Number(duplicate), "sentence");
-    // A final period may still be part of a decimal, domain or path.
+    // At a chunk boundary punctuation may start an image, query or decimal.
+    if (end < text.length || reason) cut(end - Number(duplicate), "sentence");
     else if (duplicate) text = text.slice(0, -1);
   }
   // Discard a looping suggestion instead of leaving a partial command.
