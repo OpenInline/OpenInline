@@ -1,0 +1,137 @@
+# Context experiments for OpenInline 0.4.0
+
+**Keep ordinary completions unchanged.** A one-time Go instruction helped when the user knew what they wanted. Automatically summarizing every file added work on open, sometimes invented facts and made the 1.5B model less accurate. Only the standalone benchmark sent whole files. The extension’s request behavior is unchanged.
+
+## Ordinary autocomplete
+
+The Go columns count matches after formatting out of 80. The Markdown columns count usable suggestions out of 60, including alternatives. Each model saw the same gaps. The first row uses the normal current-file prompt.
+
+| Extra context | Go 1.5B | Go 7B | Markdown 1.5B | Markdown 7B |
+| --- | ---: | ---: | ---: | ---: |
+| None | 38 | 39 | 40 | 42 |
+| General instruction as plain text | 37 | 38 | 36 | 41 |
+| General instruction as a comment | 39 | 37 | 36 | 40 |
+| General instruction as a separate file | 32 | 42 | 34 | 42 |
+| Project conventions | 33 | 41 | 32 | 43 |
+| Fixed example | 31 | 41 | 30 | 40 |
+| Outline | 32 | 44 | 30 | 44 |
+| Summary | 34 | 42 | 33 | 43 |
+| Summary and outline | 33 | 45 | 33 | 43 |
+| Summary and instruction | 33 | 42 | 34 | 42 |
+
+On 7B, the summary and outline helped seven Go cases and hurt one. Median latency rose from 258 to 306 ms. Matches delivered within 250 ms fell from 21 to 13. On 1.5B the same combination helped one and hurt six. With Markdown, adding the summary and outline to 7B helped six cases and hurt five.
+
+Summaries were not consistently factual. In one note, 1.5B turned a meeting time into an invented date. In a report with six incomplete responses, 7B invented a survey size of 100. We saw these errors in the summaries themselves.
+
+### Did the improvement hold up?
+
+We repeated the comparison on 61 Go files from different repositories and 24 gaps in longer Markdown documents. All four columns here require a reference match. Other valid wording earns no credit, so the Markdown numbers are not comparable with the usability counts above.
+
+| Extra context | Go 1.5B | Go 7B | Markdown 1.5B | Markdown 7B |
+| --- | ---: | ---: | ---: | ---: |
+| None | 34 | 37 | 0 | 3 |
+| File name only | 33 | 39 | 0 | 2 |
+| Empty summary file | 32 | 34 | 0 | 3 |
+| Summary | 29 | 34 | 0 | 3 |
+| Outline | 26 | 35 | 0 | 2 |
+| Summary and outline | 27 | 35 | 0 | 2 |
+
+The 7B gain did not repeat. On this set, the summary and outline helped three Go cases and hurt five. The file name alone helped two, which warrants a larger test. Adding even an empty file changed answers, so we cannot attribute every difference to the contents of the summary.
+
+## What a hint can change
+
+A single comment changed both models’ answer to the same Go prompt. For `return strings.▏(s, value)`, asking whether the string starts with the value produced `HasPrefix`. Asking whether it ends with the value produced `HasSuffix`. The comment was part of the prompt only.
+
+| Context supplied | Go 1.5B | Go 7B | Markdown 1.5B | Markdown 7B |
+| --- | ---: | ---: | ---: | ---: |
+| None | 5 | 4 | 2 | 0 |
+| Plain instruction | 20 | 18 | 4 | 3 |
+| Instruction as a comment | 20 | 20 | 5 | 6 |
+| Comment above the cursor line | 20 | 20 | 5 | 7 |
+| Instruction as a separate file | 18 | 17 | 4 | 9 |
+| Project convention | 15 | 18 | 7 | 12 |
+| Example | 13 | 20 | 10 | 19 |
+| Convention and example | 17 | 18 | 9 | 20 |
+
+Each column counts matches out of 24. These are deliberately ambiguous tasks. The baseline never sees the request and cannot satisfy both choices for the same gap. With a prefix comment, 1.5B followed **both** opposing instructions on 8 of 12 Go pairs and 7B did so on 9 of 12. Many Markdown examples contain the desired answer verbatim.
+
+### Can the model apply an example to a new value?
+
+We reused the Go gaps and gave the model a test with an expected result. For Markdown we supplied a different value in the requested format. For example, the model saw `file-upload` and had to format “Network Access” as `network-access`. Each column counts reference matches out of 24.
+
+| Context supplied | Go 1.5B | Go 7B | Markdown 1.5B | Markdown 7B |
+| --- | ---: | ---: | ---: | ---: |
+| None | 5 | 4 | 5 | 7 |
+| One-time hint | 20 | 20 | 8 | 8 |
+| Test or example | 6 | 13 | 7 | 13 |
+| Hint with test or example | 19 | 22 | 11 | 15 |
+
+For Go, the hint alone got most of the benefit. Adding a test helped 7B by two matches and cost 1.5B one. Both models did better with a hint and a Markdown example than with either on its own. This measures formatting, not the quality of new prose.
+
+## When the missing detail is far away
+
+We put a function name or platform name near the start of a synthetic file. The normal window could not see it. Each column counts matches out of 24.
+
+| Extra context | Go 1.5B | Go 7B | Markdown 1.5B | Markdown 7B |
+| --- | ---: | ---: | ---: | ---: |
+| None | 0 | 0 | 0 | 0 |
+| Summary | 0 | 0 | 3 | 17 |
+| Declarations or headings | 18 | 23 | 15 | 19 |
+| Summary and outline | 23 | 24 | 21 | 19 |
+| Opening paragraph or declaration | 22 | 21 | 23 | 22 |
+
+A simpler approach also worked here. Prepending complete lines from the first 512 characters of the file to the local prefix recovered all 24 names in all four columns. A longer prompt using the extended context window did too. On the original 80 Go cases, prepending the file opening gained just one match per model. Extending the window gained one match on 1.5B and four on 7B. For the 63 affected Go prompts, extending the window added a median of 20 ms and 44 ms respectively compared with replaying the same gaps.
+
+The short introduction was selected by design. It shows what happens when we supply the relevant passage. It does not measure how often we can find that passage in real files. Replacing the outline with an outdated one caused the 7B model to insert the old name verbatim in 23 of 24 Go cases. An outdated summary produced the old name in 17 of 24 Markdown cases. Invalidate context after meaningful edits, including renames.
+
+## Cost of generating a summary on file open
+
+| Warm oMLX request | 1.5B median | 1.5B p95 | 7B median | 7B p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Summarize one Go file | 181 ms | 335 ms | 410 ms | 942 ms |
+| Summarize one short Markdown file | 124 ms | 128 ms | 162 ms | 253 ms |
+| Complete Go without a summary | 161 ms | 429 ms | 253 ms | 329 ms |
+| Complete while a summary runs | 321 ms | 548 ms | 675 ms | 1,412 ms |
+| Cancel the summary as typing starts | 185 ms | 428 ms | 483 ms | 563 ms |
+| Cancel on three rapid switches | 168 ms | 429 ms | 382 ms | 458 ms |
+| Complete using a cached summary | 158 ms | 360 ms | 278 ms | 336 ms |
+
+The summary runs peaked at 3.35 GB for 1.5B and 6.17 GB for 7B. For comparison, the main completion runs peaked at 3.32 GB and 5.94 GB. A client abort does not guarantee that the server can immediately interrupt prompt processing. An idle delay would reduce overlap but would not remove the cost when typing starts during a summary.
+
+A summary request sends the entire eligible document even if the user never requests a completion. Existing warm-up sends a fixed string. A future prototype should require explicit consent, respect file exclusions, limit input size, keep summaries in memory and discard results from outdated document versions.
+
+## How we tested
+
+These 0.4.0 experiments run outside the extension. Across both checkpoints we recorded 7,402 foreground completion requests, excluding warm-ups, summary requests and reused results. We used the OpenInline 0.3.0 prompt builder, streaming client and stopping rules directly. We ran [Qwen2.5-Coder 1.5B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit/tree/3f5e9928d58e9fc4071265862aa220cfd4258ab8) and [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit/tree/cab20e400ce53ba487d9403ad7fddc3db793277b) separately on an M5 Ultra Mac Studio with 256 GB of memory. The local oMLX server used one request slot, no paged cache and ordinary decoding. We used temperature zero, a 3-second completion timeout, the responsive context preset and limits of 128 Go tokens or 24 Markdown tokens. There was no editor, cross-file definition lookup or suggestion cache in the request path.
+
+We removed the target before constructing any summary, outline or expanded window. For the generated summary, the non-FIM request used the whole remaining file and asked the same model for a one-sentence description. We allowed up to 48 tokens and kept the first sentence or available fragment. A summary was generated once per gap and reused across prompt variants. This simulates a cache hit. The timing tests issued fresh background requests to simulate misses.
+
+- **Corpus.** We sampled 80 files from 58 repositories in the [512-gap Go set](../README.md#base-models-for-go-completion), with 20 per size band (1,000–3,499, 3,500–6,999, 7,000–12,999 and 13,000–21,999 characters after removing the target). The local prompt omitted some text in 63 cases. The 60 [Markdown cases](../markdown/README.md) include 12 short examples, 18 passages and 30 holdouts. All fit in the local window.
+- **Replication.** We selected one Go file from each of the other 61 repositories. We also removed 24 phrases from eight OpenInline documents at the 0.3.0 merge. We separated special-token delimiters in the documentation to keep them literal. The gaps in each document share context. Two controls isolate the effect of adding a file marker and name (`filename`) or including an empty summary file (`empty`).
+- **Intent and transfer.** Each language has 12 pairs of identical gaps with opposing requests. The first set deliberately supplies hints, conventions and examples that can include the target. The transfer set supplies Go test expectations or a different Markdown example with the same desired format. These are simulated inputs. The benchmark does not read editor history or discover project files.
+- **Distant context.** We changed one name near the top of a synthetic file while keeping the local prompt identical. Twelve pairs per language use repeated boilerplate to put that name outside the window. Stale variants substitute the other file’s context. These probes isolate recall of a specific name.
+- **Extended context.** We tried a summary as an inline comment (`inline`), the file opening (`top`), up to three distant lines sharing words with the cursor context (`related`), the opening and those lines (`hybrid`), and the extended preset (`long`). The repeated baseline produced identical suggestions on all 140 original cases for each model.
+- **Timing.** We replayed 24 Go gaps per model. A background request started 50 ms before the completion. We let it run, cancelled it when typing started, or cancelled three successive requests 50 ms apart to simulate switching files. We also measured the baseline and a previously cached summary.
+
+Go matches require the whole reconstructed file to match the reference after `gofmt`. A match does not establish that a suggestion compiles or behaves correctly. Markdown matches ignore differences in whitespace. For the 60-case Markdown set, one AI reviewer also counted usable alternatives that fit without editing or unsupported claims. We retained earlier grades for identical insertions and reviewed new distinct answers without model or strategy labels. This subjective check cannot predict user acceptance.
+
+Each within-suite comparison uses the same gaps and rotates the order of strategies. Timings measure warm requests through the final suggestion, excluding rendering, editor debounce and grading. Summary generation is timed separately. Server memory is the macOS process’s physical footprint sampled every 100 ms, in decimal GB. Results from these small samples should guide further testing rather than predict results on another machine.
+
+## Reproduce
+
+Build with `npm ci --ignore-scripts` and `npm run build`. Start one checkpoint on a loopback server. Use its exact model ID. Go scoring needs `gofmt`. To reproduce the corpus, follow the [Go snapshot instructions](../README.md#reproduce-the-512-cases) to set up `$DATA` and its Python environment. Set `$MODEL` to the server’s model ID. Replication needs the 0.3.0 merge commit in the local Git history.
+
+```sh
+node benchmarks/context/check.cjs
+OUT=$(mktemp -d)
+"$DATA/venv/bin/python" benchmarks/heldout/reconstruct.py "$DATA" > "$OUT/gaps.json"
+node benchmarks/context/check.cjs --go < "$OUT/gaps.json"
+for suite in corpus replication intent transfer distant timing extended; do
+  node benchmarks/context/run.cjs http://127.0.0.1:8000/v1 "$MODEL" "$suite" \
+    < "$OUT/gaps.json" > "$OUT/$suite.jsonl"
+done
+```
+
+The three synthetic suites (`intent`, `transfer`, `distant`) can run without the snapshot. The other suites send full gap-removed files to the local server. Use only the pinned public inputs. The runner outputs measurements and short digests, omitting file contents, generated summaries and completions. Keep raw data outside the repository. In the recorded extended trials, identical prompts reused an earlier answer and only fresh requests contributed to timing. The standalone runner regenerates them.
+
+[Aggregate results](results.tsv) list matches, wins and losses against the same cases without extra context, plus median and 95th percentile latency. The extended trials use a fresh baseline (`repeat`). [Paired results](paired.tsv) list matching strategies per gap. See [prompt construction](prompts.cjs) for the exact text and marker placement.

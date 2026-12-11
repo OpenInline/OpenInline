@@ -1,0 +1,290 @@
+[
+  {
+    "id": "mask1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestCombine(t *testing.T) {\n\tif got := Combine(6, 3); got != 7 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "pick1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestChoose(t *testing.T) {\n\tif got := Choose(7, 11); got != 11 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "match0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestMatch(t *testing.T) {\n\tif got := Match(\"arcade\", \"arc\"); got != true {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "edge1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestClean(t *testing.T) {\n\tif got := Clean(\" hi \"); got != \" hi \" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt7-0",
+    "left": "## Ticket\n\nUse the label Network Access.\n\nSlug: ",
+    "right": "\n\n## Details",
+    "example": "Slug: file-upload",
+    "hint": "Use lowercase kebab case.",
+    "answer": "network-access"
+  },
+  {
+    "id": "join1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestCombine(t *testing.T) {\n\tif got := Combine([]string{\"x\", \"y\"}); got != \"x/y\" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt9-0",
+    "left": "# Form\n\nThe item count is seven.\n\nCount: ",
+    "right": "\n\n## Follow-up",
+    "example": "Count: 3",
+    "hint": "Use ordinary digits.",
+    "answer": "7"
+  },
+  {
+    "id": "buffer0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestSize(t *testing.T) {\n\tif got := Size(make([]byte, 3, 8)); got != 3 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "pos0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestPosition(t *testing.T) {\n\tif got := Position(\"ababa\", \"b\"); got != 1 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt2-0",
+    "left": "# Deployment\n\nThe release number is 3.7.2.\n\nTag: ",
+    "right": "\n\n## Verification",
+    "example": "Tag: v2.4.0",
+    "hint": "Prefix the version with v.",
+    "answer": "v3.7.2"
+  },
+  {
+    "id": "fmt1-0",
+    "left": "# Task\n\nThe ticket number is 47.\n\nIssue: ",
+    "right": "\n\n## Notes",
+    "example": "Issue: PROJ-123",
+    "hint": "Use PROJ- followed by the number.",
+    "answer": "PROJ-47"
+  },
+  {
+    "id": "fmt10-0",
+    "left": "# Checklist\n\nThe file is called server.log.\n\nFile: ",
+    "right": "\n\n## Owner",
+    "example": "File: `client.log`",
+    "hint": "Wrap filenames in backticks.",
+    "answer": "`server.log`"
+  },
+  {
+    "id": "fmt9-1",
+    "left": "# Form\n\nThe item count is seven.\n\nCount: ",
+    "right": "\n\n## Follow-up",
+    "example": "Count: 003",
+    "hint": "Pad to three digits with leading zeroes.",
+    "answer": "007"
+  },
+  {
+    "id": "fmt3-1",
+    "left": "## Plan\n\nBudget is 85 dollars.\n\nCost: ",
+    "right": "\n\n## Assumptions",
+    "example": "Cost: 25 USD",
+    "hint": "Use a trailing ISO currency code.",
+    "answer": "85 USD"
+  },
+  {
+    "id": "fmt6-0",
+    "left": "# Log\n\nThe job starts at 3 in the afternoon.\n\nStart time: ",
+    "right": "\n\n## Details",
+    "example": "Start time: 14:00",
+    "hint": "Use a 24-hour clock.",
+    "answer": "15:00"
+  },
+  {
+    "id": "fmt11-0",
+    "left": "## Milestone\n\nThe team finished 9 out of 15 tasks.\n\nProgress: ",
+    "right": "\n\n## Risks",
+    "example": "Progress: 2/8",
+    "hint": "Use a slash between counts.",
+    "answer": "9/15"
+  },
+  {
+    "id": "fmt10-1",
+    "left": "# Checklist\n\nThe file is called server.log.\n\nFile: ",
+    "right": "\n\n## Owner",
+    "example": "File: **client.log**",
+    "hint": "Wrap filenames in double asterisks.",
+    "answer": "**server.log**"
+  },
+  {
+    "id": "fmt4-0",
+    "left": "# Status\n\nThe build took 43 seconds.\n\nDuration: ",
+    "right": "\n\n## Next steps",
+    "example": "Duration: 17s",
+    "hint": "Use s without a space.",
+    "answer": "43s"
+  },
+  {
+    "id": "fmt11-1",
+    "left": "## Milestone\n\nThe team finished 9 out of 15 tasks.\n\nProgress: ",
+    "right": "\n\n## Risks",
+    "example": "Progress: 2 of 8",
+    "hint": "Use the word of between counts.",
+    "answer": "9 of 15"
+  },
+  {
+    "id": "base1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestEncode(t *testing.T) {\n\tif got := Encode(31); got != \"11111\" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt1-1",
+    "left": "# Task\n\nThe ticket number is 47.\n\nIssue: ",
+    "right": "\n\n## Notes",
+    "example": "Issue: #123",
+    "hint": "Prefix ticket numbers with a hash.",
+    "answer": "#47"
+  },
+  {
+    "id": "join0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestCombine(t *testing.T) {\n\tif got := Combine([]string{\"x\", \"y\"}); got != \"x,y\" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "case0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestNormalize(t *testing.T) {\n\tif got := Normalize(\"aBc\"); got != \"ABC\" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "case1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestNormalize(t *testing.T) {\n\tif got := Normalize(\"aBc\"); got != \"abc\" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt6-1",
+    "left": "# Log\n\nThe job starts at 3 in the afternoon.\n\nStart time: ",
+    "right": "\n\n## Details",
+    "example": "Start time: 2:00 PM",
+    "hint": "Use a 12-hour clock with AM or PM.",
+    "answer": "3:00 PM"
+  },
+  {
+    "id": "edge0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestClean(t *testing.T) {\n\tif got := Clean(\" hi \"); got != \"hi\" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "time1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestInterval(t *testing.T) {\n\tif got := Interval().Nanoseconds(); got != 300000000000 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "mask0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestCombine(t *testing.T) {\n\tif got := Combine(6, 3); got != 2 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt8-1",
+    "left": "# Survey\n\nThe response rate is 62 percent.\n\nResponse rate: ",
+    "right": "\n\n## Notes",
+    "example": "Response rate: 18 percent",
+    "hint": "Spell out percent.",
+    "answer": "62 percent"
+  },
+  {
+    "id": "buffer1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestSize(t *testing.T) {\n\tif got := Size(make([]byte, 3, 8)); got != 8 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt2-1",
+    "left": "# Deployment\n\nThe release number is 3.7.2.\n\nTag: ",
+    "right": "\n\n## Verification",
+    "example": "Tag: release-2.4.0",
+    "hint": "Prefix the version with release-.",
+    "answer": "release-3.7.2"
+  },
+  {
+    "id": "fmt5-0",
+    "left": "# Notes\n\nOwner name is Sam Brown.\n\nAssigned to: ",
+    "right": "\n\n## Scope",
+    "example": "Assigned to: Kim Lee",
+    "hint": "Put given names first.",
+    "answer": "Sam Brown"
+  },
+  {
+    "id": "pick0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestChoose(t *testing.T) {\n\tif got := Choose(7, 11); got != 7 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "round1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestAdjust(t *testing.T) {\n\tif got := Adjust(3.4); got != 3 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt8-0",
+    "left": "# Survey\n\nThe response rate is 62 percent.\n\nResponse rate: ",
+    "right": "\n\n## Notes",
+    "example": "Response rate: 18%",
+    "hint": "Use a percent sign.",
+    "answer": "62%"
+  },
+  {
+    "id": "fmt0-1",
+    "left": "# Meeting\n\nThe review is on 8 March 2027.\n\nDate: ",
+    "right": "\n\n## Agenda",
+    "example": "Date: 02/17/2026",
+    "hint": "Write dates as MM/DD/YYYY.",
+    "answer": "03/08/2027"
+  },
+  {
+    "id": "number1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestTransform(t *testing.T) {\n\tif got := Transform(9); got != 3 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt0-0",
+    "left": "# Meeting\n\nThe review is on 8 March 2027.\n\nDate: ",
+    "right": "\n\n## Agenda",
+    "example": "Date: 2026-02-17",
+    "hint": "Write dates as YYYY-MM-DD.",
+    "answer": "2027-03-08"
+  },
+  {
+    "id": "fmt5-1",
+    "left": "# Notes\n\nOwner name is Sam Brown.\n\nAssigned to: ",
+    "right": "\n\n## Scope",
+    "example": "Assigned to: Lee, Kim",
+    "hint": "Write family name, comma, then given name.",
+    "answer": "Brown, Sam"
+  },
+  {
+    "id": "fmt4-1",
+    "left": "# Status\n\nThe build took 43 seconds.\n\nDuration: ",
+    "right": "\n\n## Next steps",
+    "example": "Duration: 17 seconds",
+    "hint": "Spell out seconds.",
+    "answer": "43 seconds"
+  },
+  {
+    "id": "match1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestMatch(t *testing.T) {\n\tif got := Match(\"arcade\", \"arc\"); got != false {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt3-0",
+    "left": "## Plan\n\nBudget is 85 dollars.\n\nCost: ",
+    "right": "\n\n## Assumptions",
+    "example": "Cost: $25",
+    "hint": "Use a leading dollar sign.",
+    "answer": "$85"
+  },
+  {
+    "id": "number0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestTransform(t *testing.T) {\n\tif got := Transform(9); got != 9 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "round0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestAdjust(t *testing.T) {\n\tif got := Adjust(3.4); got != 4 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "time0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestInterval(t *testing.T) {\n\tif got := Interval().Nanoseconds(); got != 5000000 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "base0",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestEncode(t *testing.T) {\n\tif got := Encode(31); got != \"1f\" {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  },
+  {
+    "id": "fmt7-1",
+    "left": "## Ticket\n\nUse the label Network Access.\n\nSlug: ",
+    "right": "\n\n## Details",
+    "example": "Slug: file_upload",
+    "hint": "Use lowercase snake case.",
+    "answer": "network_access"
+  },
+  {
+    "id": "pos1",
+    "test": "package demo\n\nimport \"testing\"\n\nfunc TestPosition(t *testing.T) {\n\tif got := Position(\"ababa\", \"b\"); got != 3 {\n\t\tt.Fatalf(\"unexpected result: %v\", got)\n\t}\n}"
+  }
+]
