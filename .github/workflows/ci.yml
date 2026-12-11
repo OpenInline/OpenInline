@@ -118,13 +118,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/macos-capacity.cjs select
-      - if: steps.queue.outputs.runner == 'arm'
+      - if: steps.queue.outputs.worker
         run: echo "$GITHUB_SHA" > macos-source.txt
       - id: claim
-        if: steps.queue.outputs.runner == 'arm'
+        if: steps.queue.outputs.worker
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-source-${{ steps.queue.outputs.worker }}
+          name: macos-${{ steps.queue.outputs.runner }}-${{ steps.queue.outputs.worker }}
           path: macos-source.txt
           if-no-files-found: error
           retention-days: 1
@@ -137,10 +137,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-    # Only Intel takes the companion's concurrency group, canceling its reservation.
-    concurrency:
-      group: ${{ github.run_attempt == '1' && needs.macos-queue.outputs.runner == 'intel' && needs.macos-queue.outputs.worker && format('openinline-arm-{0}', needs.macos-queue.outputs.worker) || format('openinline-mac-result-{0}-{1}', github.run_id, github.run_attempt) }}
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

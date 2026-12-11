@@ -1,5 +1,5 @@
 // The parent and the ARM companion run on the same push or pull_request event.
-// All API calls are read-only. Only the parent can grant its VSIX to a worker.
+// Test jobs use read-only APIs. Only the trusted cleanup workflow changes a run.
 const { execFileSync } = require("node:child_process");
 const { appendFileSync } = require("node:fs");
 const { setTimeout: sleep } = require("node:timers/promises");
@@ -14,6 +14,9 @@ function sameEvent(run, other) {
     other.event === run.event &&
     other.head_sha === run.head_sha &&
     other.head_branch === run.head_branch &&
+    (!run.pull_requests?.length ||
+      !other.pull_requests?.length ||
+      other.pull_requests.some((pr) => run.pull_requests.some((source) => source.id === pr.id))) &&
     other.head_repository?.id === run.head_repository.id &&
     Math.abs(Date.parse(other.created_at) - Date.parse(run.created_at)) < 60_000
   );
@@ -91,6 +94,63 @@ async function poll(read) {
   }
 }
 
+// A canceled check is red in GitHub's aggregate PR status. After Intel has passed,
+// retire a still-queued worker and rerun its bookkeeping so the unused ARM check
+// ends as skipped. Never rerequest a worker that received an ARM grant.
+async function settle(parent, get, post, wait = sleep) {
+  if (
+    parent.conclusion !== "success" ||
+    !["push", "pull_request"].includes(parent.event) ||
+    ![".github/workflows/ci.yml", ".github/workflows/release.yml"].includes(parent.path)
+  )
+    return;
+  if (
+    !jobs(get, parent).some(
+      (j) =>
+        /^(checks \/ )?macOS editor$/.test(j.name) &&
+        j.conclusion === "success" &&
+        j.labels.length === 1 &&
+        j.labels[0] === "macos-26-intel",
+    )
+  )
+    return;
+  const { artifacts } = get(`actions/runs/${parent.id}/artifacts?per_page=100`);
+  const tickets = artifacts.filter((a) => !a.expired && /^macos-intel-\d+-1$/.test(a.name));
+  if (tickets.length !== 1 || artifacts.some((a) => a.name.startsWith("macos-arm-"))) return;
+  const [, , id] = tickets[0].name.split("-");
+  const path = `actions/runs/${id}`;
+  let worker = get(path);
+  if (worker.path !== workerPath || worker.run_attempt !== 1 || !sameEvent(parent, worker)) return;
+  const arm = jobs(get, worker).find((j) => j.name === "Apple silicon");
+  if (!arm) return;
+  if (worker.status !== "completed") {
+    // An assigned worker sees the Intel ticket and exits on its own.
+    if (arm.runner_id || arm.runner_name) return;
+    if (arm.status !== "queued") return;
+    try {
+      post(`${path}/cancel`);
+    } catch (error) {
+      if (get(path).status !== "completed") throw error;
+    }
+    for (let i = 0; i < 24 && worker.status !== "completed"; i++) {
+      await wait(5000);
+      worker = get(path);
+    }
+    if (worker.status !== "completed") throw Error("Timed out retiring the ARM reservation");
+  }
+  const final = jobs(get, worker).find((j) => j.name === "Apple silicon");
+  if (
+    worker.run_attempt === 1 &&
+    final?.conclusion === "cancelled" &&
+    !final.steps?.some(
+      (s) => s.name.startsWith("Test claimed VSIX") && s.conclusion && s.conclusion !== "skipped",
+    )
+  ) {
+    post(`${path}/rerun`);
+    console.log(`Retired unused ARM reservation ${id} after Intel passed for run ${parent.id}.`);
+  }
+}
+
 async function main(mode) {
   const env = process.env;
   const get = (path) =>
@@ -98,6 +158,12 @@ async function main(mode) {
       execFileSync("gh", ["api", `repos/${env.GITHUB_REPOSITORY}/${path}`], { encoding: "utf8" }),
     );
   const output = (key, value) => appendFileSync(env.GITHUB_OUTPUT, `${key}=${value}\n`);
+  if (mode === "settle") {
+    if (!/^\d+$/.test(env.SOURCE_RUN)) throw Error("Missing parent run ID");
+    return settle(get(`actions/runs/${env.SOURCE_RUN}`), get, (path) => {
+      execFileSync("gh", ["api", "--method", "POST", `repos/${env.GITHUB_REPOSITORY}/${path}`]);
+    });
+  }
   const run = get(`actions/runs/${env.GITHUB_RUN_ID}`);
   const workerKey = (r) => `${r.id}-${r.run_attempt}`;
   if (mode === "select") {
@@ -133,11 +199,12 @@ async function main(mode) {
   } else if (mode === "source") {
     const parentId = env.SOURCE_RUN;
     if (!/^\d+$/.test(parentId)) throw Error("Missing source run");
-    const name = `macos-source-${workerKey(run)}`;
+    const key = workerKey(run);
     const claim = await poll(() => {
-      const { artifacts } = get(`actions/runs/${parentId}/artifacts?name=${name}`);
-      const artifact = artifacts.find((a) => a.name === name && !a.expired);
+      const { artifacts } = get(`actions/runs/${parentId}/artifacts?per_page=100`);
+      const artifact = artifacts.find((a) => a.name === `macos-arm-${key}` && !a.expired);
       if (artifact) return artifact;
+      if (artifacts.some((a) => a.name === `macos-intel-${key}`)) return null;
       if (get(`actions/runs/${parentId}`).status === "completed") return null;
     });
     if (claim) {
@@ -162,4 +229,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { choose, requirePassed, sibling };
+module.exports = { choose, requirePassed, sibling, settle };

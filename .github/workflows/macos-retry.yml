@@ -1,0 +1,29 @@
+name: Retire unused macOS reservation
+on:
+  workflow_run:
+    workflows: ["Extension checks", "Draft verified preview"]
+    types: [completed]
+permissions: {}
+jobs:
+  retire:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.path == '.github/workflows/ci.yml' ||
+       github.event.workflow_run.path == '.github/workflows/release.yml')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      # workflow_run is privileged. Execute only the default branch script.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/macos-capacity.cjs
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+        run: node scripts/macos-capacity.cjs settle

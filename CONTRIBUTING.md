@@ -25,7 +25,7 @@ The editor test installs the VSIX into a temporary profile and opens a sample Go
 - For the optional billable OpenAI editor test, follow the [Responses pilot instructions](benchmarks/openai/README.md#packaged-vs-code-pilot).
 - To refresh the screenshots, set `OPENINLINE_SCREENSHOT` and `OPENINLINE_DASHBOARD` to temporary PNG paths. Review the captures before copying them to `assets/`.
 
-The **macOS editor** check prefers Apple silicon. Once the VSIX is ready, CI allows six minutes for a queued `macos-latest` runner. If it is still unassigned, Intel (`macos-26-intel`) takes over and tests the same VSIX. The separate [Apple silicon run](.github/workflows/macos-arm.yml) can show **Canceled** after a handoff. A passing Intel test makes the main check green. A test failure on either architecture fails CI and blocks a release draft.
+The **macOS editor** check prefers Apple silicon. Once the VSIX is ready, CI allows six minutes for a queued `macos-latest` runner. If it is still unassigned, Intel (`macos-26-intel`) takes over and tests the same VSIX. After Intel passes, the [cleanup workflow](.github/workflows/macos-retry.yml) retires any outstanding Apple silicon reservation. The PR shows a passing macOS check and an unused ARM test can show **Skipped**. A test failure on either architecture fails CI and blocks a release draft.
 
 Manually rerunning a failed macOS check uses Intel because GitHub reruns only the selected workflow. A new push or PR revision requests Apple silicon again.
 
