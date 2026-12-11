@@ -1,9 +1,13 @@
 // Only run the checked-in reference programs. The model runner never executes suggestions.
 const { execFileSync } = require("node:child_process");
 const { mkdtempSync, writeFileSync, rmSync } = require("node:fs");
-const { join } = require("node:path");
+const { dirname, join } = require("node:path");
 const { tmpdir } = require("node:os");
 const assert = require("node:assert/strict");
+
+// TypeScript 7 exposes its package manifest but no longer exports the bin/tsc subpath.
+const manifest = require.resolve("typescript/package.json");
+const compiler = join(dirname(manifest), require(manifest).bin.tsc);
 
 function check(language, example) {
   const { source, answer, check } = example;
@@ -35,7 +39,7 @@ function check(language, example) {
         write("demo.ts", "export {};\n" + test);
         run(
           process.execPath,
-          require.resolve("typescript/bin/tsc"),
+          compiler,
           "--strict",
           "--skipLibCheck",
           "--target",
@@ -44,13 +48,16 @@ function check(language, example) {
           "commonjs",
           "demo.ts",
         );
-      } else write("demo.js", test);
+      } else {
+        write("demo.js", test);
+      }
       run(process.execPath, "demo.js");
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
 for (const language of ["typescript", "nodejs", "python", "java"]) {
   const cases = [
     ...require("./" + language + ".json"),
