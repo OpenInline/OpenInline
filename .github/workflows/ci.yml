@@ -41,6 +41,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-vsix
+          overwrite: true
           path: |
             openinline.vsix
             openinline.vsix.sha256
@@ -62,7 +63,7 @@ jobs:
     timeout-minutes: 15
     env:
       CODE_VERSION: ${{ matrix.version }}
-    steps: &editor-steps
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -87,16 +88,6 @@ jobs:
           export CODE_BINARY="$RUNNER_TEMP/VSCode-linux-x64/code"
           export CODE_CLI="$RUNNER_TEMP/VSCode-linux-x64/bin/code"
           xvfb-run -a node test/editor/run.cjs
-      - name: Test the packaged extension on macOS
-        if: runner.os == 'macOS'
-        run: |
-          shasum -a 256 -c openinline.vsix.sha256
-          curl -fsSL --retry 3 "https://update.code.visualstudio.com/$CODE_VERSION/darwin-universal/stable" -o "$RUNNER_TEMP/code.zip"
-          ditto -xk "$RUNNER_TEMP/code.zip" "$RUNNER_TEMP/vscode"
-          export CODE_CLI="$RUNNER_TEMP/vscode/Visual Studio Code.app/Contents/Resources/app/bin/code"
-          export CODE_BINARY="$RUNNER_TEMP/vscode/Visual Studio Code.app/Contents/MacOS/Code"
-          if [ ! -x "$CODE_BINARY" ]; then export CODE_BINARY="$(dirname "$CODE_BINARY")/Electron"; fi
-          node test/editor/run.cjs
       - name: Test the packaged extension on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -106,37 +97,57 @@ jobs:
           $env:CODE_BINARY = "$env:RUNNER_TEMP/vscode/Code.exe"
           node test/editor/run.cjs
 
-  # Rerunning this job also reruns its macOS dependent with the original VSIX.
-  macos-runner:
+  macos-queue:
     name: Select macOS runner
+    needs: package
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
       checks: read
     outputs:
-      label: ${{ steps.select.outputs.label || 'macos-latest' }}
+      runner: ${{ steps.queue.outputs.runner }}
+      worker: ${{ steps.queue.outputs.worker }}
+      claim: ${{ steps.claim.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.run_attempt == '2'
         with:
           persist-credentials: false
-      - id: select
+      - id: queue
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$GITHUB_RUN_ATTEMPT" = 2 ]; then
-            node scripts/macos-capacity.cjs select
-          else
-            echo "label=macos-latest" >> "$GITHUB_OUTPUT"
-          fi
+        run: node scripts/macos-capacity.cjs select
+      - if: steps.queue.outputs.worker
+        run: echo "$GITHUB_SHA" > macos-source.txt
+      - id: claim
+        if: steps.queue.outputs.worker
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-${{ steps.queue.outputs.runner }}-${{ steps.queue.outputs.worker }}
+          path: macos-source.txt
+          if-no-files-found: error
+          retention-days: 1
 
   macos:
-    needs: [package, macos-runner]
-    name: editor (${{ needs.macos-runner.outputs.label }}, latest)
-    runs-on: ${{ needs.macos-runner.outputs.label }}
-    timeout-minutes: 15
-    env:
-      CODE_VERSION: latest
-    steps: *editor-steps
+    name: macOS editor
+    needs: macos-queue
+    runs-on: ${{ (github.run_attempt != '1' || needs.macos-queue.outputs.runner == 'intel') && 'macos-26-intel' || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: github.run_attempt != '1' || needs.macos-queue.outputs.runner == 'intel'
+        uses: ./.github/actions/macos-editor
+        with:
+          source-run: ${{ github.run_id }}
+      - if: github.run_attempt == '1' && needs.macos-queue.outputs.runner == 'arm'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARM_WORKER: ${{ needs.macos-queue.outputs.worker }}
+          ARM_CLAIM: ${{ needs.macos-queue.outputs.claim }}
+        run: node scripts/macos-capacity.cjs result
