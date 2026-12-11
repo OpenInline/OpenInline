@@ -17,4 +17,7 @@ module.exports = {
   "block.go": "package demo\nfunc G() {\n\t|",
   "adaptive.go": "package demo\nfunc H(s string) int {\n\treturn len(|\n}\n",
   "after.go": "package demo\nfunc add(a,b int) int { return a +| }",
+  "guided.go": "package demo\nfunc add(a, b int) int {\n\treturn a +|",
+  "guided-guard.go":
+    "package demo\nfunc tiles(n int) int {\n\tif n == 1 {\n\t\treturn 2\n\t}\n\n\t|",
 };

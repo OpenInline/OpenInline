@@ -1,6 +1,7 @@
 const vs = require("vscode");
 const assert = require("node:assert/strict");
 const { cmd, uri, mark } = require("./fixture.cjs");
+const goSamples = require("./go-samples.cjs");
 
 async function projectSchema() {
   const project = uri(".openinline.json");
@@ -22,7 +23,9 @@ async function projectSchema() {
 
 async function guided(test, file, source, convention, instruction, answer, example) {
   const { change, requests, until, offer } = test;
-  const { editor, doc } = await test.open(file, source);
+  const seeded = Object.hasOwn(goSamples, file);
+  const { editor, doc } = await test.open(file, seeded ? undefined : source);
+  assert.equal(doc.getText(), source, file);
   await test.focus(editor, doc.positionAt(source.length));
   const prior = requests.length;
   const other = "Other language convention";
@@ -92,13 +95,12 @@ async function instructions(test) {
   await guided(
     test,
     "guided.go",
-    "package demo\nfunc add(a, b int) int {\n\treturn a +",
+    goSamples["guided.go"].split("|")[0],
     "Use the arguments",
     "Add the second value",
     " b",
   );
-  const afterGuard =
-    "package demo\nfunc tiles(n int) int {\n\tif n == 1 {\n\t\treturn 2\n\t}\n\n\t";
+  const [afterGuard] = goSamples["guided-guard.go"].split("|");
   const nextGuard = "Return 5 for tile 4";
   const guardPrompt = await guided(
     test,
