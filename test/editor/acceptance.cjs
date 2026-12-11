@@ -101,14 +101,20 @@ async function guardPicker(test) {
     mock.reply = "unexpectedSecondRequest";
     const expected = choice === "full" ? both : first;
     await mark("bounds-" + choice);
-    await until(() => doc.getText() === left + expected + right, "Tab accepting " + choice);
+    const prompt = requests[before].prompt;
+    const assertSingleRequest = () => {
+      const matching = requests.slice(before).filter((request) => request.prompt === prompt);
+      assert.equal(matching.length, 1, "cycling the offered choices: " + choice);
+    };
+    await until(() => {
+      assertSingleRequest();
+      return doc.getText() === left + expected + right;
+    }, "Tab accepting " + choice);
     await until(
       () => metrics().acceptedChars === chars + expected.length - (automatic ? 1 : 0),
       choice + " accepted length",
     );
-    const prompt = requests[before].prompt;
-    const matching = requests.slice(before).filter((request) => request.prompt === prompt);
-    assert.equal(matching.length, 1, "cycling the offered choices");
+    assertSingleRequest();
     if (automatic) await change("autoTrigger", false);
     await cmd("undo");
     await until(() => doc.getText() === left + (automatic ? "i" : "") + right, "undo bounds edit");

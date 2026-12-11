@@ -43,7 +43,9 @@ exports.run = async () => {
     if (process.env.OPENINLINE_EDITOR_BENCH === "1") {
       await run(typing, { ...manual, definitions: false });
     } else {
-      await run(guardPicker, { ...manual, completionCache: false });
+      // A sibling Go document closing can invalidate the offer between showing
+      // it and cycling it. The definitions scenario tests cross-file changes.
+      await run(guardPicker, { ...manual, definitions: false, completionCache: false });
     }
 
     await run(go, manual);
