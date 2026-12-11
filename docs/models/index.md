@@ -20,6 +20,7 @@ OpenInline’s MIT license covers the extension. Model weights have separate ter
 | --- | --- | --- |
 | Qwen2.5-Coder 1.5B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B/blob/main/LICENSE) | `qwen` |
 | Qwen2.5-Coder 7B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-7B/blob/main/LICENSE) | `qwen` |
+| Qwen2.5-Coder 14B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-14B/blob/main/LICENSE) | `qwen` |
 | IBM Granite 3B Code | [Apache 2.0](https://huggingface.co/ibm-granite/granite-3b-code-base) | `starcoder` |
 | Qwen2.5-Coder 3B | [Qwen Research](https://huggingface.co/Qwen/Qwen2.5-Coder-3B/blob/main/LICENSE) | `qwen` |
 

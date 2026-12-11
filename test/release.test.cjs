@@ -28,6 +28,7 @@ test("documentation links resolve to local files and headings", () => {
     "CONTRIBUTING.md",
     "RELEASING.md",
     "benchmarks/README.md",
+    "benchmarks/preview-0.5/README.md",
     "benchmarks/go-functional/README.md",
     "benchmarks/go-functional/results.md",
     "benchmarks/heldout/behavior/README.md",
@@ -687,4 +688,75 @@ test("Markdown checkpoint results use the same 60 writing gaps", () => {
     ];
     assert.ok(text.includes("| " + cells.join(" | ") + " |"), name);
   }
+});
+
+test("additional-language scorecard uses the same 27 cases for each model", () => {
+  const rows = fs
+    .readFileSync("benchmarks/preview-0.5/context-language.tsv", "utf8")
+    .trimEnd()
+    .split("\n")
+    .slice(1)
+    .map((line) => line.split("\t"));
+  for (const [model, label] of [
+    ["small", "1.5B 8-bit"],
+    ["large", "7B 4-bit"],
+  ]) {
+    const scores = [];
+    for (const language of ["typescript", "javascript", "python", "java"]) {
+      const cases = rows.filter(
+        (r) =>
+          r[0] === "confirmation" && r[1] === model && r[2] === language && r[4] === "baseline",
+      );
+      assert.equal(cases.length, 27);
+      assert.equal(new Set(cases.map((r) => r[3])).size, 27);
+      assert.ok(cases.every((r) => ["passed", "failed"].includes(r[7])));
+      scores.push(cases.filter((r) => r[7] === "passed").length);
+    }
+    checkSiteRow([label, ...scores]);
+  }
+});
+
+test("local model comparison pairs modes on identical Go and Markdown gaps", () => {
+  const dir = "benchmarks/preview-0.5/";
+  const lines = fs
+    .readFileSync(dir + "local-models.tsv", "utf8")
+    .trimEnd()
+    .split("\n")
+    .slice(1);
+  const markdown = require("../benchmarks/preview-0.5/fixtures.cjs").markdownCases();
+  const ids = {
+    go: require("../benchmarks/heldout/behavior/correctness-v1.json").map((row) => String(row.id)),
+    markdown: markdown.map((row) => row.id),
+  };
+  const groups = new Map();
+  for (const line of lines) {
+    const [name, mode, language, id, grade, first, ready] = line.split("\t");
+    const key = [name, mode, language].join("/");
+    if (!groups.has(key)) groups.set(key, new Set());
+    const seen = groups.get(key);
+    assert.ok(
+      !seen.has(id) && grade && Number.isFinite(Number(ready)) && Number(ready) > 0,
+      key + "/" + id,
+    );
+    if (first) assert.ok(Number(first) <= Number(ready), key + "/" + id);
+    seen.add(id);
+  }
+  const models = [
+    ["Qwen2.5-Coder 1.5B Q8", ["fim"]],
+    ["Qwen2.5-Coder 7B Q4", ["fim"]],
+    ["Qwen3.5 4B Q6", ["fim", "responses", "example"]],
+    ["Qwen3.5 9B Q4", ["fim", "responses", "example"]],
+    ["Qwen3.5 Base 4B Q6", ["fim", "responses"]],
+    ["Qwen3.5 Base 9B Q4", ["fim", "responses"]],
+  ];
+  for (const [model, modes] of models) {
+    for (const mode of modes) {
+      for (const [language, wanted] of Object.entries(ids)) {
+        const key = [model, mode, language].join("/");
+        assert.deepEqual(groups.get(key), new Set(wanted), key);
+        groups.delete(key);
+      }
+    }
+  }
+  assert.equal(groups.size, 0);
 });

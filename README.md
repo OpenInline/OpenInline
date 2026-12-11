@@ -73,7 +73,7 @@ Your server receives text around the cursor, including unsaved edits, and may lo
 
 **Can I keep using GitHub Copilot?** Yes. Keep chat enabled. If suggestions compete, disable one provider’s inline completions for Go.
 
-**How much memory do I need?** In our Go tests with 8-bit Qwen2.5-Coder Base models, oMLX peaked at 3.27 GB for 1.5B and 9.68 GB for 7B. [Compare disk space and server memory](https://docs.openinline.dev/providers/#how-much-memory-do-i-need) or [see full benchmarks for more models](https://docs.openinline.dev/performance/results/#base-model-comparison).
+**How much memory do I need?** In our 512-gap Go test, oMLX peaked at 3.32 GB with Qwen2.5-Coder 1.5B 8-bit and 5.95 GB with 7B 4-bit. [Compare disk space and server memory](https://docs.openinline.dev/providers/#how-much-memory-do-i-need) or [see full benchmarks for more models](https://docs.openinline.dev/performance/results/#go-correctness-and-latency).
 
 [Full FAQ](https://docs.openinline.dev/faq/) · [Troubleshooting](https://docs.openinline.dev/troubleshooting/)
 

@@ -52,6 +52,17 @@ We tested caching separately on the research-licensed Qwen2.5-Coder 3B with one 
 
 To switch back, stop the test server and restart the original command. If other clients share your server, keep enough request slots for them. Raising the limit from one to eight had little effect on a single client.
 
+## Burst Decode for short suggestions
+
+If this server mainly handles autocomplete, try **Burst Decode → Off** in oMLX’s server settings. In the tested build, Balanced lets the server group up to about 100 ms of decoding work for a single request. A shorter burst lets OpenInline see the next chunk and stop generation sooner.
+
+| Qwen2.5-Coder | Median Go insertion, Balanced → Off | Correct within 250 ms, Balanced → Off |
+| --- | ---: | ---: |
+| 1.5B 8-bit | 161 → 106 ms | 44 → 48 of 107 |
+| 7B 4-bit | 287 → 250 ms | 15 → 30 of 107 |
+
+Each model returned identical text in all three modes tested (Balanced, Light and Off), on 107 Go gaps and 24 additional-language gaps. For a server shared with chat or batch jobs, measure those workloads before changing its setting. [All timings and setup](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/preview-0.5#omlx-burst-decode)
+
 ## Speculative decoding
 
 oMLX 0.8.5 can [copy tokens from earlier in the prompt](https://github.com/jundot/omlx/blob/f7a8136f5166d33813c5a663e4cd8fbfc7806c01/omlx/patches/mlx_lm_mtp/context_copy.py) to propose a continuation in supported Lightning MTP and DFlash configurations. The model checks those tokens before returning them.

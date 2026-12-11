@@ -2,7 +2,22 @@
 
 Each case has one `<gap>` in `source`, a reference insertion in `answer` and a separate assertion in `check`. Only the code around the gap goes into the prompt.
 
-The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The checker validates 21 reference programs per language.
+The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The [0.5.0 validation set](validation.json) adds six more per language. The checker compiles or runs all 108 reference programs, 27 per language.
+
+## OpenInline 0.5.0
+
+We graded the insertion in the completed program with its assertion. Counts include alternative implementations. Both public Qwen2.5-Coder MLX checkpoints ran locally with oMLX, automatic stopping and the responsive context window.
+
+| Checkpoint | TypeScript / 27 | Node.js / 27 | Python / 27 | Java / 27 | Total / 108 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.5B 8-bit | 25 | 23 | 23 | 23 | 94 |
+| 7B 4-bit | 23 | 25 | 25 | 25 | 98 |
+
+On the original 21 Python cases, stopping after a completed return expression increased 1.5B passes from 18 to 19. The 7B model passed 19 in both runs. The p95 time to a finished suggestion fell from 397 to 122 ms for 1.5B and from 662 to 141 ms for 7B. Two short requests had previously continued into an unrelated function.
+
+Adding the synthetic filename (for example, `Demo.py`) inside the FIM prefix produced 94/108 and 100/108 passes respectively. The six new cases per language check examples such as Unicode byte lengths, queue operations and preserving zero values. These small tests exercise specific behavior, and they do not establish a general language ranking. [Per-gap verdicts and timings](../preview-0.5/context-language.tsv)
+
+We also opened each of the 24 new files in an isolated VS Code profile with additional languages enabled. The installed OpenInline provider returned the same insertion as the direct runner on every file with both models. The 1.5B model passed 18/24 with a 141 ms median callback, and 7B passed 19/24 with a 156 ms median. The driver invoked the provider directly and checked that the edit preserved text outside the gap. [Editor timings and grades](../preview-0.5/language-editor.tsv)
 
 ## OpenInline 0.2.0
 
@@ -55,6 +70,7 @@ The checker runs only the reference answers. To collect suggestions, substitute 
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare --extra
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare --expanded
+node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare --validation
 ```
 
 Omit `--compare` to run only the language-specific rules. The runner prints JSON records with insertions, exact matches and elapsed time. It never executes generated code. Review suggestions before running them.
