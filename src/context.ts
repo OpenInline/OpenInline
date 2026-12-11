@@ -3,8 +3,12 @@ import { dirname } from "node:path";
 import { anchors, maxFileBytes, permitted, receiverAtEnd, relatedSource } from "./scope";
 import type { Snippet } from "./fim";
 
-export function excluded(doc: vs.TextDocument, folder: vs.WorkspaceFolder, extra: string[]) {
-  const cfg = vs.workspace.getConfiguration(undefined, doc.uri);
+export function excluded(
+  file: Pick<vs.TextDocument, "uri" | "languageId">,
+  folder: vs.WorkspaceFolder,
+  extra: string[],
+) {
+  const cfg = vs.workspace.getConfiguration(undefined, file.uri);
   const patterns = [...extra];
   for (const key of ["files.exclude", "search.exclude"]) {
     const entries = cfg.get<Record<string, unknown>>(key, {});
@@ -12,11 +16,13 @@ export function excluded(doc: vs.TextDocument, folder: vs.WorkspaceFolder, extra
       if (on) patterns.push(pattern);
     }
   }
-  return patterns.some((p) =>
-    [p, p + "/**"].some(
-      (glob) => vs.languages.match({ pattern: new vs.RelativePattern(folder, glob) }, doc) > 0,
-    ),
-  );
+
+  // Pattern selectors only need the URI. Check paths before opening documents.
+  const matches = (glob: string) => {
+    const pattern = new vs.RelativePattern(folder, glob);
+    return vs.languages.match({ pattern }, file as vs.TextDocument) > 0;
+  };
+  return patterns.some((pattern) => matches(pattern) || matches(pattern + "/**"));
 }
 
 // A UTF-16 code unit costs at least one UTF-8 byte. This cheap check avoids
@@ -54,19 +60,23 @@ function fresh({ document, version }: Source) {
 
 type Candidate = { source: Source; snippet: Snippet };
 
+function goPackage(text: string) {
+  return /^package[ \t]+([\p{L}_][\p{L}\p{N}_]*)/mu.exec(text)?.[1];
+}
+
 // A request can use only one version of each URI. Even if a document changes
 // without an index notification, discard the old version and its locations.
 class GoContext {
-  private reads = new Map<string, Promise<Source | undefined>>();
-  private definitions = new Map<string, Candidate>();
-  private backup?: Candidate;
+  private readonly reads = new Map<string, Promise<Source | undefined>>();
+  private readonly definitions = new Map<string, Candidate>();
+  private visibleFallback?: Candidate;
 
   constructor(
-    private doc: vs.TextDocument,
-    private folder: vs.WorkspaceFolder,
-    private extra: string[],
-    private left: string,
-    private active: () => boolean,
+    private readonly doc: vs.TextDocument,
+    private readonly folder: vs.WorkspaceFolder,
+    private readonly extra: string[],
+    private readonly left: string,
+    private readonly active: () => boolean,
   ) {}
 
   private async load(uri: vs.Uri, visible?: vs.TextDocument): Promise<Source | undefined> {
@@ -77,6 +87,7 @@ class GoContext {
       uri.scheme !== "file" ||
       uri.fsPath === this.doc.uri.fsPath ||
       vs.workspace.getWorkspaceFolder(uri)?.uri.fsPath !== root ||
+      excluded(visible ?? { uri, languageId: "go" }, this.folder, this.extra) ||
       !(await permitted(root, uri.fsPath)) ||
       !this.active()
     ) {
@@ -89,8 +100,8 @@ class GoContext {
       document.isClosed ||
       (visible && version !== document.version) ||
       document.languageId !== "go" ||
-      !fitsCodeUnits(document) ||
-      excluded(document, this.folder, this.extra)
+      document.uri.toString() !== uri.toString() ||
+      !fitsCodeUnits(document)
     ) {
       return;
     }
@@ -133,8 +144,8 @@ class GoContext {
 
   async fromVisible(offsets: number[], offset: number) {
     const directory = dirname(this.doc.fileName);
-    let pkg: string | undefined;
-    let names: Set<string | undefined> | undefined;
+    let packageName: string | undefined;
+    let names: Set<string> | undefined;
 
     for (const { document } of vs.window.visibleTextEditors) {
       if (!this.active()) return;
@@ -149,24 +160,30 @@ class GoContext {
       if (!names) {
         // Reuse the prefix when it includes both the package and complete
         // identifiers. A cursor inside a name can hide its final characters.
-        const complete = offset === this.left.length && !/\w$/.test(this.left);
+        const complete = offset === this.left.length && !/[\p{L}\p{N}_]$/u.test(this.left);
         const text = complete ? this.left : this.doc.getText();
-        pkg = /^package\s+(\w+)/m.exec(text)?.[1];
-        if (!pkg) return;
-        names = new Set(offsets.map((i) => text.slice(i).match(/^\w+/)?.[0]));
+        packageName = goPackage(text);
+        if (!packageName) return;
+
+        names = new Set();
+        for (const anchor of offsets) {
+          const name = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(text.slice(anchor))?.[0];
+          if (name) names.add(name);
+        }
       }
 
       const source = await this.read(document.uri, document);
-      if (!source || pkg !== /^package\s+(\w+)/m.exec(source.text)?.[1]) continue;
+      if (!source || packageName !== goPackage(source.text)) continue;
 
-      for (const decl of source.text.matchAll(/^type\s+(\w+)/gm)) {
+      for (const declaration of source.text.matchAll(/^type\s+([\p{L}_][\p{L}\p{N}_]*)/gmu)) {
         if (!this.active()) return;
-        if (!names.has(decl[1])) continue;
+        const typeName = declaration[1];
+        if (!typeName || !names.has(typeName)) continue;
 
-        const line = source.document.positionAt(decl.index!).line;
+        const line = source.document.positionAt(declaration.index).line;
         const candidate = this.candidate(source, line);
         if (candidate && this.active()) {
-          this.backup = candidate;
+          this.visibleFallback = candidate;
           return;
         }
       }
@@ -176,13 +193,14 @@ class GoContext {
   results() {
     const valid = [...this.definitions.values()].filter(({ source }) => fresh(source));
     if (valid.length) return valid.map(({ snippet }) => snippet);
-    return this.backup && fresh(this.backup.source) ? [this.backup.snippet] : [];
+    const fallback = this.visibleFallback;
+    return fallback && fresh(fallback.source) ? [fallback.snippet] : [];
   }
 
   clear() {
     this.reads.clear();
     this.definitions.clear();
-    this.backup = undefined;
+    this.visibleFallback = undefined;
   }
 }
 

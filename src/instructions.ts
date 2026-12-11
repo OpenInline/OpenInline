@@ -100,20 +100,23 @@ export class Instructions {
   }
 
   take(doc: vs.TextDocument, pos: vs.Position, cfg: Settings) {
-    const p = this.pending;
-    if (!p) return;
+    const pending = this.pending;
+    if (!pending) return;
+
+    const { editor, position, version, config, input } = pending;
     // Other provider callbacks can arrive before the requested invocation.
-    if (p.editor.document !== doc || !pos.isEqual(p.position)) return;
+    if (editor.document !== doc || !pos.isEqual(position)) return;
     this.cancel();
+
     if (
-      p.config === cfg &&
-      p.editor === vs.window.activeTextEditor &&
-      doc.version === p.version &&
-      p.editor.selection.active.isEqual(pos) &&
-      p.editor.selection.isEmpty &&
-      p.editor.selections.length === 1
+      config === cfg &&
+      editor === vs.window.activeTextEditor &&
+      doc.version === version &&
+      editor.selection.active.isEqual(pos) &&
+      editor.selection.isEmpty &&
+      editor.selections.length === 1
     ) {
-      return p.input;
+      return input;
     }
   }
 
@@ -162,7 +165,7 @@ export class Instructions {
 
     const uri = vs.Uri.joinPath(folder.uri, projectFile);
     // Match exclusion globs without opening an editor or loading a document.
-    const target = { uri, languageId: "json" } as vs.TextDocument;
+    const target = { uri, languageId: "json" };
     let saved: Guidance = {};
     let ignored = false;
     if (!excluded(target, folder, cfg.exclude)) {

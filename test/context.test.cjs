@@ -254,6 +254,33 @@ test("a visible snapshot changed while waiting for the provider is discarded", a
   assert.deepEqual(await pending, []);
 });
 
+test("visible Go context compares full Unicode package and type names", async () => {
+  const { host, vs, doc, target, ask } = fixture();
+  host.provide = () => [];
+  vs.window.visibleTextEditors.push({ document: target });
+  doc.getText = () => "package data北\nfunc f(値 *Row東) { 値.";
+
+  target.getText = () => "package data南\ntype Row東 struct{}";
+  assert.deepEqual(await ask(), []);
+  target.getText = () => "package data北\ntype Row西 struct{}";
+  assert.deepEqual(await ask(), []);
+  target.getText = () => "package data北\ntype Row東 struct{}";
+  assert.deepEqual(await ask(), [{ name: "types.go", text: target.getText() }]);
+});
+
+test("definition targets excluded by a glob are never opened, even on a location hit", async (t) => {
+  const { vs, ask, counts } = fixture();
+  const open = t.mock.method(vs.workspace, "openTextDocument");
+  vs.workspace.getConfiguration = () => ({ get: () => ({ "**/types.go": true }) });
+  vs.RelativePattern = class {};
+  vs.languages = { match: (_, file) => Number(file.uri.fsPath.endsWith("/types.go")) };
+
+  assert.deepEqual(await ask(), []);
+  assert.deepEqual(await ask(), []);
+  assert.equal(counts.lookupHits, 1);
+  assert.equal(open.mock.callCount(), 0);
+});
+
 test("visible files obey exclusions and exact UTF-8 limits before supplying context", async (t) => {
   const { vs, target, ask } = fixture();
   vs.window.visibleTextEditors.push({ document: target });
