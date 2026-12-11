@@ -3,7 +3,13 @@ import type { settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
 type Action =
-  "completeWithInstructions" | "model" | "markdownModel" | "timeoutMs" | "stats" | "settings";
+  | "completeWithInstructions"
+  | "model"
+  | "markdownModel"
+  | "timeoutMs"
+  | "diagnostics"
+  | "stats"
+  | "settings";
 interface Row extends vs.QuickPickItem {
   toggle?: Switch;
   action?: Action;
@@ -45,6 +51,7 @@ function rows(cfg: ReturnType<typeof settings>): Row[] {
     ...guided,
     group("Tools"),
     { label: "$(watch) Request timeout", description: cfg.timeoutMs + " ms", action: "timeoutMs" },
+    { label: "$(pulse) Run diagnostics", action: "diagnostics" },
     { label: "$(graph) Performance dashboard", action: "stats" },
     { label: "$(gear) Open settings", action: "settings" },
   ];

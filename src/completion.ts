@@ -8,6 +8,7 @@ import {
   type Multiline,
 } from "./fim";
 import { processMarkdown } from "./markdown";
+import { guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
 
 const indent = (s: string) => /^[ \t]*/.exec(s)![0];
@@ -61,6 +62,10 @@ function endsPythonReturn(left: string, before: string, first: string) {
 export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
   if (rules === "go") return processGo(gap, raw, mode);
   if (rules === "markdown") return processMarkdown(gap, raw);
+  return guardAdjacent(gap, processCode(gap, raw, mode, rules), "code");
+}
+
+function processCode(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
   if (mode === "adaptive") mode = "auto";
 
   let reason: StopReason | undefined = special.test(raw)
@@ -103,7 +108,7 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
       reason = "block";
     }
   }
-  const next = right.match(/^\n+([^\n]+)/)?.[1];
+  const next = right.match(/^(?:[ \t]*\n)+([^\n]+)/)?.[1];
   if (next?.trim()) {
     const repeated = lines.findIndex((line, i) => i > 0 && line.trimEnd() === next.trimEnd());
     if (repeated > 0 && (next.trim().length > 1 || indent(next).length < indent(before).length)) {

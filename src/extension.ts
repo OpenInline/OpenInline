@@ -3,8 +3,9 @@ import { basename } from "node:path";
 import { ContextIndex, excluded } from "./context";
 import { languageIds, rulesFor } from "./languages";
 import { runRequest } from "./generation";
-import { promptFor, windowFor } from "./fim";
+import { firstGoGuard, promptFor, windowFor } from "./fim";
 import { infillPrompt } from "./infill";
+import { diagnosticReport } from "./diagnostics";
 import { DocumentReader } from "./document";
 import { permitted } from "./scope";
 import { Session, type Reuse } from "./session";
@@ -25,6 +26,12 @@ class Provider implements vs.InlineCompletionItemProvider {
   private credential?: Thenable<string | undefined>;
   private activeUri?: string;
   private cursor?: { version: number; pos: vs.Position };
+  private guardChoices?: vs.InlineCompletionItem[];
+
+  cancelPending() {
+    this.guardChoices = undefined;
+    this.instructions.cancel();
+  }
 
   moved(editor: vs.TextEditor) {
     this.instructions.moved(editor);
@@ -38,6 +45,7 @@ class Provider implements vs.InlineCompletionItemProvider {
     ) {
       this.revision++;
       this.session.move();
+      this.guardChoices = undefined;
       this.cursor = undefined;
     }
   }
@@ -66,7 +74,7 @@ class Provider implements vs.InlineCompletionItemProvider {
   }
 
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
-    this.instructions.cancel();
+    this.cancelPending();
     if (doc && changes) this.reader.changed(doc, changes);
     else this.reader.reset();
     if (doc && changes && doc.uri.toString() === this.activeUri) this.index.changed(doc, changes);
@@ -97,6 +105,18 @@ class Provider implements vs.InlineCompletionItemProvider {
     const rules = rulesFor(doc.languageId, cfg);
     const model = modelFor(cfg, rules);
     if (!rules || !model) return [];
+    // VS Code explicitly re-requests the alternatives when cycling an automatic
+    // offer. Keep that one list independent of the model response cache.
+    const choices =
+      manual &&
+      !guidance &&
+      !context.selectedCompletionInfo &&
+      this.activeUri === doc.uri.toString() &&
+      this.cursor?.version === doc.version &&
+      this.cursor.pos.isEqual(pos)
+        ? this.guardChoices
+        : undefined;
+    this.guardChoices = undefined;
     const started = performance.now();
     const revision = ++this.revision;
     const version = doc.version;
@@ -169,6 +189,7 @@ class Provider implements vs.InlineCompletionItemProvider {
         )
           return [];
       }
+      if (choices) return choices;
       this.activeUri = uri;
       this.cursor = { version, pos };
       eligible = true;
@@ -258,15 +279,21 @@ class Provider implements vs.InlineCompletionItemProvider {
       end = undefined;
       if (!suggestion.trim()) return [];
       if (stats) stats.offer(performance.now() - started, reuse, suggestion.length);
-      const item = new vs.InlineCompletionItem((selected?.text ?? "") + suggestion, range);
-      if (stats) {
-        item.command = {
-          command: "openInline.recordAcceptance",
-          title: "Count accepted completion",
-          arguments: [suggestion.length],
-        };
-      }
-      return [item];
+      const guard =
+        rules === "go" && !selected ? firstGoGuard({ left, right }, suggestion) : undefined;
+      const items = (guard ? [suggestion, guard] : [suggestion]).map((text) => {
+        const item = new vs.InlineCompletionItem((selected?.text ?? "") + text, range);
+        if (stats) {
+          item.command = {
+            command: "openInline.recordAcceptance",
+            title: "Count accepted completion",
+            arguments: [text.length],
+          };
+        }
+        return item;
+      });
+      if (guard && !manual) this.guardChoices = items;
+      return items;
     } catch (error) {
       if (current()) {
         if (stats) stats.errors++;
@@ -287,12 +314,31 @@ export function activate(ctx: vs.ExtensionContext) {
   const reset = () => provider.invalidate();
   const runtime = provider.runtime;
   ctx.subscriptions.push(runtime);
+  let output: vs.OutputChannel | undefined;
+  let diagnosticRun = 0;
   registerCommands(
     ctx,
     () => runtime.dashboard(),
     (result) => runtime.connection(result),
     () => provider.instructions.open(runtime.config, runtime.paused === true, reset),
-    () => provider.instructions.cancel(),
+    () => provider.cancelPending(),
+    async () => {
+      const run = ++diagnosticRun;
+      if (!runtime.config) {
+        runtime.reload(false, false);
+        register();
+      }
+      const report = await diagnosticReport(ctx, runtime);
+      if (run === diagnosticRun) {
+        if (!output) {
+          output = vs.window.createOutputChannel("OpenInline Diagnostics");
+          ctx.subscriptions.push(output);
+        }
+        output.replace(report + "\n");
+        output.show(true);
+      }
+      return report;
+    },
   );
   let registration: vs.Disposable | undefined;
   let registered = "";

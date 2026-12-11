@@ -1,4 +1,4 @@
-import type { Gap, Snippet } from "./fim";
+import { endsWithGoBlock, type Gap, type Snippet } from "./fim";
 
 export interface Guidance {
   convention?: string;
@@ -32,12 +32,24 @@ export function guidedInput(
   }
   const note = (s: string) => (markdown ? "<!-- " + s + " -->\n" : "// " + s + "\n");
   const separateExample = template === "qwen" || template === "responses";
+  // At an empty statement after a Go block, keep the user's requested next
+  // action next to the FIM hole. Leave expression and same-line suffixes intact.
+  const cursorIndent =
+    instruction &&
+    !markdown &&
+    template === "qwen" &&
+    /^[ \t]*(?:\r?\n|$)/.test(gap.right) &&
+    endsWithGoBlock(gap.left)
+      ? /(\r?\n[ \t]+)$/.exec(gap.left)?.[1]
+      : undefined;
+  const left = cursorIndent
+    ? gap.left + "// " + instruction + cursorIndent
+    : (instruction ? note(instruction) : "") + gap.left;
   const prefix =
     (markdown && example && !separateExample ? note("Example: " + example) : "") +
-    (convention ? note(convention) : "") +
-    (instruction ? note(instruction) : "");
+    (convention ? note(convention) : "");
   return {
-    gap: { left: prefix + gap.left, right: gap.right },
+    gap: { left: prefix + left, right: gap.right },
     snippets:
       markdown && example && separateExample
         ? [...snippets, { name: "previous.md", text: example }]

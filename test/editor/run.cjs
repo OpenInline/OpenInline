@@ -207,8 +207,11 @@ async function run() {
       fs.writeFileSync(process.env.OPENINLINE_SCREENSHOT, Buffer.from(data, "base64"));
     }
     const tab = { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
-    await send("Input.dispatchKeyEvent", { ...tab, type: "rawKeyDown" }, sessionId);
-    await send("Input.dispatchKeyEvent", { ...tab, type: "keyUp" }, sessionId);
+    const press = async (key) => {
+      for (const type of ["rawKeyDown", "keyUp"])
+        await send("Input.dispatchKeyEvent", { ...key, type }, sessionId);
+    };
+    await press(tab);
     await wait("dashboard");
     await sleep(700);
     if (process.env.OPENINLINE_DASHBOARD) {
@@ -216,9 +219,36 @@ async function run() {
       fs.writeFileSync(process.env.OPENINLINE_DASHBOARD, Buffer.from(data, "base64"));
     }
     mark("captured");
-    // Drive only this temporary workbench's input boxes.
+    // Drive keys and input boxes only in this temporary workbench.
     const handled = new Set();
     for (let i = 0; i < 500 && !has("passed") && host.exitCode === null; i++) {
+      for (const choice of ["full", "first", "automatic"]) {
+        const name = "bounds-" + choice;
+        if (!has(name) || handled.has(name)) continue;
+        const cycle = choice !== "full" && !handled.has(name + "-cycled");
+        const { result } = await send(
+          "Runtime.evaluate",
+          {
+            expression: `(() => {
+              const editor = document.activeElement?.closest('.monaco-editor');
+              if (!editor?.getAttribute('data-uri')?.endsWith('/bounds.go')) return false;
+              const visible = editor.textContent.replace(/\\s+/g, ' ');
+              const ghost = editor.querySelector('.ghost-text-decoration')?.textContent;
+              return !!ghost && visible.includes('return -1') &&
+                visible.includes('len(xs)') === ${cycle || choice === "full"};
+            })()`,
+          },
+          sessionId,
+        );
+        if (!result.value) continue;
+        if (cycle) {
+          await press({ key: "]", code: "BracketRight", windowsVirtualKeyCode: 221, modifiers: 1 });
+          handled.add(name + "-cycled");
+        } else {
+          await press(tab);
+          handled.add(name);
+        }
+      }
       const file = fs.readdirSync(workspace).find((f) => f.startsWith("guide-") && !handled.has(f));
       if (file) {
         const { result } = await send(

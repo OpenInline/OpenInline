@@ -272,6 +272,33 @@ test("Go filters a repeated next line at the cursor or after a typed prefix", ()
   }
 });
 
+test("Go suppresses a copied adjacent guard but keeps distinct continuations", () => {
+  const block = "// Spare the final tile.\n\tif tiles == 1 {\n\t\tbreak\n\t}";
+  for (const eol of ["\n", "\r\n"]) {
+    const convert = (s) => s.replaceAll("\n", eol);
+    const gap = {
+      left: convert("func paint() {\n\tfor tiles > 0 {\n\t" + block + "\n\n\t"),
+      right: convert("\n\t\tpaintTile()\n\t}\n}"),
+    };
+    for (const [raw, expected] of [
+      [block, ""],
+      ["\n\t" + block + "\n\n\t" + block, ""],
+      [block + "\n\tmore()", ""],
+      [block.replace("== 1", "== 2"), block.replace("== 1", "== 2")],
+      [block.replace("break", "continue"), block.replace("break", "continue")],
+      [block + " else {", block + " else {"],
+      ["draw()", "draw()"],
+      ["}", "}"],
+    ]) {
+      const output = convert(raw);
+      for (let i = 0; i <= output.length; i++) {
+        assert.equal(replay(gap, [output.slice(0, i), output.slice(i)]), expected);
+      }
+    }
+    assert.equal(replay({ ...gap, left: gap.left + "draw()\n\t" }, [block]), block);
+  }
+});
+
 test("Go keeps useful code and waits for the end of a matching line", () => {
   const gap = { left: "func f() int {\n\t", right: "\n\treturn size\n}" };
   assert.equal(processGo(gap, "return size").stop, false);
@@ -318,4 +345,39 @@ test("Responses discards an echoed cursor marker split across deltas and keeps l
   }
   assert.equal(await run(["prefix <|insert_", "here_1|>"]), "");
   assert.equal(await run(["the literal ", "<|insert_here|>"]), "the literal <|insert_here|>");
+});
+
+test("server-finished duplicates record the suppression reason only for the final edit", async (t) => {
+  let chunks;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        chunks.map((text) => "data: " + JSON.stringify({ choices: [{ text }] }) + "\n\n").join("") +
+          "data: [DONE]\n\n",
+      ),
+  );
+  for (const [left, right, parts, text, reason] of [
+    ["\tflush()\n\t", "\n}", ["flush()"], "", "repetition"],
+    ["\t", "\n\tflush()\n}", ["flush()"], "", "suffix"],
+    ["\tflush()\n\t", "\n}", ["flush()", ".wait()"], "flush().wait()", "server"],
+  ]) {
+    chunks = parts;
+    const events = [];
+    assert.equal(
+      await generate(
+        { base: "http://localhost/v1" },
+        { model: "test", maxTokens: 64, multiline: "auto", temperature: 0 },
+        "test",
+        new AbortController().signal,
+        { left, right },
+        "go",
+        () => {},
+        (event) => events.push(event),
+      ),
+      text,
+    );
+    assert.equal(events.at(-1), reason);
+  }
 });

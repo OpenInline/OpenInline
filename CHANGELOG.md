@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (preview)
+
+- Choose the first Go guard with **Show Next Inline Suggestion**, then press Tab. Tab accepts the full suggestion by default. [See the demonstration](https://docs.openinline.dev/configuration/#accept-the-first-go-guard).
+- Suppress suggestions that copy adjacent code or Markdown. For a guided Go request on an indented blank line after a block, the Qwen FIM prompt places the instruction beside the cursor.
+- Preserve user settings when VS Code has yet to register a new default after an upgrade.
+- Run **OpenInline: Run Diagnostics**, or click **Invalid settings**, to identify a misconfigured setting and check editor eligibility, credential storage and model discovery. [Troubleshooting guide](https://docs.openinline.dev/troubleshooting/).
+
 ## 0.5.0 (preview)
 
 - Use instruction-following models for inline suggestions with the opt-in [Responses API mode](https://docs.openinline.dev/providers/compatible/#responses-api-mode). Local FIM remains the default.

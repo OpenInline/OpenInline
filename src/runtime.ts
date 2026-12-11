@@ -1,6 +1,6 @@
 import * as vs from "vscode";
 import { readPower, type Power } from "./power";
-import { modelFor, settings, secretName, section } from "./settings";
+import { modelFor, settings, secretName, section, SettingError } from "./settings";
 import { failureStatus, type RequestResult, warmUp } from "./transport";
 import { rulesFor, supportedRules } from "./languages";
 import { Metrics } from "./metrics";
@@ -8,6 +8,7 @@ import { Metrics } from "./metrics";
 export class Runtime {
   stats = new Metrics();
   config?: ReturnType<typeof settings>;
+  settingsIssue?: string;
   private power: Power = "unknown";
   private bar = vs.window.createStatusBarItem("openInline", vs.StatusBarAlignment.Right, 50);
   private panel?: vs.WebviewPanel;
@@ -23,7 +24,6 @@ export class Runtime {
     private reset: () => void,
   ) {
     this.bar.name = "OpenInline";
-    this.bar.command = "openInline.quickSettings";
     this.reload();
   }
   get paused() {
@@ -57,11 +57,13 @@ export class Runtime {
           : "$(code) ") +
       "OpenInline: " +
       state;
-    this.bar.tooltip =
-      "OpenInline — " +
-      state +
-      ". Click for quick settings." +
-      (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
+    this.bar.command = this.config ? "openInline.quickSettings" : "openInline.diagnostics";
+    this.bar.tooltip = this.settingsIssue
+      ? this.settingsIssue + " Click to run diagnostics."
+      : "OpenInline — " +
+        state +
+        ". Click for quick settings." +
+        (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
     if (this.supportedEditor()) this.bar.show();
     else this.bar.hide();
   }
@@ -102,7 +104,7 @@ export class Runtime {
       else this.connection(result);
     };
   }
-  reload(secret = false) {
+  reload(secret = false, allowWarmUp = true) {
     this.epoch++;
     this.active = 0;
     this.failure = undefined;
@@ -113,7 +115,10 @@ export class Runtime {
     this.reset();
     try {
       this.config = settings();
-    } catch {
+      this.settingsIssue = undefined;
+    } catch (error) {
+      this.settingsIssue =
+        error instanceof SettingError ? error.message : "Unable to read OpenInline User Settings.";
       this.config = undefined;
     }
     if (
@@ -136,7 +141,7 @@ export class Runtime {
     this.power = "unknown";
     if (this.config?.pauseOnBattery) {
       const epoch = this.epoch;
-      const poll = async () => {
+      const poll = async (warmOnPowerChange = true) => {
         const next = await readPower();
         if (epoch !== this.epoch) return;
         this.power = next;
@@ -145,14 +150,14 @@ export class Runtime {
           this.warm?.controller.abort();
           this.warmed.clear();
         }
-        this.focus();
+        this.focus(warmOnPowerChange);
       };
       this.timer = setInterval(poll, 30000);
-      void poll();
+      void poll(allowWarmUp);
     }
-    this.focus();
+    this.focus(allowWarmUp);
   }
-  focus() {
+  focus(allowWarmUp = true) {
     const cfg = this.config;
     const doc = vs.window.activeTextEditor?.document;
     const rules = doc && rulesFor(doc.languageId, cfg);
@@ -163,6 +168,7 @@ export class Runtime {
     }
     this.render();
     if (
+      !allowWarmUp ||
       !vs.workspace.isTrusted ||
       !cfg?.enabled ||
       !cfg.warmUpModel ||

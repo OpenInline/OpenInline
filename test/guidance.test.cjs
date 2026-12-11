@@ -38,6 +38,45 @@ test("reject multiline text, model delimiters and HTML comment escapes", () => {
   assert.equal(validateGuidance("🐹".repeat(240)), undefined);
   assert.ok(validateGuidance("🐹".repeat(241)));
 });
+
+test("Qwen FIM places an explicit Go instruction at an indented blank line after a block", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    for (const indent of ["\t", "    "]) {
+      const left = [
+        "func f() {",
+        indent + "if done {",
+        indent + indent + "return",
+        indent + "}",
+        "",
+        indent,
+      ].join(eol);
+      const gap = Object.freeze({ left, right: eol + "}" });
+      const hint = { instruction: "Handle the last tile", convention: "Use early returns" };
+      const input = guidedInput(gap, [], "go", hint);
+      assert.equal(
+        input.gap.left,
+        "// Use early returns\n" + left + "// Handle the last tile" + eol + indent,
+      );
+      assert.equal(input.gap.right, gap.right);
+      assert.equal(
+        guidedInput(gap, [], "go", { convention: hint.convention }).gap.left,
+        "// Use early returns\n" + left,
+      );
+      for (const template of ["responses", "custom", "starcoder"]) {
+        assert.ok(guidedInput(gap, [], "go", hint, template).gap.left.endsWith(left));
+      }
+      for (const other of [
+        { left: left + "if ", right: "" },
+        { left, right: "call()" },
+        { left: left.trimEnd() + eol, right: "" },
+        { left: "var s = `text\n}\n  ", right: "\n`" },
+        { left: "/*\n}\n  ", right: "\n*/" },
+      ]) {
+        assert.ok(guidedInput(other, [], "go", hint).gap.left.endsWith(other.left));
+      }
+    }
+  }
+});
 test("guided benchmark pairs preserve the gap and use different example values", () => {
   const rows = stressCases();
   assert.equal(guidedCases().length, 48);

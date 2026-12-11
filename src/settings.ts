@@ -2,36 +2,71 @@ import * as vs from "vscode";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
 import { quickSettings } from "./quickSettings";
 import type { Rules } from "./languages";
-import { endpoint, failureStatus, HttpError, models, type RequestResult } from "./transport";
+import {
+  endpoint,
+  EndpointError,
+  failureStatus,
+  HttpError,
+  models,
+  type RequestResult,
+} from "./transport";
 export const section = "openInline";
 export const secretName = (base: string) => section + ".token." + base;
 
 // The packaged manifest is the source of truth for numeric bounds and presets.
 const properties: Record<
   string,
-  { type: string; minimum?: number; maximum?: number; enum?: string[] }
+  { type: string; default: unknown; minimum?: number; maximum?: number; enum?: string[] }
 > = require("../package.json").contributes.configuration.properties;
 
-// Never use a workspace override for authorization, credentials or prompts.
+// Messages are shown in diagnostics. Include only setting names and schema constraints.
+export class SettingError extends Error {
+  constructor(name: string, expectation: string) {
+    super(section + "." + name + " — " + expectation);
+  }
+}
+
+// A newly contributed default can be absent from the host during an update.
+// User overrides still take precedence. Never read a workspace override here.
 export function read<T>(name: string): T {
-  const entry = vs.workspace.getConfiguration(section).inspect<T>(name)!;
-  const value = entry.globalValue ?? entry.defaultValue!;
-  if (typeof value !== typeof entry.defaultValue) throw Error("Invalid setting");
+  const entry = vs.workspace.getConfiguration(section).inspect<T>(name);
   const spec = properties[section + "." + name]!;
+  const value =
+    entry?.globalValue !== undefined ? entry.globalValue : (entry?.defaultValue ?? spec.default);
+  if (typeof value !== typeof spec.default || (spec.type === "array" && !Array.isArray(value)))
+    throw new SettingError(
+      name,
+      "expected " + (spec.type === "integer" ? "a whole number" : spec.type) + ".",
+    );
   if (
     typeof value === "number" &&
     (!Number.isFinite(value) ||
       (spec.minimum !== undefined && value < spec.minimum) ||
       (spec.maximum !== undefined && value > spec.maximum) ||
       (spec.type === "integer" && !Number.isInteger(value)))
-  )
-    throw Error("Invalid numeric setting");
-  if (spec.enum && !spec.enum.includes(String(value))) throw Error("Invalid preset");
-  return value;
+  ) {
+    const range =
+      spec.maximum === undefined
+        ? "at least " + spec.minimum
+        : "from " + spec.minimum + " to " + spec.maximum;
+    throw new SettingError(
+      name,
+      "enter a " + (spec.type === "integer" ? "whole" : "finite") + " number " + range + ".",
+    );
+  }
+  if (spec.enum && !spec.enum.includes(String(value)))
+    throw new SettingError(name, "choose " + spec.enum.join(", ") + ".");
+  return value as T;
 }
 export function destination() {
   const allowRemote = read<boolean>("allowRemoteEndpoint");
-  return { allowRemote, base: endpoint(read<string>("endpoint"), allowRemote) };
+  const input = read<string>("endpoint");
+  try {
+    return { allowRemote, base: endpoint(input, allowRemote) };
+  } catch (error) {
+    if (error instanceof EndpointError) throw new SettingError("endpoint", error.message);
+    throw error;
+  }
 }
 export function settings() {
   const template = read<Template>("template"),
@@ -39,16 +74,28 @@ export function settings() {
     multiline = read<Multiline>("multiline"),
     context = read<Preset>("context");
   const apiMode = read<"fim" | "responses">("apiMode");
-  if (apiMode === "fim" && template === "custom") validateTemplate(customTemplate);
+  if (apiMode === "fim" && template === "custom") {
+    try {
+      validateTemplate(customTemplate);
+    } catch {
+      throw new SettingError(
+        "customTemplate",
+        "use {{prefix}} and {{suffix}} once each and optionally {{context}} once, within 4096 characters.",
+      );
+    }
+  }
   const exclude = read<string[]>("exclude");
   if (!Array.isArray(exclude) || !exclude.every((x) => typeof x === "string"))
-    throw Error("Invalid exclusions");
+    throw new SettingError("exclude", "use an array of glob strings.");
   const genericLanguages = read<string[]>("genericLanguages");
   if (
     !Array.isArray(genericLanguages) ||
     !genericLanguages.every((id) => typeof id === "string" && /^[a-zA-Z0-9_+.-]+$/.test(id))
   )
-    throw Error("Use literal language IDs");
+    throw new SettingError(
+      "genericLanguages",
+      "use an array of literal language IDs, such as rust.",
+    );
   return {
     ...destination(),
     apiMode,
@@ -95,17 +142,18 @@ export function registerCommands(
   stats: () => void,
   connection: (result: RequestResult) => void,
   guide: () => unknown,
-  cancelGuidance: () => void = () => {},
+  cancelPending: () => void = () => {},
+  diagnostics: () => Promise<string>,
 ) {
   const command = (name: string, action: () => unknown) =>
     ctx.subscriptions.push(
       vs.commands.registerCommand(section + "." + name, async () => {
         try {
-          await action();
+          return await action();
         } catch (err) {
           void vs.window.showErrorMessage(
             "OpenInline — " +
-              (err instanceof HttpError
+              (err instanceof HttpError || err instanceof SettingError
                 ? err.message
                 : "Check User Settings, endpoint permissions, API key and server."),
           );
@@ -116,6 +164,7 @@ export function registerCommands(
     vs.commands.executeCommand("workbench.action.openSettings", "@ext:" + ctx.extension.id),
   );
   command("stats", stats);
+  command("diagnostics", diagnostics);
   command("completeWithInstructions", guide);
   const update = (key: string, value: string | boolean | number) =>
     vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
@@ -150,7 +199,7 @@ export function registerCommands(
     return vs.commands.executeCommand(section + "." + action);
   });
   command("trigger", async () => {
-    cancelGuidance();
+    cancelPending();
     if (!read<boolean>("enabled")) {
       void vs.window.showInformationMessage(
         "Run OpenInline: Toggle Autocomplete to enable suggestions.",

@@ -27,6 +27,7 @@ export async function generate(
 ) {
   let raw = "",
     text = "";
+  let reason: StopReason | undefined;
   const marker = typeof prompt === "string" ? undefined : prompt.marker;
   for await (const part of complete(server, options.model, prompt, signal, options, usage)) {
     if (!part) continue;
@@ -39,13 +40,14 @@ export async function generate(
     }
     const result = processCompletion(gap, raw, options.multiline, rules);
     text = result.text;
+    reason = result.reason;
     progress(text);
     if (result.stop) {
       observe?.(result.reason ?? "suffix", 0);
       return text;
     }
   }
-  observe?.("server", 0);
+  observe?.(reason ?? "server", 0);
   return text;
 }
 

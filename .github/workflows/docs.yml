@@ -20,6 +20,7 @@ on:
       - "assets/openinline.schema.json"
       - "assets/completion.png"
       - "assets/dashboard.png"
+      - "assets/first-go-guard.gif"
   push:
     branches: [main]
     paths: *documentation
