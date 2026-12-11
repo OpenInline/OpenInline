@@ -270,7 +270,7 @@ export function activate(ctx: vs.ExtensionContext) {
     ctx,
     () => runtime.dashboard(),
     (result) => runtime.connection(result),
-    (action) => provider.instructions.open(action, runtime.config, runtime.paused === true, reset),
+    () => provider.instructions.open(runtime.config, runtime.paused === true, reset),
     () => provider.instructions.cancel(),
   );
   let registration: vs.Disposable | undefined;
@@ -316,10 +316,7 @@ export function activate(ctx: vs.ExtensionContext) {
       )
         reset();
     }),
-    vs.workspace.onDidChangeWorkspaceFolders(() => {
-      provider.instructions.clear();
-      reset();
-    }),
+    vs.workspace.onDidChangeWorkspaceFolders(reset),
     vs.window.onDidChangeTextEditorSelection((e) => provider.moved(e.textEditor)),
     vs.window.onDidChangeActiveTextEditor(() => {
       reset();
@@ -333,12 +330,7 @@ export function activate(ctx: vs.ExtensionContext) {
     watcher.onDidCreate(reset),
     watcher.onDidDelete(reset),
     watcher.onDidChange(reset),
-    {
-      dispose: () => {
-        provider.instructions.clear();
-        reset();
-      },
-    },
+    { dispose: reset },
   );
   return Object.freeze({
     metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),

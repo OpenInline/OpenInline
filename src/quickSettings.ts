@@ -3,7 +3,7 @@ import type { settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
 type Action =
-  import("./instructions").Action | "model" | "markdownModel" | "timeoutMs" | "stats" | "settings";
+  "completeWithInstructions" | "model" | "markdownModel" | "timeoutMs" | "stats" | "settings";
 interface Row extends vs.QuickPickItem {
   toggle?: Switch;
   action?: Action;
@@ -20,13 +20,10 @@ function rows(cfg: ReturnType<typeof settings>): Row[] {
   const language = vs.window.activeTextEditor?.document.languageId;
   const guided: Row[] = [];
   if (language === "go" || language === "markdown") {
-    guided.push(
-      group("Guided completion"),
-      { label: "$(sparkle) Complete with Instructions", action: "completeWithInstructions" },
-      { label: "$(book) Set Project Convention", action: "setConvention" },
-    );
-    if (language === "markdown")
-      guided.push({ label: "$(markdown) Set Markdown Example", action: "setMarkdownExample" });
+    guided.push({
+      label: "$(sparkle) Complete with Instructions",
+      action: "completeWithInstructions",
+    });
   }
   return [
     group("Suggestions"),

@@ -87,7 +87,7 @@ export function registerCommands(
   ctx: vs.ExtensionContext,
   stats: () => void,
   connection: (result: RequestResult) => void,
-  guide: (action: import("./instructions").Action) => unknown,
+  guide: () => unknown,
   cancelGuidance: () => void = () => {},
 ) {
   const command = (name: string, action: () => unknown) =>
@@ -109,8 +109,7 @@ export function registerCommands(
     vs.commands.executeCommand("workbench.action.openSettings", "@ext:" + ctx.extension.id),
   );
   command("stats", stats);
-  for (const action of ["completeWithInstructions", "setConvention", "setMarkdownExample"] as const)
-    command(action, () => guide(action));
+  command("completeWithInstructions", guide);
   const update = (key: string, value: string | boolean | number) =>
     vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
   command("toggle", () => update("enabled", !read<boolean>("enabled")));

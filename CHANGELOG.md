@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Use **Complete with Instructions** for one guided Go or Markdown suggestion. Add a session-only project convention or Markdown example from Quick Settings. Skip both for a single request without clearing them.
+- Use **Complete with Instructions** for one guided Go or Markdown suggestion. Set optional conventions and a Markdown example in `.openinline.json` at the workspace root. You can skip project guidance for one request.
 
 ## 0.3.0 (preview)
 

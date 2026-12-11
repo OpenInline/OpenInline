@@ -13,7 +13,9 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 
 Requests use the configured API base and its saved bearer token, if present. With reuse enabled, a cancelled request can stay open for up to 80 ms so a matching edit can reuse it. Otherwise OpenInline closes the stream. The server may continue processing it.
 
-OpenInline keeps conventions and examples in memory for the current workspace folder, language and endpoint. It reads no project instruction files. Setting an entry does not send it. Only **Complete with Instructions** includes this guidance. The command bypasses suggestion reuse and discards the one-time instruction after use or cancellation. Clear a saved entry by submitting an empty value in its setup command. Reloading the window or changing workspace folders clears all entries. Keep secrets out of instructions and examples.
+When you open **Complete with Instructions**, OpenInline checks for a saved `.openinline.json` in the active workspace folder’s root. The input box identifies when guidance applies and shows the destination host. On submission, only the current language’s convention and, for Markdown, example can accompany your instruction. Click **Skip project guidance once** to omit both. The file cannot change settings, choose a server or include other files.
+
+Ordinary suggestions, **Trigger Completion** and warm-up never read this file. Guided requests bypass suggestion reuse. OpenInline discards the one-time instruction after use or cancellation. Review project guidance before using it and keep secrets out of the file. A shared repository can change its contents. Add `**/.openinline.json` to `openInline.exclude` to ignore it.
 
 ## Which files can contribute code
 
@@ -23,7 +25,9 @@ Suggestions require a saved file in a trusted workspace folder. Only `.go` files
 
 With `openInline.definitions` enabled, OpenInline queries installed Go language providers and may include code from up to two other files in the same workspace folder. A visible sibling file can supply a declaration when lookup fails. Files up to 2048 bytes may be sent whole. Excerpts from larger files are limited to 3072 bytes each. Disable this setting to send only current-file context.
 
-OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
+For source files, OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
+
+The project guidance file is the only hidden file read for guided prompts. It must be a regular UTF-8 JSON file of at most 8 KiB. OpenInline skips symbolic links, hard links and files covered by the same exclusion patterns.
 
 ## Network and credentials
 

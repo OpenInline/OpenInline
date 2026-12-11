@@ -17,6 +17,7 @@ on:
       - "CONTRIBUTING.md"
       - "RELEASING.md"
       - "assets/open-cursor.png"
+      - "assets/openinline.schema.json"
       - "assets/completion.png"
       - "assets/dashboard.png"
   push:

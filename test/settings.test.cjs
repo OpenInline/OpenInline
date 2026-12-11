@@ -476,7 +476,19 @@ function guidanceHost() {
       this.id = id;
     }
   };
+  const projects = new Map();
+  const reads = [];
+  h.vs.Uri = { joinPath: (uri, name) => ({ fsPath: uri.fsPath + "/" + name }) };
   const { Instructions } = load("instructions", {
+    "./project": {
+      projectFile: ".openinline.json",
+      readProject: async (root, lang) => {
+        reads.push([root, lang]);
+        const value = projects.get(root);
+        if (value instanceof Error) throw value;
+        return value?.[lang] ?? {};
+      },
+    },
     vscode: h.vs,
     "./settings": h.settings,
     "./scope": { permitted: async () => allowed },
@@ -506,7 +518,7 @@ function guidanceHost() {
         const next = h.inputs.shift();
         if (next === undefined) return this.hide();
         if (h.skip) {
-          assert.equal(this.buttons[0].tooltip, "Skip saved guidance once");
+          assert.equal(this.buttons[0].tooltip, "Skip project guidance once");
           this.trigger();
           h.skip = false;
         }
@@ -519,13 +531,9 @@ function guidanceHost() {
     };
     return box;
   };
-  h.vs.window.showInputBox = async (box) => {
-    boxes.push(box);
-    return h.inputs.shift();
-  };
-  const open = async (action, text) => {
+  const open = async (text) => {
     h.inputs.push(text);
-    await actions.open(action, cfg, false, () => actions.cancel());
+    await actions.open(cfg, false, () => actions.cancel());
     h.inputs.length = 0;
   };
   return {
@@ -534,6 +542,8 @@ function guidanceHost() {
     doc,
     position,
     actions,
+    projects,
+    reads,
     cfg,
     boxes,
     open,
@@ -550,7 +560,7 @@ function guidanceHost() {
 }
 test("one-time instructions bind to the original editor, cursor, version and configuration", async () => {
   const h = guidanceHost();
-  const ask = () => h.open("completeWithInstructions", "Only once");
+  const ask = () => h.open("Only once");
   await ask();
   assert.equal(h.take().instruction, "Only once");
   assert.equal(h.take(), undefined);
@@ -570,50 +580,46 @@ test("one-time instructions bind to the original editor, cursor, version and con
   assert.equal(h.calls.length, 5);
   assert(h.calls.every((a) => a.length === 1 && a[0] === "editor.action.inlineSuggest.trigger"));
 });
-test("project guidance is explicit, scoped to language, folder and endpoint, and removable", async () => {
+test("only the active language and folder contribute saved project guidance", async () => {
   const h = guidanceHost();
-  await h.open("setConvention", "Go only");
+  h.projects.set("first", {
+    go: { convention: "Use UTC" },
+    markdown: { convention: "Use issue numbers", example: "Issue: OPS-31" },
+  });
+  await h.open("");
+  assert.deepEqual(h.take(), { instruction: "", convention: "Use UTC" });
   h.doc.languageId = "markdown";
-  await h.open("setConvention", "Use issue numbers");
-  await h.open("setMarkdownExample", "Issue: OPS-31");
-  assert.equal(h.calls.length, 0);
-  await h.open("completeWithInstructions", "");
+  await h.open("");
   assert.deepEqual(h.take(), {
     instruction: "",
     convention: "Use issue numbers",
     example: "Issue: OPS-31",
   });
+  assert.match(h.boxes.at(-1).prompt, /\.openinline\.json/);
   h.skip();
-  await h.open("completeWithInstructions", "Ignore the issue style");
+  await h.open("Ignore the issue style");
   assert.deepEqual(h.take(), { instruction: "Ignore the issue style" });
-  await h.open("completeWithInstructions", "");
+  await h.open("");
   assert.equal(h.take().example, "Issue: OPS-31");
   h.folder("other");
-  await h.open("completeWithInstructions", "local");
+  await h.open("local");
   assert.deepEqual(h.take(), { instruction: "local" });
   h.folder("first");
-  const base = h.cfg.base;
-  h.cfg.base = "http://localhost:8800/v1";
-  await h.open("completeWithInstructions", "another");
-  assert.deepEqual(h.take(), { instruction: "another" });
-  h.cfg.base = base;
-  await h.open("setConvention", undefined);
-  await h.open("setMarkdownExample", "");
-  await h.open("completeWithInstructions", "format");
-  assert.equal(h.take().convention, "Use issue numbers");
-  await h.open("setConvention", "");
-  await h.open("completeWithInstructions", "");
+  h.projects.set("first", { markdown: { example: "Issue: NEW-9" } });
+  await h.open("");
+  assert.deepEqual(h.take(), { instruction: "", example: "Issue: NEW-9" });
+  h.projects.delete("first");
+  await h.open("");
   assert.equal(h.take(), undefined);
-  h.doc.languageId = "go";
-  await h.open("completeWithInstructions", "");
-  assert.equal(h.take().convention, "Go only");
-  h.actions.clear();
-  await h.open("completeWithInstructions", "");
-  assert.equal(h.take(), undefined);
+  h.projects.set("first", Error("private text"));
+  await h.open("Still works");
+  assert.match(h.boxes.at(-1).prompt, /Ignoring invalid/);
+  assert.doesNotMatch(h.boxes.at(-1).prompt, /private text/);
+  assert.deepEqual(h.take(), { instruction: "Still works" });
 });
 test("ineligible files, disabled settings, cancellation and stale input never trigger a request", async () => {
   const h = guidanceHost();
-  const ask = () => h.open("completeWithInstructions", "Describe this");
+  const ask = () => h.open("Describe this");
   h.allow(false);
   await ask();
   h.allow(true);
@@ -630,25 +636,26 @@ test("ineligible files, disabled settings, cancellation and stale input never tr
   await ask();
   h.editor.selection.isEmpty = true;
   assert.equal(h.boxes.length, 0);
-  await h.open("completeWithInstructions", undefined);
-  await h.open("completeWithInstructions", "<|fim_suffix|>");
+  assert.equal(h.reads.length, 0);
+  await h.open(undefined);
+  await h.open("<|fim_suffix|>");
   h.stale();
   await ask();
   assert.equal(h.calls.length, 0);
   assert.equal(h.take(), undefined);
 });
-test("project guidance commands are available through quick settings", async () => {
+test("quick settings offers only the one-time command for Go and Markdown", async () => {
   const h = menuHost();
   let menu = h.open();
-  assert(!menu.items.some((r) => r.action === "setMarkdownExample"));
+  assert.equal(menu.items.filter((r) => r.action === "completeWithInstructions").length, 1);
   await menu.choose("completeWithInstructions");
   await menu.done;
   assert.deepEqual(h.calls.at(-1), ["openInline.completeWithInstructions"]);
   h.vs.window.activeTextEditor.document.languageId = "markdown";
   menu = h.open();
-  await menu.choose("setMarkdownExample");
+  await menu.choose("completeWithInstructions");
   await menu.done;
-  assert.deepEqual(h.calls.at(-1), ["openInline.setMarkdownExample"]);
+  assert.deepEqual(h.calls.at(-1), ["openInline.completeWithInstructions"]);
   h.vs.window.activeTextEditor.document.languageId = "python";
   menu = h.open();
   assert(!menu.items.some((r) => r.action === "completeWithInstructions"));

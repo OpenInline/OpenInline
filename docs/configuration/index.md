@@ -34,16 +34,30 @@ In a saved Go or Markdown file, place one cursor at the gap. Choose **OpenInline
 
 For example, at `return strings.▏(s, value)`, try `Check whether s ends with value`. A model may suggest `HasSuffix`. The instruction stays out of the file. It applies once, even if you dismiss the suggestion.
 
-For recurring tasks, you can reuse two kinds of guidance.
+### Project guidance
 
-- **Set Project Convention** sets a rule for the active workspace folder and language. For Go, try `All timestamps use coordinated universal time.`
-- **Set Markdown Example** supplies a pattern, such as `Issue: OPS-179`. In Markdown, set a convention of `Use OPS followed by a hyphen and the ticket number.` Then type `Issue: ` in your document and ask for `Reference ticket 284`. The intended suggestion is `OPS-284`.
+Save `.openinline.json` at the root of your VS Code workspace folder to reuse a Go convention or a Markdown format. VS Code suggests the available fields as you type. Omit any fields you don’t need.
 
-Each entry accepts one line of up to 240 characters. When a convention or example is set, press ++enter++ with an empty instruction to use that guidance alone. For an exception, click **Skip saved guidance once** in the input box and enter a new instruction. A conflicting convention can override your request.
+```json
+{
+  "go": {
+    "convention": "Store timestamps in UTC."
+  },
+  "markdown": {
+    "convention": "Use the OPS project key followed by a hyphen for issue references.",
+    "example": "Issue: OPS-179"
+  }
+}
+```
 
-To clear a convention or example, reopen its command, delete the text and press ++enter++. Press ++esc++ to keep it. OpenInline keeps these entries in memory for the current workspace folder, language and endpoint. Reloading the window or changing workspace folders clears them.
+For example, type `Issue: ` in Markdown and run **Complete with Instructions**. Enter `Reference ticket 284`. The intended suggestion is `OPS-284`.
 
-Only **Complete with Instructions** sends this guidance to the [configured server](../PRIVACY.md#what-the-server-receives). Ordinary suggestions and **Trigger Completion** ignore it. OpenInline never loads instructions from repository files. Guided requests use the usual file exclusions and bypass suggestion reuse. The server may log what you send.
+The input box shows when project guidance applies. Press ++enter++ with an empty instruction to use it alone. If your request conflicts with the project convention, click **Skip project guidance once** and type your instruction.
+
+- OpenInline reads the saved file when you open **Complete with Instructions**. Changes take effect the next time you open it. Ordinary autocomplete and **Trigger Completion** ignore the file.
+- In a multi-root workspace, each folder has its own file. OpenInline uses only the section for the active language. It does not search parent folders or nested directories.
+- Use UTF-8 JSON up to 8 KiB. Each value and one-time instruction must fit on one line of up to 240 characters. If the file is invalid, the input box tells you and you can still enter a one-time instruction.
+- Review shared guidance before sending it to your [configured server](../PRIVACY.md#what-the-server-receives). To ignore the file, add `**/.openinline.json` to `openInline.exclude` in User Settings.
 
 ## When to stop a suggestion
 
@@ -145,8 +159,6 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
-| Set Project Convention | `openInline.setConvention` | Set or clear a session rule for this folder and language |
-| Set Markdown Example | `openInline.setMarkdownExample` | Set or clear a Markdown formatting example |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
 

@@ -506,6 +506,21 @@ exports.run = async () => {
         (c) => c.command === "openInline.completeWithInstructions",
       )
     ) {
+      const project = vs.Uri.joinPath(folder, ".openinline.json");
+      await writeFile(project.fsPath, '{ "markdown": {  } }');
+      await vs.workspace.openTextDocument(project);
+      const suggestions = await cmd(
+        "vscode.executeCompletionItemProvider",
+        project,
+        new vs.Position(0, 16),
+      );
+      const fields = suggestions.items.map((i) =>
+        typeof i.label === "string" ? i.label : i.label.label,
+      );
+      assert.ok(
+        fields.includes("convention") && fields.includes("example"),
+        "Missing project schema fields: " + fields,
+      );
       const guided = async (file, source, convention, instruction, answer, example) => {
         const uri = vs.Uri.joinPath(folder, file);
         await writeFile(uri.fsPath, source);
@@ -522,14 +537,24 @@ exports.run = async () => {
           await cmd("openInline." + command);
         };
         const prior = requests.length;
-        await input("setConvention", convention);
-        if (example) await input("setMarkdownExample", example);
+        const other = "Other language convention";
+        await writeFile(
+          project.fsPath,
+          JSON.stringify({
+            go: { convention: example ? other : convention },
+            markdown: {
+              convention: example ? convention : other,
+              example: example ?? "Example from Markdown",
+            },
+          }),
+        );
         assert.equal(requests.length, prior);
         reply = answer;
         await input("completeWithInstructions", instruction);
         await until(() => requests.length > prior, "guided request for " + file);
         const prompt = requests.at(-1).prompt;
         assert.ok(prompt.includes(convention) && prompt.includes(instruction), prompt);
+        assert.ok(!prompt.includes(other) && !prompt.includes("Example from Markdown"), prompt);
         if (example) assert.ok(prompt.includes(example), prompt);
         await sleep(320);
         await cmd("editor.action.inlineSuggest.commit");
@@ -552,6 +577,17 @@ exports.run = async () => {
         assert.ok(skipped.includes("Only this instruction"), skipped);
         for (const text of [convention, example].filter(Boolean))
           assert.ok(!skipped.includes(text), skipped);
+        await cmd("editor.action.inlineSuggest.hide");
+        await change("exclude", ["**/.openinline.json"]);
+        const excluded = requests.length;
+        await input("completeWithInstructions", "Use only my hint", "-excluded");
+        await until(() => requests.length > excluded, "excluded guidance for " + file);
+        const isolated = requests.at(-1).prompt;
+        assert.ok(
+          isolated.includes("Use only my hint") && !isolated.includes(convention),
+          isolated,
+        );
+        await change("exclude", []);
         await cmd("editor.action.inlineSuggest.hide");
       };
       await guided(

@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { readFileSync, readdirSync } = require("node:fs");
 
 const archive = "openinline.vsix";
+const schema = "assets/openinline.schema.json";
 const icon = "assets/open-cursor.png";
 const entries = execFileSync("unzip", ["-Z1", archive], { encoding: "utf8" }).trim().split(/\r?\n/);
 const modules = readdirSync("src")
@@ -13,12 +14,13 @@ const modules = readdirSync("src")
 const allowed = [
   "[Content_Types].xml",
   "extension.vsixmanifest",
-  ...["package.json", "LICENSE.txt", "readme.md", "changelog.md", icon, ...modules].map(
+  ...["package.json", "LICENSE.txt", "readme.md", "changelog.md", icon, schema, ...modules].map(
     (f) => "extension/" + f,
   ),
 ];
 assert.deepEqual(entries.sort(), allowed.sort());
 const read = (file) => execFileSync("unzip", ["-p", archive, "extension/" + file]);
+assert.deepEqual(read(schema), readFileSync(schema));
 const manifest = JSON.parse(read("package.json"));
 const xml = execFileSync("unzip", ["-p", archive, "extension.vsixmanifest"], { encoding: "utf8" });
 assert.match(xml, /Microsoft\.VisualStudio\.Code\.PreRelease" Value="true"/);
