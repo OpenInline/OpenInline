@@ -22,6 +22,7 @@ The editor test installs the VSIX into a temporary profile and opens a sample Go
 - Run `npm run test:editor` to rebuild and test in one step. For headless Linux, use `xvfb-run -a node test/editor/run.cjs` after packaging.
 - For nonstandard installations, set `CODE_BINARY` to the editor executable and `CODE_CLI` to its CLI. On Windows, set `CODE_BINARY` to the full path to `Code.exe`.
 - To test the first suggestion with a live model, set `OPENINLINE_LIVE_PORT` and `OPENINLINE_LIVE_MODEL`. Use a warm server at `http://127.0.0.1:<port>/v1` without authentication. The test expects a space followed by `b` after `return a +`.
+- For the optional billable OpenAI editor test, follow the [Responses pilot instructions](benchmarks/openai/README.md#packaged-vs-code-pilot).
 - To refresh the screenshots, set `OPENINLINE_SCREENSHOT` and `OPENINLINE_DASHBOARD` to temporary PNG paths. Review the captures before copying them to `assets/`.
 
 CI prefers Apple silicon (`macos-latest`). If GitHub reports an arm64 capacity shortage and no runner picked up the job, [the retry workflow](.github/workflows/macos-retry.yml) reruns **Select macOS runner** and its dependents once on the same commit. The editor test uses `macos-26-intel` and the original verified VSIX. Queued jobs, test failures and manual cancellations do not trigger a retry.

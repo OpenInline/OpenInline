@@ -1,4 +1,15 @@
-# Published Go results
+# Model benchmark results
+
+## Responses API results
+
+For the OpenInline 0.5.0 preview, each model received the same 107 frozen Go gaps and 60 Markdown gaps. Go scores include reference-equivalent insertions and alternatives that passed the behavioral checks. Markdown scores count usable insertions reviewed in context.
+
+| Model | Go confirmed / 107 | Markdown usable / 60 | Median insertion ready, Go / Markdown | Estimated USD for both suites |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-6 Luna | 24 | 52 | 655 / 352 ms | $0.016527 |
+| GPT-6.1 Terra | 86 | 59 | 952 / 879 ms | $0.148413 |
+
+Two Luna Go requests failed. Estimates cover 165 of 167 Luna requests and all 167 Terra requests. Timing ends when OpenInline has an insertion ready, before editor rendering. The benchmark drained streams for final usage, while interactive requests can close early. [Methodology, per-case grades and cost breakdown](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/openai#frozen-go-and-fixed-markdown-comparison)
 
 ## Go correctness and latency
 

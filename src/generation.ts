@@ -2,9 +2,11 @@ import { processCompletion } from "./completion";
 import type { Gap, Multiline, StopReason } from "./fim";
 import type { Rules } from "./languages";
 import type { Metrics } from "./metrics";
-import { complete, HttpError, ResponseError, type Server } from "./transport";
+import { complete, HttpError, ResponseError, type Server, type Prompt } from "./transport";
 
-export interface GenerationOptions {
+import type { PriceSettings, UsageObserver } from "./pricing";
+
+export interface GenerationOptions extends PriceSettings {
   model: string;
   maxTokens: number;
   temperature: number;
@@ -15,16 +17,17 @@ export interface GenerationOptions {
 export async function generate(
   server: Server,
   options: GenerationOptions,
-  prompt: string,
+  prompt: Prompt,
   signal: AbortSignal,
   gap: Gap,
   rules: Rules,
   progress: (text: string) => void,
   observe?: (event: "first" | "chunk" | StopReason, chars: number) => void,
+  usage?: UsageObserver,
 ) {
   let raw = "",
     text = "";
-  for await (const part of complete(server, options.model, prompt, signal, options)) {
+  for await (const part of complete(server, options.model, prompt, signal, options, usage)) {
     if (!part) continue;
     observe?.(raw ? "chunk" : "first", part.length);
     raw += part.slice(0, 4097 - raw.length);
@@ -43,7 +46,7 @@ export async function generate(
 export async function runRequest(
   server: Server,
   options: GenerationOptions & { timeoutMs: number },
-  prompt: string,
+  prompt: Prompt,
   signal: AbortSignal,
   gap: Gap,
   rules: Rules,
@@ -73,6 +76,7 @@ export async function runRequest(
           if (event !== "first" && event !== "chunk") stats.stopped(event);
         }
       },
+      stats?.price.start(options.model, typeof prompt !== "string", options),
     );
   } catch (error) {
     if (stats) {

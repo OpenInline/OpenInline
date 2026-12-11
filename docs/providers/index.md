@@ -6,9 +6,10 @@ Choose one server and set its API base URL in VS Code. All languages share the e
 | --- | --- | --- |
 | [llama.cpp](llama-cpp.md) | GGUF file | `http://127.0.0.1:8080/v1` |
 | [oMLX](omlx.md) | MLX model directory on Apple silicon | `http://127.0.0.1:8000/v1` |
-| [Compatible server](compatible.md) | A model that accepts raw FIM prompts | Local HTTP(S) or explicitly allowed remote HTTPS |
+| [Compatible FIM server](compatible.md#api-contract) | A model that accepts raw FIM prompts | Local HTTP(S) or explicitly allowed remote HTTPS |
+| [Responses API](compatible.md#responses-api-mode) | An instruction-following model such as GPT-6 Luna or GPT-6.1 Terra | For OpenAI, `https://api.openai.com/v1` |
 
-Both examples use [Qwen2.5-Coder 1.5B Base under Apache 2.0](../models/index.md#model-licenses). Once you install the extension, server and model locally, completions work offline.
+The llama.cpp and oMLX examples use [Qwen2.5-Coder 1.5B Base under Apache 2.0](../models/index.md#model-licenses). Once you install the extension, server and model locally, completions work offline.
 
 !!! note "Working in SSH, a container or WSL?"
     Loopback points to the machine or environment running the workspace extension host. Confirm where the request will go, including any proxy or tunnel, before sending code.

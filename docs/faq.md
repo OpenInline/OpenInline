@@ -32,11 +32,13 @@ Check that your setup accepts raw text prompts at `POST /v1/completions`, preser
 
 <a id="why-use-a-base-model"></a>
 
-### Why does OpenInline need a fill-in-the-middle model?
+<a id="why-does-openinline-need-a-fill-in-the-middle-model"></a>
+
+### Why use a fill-in-the-middle model for local autocomplete?
 
 Fill-in-the-middle (FIM) lets a model use the text before and after your cursor to predict what belongs in the gap. For example, if a closing brace is already in the file, the model can see where to stop.
 
-We recommend Qwen2.5-Coder 1.5B Base because it supports FIM. For other models, check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
+The default local setup uses native FIM. An instruction-following model can instead use [Responses API mode](providers/compatible.md#responses-api-mode). We recommend Qwen2.5-Coder 1.5B Base for local use because it supports FIM. For other models, check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
 
 ### Which model and quantization should I choose?
 

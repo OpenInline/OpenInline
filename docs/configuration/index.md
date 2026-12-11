@@ -143,7 +143,7 @@ Markdown uses `openInline.model` by default. If you often write notes or reports
 }
 ```
 
-Both models share the endpoint, credentials, context settings and fill-in-the-middle template. Run **OpenInline: Check Connection** to verify that the server lists both IDs. Clear `openInline.markdownModel` to use the code model again.
+Both models share the endpoint, credentials, context settings and API mode. In FIM mode they also share a template. Run **OpenInline: Check Connection** to verify that the server lists both IDs. Clear `openInline.markdownModel` to use the code model again.
 
 Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 

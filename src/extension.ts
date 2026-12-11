@@ -4,6 +4,7 @@ import { ContextIndex, excluded } from "./context";
 import { languageIds, rulesFor } from "./languages";
 import { runRequest } from "./generation";
 import { promptFor, windowFor } from "./fim";
+import { infillPrompt } from "./infill";
 import { DocumentReader } from "./document";
 import { permitted } from "./scope";
 import { Session, type Reuse } from "./session";
@@ -199,7 +200,9 @@ class Provider implements vs.InlineCompletionItemProvider {
             rules === "go" &&
             cfg.definitions &&
             !selected &&
-            (cfg.template !== "custom" || cfg.customTemplate.includes("{{context}}"))
+            (cfg.apiMode === "responses" ||
+              cfg.template !== "custom" ||
+              cfg.customTemplate.includes("{{context}}"))
               ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs, stats)
               : [],
             this.apiKey(cfg.base),
@@ -207,20 +210,31 @@ class Provider implements vs.InlineCompletionItemProvider {
           signal.throwIfAborted();
           const input =
             guidance && (rules === "go" || rules === "markdown")
-              ? guidedInput(gap, snippets, rules, guidance, cfg.template)
+              ? guidedInput(
+                  gap,
+                  snippets,
+                  rules,
+                  guidance,
+                  cfg.apiMode === "responses" ? "responses" : cfg.template,
+                )
               : { gap, snippets };
-          const prompt = promptFor(
-            input.gap,
-            cfg.template,
-            input.snippets,
-            basename(doc.fileName),
-            cfg.customTemplate,
-          );
+          const prompt =
+            cfg.apiMode === "responses"
+              ? infillPrompt(doc.languageId, input.gap, input.snippets)
+              : promptFor(
+                  input.gap,
+                  cfg.template,
+                  input.snippets,
+                  basename(doc.fileName),
+                  cfg.customTemplate,
+                );
           const ready = performance.now();
           if (stats) {
             if (snippets.length) stats.withDefinitions++;
             stats.contextMs += ready - start;
-            stats.bytes += Buffer.byteLength(prompt);
+            stats.bytes += Buffer.byteLength(
+              typeof prompt === "string" ? prompt : prompt.input + prompt.instructions,
+            );
           }
           return runRequest(
             { base: cfg.base, key, allowRemote: cfg.allowRemote },

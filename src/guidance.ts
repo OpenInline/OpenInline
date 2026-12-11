@@ -23,7 +23,7 @@ export function guidedInput(
   snippets: Snippet[],
   language: "go" | "markdown",
   input: Guidance,
-  template: import("./fim").Template = "qwen",
+  template: import("./fim").Template | "responses" = "qwen",
 ) {
   const markdown = language === "markdown";
   const { convention, example, instruction } = input;
@@ -31,14 +31,15 @@ export function guidedInput(
     if (text && validateGuidance(text)) throw Error("Invalid guidance");
   }
   const note = (s: string) => (markdown ? "<!-- " + s + " -->\n" : "// " + s + "\n");
+  const separateExample = template === "qwen" || template === "responses";
   const prefix =
-    (markdown && example && template !== "qwen" ? note("Example: " + example) : "") +
+    (markdown && example && !separateExample ? note("Example: " + example) : "") +
     (convention ? note(convention) : "") +
     (instruction ? note(instruction) : "");
   return {
     gap: { left: prefix + gap.left, right: gap.right },
     snippets:
-      markdown && example && template === "qwen"
+      markdown && example && separateExample
         ? [...snippets, { name: "previous.md", text: example }]
         : snippets,
   };

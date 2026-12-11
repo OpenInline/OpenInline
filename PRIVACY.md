@@ -6,10 +6,11 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 
 | Action | Request |
 |---|---|
-| Automatic or manual suggestion | `POST /completions` with the model ID, prompt, token limit, temperature and streaming flag. |
+| FIM suggestion (default) | `POST /completions` with the model ID, prompt, token limit, temperature and streaming flag. |
+| Responses API suggestion (opt-in) | `POST /responses` with the model ID, cursor-marker instructions, surrounding text, output limit, streaming flag and `store: false`. |
 | Complete with Instructions | The same completion request, including your one-time instruction and any active convention or Markdown example you choose to use. |
 | Open either model picker or run Check Connection | `GET /models` without source code. |
-| Optional model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode. |
+| Optional FIM model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode. |
 
 Requests use the configured API base and its saved bearer token, if present. With reuse enabled, a cancelled request can stay open for up to 80 ms so a matching edit can reuse it. Otherwise OpenInline closes the stream. The server may continue processing it.
 
@@ -41,6 +42,6 @@ VS Code SecretStorage keeps a separate key for each normalized API base. To remo
 
 - The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them. Disable `openInline.completionCache` to prevent reuse.
 - OpenInline can reuse definition locations for up to 15 seconds while you type or correct a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
-- Optional metrics retain session counters and up to 100 samples per timing category. They contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
+- Optional metrics request token counts on priced FIM requests and read usage supplied by Responses servers. The session price estimate uses local settings and bundled rates. Metrics retain session counters and up to 100 samples per timing category. They contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
 
 OpenInline writes no prompt logs or project index to disk. Optional battery checks run on the extension host. Power information stays on that host.

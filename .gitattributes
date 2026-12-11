@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.vsix binary
+# Empty final TSV fields end in a tab.
+*.tsv whitespace=-blank-at-eol

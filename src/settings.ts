@@ -38,7 +38,8 @@ export function settings() {
     customTemplate = read<string>("customTemplate"),
     multiline = read<Multiline>("multiline"),
     context = read<Preset>("context");
-  if (template === "custom") validateTemplate(customTemplate);
+  const apiMode = read<"fim" | "responses">("apiMode");
+  if (apiMode === "fim" && template === "custom") validateTemplate(customTemplate);
   const exclude = read<string[]>("exclude");
   if (!Array.isArray(exclude) || !exclude.every((x) => typeof x === "string"))
     throw Error("Invalid exclusions");
@@ -50,6 +51,7 @@ export function settings() {
     throw Error("Use literal language IDs");
   return {
     ...destination(),
+    apiMode,
     code: read<boolean>("code"),
     markdown: read<boolean>("markdown"),
     markdownModel: read<string>("markdownModel").trim(),
@@ -64,6 +66,11 @@ export function settings() {
     model: read<string>("model").trim(),
     enabled: read<boolean>("enabled"),
     definitions: read<boolean>("definitions"),
+    inputPricePerMillion: read<number>("inputPricePerMillion"),
+    cachedInputPricePerMillion: read<number>("cachedInputPricePerMillion"),
+    cacheWrite30mPricePerMillion: read<number>("cacheWrite30mPricePerMillion"),
+    cacheWrite12hPricePerMillion: read<number>("cacheWrite12hPricePerMillion"),
+    outputPricePerMillion: read<number>("outputPricePerMillion"),
     metrics: read<boolean>("metrics"),
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),
@@ -197,7 +204,7 @@ export function registerCommands(
         description: read<string>("model").trim(),
       });
     const choice = await vs.window.showQuickPick(choices, {
-      title: markdown ? "Select a Markdown model" : "Select a fill-in-the-middle model",
+      title: markdown ? "Select a Markdown model" : "Select a completion model",
     });
     if (choice && base === destination().base) await update(key, choice.id);
   }

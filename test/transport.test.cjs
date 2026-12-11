@@ -126,3 +126,76 @@ test("request status distinguishes failures without exposing error details", () 
   assert.equal(failureStatus(new SyntaxError("payload")), "Invalid response");
   assert.equal(failureStatus(new TypeError("network details")), "Disconnected");
 });
+
+test("Responses sends the cursor prompt and forwards only output text deltas", async (t) => {
+  const { infillPrompt } = require("../out/infill");
+  const prompt = infillPrompt("go", { left: "\treturn ", right: "\r\n}" }, [
+    { name: "types.go", text: "// <|insert_here|>" },
+  ]);
+  assert.ok(prompt.input.endsWith("\treturn <|insert_here_1|>\r\n}"));
+  const s = await withServer(t, async (req, res) => {
+    assert.equal(req.url, "/v1/responses");
+    assert.equal(req.headers.authorization, "Bearer test");
+    let raw = "";
+    for await (const part of req) raw += part;
+    assert.deepEqual(JSON.parse(raw), {
+      model: "gpt-6-luna",
+      ...prompt,
+      stream: true,
+      store: false,
+      max_output_tokens: 24,
+      reasoning: { effort: "none" },
+    });
+    for (const event of [
+      { type: "response.created" },
+      { type: "response.reasoning_summary_text.delta", delta: "ignore" },
+      { type: "response.output_text.delta", delta: "\t雪" },
+      { type: "response.output_text.done", text: "\t雪" },
+      {
+        type: "response.incomplete",
+        response: { incomplete_details: { reason: "max_output_tokens" } },
+      },
+    ])
+      res.write("event: " + event.type + "\r\ndata: " + JSON.stringify(event) + "\r\n\r\n");
+    res.end();
+  });
+  assert.deepEqual(
+    await Array.fromAsync(
+      complete(s, "gpt-6-luna", prompt, AbortSignal.timeout(1500), {
+        maxTokens: 24,
+        temperature: 0,
+      }),
+    ),
+    ["\t雪"],
+  );
+});
+
+test("Responses closes an active stream when aborted after the first delta", async (t) => {
+  let closed;
+  const s = await withServer(t, (_, res) => {
+    closed = once(res, "close");
+    res.write('data: {"type":"response.output_text.delta","delta":"first"}\n\n');
+  });
+  const abort = new AbortController();
+  const stream = complete(s, "model", { instructions: "fill", input: "test" }, abort.signal);
+  assert.equal((await stream.next()).value, "first");
+  abort.abort();
+  await assert.rejects(stream.next(), { name: "AbortError" });
+  await closed;
+});
+
+test("Responses rejects failed, filtered and truncated streams", async (t) => {
+  for (const event of [
+    { type: "response.failed" },
+    { type: "response.incomplete", response: { incomplete_details: { reason: "content_filter" } } },
+    { type: "response.output_text.delta", delta: "unfinished" },
+  ]) {
+    const s = await withServer(t, (_, res) => res.end("data: " + JSON.stringify(event) + "\n\n"));
+    await assert.rejects(
+      Array.fromAsync(
+        complete(s, "model", { instructions: "fill", input: "x" }, AbortSignal.timeout(1000)),
+      ),
+      ResponseError,
+    );
+  }
+});
