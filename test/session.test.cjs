@@ -159,6 +159,26 @@ test("movement cancels an unfinished job without discarding previous positions",
   s.clear();
 });
 
+test("movement, reset and replacement release the caller even when the worker ignores abort", async () => {
+  for (const action of ["move", "clear", "replace"]) {
+    const session = new Session();
+    const worker = Promise.withResolvers();
+    const pending = session.suggest(gap, fresh().signal, () => worker.promise);
+
+    if (action === "replace") {
+      const other = { ...gap, left: "other" };
+      assert.equal(await session.suggest(other, fresh().signal, async () => "new"), "new");
+    } else {
+      session[action]();
+    }
+
+    const nextTurn = new Promise((resolve) => setImmediate(() => resolve("still waiting")));
+    assert.equal(await Promise.race([pending, nextTurn]), "", action);
+    worker.resolve("stale");
+    session.clear();
+  }
+});
+
 test("an ordinary request cannot reuse an in-flight guided completion at the same cursor", async () => {
   const s = new Session();
   const origin = { ...gap, historyVersion: 0 };

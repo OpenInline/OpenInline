@@ -291,7 +291,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
 
-    let end: ReturnType<Runtime["start"]> | undefined;
+    let finishRequest: ReturnType<Runtime["start"]> | undefined;
     let result: RequestResult | undefined;
 
     try {
@@ -303,7 +303,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       this.activeUri = uri;
       this.cursor = { version, pos };
       if (stats) stats.calls++;
-      end = this.runtime.start(plan.options.model);
+      finishRequest = this.runtime.start(plan.options.model);
 
       let reuse: Reuse | undefined;
       const { snapshot, offset } = prepared;
@@ -333,8 +333,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
       }
       return [];
     } finally {
-      end?.(result);
-      if (end && token.isCancellationRequested && stats) stats.cancelled++;
+      finishRequest?.(result);
+      if (finishRequest && token.isCancellationRequested && stats) stats.cancelled++;
       listener.dispose();
     }
   }

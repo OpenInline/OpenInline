@@ -6,16 +6,18 @@ export interface Snapshot extends Gap {
   // both sides of the entire file. Omit this key to disable history.
   historyVersion?: number;
 }
+
 type Generate = (signal: AbortSignal, progress: (text: string) => void) => Promise<string>;
+
 interface Job {
   reusable: boolean;
   origin: Snapshot;
-  abort: AbortController;
+  controller: AbortController;
   result: Promise<string>;
   preview: string;
   settled: boolean;
   expiry?: NodeJS.Timeout;
-  orphan?: NodeJS.Timeout;
+  handoffTimer?: NodeJS.Timeout;
 }
 
 export type Reuse = "fresh" | "stream" | "cache";
@@ -32,8 +34,9 @@ export class Session {
   }
 
   private remove(job: Job) {
-    const i = this.recent.indexOf(job);
-    if (i !== -1) this.recent.splice(i, 1);
+    const index = this.recent.indexOf(job);
+    if (index !== -1) this.recent.splice(index, 1);
+    clearTimeout(job.handoffTimer);
     if (this.job === job) this.job = undefined;
     clearTimeout(job.expiry);
   }
@@ -45,10 +48,10 @@ export class Session {
     if (!this.job) return;
     const job = this.job;
     this.job = undefined;
-    clearTimeout(job.orphan);
+    clearTimeout(job.handoffTimer);
     if (!job.reusable || !job.settled || !job.preview || job.origin.historyVersion === undefined) {
       clearTimeout(job.expiry);
-      job.abort.abort();
+      job.controller.abort();
       return;
     }
     this.recent.unshift(job);
@@ -59,43 +62,49 @@ export class Session {
     this.recent = [];
     this.lease++;
     if (!this.job) return;
-    clearTimeout(this.job.orphan);
+    clearTimeout(this.job.handoffTimer);
     clearTimeout(this.job.expiry);
-    this.job.abort.abort();
+    this.job.controller.abort();
     this.job = undefined;
   }
 
   private start(origin: Snapshot, generate: Generate, reusable: boolean) {
     if (this.recent.length >= 4) this.remove(this.recent[3]!);
-    const abort = new AbortController();
+
     const job: Job = {
       reusable,
       origin,
-      abort,
+      controller: new AbortController(),
       preview: "",
       settled: false,
       result: Promise.resolve(""),
     };
     this.job = job;
-    job.result = generate(abort.signal, (text) => {
-      job.preview = text;
-    })
-      .then((text) => {
-        job.preview = text;
-        job.settled = true;
-        if (this.job === job) {
-          job.expiry = setTimeout(() => this.remove(job), 15_000);
-          job.expiry.unref();
-        }
-        return text;
-      })
-      .catch((error) => {
-        const cancelled = abort.signal.aborted;
-        if (this.job === job) this.move();
-        if (!cancelled) throw error;
-        return "";
-      });
+    job.result = this.run(job, generate);
     return job;
+  }
+
+  private async run(job: Job, generate: Generate) {
+    const { signal } = job.controller;
+    try {
+      const result = await generate(signal, (text) => {
+        job.preview = text;
+      });
+      if (signal.aborted) return "";
+
+      job.preview = result;
+      job.settled = true;
+      if (this.job === job) {
+        job.expiry = setTimeout(() => this.remove(job), 15_000);
+        job.expiry.unref();
+      }
+      return result;
+    } catch (error) {
+      // Evict a failed job without turning the failure into a cancellation.
+      if (this.job === job) this.remove(job);
+      if (!signal.aborted) throw error;
+      return "";
+    }
   }
 
   matches(now: Snapshot) {
@@ -128,12 +137,12 @@ export class Session {
 
   async suggest(
     now: Snapshot,
-    signal: AbortSignal,
+    caller: AbortSignal,
     generate: Generate,
     record: (kind: Reuse) => void = () => {},
     reuse = true,
   ): Promise<string> {
-    if (signal.aborted) return "";
+    if (caller.aborted) return "";
     if (!reuse) this.clear();
     if (!this.compatible(now)) {
       this.move();
@@ -143,12 +152,19 @@ export class Session {
         this.job = hit;
       }
     }
+
     const job = this.job;
     const typed = job ? now.left.slice(job.origin.left.length) : "";
-    record(job ? (job.settled ? "cache" : "stream") : "fresh");
+    const kind = job?.settled ? "cache" : "stream";
+    record(job ? kind : "fresh");
+
     const active = job ?? this.start(now, generate, reuse);
-    clearTimeout(active.orphan);
+    clearTimeout(active.handoffTimer);
     const lease = ++this.lease;
+
+    // An editor cancellation allows a brief handoff. Moving or clearing the
+    // session releases the caller even if a provider is still awaiting a key.
+    const signal = AbortSignal.any([caller, active.controller.signal]);
     let stop!: () => void;
     const cancelled = new Promise<string>((resolve) => {
       stop = () => {
@@ -160,15 +176,17 @@ export class Session {
         }
         // Give useful partial text one short handoff window. Jobs with no
         // text get only a brief grace period for identical re-requests.
-        active.orphan = setTimeout(
+        active.handoffTimer = setTimeout(
           () => {
             if (lease === this.lease) this.move();
           },
           active.preview ? 80 : 12,
         );
       };
-      signal.addEventListener("abort", stop, { once: true });
+      if (signal.aborted) stop();
+      else signal.addEventListener("abort", stop, { once: true });
     });
+
     try {
       const text = await Promise.race([active.result, cancelled]);
       if (signal.aborted || lease !== this.lease || !text.startsWith(typed)) return "";

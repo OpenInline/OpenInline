@@ -110,12 +110,12 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     }
   });
 
-  async function available() {
+  async function availableModels() {
     const server = destination();
     const signal = runtime.configurationSignal;
-    const current = () => !signal.aborted && server.base === destination().base;
-    const result = await discoverModels(ctx.secrets, server, signal, current);
-    if (!result || !current()) return;
+    const isCurrent = () => !signal.aborted && server.base === destination().base;
+    const result = await discoverModels(ctx.secrets, server, signal, isCurrent);
+    if (!result || !isCurrent()) return;
 
     if (result.kind === "storage") {
       void vs.window.showErrorMessage("OpenInline — VS Code could not read SecretStorage.");
@@ -127,24 +127,24 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     }
 
     runtime.connection(true);
-    return { ids: result.ids, current };
+    return { ids: result.ids, isCurrent };
   }
 
   async function selectModel(key: "model" | "markdownModel") {
-    const result = await available();
-    if (!result?.current()) return;
-    const { ids, current: stillCurrent } = result;
+    const result = await availableModels();
+    if (!result?.isCurrent()) return;
+    const { ids, isCurrent } = result;
     const markdown = key === "markdownModel";
     if (!ids.length && !markdown) {
       void vs.window.showWarningMessage("No models reported by the server.");
       return;
     }
 
-    const current = read<string>(key).trim();
+    const selectedId = read<string>(key).trim();
     const choices = ids.map((id) => ({
       label: id,
       id,
-      description: id === current ? "Current" : "",
+      description: id === selectedId ? "Current" : "",
     }));
     if (markdown) {
       choices.unshift({
@@ -157,13 +157,13 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     const choice = await vs.window.showQuickPick(choices, {
       title: markdown ? "Select a Markdown model" : "Select a completion model",
     });
-    if (choice && stillCurrent()) await update(key, choice.id);
+    if (choice && isCurrent()) await update(key, choice.id);
   }
 
   command("selectModel", () => selectModel("model"));
   command("check", async () => {
-    const result = await available();
-    if (!result?.current()) return;
+    const result = await availableModels();
+    if (!result?.isCurrent()) return;
 
     const { ids } = result;
     const model = read<string>("model").trim();
