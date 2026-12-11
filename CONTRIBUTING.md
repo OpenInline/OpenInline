@@ -20,6 +20,7 @@ node test/editor/run.cjs
 The editor test installs the VSIX into a temporary profile and opens a sample Go workspace. Leave the window alone until it closes. A local test server supplies suggestions, so you can test typing, acceptance, cancellation and the dashboard without a model.
 
 - Run `npm run test:editor` to rebuild and test in one step. For headless Linux, use `xvfb-run -a node test/editor/run.cjs` after packaging.
+- For a separate typing replay in a POSIX shell, run `OPENINLINE_EDITOR_BENCH=1 node test/editor/run.cjs`. This replaces the guard picker scenario with four typing and debounce combinations.
 - For nonstandard installations, set `CODE_BINARY` to the editor executable and `CODE_CLI` to its CLI. On Windows, set `CODE_BINARY` to the full path to `Code.exe`.
 - To test the first suggestion with a live model, set `OPENINLINE_LIVE_PORT` and `OPENINLINE_LIVE_MODEL`. Use a warm server at `http://127.0.0.1:<port>/v1` without authentication. The test expects a space followed by `b` after `return a +`.
 - For the optional billable OpenAI editor test, follow the [Responses pilot instructions](benchmarks/openai/README.md#packaged-vs-code-pilot).
@@ -27,7 +28,7 @@ The editor test installs the VSIX into a temporary profile and opens a sample Go
 
 The **macOS editor** check prefers Apple silicon. Once the VSIX is ready, CI allows six minutes for a queued `macos-latest` runner. If it is still unassigned, Intel (`macos-26-intel`) takes over and tests the same VSIX. After Intel passes, the [cleanup workflow](.github/workflows/macos-retry.yml) retires any outstanding Apple silicon reservation. The PR shows a passing macOS check and an unused ARM test can show **Skipped**. A test failure on either architecture fails CI and blocks a release draft.
 
-Manually rerunning a failed macOS check uses Intel because GitHub reruns only the selected workflow. A new push or PR revision requests Apple silicon again.
+If the handoff stalls, the check reports the phase and last observed state. A missing job or VSIX does not qualify for an Intel fallback. Manually rerunning a failed macOS check uses Intel because GitHub reruns only the selected workflow. A new push or PR revision requests Apple silicon again.
 
 See [Benchmarks](benchmarks/README.md) for server comparisons. For changes to the guides, follow the [documentation build and preview instructions](https://docs.openinline.dev/development/documentation/).
 

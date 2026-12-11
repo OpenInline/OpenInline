@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -43,8 +43,8 @@
     "vscode:prepublish": "npm run build",
     "package": "vsce package --no-dependencies --pre-release --githubBranch main --out openinline.vsix",
     "test:editor": "npm run package && node test/editor/run.cjs",
-    "format": "prettier --write src test scripts benchmarks/run.cjs benchmarks/heldout/run.cjs package.json tsconfig.json",
-    "format:check": "prettier --check src test scripts benchmarks/run.cjs benchmarks/heldout/run.cjs package.json tsconfig.json",
+    "format": "prettier --write src test scripts \"benchmarks/**/*.cjs\" package.json tsconfig.json",
+    "format:check": "prettier --check src test scripts \"benchmarks/**/*.cjs\" package.json tsconfig.json",
     "verify:package": "node scripts/check-package.cjs",
     "benchmark": "node benchmarks/run.cjs"
   },

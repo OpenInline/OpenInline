@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (preview)
+
+- Reduce the work OpenInline does on each streamed chunk, especially for longer suggestions.
+- Read each Go sibling file once per lookup and count visible editor scans toward the configured lookup budget.
+- Discard stale model lists before opening the picker or reporting a successful connection.
+- Use the same cursor marker and stopping rules in the Responses benchmark and the editor. Reject incompatible benchmark resumes.
+
 ## 0.5.2 (preview)
 
 - Keep required closing delimiters in nested calls and preserve distinct Go blocks that share a comment or opening line.
