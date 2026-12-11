@@ -74,7 +74,7 @@ test("Go checks the body before suppressing an adjacent header or comment", () =
   check("go", "\t", "\n\tif debug {", block, block);
   check("go", "\t", "\n\t" + header + block, other, other);
   for (const next of [
-    block.replace("{", "{ // trace"),
+    "if debug { // trace\n\t\tlog.End()\n\t}",
     "/* Records */\n\t" + block,
     block + " else {\n\t\tquiet()\n\t}",
   ]) {
