@@ -166,15 +166,8 @@ async function run() {
       flatten: true,
     });
     await send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
-    await send(
-      "Runtime.evaluate",
-      {
-        expression: `document.querySelector('.monaco-editor[data-uri^="file:"] .native-edit-context')?.focus()`,
-      },
-      sessionId,
-    );
-    mark("focused");
     if (responsesPilot) {
+      mark("focused");
       await require("./responses-control.cjs")({ send, sessionId, workspace, wait, mark });
       return;
     }
@@ -188,6 +181,19 @@ async function run() {
       throw Error("Timed out waiting for " + label);
     }
 
+    // The extension host can have a selection before the workbench has
+    // mounted the input. Only type once the actual Go editor has focus.
+    await waitForEditor(
+      `(() => {
+        const editor = document.querySelector('.monaco-editor[data-uri$="/sum.go"]');
+        const input = editor?.querySelector('.native-edit-context, textarea.inputarea');
+        if (!input || !editor.querySelector('.view-line')) return false;
+        input.focus();
+        return document.hasFocus() && editor.contains(document.activeElement);
+      })()`,
+      "focused sum.go editor",
+    );
+    mark("focused");
     await wait("tab");
     await waitForEditor(
       `(() => {

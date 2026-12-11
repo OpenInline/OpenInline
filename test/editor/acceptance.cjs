@@ -23,8 +23,9 @@ async function acceptTab(test) {
     await change("endpoint", "http://127.0.0.1:" + live + "/v1");
   }
 
-  const { doc, original, typeLast } = await sum(test);
+  const { doc, editor, original, typeLast } = await sum(test);
   await cmd("workbench.action.closeAuxiliaryBar");
+  await test.focus(editor, doc.lineAt(3).range.end);
   await mark("ready");
   await until(() => marked("focused"), "workbench focus", 100, 40000);
   const before = metrics().acceptedChars;
