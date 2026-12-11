@@ -7,7 +7,7 @@ from mkdocs.structure.files import File
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ["PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "RELEASING.md", "CHANGELOG.md"]
-ASSETS = ["open-cursor.png", "completion.png", "dashboard.png"]
+ASSETS = ["open-cursor.png", "completion.png", "dashboard.png", "first-go-guard.gif"]
 
 
 def on_files(files, config):

@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -70,6 +70,11 @@
       {
         "command": "openInline.setKey",
         "title": "Set or Clear API Key",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.diagnostics",
+        "title": "Run Diagnostics",
         "category": "OpenInline"
       },
       {

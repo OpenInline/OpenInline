@@ -1,4 +1,5 @@
 import { special, type Gap, type StopReason } from "./fim";
+import { guardAdjacent } from "./adjacent";
 
 // Inspect the assembled line so splitting a URL across stream chunks or the
 // cursor cannot hide it. A known port may complete an existing host.
@@ -158,5 +159,9 @@ export function processMarkdown(gap: Gap, raw: string) {
       novelLink(gap, before, text, tail))
   )
     text = "";
-  return { text, stop: !!reason, reason };
+  return guardAdjacent(
+    gap,
+    { text, stop: !!reason, reason },
+    sentence === undefined ? "markdown" : "sentence",
+  );
 }

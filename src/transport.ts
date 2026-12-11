@@ -1,18 +1,26 @@
 import type { UsageObserver } from "./pricing";
 
+export class EndpointError extends Error {}
+
 export function endpoint(input: string, allowRemote = false): string {
-  const url = new URL(input);
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    (!["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) &&
-      !(allowRemote === true && url.protocol === "https:")) ||
-    /[?#]/.test(input) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error("Use loopback HTTP(S) or explicitly allow a remote HTTPS endpoint.");
+  let url: URL;
+  try {
+    url = new URL(input);
+  } catch {
+    throw new EndpointError("enter a complete HTTP or HTTPS API base URL.");
+  }
+  if (/[?#]/.test(input) || url.username || url.password)
+    throw new EndpointError(
+      "remove credentials, query strings and fragments from the API base URL.",
+    );
+  if (!["http:", "https:"].includes(url.protocol))
+    throw new EndpointError("use an HTTP or HTTPS API base URL.");
+  if (!["127.0.0.1", "[::1]", "localhost"].includes(url.hostname)) {
+    if (url.protocol !== "https:") throw new EndpointError("remote endpoints require HTTPS.");
+    if (allowRemote !== true)
+      throw new EndpointError(
+        "this remote address requires openInline.allowRemoteEndpoint. Enable it only for a server you intend to use.",
+      );
   }
   return url.href.replace(/\/+$/, "");
 }

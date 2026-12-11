@@ -1,13 +1,15 @@
 # Troubleshooting
 
-Start with a saved [Go sample](../getting-started/index.md#4-fill-a-gap) in a trusted folder. Use **OpenInline: Check Connection** to test discovery without sending code. Then try **OpenInline: Trigger Completion** to test the actual completion route.
+Run **OpenInline: Run Diagnostics** from the Command Palette with the affected file open. If the status bar says **Invalid settings**, click it to run the same check. The **OpenInline Diagnostics** output channel names the first setting that failed validation and explains how to correct it in User Settings. Changes take effect immediately.
+
+With valid settings, the report checks whether the active file can receive suggestions, whether VS Code can read the endpoint’s saved key, and whether the configured models appear in `GET /models`. The report omits credentials, endpoint URLs, model IDs, file paths and document text. To test generation itself, use **OpenInline: Trigger Completion** in a [saved Go sample](../getting-started/index.md#4-fill-a-gap).
 
 ## Read the status bar
 
 | What you see | What to check |
 | --- | --- |
 | No OpenInline item | Focus a supported file. Check workspace trust and [language settings](../configuration/index.md#languages-and-file-types). Virtual workspaces are unsupported. |
-| Invalid settings | Check User Settings for invalid types, ranges, endpoint permissions, language IDs or [template placeholders](../models/index.md#custom-templates). |
+| Invalid settings | Click the status item for the setting name and expected value. Correct it in User Settings, then run diagnostics again. |
 | Disabled | Click **OpenInline** and turn on **Autocomplete**. |
 | Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
@@ -45,6 +47,10 @@ Check `editor.inlineSuggest.enabled` and temporarily disable competing inline pr
 ## Repeated code, explanations or missing fields
 
 Confirm that your model supports fill-in-the-middle (FIM), [match its template](../models/index.md#match-the-template) and disable chat formatting on the server.
+
+A suggestion that copies adjacent text can leave the editor quiet. With metrics enabled, check **Stop · repetition** for a copy above the cursor and **Stop · suffix** for an overlap below it.
+
+If the cursor follows several similar Go checks, give the model the condition and the result you need. For example, try `Return an error when the tile count is negative` with **Complete with Instructions**, or type a short Go comment and trigger a suggestion on the next line. [Guide one suggestion](../configuration/index.md#complete-with-instructions).
 
 For missing Go members, verify **Go to Definition** works, check `definitions` and ensure related files are eligible in the same workspace folder. Try opening the sibling file beside the active editor.
 

@@ -695,3 +695,86 @@ test("quick settings offers only the one-time command for Go and Markdown", asyn
   menu.hide();
   await menu.done;
 });
+
+test("upgrade with missing contributions uses packaged defaults and validates explicit user overrides", () => {
+  const h = host();
+  const missing = new Set([
+    "apiMode",
+    "code",
+    "markdown",
+    "markdownMaxTokens",
+    "markdownModel",
+    "inputPricePerMillion",
+    "cachedInputPricePerMillion",
+    "cacheWrite30mPricePerMillion",
+    "cacheWrite12hPricePerMillion",
+    "outputPricePerMillion",
+  ]);
+  const config = h.vs.workspace.getConfiguration("openInline");
+  h.vs.workspace.getConfiguration = () => ({
+    inspect(key) {
+      if (!missing.has(key)) return config.inspect(key);
+      return key in h.global || key in h.workspace
+        ? { globalValue: h.global[key], workspaceValue: h.workspace[key] }
+        : undefined;
+    },
+  });
+  Object.assign(h.global, { model: "legacy", timeoutMs: 1500, context: "extended" });
+  Object.assign(h.workspace, { apiMode: "responses", markdown: true, outputPricePerMillion: 10 });
+  const cfg = h.settings.settings();
+  assert.equal(cfg.model, "legacy");
+  assert.equal(cfg.timeoutMs, 1500);
+  assert.equal(cfg.context, "extended");
+  for (const key of missing)
+    assert.deepEqual(
+      cfg[key],
+      manifest.contributes.configuration.properties["openInline." + key].default,
+    );
+  h.global.markdown = true;
+  assert.equal(h.settings.settings().markdown, true);
+  h.global.markdownMaxTokens = 0;
+  assert.throws(() => h.settings.settings(), /openInline.markdownMaxTokens.*1 to 1024/);
+  h.global.markdownMaxTokens = null;
+  assert.throws(() => h.settings.settings(), /openInline.markdownMaxTokens/);
+});
+
+test("diagnostics distinguish secret storage, discovery errors and missing model without leaking inputs", async (t) => {
+  const h = host();
+  h.vs.window.activeTextEditor = undefined;
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.global.model = "private-model";
+  h.global.markdown = true;
+  h.global.markdownModel = "private-writer";
+  const rt = { config: h.settings.settings(), state: "Timed out" };
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./context": {},
+  });
+  const sent = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "private-model" }] }),
+  );
+  h.ctx.secrets.get = async () => {
+    throw Error("private-message");
+  };
+  let report = await diagnosticReport(h.ctx, rt);
+  assert.match(report, /SecretStorage/);
+  assert.doesNotMatch(report, /private-/);
+  assert.equal(sent.mock.callCount(), 0);
+  h.ctx.secrets.get = async () => "private-key";
+  report = await diagnosticReport(h.ctx, rt);
+  assert.match(report, /Timed out/);
+  assert.match(report, /openInline.model is listed/);
+  assert.match(report, /openInline.markdownModel is absent/);
+  assert.doesNotMatch(report, /private-|127.0.0.1/);
+  sent.mock.mockImplementation(async () => new Response("private-error", { status: 401 }));
+  assert.match(await diagnosticReport(h.ctx, rt), /HTTP 401.*API Key/);
+  sent.mock.mockImplementation(async () => new Response("private-error"));
+  assert.match(await diagnosticReport(h.ctx, rt), /Invalid response/);
+  h.ctx.secrets.get = async () => {
+    rt.config = undefined;
+    return "private-key";
+  };
+  assert.match(await diagnosticReport(h.ctx, rt), /Settings changed/);
+  assert.equal(sent.mock.callCount(), 3);
+});

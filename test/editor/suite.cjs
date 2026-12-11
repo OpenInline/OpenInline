@@ -248,7 +248,19 @@ exports.run = async () => {
     await cmd("notifications.clearAll");
     await change("endpoint", "https://example.invalid/v1");
     assert.equal(state(), "Invalid settings");
+    const beforeChecks = requests.length;
+    const issue = await cmd("openInline.diagnostics");
+    assert.match(issue, /openInline.endpoint.*openInline.allowRemoteEndpoint/);
+    assert.doesNotMatch(issue, /example\.invalid/);
+    assert.equal(modelLists, 1);
+    assert.equal(requests.length, beforeChecks);
     await change("endpoint", "http://127.0.0.1:" + server.address().port + "/v1");
+    assert.equal(state(), "Manual");
+    const healthy = await cmd("openInline.diagnostics");
+    assert.match(healthy, /GET \/models succeeded/);
+    assert.match(healthy, /openInline.model is listed/);
+    assert.equal(modelLists, 2);
+    assert.equal(requests.length, beforeChecks);
     reply = "";
     await change("autoTrigger", true);
     await editor.edit((e) =>
@@ -320,6 +332,60 @@ exports.run = async () => {
       await cmd("undo");
       await until(() => doc.getText() === left + right, name + " undo");
       await cmd("editor.action.inlineSuggest.hide");
+    }
+    // Exercise the native inline picker and real Tab against the same two guards.
+    // Removing the upper check makes i == len(xs) reach the indexing expression.
+    if (process.env.OPENINLINE_EDITOR_BENCH !== "1") {
+      await change("completionCache", false);
+      const [left, right] = goSamples["bounds.go"].split("|");
+      const doc = await vs.workspace.openTextDocument(vs.Uri.joinPath(folder, "bounds.go"));
+      const ed = await vs.window.showTextDocument(doc);
+      const pos = doc.positionAt(left.length);
+      const first = "if i < 0 {\n\t\treturn -1\n\t}";
+      const both = first + "\n\tif i >= len(xs) {\n\t\treturn -2\n\t}";
+      const accepted = () => Number(/\bacceptedChars (\d+)/.exec(extension.exports.metrics())[1]);
+      for (const choice of ["full", "first", "automatic"]) {
+        const automatic = choice === "automatic";
+        if (automatic) await change("autoTrigger", true);
+        ed.selection = new vs.Selection(pos, pos);
+        await cmd("workbench.action.focusActiveEditorGroup");
+        await sleep(150);
+        const before = requests.length;
+        const chars = accepted();
+        if (automatic) {
+          reply = both.slice(1);
+          await cmd("type", { text: "i" });
+        } else {
+          reply = both;
+          await cmd("openInline.trigger");
+        }
+        await until(() => requests.length > before, "bounds request " + choice);
+        await sleep(200);
+        // A refetch while selecting the alternative must reuse this offer.
+        reply = "unexpectedSecondRequest";
+        const expected = choice === "full" ? both : first;
+        await writeFile(vs.Uri.joinPath(folder, "bounds-" + choice).fsPath, "ok");
+        await until(() => doc.getText() === left + expected + right, "Tab accepting " + choice);
+        await until(
+          () => accepted() === chars + expected.length - (automatic ? 1 : 0),
+          choice + " accepted length",
+        );
+        assert.equal(
+          requests.slice(before).filter((request) => request.prompt === requests[before].prompt)
+            .length,
+          1,
+          "cycling the offered choices",
+        );
+        if (automatic) await change("autoTrigger", false);
+        await cmd("undo");
+        await until(
+          () => doc.getText() === left + (automatic ? "i" : "") + right,
+          "undo bounds edit",
+        );
+        await cmd("editor.action.inlineSuggest.hide");
+      }
+      await change("completionCache", true);
+      console.log("Go guard picker passed full Tab, first guard, automatic cycling and undo.");
     }
     if (process.env.OPENINLINE_EDITOR_BENCH === "1") {
       // Keep the response open while the user types into a matching preview.
@@ -396,6 +462,8 @@ exports.run = async () => {
       await change("multiline", "auto");
     }
     await sample("repeat.go", "go", goSamples["repeat.go"], "drawFrame()\n}", null);
+    const guard = "// Leave the canvas blank.\n\tif brush == 0 {\n\t\treturn\n\t}";
+    await sample("guard.go", "go", goSamples["guard.go"], guard + "\n\n\t" + guard, null);
     await sample(
       "partial.go",
       "go",
@@ -414,6 +482,8 @@ exports.run = async () => {
     await sample("intro.md", "markdown", "Read the |", "guide. Next sentence.", "guide.");
     assert.equal(requests.at(-1).max_tokens, 24);
     assert.equal(requests.at(-1).model, "smoke");
+    await sample("outline.md", "markdown", "## Field notes\n\n## |", "Field notes", null);
+    await sample("recap.md", "markdown", "Bring |\n\nBring a compass.", "a compass.", null);
     await sample(
       "review.md",
       "markdown",
@@ -439,6 +509,14 @@ exports.run = async () => {
     await sample("off.ts", "typescript", "const n = 1 +|;", "2");
     assert.equal(state(), "Code off");
     await change("code", true);
+    await sample("notify.ts", "typescript", "  |\n\n  notify(reader);", "notify(reader);", null);
+    await sample(
+      "flush.py",
+      "python",
+      "if ready:\n    flush()\n\n|",
+      "if ready:\n    flush()",
+      null,
+    );
     await sample(
       "index.ts",
       "typescript",
@@ -593,6 +671,7 @@ exports.run = async () => {
         );
         await change("exclude", []);
         await cmd("editor.action.inlineSuggest.hide");
+        return prompt;
       };
       await guided(
         "guided.go",
@@ -600,6 +679,20 @@ exports.run = async () => {
         "Use the arguments",
         "Add the second value",
         " b",
+      );
+      const afterGuard =
+        "package demo\nfunc tiles(n int) int {\n\tif n == 1 {\n\t\treturn 2\n\t}\n\n\t";
+      const nextGuard = "Return 5 for tile 4";
+      const guardPrompt = await guided(
+        "guided-guard.go",
+        afterGuard,
+        "Use early returns",
+        nextGuard,
+        "if n == 4 {\n\t\treturn 5\n\t}",
+      );
+      assert.ok(
+        guardPrompt.includes(afterGuard + "// " + nextGuard + "\n<|fim_suffix|>"),
+        guardPrompt,
       );
       await change("markdown", true);
       await guided(

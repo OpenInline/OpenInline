@@ -13,7 +13,7 @@ Enable `openInline.metrics` in User Settings and run **OpenInline: Show Performa
 | Reused stream or cached suggestion | Time to return a matching insertion using work already started or finished |
 | P95 latency | The 95th percentile of recent offers. A high value can reveal occasional stalls hidden by the median. |
 
-Timings use up to 100 samples per category. The acceptance rate counts full acceptances as a share of all suggestions returned to VS Code, including any it hides. The provider waits for generation to finish or a stopping rule to fire before returning the suggestion. First text alone doesn’t measure what you see on screen.
+Timings use up to 100 samples per category. The acceptance rate counts accepted offers as a share of offers returned to VS Code, including any it hides. A Go completion with two guard choices counts as one offer. Accepting either choice records the number of characters inserted. The provider waits for generation to finish or a stopping rule to fire before returning the suggestion. First text alone doesn’t measure what you see on screen.
 
 For a dedicated oMLX autocomplete server, [compare Burst Decode settings](../providers/omlx.md#burst-decode-for-short-suggestions). Turning it off reduced median Go latency on both tested Qwen2.5-Coder checkpoints.
 

@@ -9,20 +9,20 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Include your OS, VS Code and OpenInline versions, server version, model family, quantization and FIM template.
+      description: Include your OS, VS Code and OpenInline versions, server version, model family, quantization and API mode. For FIM, include the template.
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
       label: Steps to reproduce
-      description: Mark the cursor in a small Go example. Include relevant settings with private values removed.
+      description: For completion issues, mark the cursor in a small synthetic example. Include relevant settings with private values removed.
     validations:
       required: true
   - type: textarea
     id: result
     attributes:
       label: Expected and observed behavior
-      description: Include the status bar state and whether Trigger Completion works.
+      description: Include the status bar state, any finding from Run Diagnostics and whether Trigger Completion works.
     validations:
       required: true
