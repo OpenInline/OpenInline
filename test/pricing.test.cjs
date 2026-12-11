@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { Metrics } = require("../out/metrics");
+const { dashboardHtml } = require("../out/dashboard");
 const { runRequest } = require("../out/generation");
 const { complete, warmUp } = require("../out/transport");
 
@@ -55,7 +56,7 @@ test("session dashboard distinguishes missing Responses receipts from zero-price
     );
   events = [{ type: "response.output_text.delta", delta: "items)\n}" }];
   await go();
-  assert.match(m.html(true), /Usage unavailable/);
+  assert.match(dashboardHtml(m), /Usage unavailable/);
   events = [
     {
       type: "response.incomplete",
@@ -66,9 +67,9 @@ test("session dashboard distinguishes missing Responses receipts from zero-price
     },
   ];
   await go();
-  assert.match(m.html(true), /\$0\.000012 \(partial\)/);
-  assert.match(m.html(true), /1 \/ 2/);
-  assert.doesNotMatch(m.html(false), /Session price/);
+  assert.match(dashboardHtml(m), /\$0\.000012 \(partial\)/);
+  assert.match(dashboardHtml(m), /1 \/ 2/);
+  assert.doesNotMatch(dashboardHtml(), /Session price/);
 });
 
 test("a generation deadline during the receipt grace period preserves finished text", async (t) => {

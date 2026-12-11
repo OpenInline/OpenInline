@@ -1,0 +1,341 @@
+import * as vs from "vscode";
+import { basename } from "node:path";
+import { ContextIndex, excluded } from "./context";
+import { runRequest } from "./generation";
+import { firstGoGuard, windowFor } from "./fim";
+import { planRequest, snapshotFor, type RequestPlan } from "./request";
+import { DocumentReader } from "./document";
+import { permitted } from "./scope";
+import { Session, type Reuse, type Snapshot } from "./session";
+import { secretName } from "./settings";
+import { failureStatus, type RequestResult } from "./transport";
+import { Runtime } from "./runtime";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Instructions } from "./instructions";
+import type { Metrics } from "./metrics";
+
+interface EditorRequest {
+  doc: vs.TextDocument;
+  folder: vs.WorkspaceFolder;
+  range: vs.Range;
+  plan: RequestPlan;
+  stats?: Metrics;
+}
+
+function completionItems(request: EditorRequest, snapshot: Snapshot, suggestion: string) {
+  const { plan, range, stats } = request;
+  const guard = plan.offerGuard ? firstGoGuard(snapshot, suggestion) : undefined;
+
+  // Tab accepts the complete suggestion. Cycling offers the first guard alone.
+  return (guard ? [suggestion, guard] : [suggestion]).map((text) => {
+    const item = new vs.InlineCompletionItem((plan.selectedText ?? "") + text, range);
+    if (stats) {
+      item.command = {
+        command: "openInline.recordAcceptance",
+        title: "Count accepted completion",
+        arguments: [text.length],
+      };
+    }
+    return item;
+  });
+}
+
+async function debounce(ms: number, signal: AbortSignal, stats?: Metrics) {
+  try {
+    await sleep(ms, undefined, { signal });
+  } catch (error) {
+    if (stats && signal.aborted) stats.debounced++;
+    throw error;
+  }
+}
+
+export class Provider implements vs.InlineCompletionItemProvider {
+  readonly instructions = new Instructions();
+  readonly runtime: Runtime;
+
+  private readonly reader = new DocumentReader();
+  private readonly session = new Session();
+  private readonly index = new ContextIndex();
+  private revision = 0;
+  private credential?: Thenable<string | undefined>;
+  private activeUri?: string;
+  private cursor?: { version: number; pos: vs.Position };
+  private guardChoices?: vs.InlineCompletionItem[];
+
+  constructor(private readonly secrets: vs.SecretStorage) {
+    this.runtime = new Runtime(secrets, () => {
+      this.credential = undefined;
+      this.invalidate();
+    });
+  }
+
+  private apiKey(base: string) {
+    if (!this.credential) {
+      const pending = this.secrets.get(secretName(base));
+      this.credential = pending;
+      pending.then(undefined, () => {
+        if (this.credential === pending) this.credential = undefined;
+      });
+    }
+    return this.credential;
+  }
+
+  cancelPending() {
+    this.guardChoices = undefined;
+    this.instructions.cancel();
+  }
+
+  moved(editor: vs.TextEditor) {
+    this.instructions.moved(editor);
+
+    // Moving within the same version cannot be a typed-through edit. Some
+    // editor versions leave the old provider token live until the next request.
+    if (
+      editor === vs.window.activeTextEditor &&
+      this.cursor?.version === editor.document.version &&
+      this.activeUri === editor.document.uri.toString() &&
+      !editor.selection.active.isEqual(this.cursor.pos)
+    ) {
+      this.revision++;
+      this.session.move();
+      this.guardChoices = undefined;
+      this.cursor = undefined;
+    }
+  }
+
+  accepted(length: number) {
+    if (this.runtime.config?.metrics && Number.isSafeInteger(length) && length > 0) {
+      this.runtime.stats.accepted++;
+      this.runtime.stats.acceptedChars += length;
+    }
+  }
+
+  invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
+    this.cancelPending();
+
+    if (doc && changes) {
+      this.reader.changed(doc, changes);
+    } else {
+      this.reader.reset();
+    }
+
+    // Active edits may type through a suggestion. Off-window edits change its scope.
+    if (doc && changes && doc.uri.toString() === this.activeUri) {
+      this.index.changed(doc, changes);
+      return;
+    }
+
+    this.index.clear();
+    this.revision++;
+    this.session.clear();
+  }
+
+  // A sibling save can invalidate Go context without changing the editor,
+  // cursor or instruction being entered. Rebuild context on the next request.
+  definitionsChanged() {
+    if (
+      !this.runtime.config?.definitions ||
+      vs.window.activeTextEditor?.document.languageId !== "go"
+    ) {
+      return;
+    }
+    this.index.clear();
+    this.guardChoices = undefined;
+    this.revision++;
+    this.session.clear();
+  }
+
+  private async prepare(
+    request: EditorRequest,
+    delay: number,
+    signal: AbortSignal,
+    current: () => boolean,
+  ) {
+    const { doc, folder, range, plan, stats } = request;
+    const cfg = plan.options;
+    const mayReuse = plan.reuse && this.session.available;
+    const authorized = () => permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId);
+
+    if (delay && !mayReuse) await debounce(delay, signal, stats);
+    if (!current() || excluded(doc, folder, cfg.exclude)) return;
+
+    // Check a potential match before delaying. Even an exact hit needs a fresh
+    // path and permission check before we can return anything to the editor.
+    if (!mayReuse && (!(await authorized()) || !current())) return;
+
+    const view = this.reader.read(doc, range, cfg.prefixCharacters, cfg.suffixCharacters);
+    if (!view) return;
+
+    const snapshot = snapshotFor(
+      view,
+      {
+        folder: folder.uri.toString(),
+        uri: doc.uri.toString(),
+        language: doc.languageId,
+        version: doc.version,
+      },
+      plan.selectedText,
+    );
+
+    if (mayReuse) {
+      if (!this.session.matches(snapshot)) {
+        this.session.move();
+        if (delay) await debounce(delay, signal, stats);
+      }
+      if (!current() || !(await authorized())) return;
+    }
+
+    return { snapshot, offset: view.cursor };
+  }
+
+  private async generate(
+    request: EditorRequest,
+    snapshot: Snapshot,
+    offset: number,
+    signal: AbortSignal,
+    progress: (text: string) => void,
+  ) {
+    const started = performance.now();
+    const { doc, folder, range, plan, stats } = request;
+    const cfg = plan.options;
+
+    // A long identifier may hide an operator before the read window. Only
+    // responsive sizing needs the rest of the line in that case.
+    const documentPrefixLength = snapshot.left.length - (plan.selectedText?.length ?? 0);
+    let currentLine;
+    if (
+      cfg.context === "responsive" &&
+      !cfg.prefixCharacters &&
+      range.start.character > documentPrefixLength
+    ) {
+      const { line, character } = range.start;
+      currentLine = doc.lineAt(line).text.slice(0, character) + (plan.selectedText ?? "");
+    }
+
+    const gap = windowFor(
+      snapshot,
+      cfg.context,
+      cfg.prefixCharacters,
+      cfg.suffixCharacters,
+      currentLine,
+    );
+
+    const [snippets, key] = await Promise.all([
+      plan.lookup
+        ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs, stats)
+        : [],
+      this.apiKey(cfg.base),
+    ]);
+    signal.throwIfAborted();
+
+    const prompt = plan.prompt(gap, snippets, basename(doc.fileName));
+    if (stats) {
+      if (snippets.length) stats.withDefinitions++;
+      stats.contextMs += performance.now() - started;
+      stats.bytes += Buffer.byteLength(
+        typeof prompt === "string" ? prompt : prompt.input + prompt.instructions,
+      );
+    }
+
+    const server = { base: cfg.base, key, allowRemote: cfg.allowRemote };
+    return runRequest(server, cfg, prompt, signal, gap, plan.rules, progress, stats);
+  }
+
+  async provideInlineCompletionItems(
+    doc: vs.TextDocument,
+    pos: vs.Position,
+    context: vs.InlineCompletionContext,
+    token: vs.CancellationToken,
+  ) {
+    const cfg = this.runtime.config;
+    const manual = context.triggerKind === vs.InlineCompletionTriggerKind.Invoke;
+    if (!cfg?.enabled || this.runtime.paused || (!manual && !cfg.autoTrigger)) return [];
+
+    const focused = () => {
+      const editor = vs.window.activeTextEditor;
+      return editor?.document === doc && editor.selection.active.isEqual(pos);
+    };
+    if (token.isCancellationRequested || !focused()) return [];
+
+    const guidance = manual ? this.instructions.take(doc, pos, cfg) : undefined;
+    const selected = context.selectedCompletionInfo;
+    const plan = planRequest(cfg, doc.languageId, selected?.text, guidance);
+    if (!plan) return [];
+
+    // VS Code re-requests the alternatives when cycling an automatic offer.
+    // Keep that one list independent of the model response cache.
+    const uri = doc.uri.toString();
+    const version = doc.version;
+    const samePosition =
+      this.activeUri === uri && this.cursor?.version === version && this.cursor.pos.isEqual(pos);
+    const choices =
+      manual && !guidance && !selected && samePosition ? this.guardChoices : undefined;
+    this.guardChoices = undefined;
+
+    const started = performance.now();
+    const revision = ++this.revision;
+    const current = () =>
+      !token.isCancellationRequested &&
+      revision === this.revision &&
+      doc.version === version &&
+      !doc.isClosed &&
+      focused();
+
+    const folder = vs.workspace.getWorkspaceFolder(doc.uri);
+    if (!vs.workspace.isTrusted || !folder || doc.uri.scheme !== "file" || !current()) return [];
+    if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
+
+    const range = selected?.range ?? new vs.Range(pos, pos);
+    const stats = cfg.metrics ? this.runtime.stats : undefined;
+    const request = { doc, folder, range, plan, stats };
+    const cancel = new AbortController();
+    const listener = token.onCancellationRequested(() => cancel.abort());
+
+    let end: ReturnType<Runtime["start"]> | undefined;
+    let result: RequestResult | undefined;
+
+    try {
+      const delay = manual ? 0 : cfg.debounceMs;
+      const prepared = await this.prepare(request, delay, cancel.signal, current);
+      if (!prepared || !current()) return [];
+      if (choices) return choices;
+
+      this.activeUri = uri;
+      this.cursor = { version, pos };
+      if (stats) stats.calls++;
+      end = this.runtime.start(plan.options.model);
+
+      let reuse: Reuse | undefined;
+      const { snapshot, offset } = prepared;
+      const suggestion = await this.session.suggest(
+        snapshot,
+        cancel.signal,
+        (signal, progress) => this.generate(request, snapshot, offset, signal, progress),
+        (kind) => {
+          reuse = kind;
+          if (stats) stats[kind]++;
+        },
+        plan.reuse,
+      );
+
+      if (!current()) return [];
+      if (reuse !== "cache") result = true;
+      if (!suggestion.trim()) return [];
+
+      stats?.offer(performance.now() - started, reuse, suggestion.length);
+      const items = completionItems(request, snapshot, suggestion);
+      if (!manual && items.length > 1) this.guardChoices = items;
+      return items;
+    } catch (error) {
+      if (current()) {
+        if (stats) stats.errors++;
+        result = failureStatus(error);
+      }
+      return [];
+    } finally {
+      end?.(result);
+      if (end && token.isCancellationRequested && stats) stats.cancelled++;
+      listener.dispose();
+    }
+  }
+}
