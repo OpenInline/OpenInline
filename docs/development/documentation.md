@@ -29,6 +29,6 @@ The site uses [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/
 
 GitHub Actions deploys the site to [docs.openinline.dev](https://docs.openinline.dev/). If the address changes, update **Settings → Pages**, DNS, `docs/CNAME`, `site_url` in `mkdocs.yml` and the expected URL in `docs-tools/check.py`. Update the extension homepage and links to the site throughout the repository. Keep HTTPS enforced and restrict the `github-pages` environment to `main`. Check the home page and a nested page after deployment.
 
-The [documentation workflow](https://github.com/nick-rose-gh/OpenInline/blob/main/.github/workflows/docs.yml) checks relevant pull requests with read-only access. A relevant push to `main` or a manual run on `main` builds and uploads the site. Only the deployment job gets Pages write and OIDC permissions.
+The [documentation workflow](https://github.com/OpenInline/OpenInline/blob/main/.github/workflows/docs.yml) checks relevant pull requests with read-only access. A relevant push to `main` or a manual run on `main` builds and uploads the site. Only the deployment job gets Pages write and OIDC permissions.
 
 If the site is stale, inspect the build and deployment logs. Use **Actions → Documentation → Run workflow** on `main` to retry. Extension releases and Marketplace publishing run separately.

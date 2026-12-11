@@ -1,6 +1,6 @@
 # Releases
 
-[Download a preview from GitHub Releases](https://github.com/nick-rose-gh/OpenInline/releases) or [install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline). Read the [changelog](CHANGELOG.md) for behavior changes.
+[Download a preview from GitHub Releases](https://github.com/OpenInline/OpenInline/releases) or [install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline). Read the [changelog](CHANGELOG.md) for behavior changes.
 
 ## Verify a downloaded VSIX
 

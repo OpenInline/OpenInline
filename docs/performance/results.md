@@ -9,13 +9,13 @@ For the OpenInline 0.5.0 preview, each model received the same 107 frozen Go gap
 | GPT-6 Luna | 24 | 52 | 655 / 352 ms | $0.016527 |
 | GPT-6.1 Terra | 86 | 59 | 952 / 879 ms | $0.148413 |
 
-Two Luna Go requests failed. Estimates cover 165 of 167 Luna requests and all 167 Terra requests. Timing ends when OpenInline has an insertion ready, before editor rendering. The benchmark drained streams for final usage, while interactive requests can close early. [Methodology, per-case grades and cost breakdown](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/openai#frozen-go-and-fixed-markdown-comparison)
+Two Luna Go requests failed. Estimates cover 165 of 167 Luna requests and all 167 Terra requests. Timing ends when OpenInline has an insertion ready, before editor rendering. The benchmark drained streams for final usage, while interactive requests can close early. [Methodology, per-case grades and cost breakdown](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/openai#frozen-go-and-fixed-markdown-comparison)
 
 ### Local Qwen3.5 in Responses mode
 
 The instruction-tuned Qwen3.5 4B 6-bit and 9B 4-bit checkpoints ran on oMLX’s local Responses endpoint with thinking off. Using OpenInline’s shared prompt, they passed **2 and 9 of 107 Go gaps** respectively. Three further 4B insertions were inconclusive. On Markdown, they produced **22 and 36 usable insertions out of 60**. Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit using local FIM passed **48 and 56** Go cases and produced **40 and 42** usable Markdown insertions in the same replay.
 
-Compared with native FIM on the identical instruction-tuned weights, Responses improved Markdown from 8 to 22 usable insertions on 4B and from 16 to 36 on 9B. Go correctness fell from 10 to 2 on 4B and from 29 to 9 on 9B. The 4B Responses model frequently wrapped Go code in Markdown. A worked example largely removed that formatting but gave mixed quality results across the two model sizes. For these workloads, use Qwen2.5-Coder with the default FIM mode. [Checkpoints, timings, memory and prompt comparison](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/preview-0.5#qwen35-on-the-local-responses-endpoint)
+Compared with native FIM on the identical instruction-tuned weights, Responses improved Markdown from 8 to 22 usable insertions on 4B and from 16 to 36 on 9B. Go correctness fell from 10 to 2 on 4B and from 29 to 9 on 9B. The 4B Responses model frequently wrapped Go code in Markdown. A worked example largely removed that formatting but gave mixed quality results across the two model sizes. For these workloads, use Qwen2.5-Coder with the default FIM mode. [Checkpoints, timings, memory and prompt comparison](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.5#qwen35-on-the-local-responses-endpoint)
 
 ## Additional programming languages
 
@@ -26,7 +26,7 @@ On 108 executable completion gaps, Qwen2.5-Coder 1.5B 8-bit passed 94 and 7B 4-b
 | 1.5B 8-bit | 25 | 23 | 23 | 23 |
 | 7B 4-bit | 23 | 25 | 25 | 25 |
 
-Enable `openInline.additionalLanguages` to try these languages. Results cover small, current-file edits on a warm server. [Cases, assertions and per-gap results](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/languages#openinline-050)
+Enable `openInline.additionalLanguages` to try these languages. Results cover small, current-file edits on a warm server. [Cases, assertions and per-gap results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/languages#openinline-050)
 
 ## Go correctness and latency
 
@@ -45,17 +45,17 @@ For the OpenInline 0.4.0 preview, we timed eight MLX checkpoints on the same 512
 
 The 1.5B checkpoint delivered the most correct suggestions within 250 ms. Mellum 4B Base came closest with 36. Qwen2.5-Coder 14B scored highest overall and used 10.06 GB of server memory. Timings include empty suggestions and exclude editor debounce and rendering. Peak memory is the sampled oMLX process footprint in decimal GB.
 
-The full comparison lists inconclusive grades separately and compares all eight checkpoints on the 98 gaps with a verdict for every model. [Eight-model results, memory and per-request data](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/heldout/behavior/model-comparison.md) · [Frozen suite and replay instructions](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/heldout/behavior/README.md)
+The full comparison lists inconclusive grades separately and compares all eight checkpoints on the 98 gaps with a verdict for every model. [Eight-model results, memory and per-request data](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/heldout/behavior/model-comparison.md) · [Frozen suite and replay instructions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/heldout/behavior/README.md)
 
 The [four-extension VS Code replay](extensions.md) measures the provider callback with the 1.5B checkpoint. It adds editor-side work to the direct model timing above.
 
 ### Short algorithmic Go tasks
 
-On a separate HumanEval-X replay, 146 of 164 one-line gaps passed the reference and negative controls. Qwen2.5-Coder 7B 4-bit passed 139 of those 146, ahead of 14B 4-bit (134) and 1.5B 8-bit (131, with one inconclusive grade). On the repository gaps above, 14B led instead. The shorter tasks have different prompts and assertions, and public training exposure is possible. [Functional results and per-case verdicts](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/go-functional/results.md)
+On a separate HumanEval-X replay, 146 of 164 one-line gaps passed the reference and negative controls. Qwen2.5-Coder 7B 4-bit passed 139 of those 146, ahead of 14B 4-bit (134) and 1.5B 8-bit (131, with one inconclusive grade). On the repository gaps above, 14B led instead. The shorter tasks have different prompts and assertions, and public training exposure is possible. [Functional results and per-case verdicts](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/go-functional/results.md)
 
 ### Guided requests
 
-On 24 Go gaps designed to have two plausible completions, a one-time instruction increased reference matches from 3 to 12 with 1.5B and from 4 to 18 with 7B. On 24 Markdown formatting gaps, both models matched 17 with an instruction, a relevant convention and a different example value. Unrelated or conflicting rules could reduce accuracy. OpenInline reads project guidance only for an explicit guided request. [Configure guided suggestions](../configuration/index.md) · [Context, file-summary and project-convention experiments](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/context/README.md)
+On 24 Go gaps designed to have two plausible completions, a one-time instruction increased reference matches from 3 to 12 with 1.5B and from 4 to 18 with 7B. On 24 Markdown formatting gaps, both models matched 17 with an instruction, a relevant convention and a different example value. Unrelated or conflicting rules could reduce accuracy. OpenInline reads project guidance only for an explicit guided request. [Configure guided suggestions](../configuration/index.md) · [Context, file-summary and project-convention experiments](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/context/README.md)
 
 ## OpenInline 0.2.0 preview
 
@@ -119,7 +119,7 @@ We sampled each server every 250 ms from startup through the editor tests. The d
 | IBM Granite 3B Code Base | oMLX | MLX 8-bit | 3.70 GB | 5.78 GB |
 | Qwen2.5-Coder 1.5B Base | llama.cpp | GGUF Q8_0 (8-bit) | 1.65 GB | 2.07 GB |
 
-[Checkpoint revisions, per-request records and methodology](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/README.md#base-models-for-go-completion)
+[Checkpoint revisions, per-request records and methodology](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/README.md#base-models-for-go-completion)
 
 ### Server comparison
 
@@ -162,7 +162,7 @@ We bypassed OpenInline’s suggestion cache and added three characters, one at a
 
 For fresh edits, try disabling the prefix cache. For exact repeats, the SSD cache reduced time to first text. Adding 1 GB of RAM cache raised peak memory from 4.87 to 7.22 GB without reducing median latency in this test. The replay deliberately repeats prompts, so it cannot tell you how often the cache will help in your own projects.
 
-[Per-request records and reproduction steps](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/README.md#stock-servers-and-prompt-caching)
+[Per-request records and reproduction steps](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/README.md#stock-servers-and-prompt-caching)
 
 ### Go stopping modes
 
@@ -191,11 +191,11 @@ Most of the benefit came on slow responses. Among matching suggestions alone, p9
 
 We measured peak resident memory (RSS) across the 512 gaps and 144 follow-up requests. RSS includes mapped model pages. The larger cache helped with exact repeats. When revisiting four prompts, median time to first text was 10 ms with the default cache and 198 ms with it off. Short sessions may use much less memory.
 
-See the [stopping and drafting experiments](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/README.md#go-stopping-modes) and [optional language tests](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/languages/README.md).
+See the [stopping and drafting experiments](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/README.md#go-stopping-modes) and [optional language tests](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md).
 
 ## OpenInline 0.1.1 preview
 
-These figures come from the [0.1.1 benchmark report](https://github.com/nick-rose-gh/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/README.md). They describe a warm oMLX 0.8.5 server on an M5 Ultra Mac Studio with 256 GB of memory, one generation slot, server cache disabled and no speculative decoding.
+These figures come from the [0.1.1 benchmark report](https://github.com/OpenInline/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/README.md). They describe a warm oMLX 0.8.5 server on an M5 Ultra Mac Studio with 256 GB of memory, one generation slot, server cache disabled and no speculative decoding.
 
 The runs used [Qwen2.5-Coder 3B Base](../models/index.md#model-licenses) under its research license, responsive context, automatic stopping, temperature 0.1, a 128-token cap and a 1,500 ms generation timeout. Each gap was scored once per checkpoint.
 
@@ -225,7 +225,7 @@ The provider ran in VS Code with `gopls` on 158 gaps from 34 other repositories.
 
 ### Rapid typing
 
-The [rapid typing replay](https://github.com/nick-rose-gh/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/README.md#vs-code-provider-replay) reused 48 of those cases. Four calls arrived 80 ms apart. Only the final call was timed and scored. Do not count these as additional independent gaps.
+The [rapid typing replay](https://github.com/OpenInline/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/README.md#vs-code-provider-replay) reused 48 of those cases. Four calls arrived 80 ms apart. Only the final call was timed and scored. Do not count these as additional independent gaps.
 
 | Checkpoint | Median | p95 | Matched after `gofmt` |
 | --- | ---: | ---: | ---: |
@@ -237,4 +237,4 @@ The [rapid typing replay](https://github.com/nick-rose-gh/OpenInline/blob/42db5f
 
 A formatted match means the entire edited file and original agree after `gofmt`. Parsing, compiling, functional correctness and developer acceptance are different tests. Training exposure cannot be ruled out. The original editor replay workspace is external to the repository.
 
-See the [published records and reproduction steps](https://github.com/nick-rose-gh/OpenInline/tree/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks) and the separate [additional language development tests](https://github.com/nick-rose-gh/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/languages/README.md).
+See the [published records and reproduction steps](https://github.com/OpenInline/OpenInline/tree/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks) and the separate [additional language development tests](https://github.com/OpenInline/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/languages/README.md).

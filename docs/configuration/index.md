@@ -109,7 +109,7 @@ For code, choose `singleLine` to stop at the first line break. Choose `multiline
 | Java | `.java` | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
-Set `openInline.additionalLanguages` to `true` to enable the [additional programming languages](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
+Set `openInline.additionalLanguages` to `true` to enable the [additional programming languages](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
 
 ```json
 {

@@ -64,4 +64,4 @@ Check [when OpenInline stops](../configuration/index.md#when-to-stop-a-suggestio
 
 Use the [dashboard guide](../performance/index.md). Cursor movement and edits can cancel obsolete work. A high cancellation count while typing has a different cause from request timeouts on a stationary cursor.
 
-For a reproducible bug, [file an issue](https://github.com/nick-rose-gh/OpenInline/issues/new/choose) with versions, a synthetic example and the status message. Keep private URLs and code out of reports. [Report vulnerabilities privately](../SECURITY.md).
+For a reproducible bug, [file an issue](https://github.com/OpenInline/OpenInline/issues/new/choose) with versions, a synthetic example and the status message. Keep private URLs and code out of reports. [Report vulnerabilities privately](../SECURITY.md).
