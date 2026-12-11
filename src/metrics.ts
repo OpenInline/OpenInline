@@ -1,10 +1,12 @@
 import type { StopReason } from "./fim";
+import { SessionPrice } from "./pricing";
 import type { Reuse } from "./session";
 function push(samples: number[], ms: number) {
   samples.push(ms);
   if (samples.length > 100) samples.shift();
 }
 export class Metrics {
+  readonly price = new SessionPrice();
   calls = 0;
   fresh = 0;
   stream = 0;
@@ -81,6 +83,15 @@ export class Metrics {
       ["Cached suggestion (median)", median(this.timings.cache)],
       ["Median latency", latency(0.5)],
       ["P95 latency", latency(0.95)],
+      [
+        "Session price estimate (USD)",
+        this.price.pricedRequests && !this.price.receipts
+          ? "Usage unavailable"
+          : "$" +
+            this.price.usd.toFixed(6) +
+            (this.price.receipts < this.price.pricedRequests ? " (partial)" : ""),
+      ],
+      ["Priced requests with usage", this.price.receipts + " / " + this.price.pricedRequests],
       ["Suggestions", this.offered],
       ["Accepted in full", this.accepted],
       ["Acceptance rate", percent(this.accepted, this.offered)],

@@ -16,7 +16,7 @@ No. Your server loads and runs the model. **OpenInline: Select Model** lists the
 
 ### How much memory do I need?
 
-In our Go tests with 8-bit models, oMLX peaked at **3.27 GB** for Qwen2.5-Coder 1.5B Base and **9.68 GB** for Qwen2.5-Coder 7B Base. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
+In our 512-gap Go test, oMLX peaked at **3.32 GB** with Qwen2.5-Coder 1.5B Base at 8-bit and **5.95 GB** with 7B Base at 4-bit. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
 
 [Compare disk space and memory for oMLX and llama.cpp](providers/index.md#how-much-memory-do-i-need) or [see the full Go benchmarks for additional models](performance/results.md#go-correctness-and-latency).
 
@@ -28,15 +28,17 @@ OpenInline is MIT licensed. For commercial use, the Apache 2.0 options include Q
 
 ### Can I use Ollama, LM Studio or another existing server?
 
-Check that your setup accepts raw text prompts at `POST /v1/completions`, preserves the model’s fill-in-the-middle markers and returns `choices[0].text`. See the [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/completions) API documentation and try the [Go example](getting-started/index.md#4-fill-a-gap). A successful connection check only confirms model discovery.
+For local FIM, check that your setup accepts raw text prompts at `POST /v1/completions`, preserves the model’s fill-in-the-middle markers and returns `choices[0].text`. See the [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/completions) API documentation and try the [Go example](getting-started/index.md#4-fill-a-gap). A successful connection check confirms model discovery. Servers that implement streaming `POST /responses` can also use [Responses API mode](providers/compatible.md#responses-api-mode).
 
 <a id="why-use-a-base-model"></a>
 
-### Why does OpenInline need a fill-in-the-middle model?
+<a id="why-does-openinline-need-a-fill-in-the-middle-model"></a>
+
+### Why use a fill-in-the-middle model for local autocomplete?
 
 Fill-in-the-middle (FIM) lets a model use the text before and after your cursor to predict what belongs in the gap. For example, if a closing brace is already in the file, the model can see where to stop.
 
-We recommend Qwen2.5-Coder 1.5B Base because it supports FIM. For other models, check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
+The default local setup uses native FIM. An instruction-following model can instead use [Responses API mode](providers/compatible.md#responses-api-mode). We recommend Qwen2.5-Coder 1.5B Base for local use because it supports FIM. For other models, check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
 
 ### Which model and quantization should I choose?
 

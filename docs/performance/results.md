@@ -1,4 +1,32 @@
-# Published Go results
+# Model benchmark results
+
+## Responses API results
+
+For the OpenInline 0.5.0 preview, each model received the same 107 frozen Go gaps and 60 Markdown gaps. Go scores include reference-equivalent insertions and alternatives that passed the behavioral checks. Markdown scores count usable insertions reviewed in context.
+
+| Model | Go confirmed / 107 | Markdown usable / 60 | Median insertion ready, Go / Markdown | Estimated USD for both suites |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-6 Luna | 24 | 52 | 655 / 352 ms | $0.016527 |
+| GPT-6.1 Terra | 86 | 59 | 952 / 879 ms | $0.148413 |
+
+Two Luna Go requests failed. Estimates cover 165 of 167 Luna requests and all 167 Terra requests. Timing ends when OpenInline has an insertion ready, before editor rendering. The benchmark drained streams for final usage, while interactive requests can close early. [Methodology, per-case grades and cost breakdown](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/openai#frozen-go-and-fixed-markdown-comparison)
+
+### Local Qwen3.5 in Responses mode
+
+The instruction-tuned Qwen3.5 4B 6-bit and 9B 4-bit checkpoints ran on oMLX’s local Responses endpoint with thinking off. Using OpenInline’s shared prompt, they passed **2 and 9 of 107 Go gaps** respectively. Three further 4B insertions were inconclusive. On Markdown, they produced **22 and 36 usable insertions out of 60**. Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit using local FIM passed **48 and 56** Go cases and produced **40 and 42** usable Markdown insertions in the same replay.
+
+Compared with native FIM on the identical instruction-tuned weights, Responses improved Markdown from 8 to 22 usable insertions on 4B and from 16 to 36 on 9B. Go correctness fell from 10 to 2 on 4B and from 29 to 9 on 9B. The 4B Responses model frequently wrapped Go code in Markdown. A worked example largely removed that formatting but gave mixed quality results across the two model sizes. For these workloads, use Qwen2.5-Coder with the default FIM mode. [Checkpoints, timings, memory and prompt comparison](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/preview-0.5#qwen35-on-the-local-responses-endpoint)
+
+## Additional programming languages
+
+On 108 executable completion gaps, Qwen2.5-Coder 1.5B 8-bit passed 94 and 7B 4-bit passed 98. Each language contributed 27 gaps with assertions for the resulting program.
+
+| MLX checkpoint | TypeScript | Node.js | Python | Java |
+| --- | ---: | ---: | ---: | ---: |
+| 1.5B 8-bit | 25 | 23 | 23 | 23 |
+| 7B 4-bit | 23 | 25 | 25 | 25 |
+
+Enable `openInline.additionalLanguages` to try these languages. Results cover small, current-file edits on a warm server. [Cases, assertions and per-gap results](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/languages#openinline-050)
 
 ## Go correctness and latency
 

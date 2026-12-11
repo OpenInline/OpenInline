@@ -16,8 +16,10 @@ function fixture() {
       version: 1,
       uri: { scheme: "file", fsPath: fileName, toString: () => fileName },
       getText: () => source,
+      lineCount: source.split("\n").length,
+      offsetAt: () => source.length,
       positionAt: () => ({ line: 1 }),
-      lineAt: (i) => ({ text: source.split("\n")[i] }),
+      lineAt: (i) => ({ text: source.split("\n")[i], range: { end: {} } }),
     };
   }
   const doc = document("f.go", "package demo\nfunc f(v Row) { v.");
@@ -164,4 +166,17 @@ test("a lookup anchored to an uppercase member is invalidated on rename", async 
   ]);
   await ask("Bar");
   assert.equal(host.calls, 8);
+});
+
+test("definition and visible fallback skip oversized unsaved buffers before copying them", async () => {
+  const { vs, target, ask } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  target.offsetAt = () => 512 * 1024 + 1;
+  let reads = 0;
+  target.getText = () => {
+    reads++;
+    return "package demo\ntype Row struct{}";
+  };
+  assert.deepEqual(await ask(), []);
+  assert.equal(reads, 0);
 });

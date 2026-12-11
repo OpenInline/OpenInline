@@ -132,3 +132,12 @@ test("Markdown preserves intentional repetitions, regular columns and distinct a
   ])
     assert.equal(md(left, raw).text, raw);
 });
+
+test("Markdown fences close only with the original delimiter and run length", () => {
+  const raw = "add . && git status\nmore";
+  assert.equal(md("````sh\n```\ngit ", raw).text, "add . && git status");
+  assert.equal(md("~~~sh\n```\ngit ", raw).text, "add . && git status");
+  assert.equal(md("~~~sh\n~~~ not a closer\ngit ", raw).text, "add . && git status");
+  assert.equal(md("```` csv\nx,y\n", "1,2").text, "");
+  assert.equal(md("~~~sh\n~~~~\nRead ", "this. Next.").text, "this.");
+});

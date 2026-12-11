@@ -1,6 +1,6 @@
 # Other servers and remote HTTPS
 
-OpenInline needs a [FIM-compatible model](../models/index.md) and a server that accepts **text completions**. If your server only supports `/chat/completions`, it cannot serve OpenInline requests.
+By default OpenInline uses a [FIM-compatible model](../models/index.md) and a server that accepts **text completions**. For an instruction-following model, select [Responses API mode](#responses-api-mode). If your server only supports `/chat/completions`, it cannot serve OpenInline requests.
 
 ## API contract
 
@@ -21,6 +21,29 @@ data: [DONE]
 ```
 
 Send each JSON event on a single `data:` line. A non-null `finish_reason` can also end the stream. Chat deltas don’t supply the expected text field. Responses must be valid UTF-8 and fit within 1 MiB. If discovery is unavailable, enter the model ID manually and trigger a completion. **Check Connection** still uses discovery.
+
+With metrics enabled and any positive token price, OpenInline adds `stream_options.include_usage: true` to FIM requests. The server can include usage in its finish frame or send a final usage-only frame. Local models with all five prices set to zero use the original FIM request. [Session cost and receipt coverage](../performance/index.md#estimate-session-cost)
+
+## Responses API mode
+
+To use OpenAI, add these **User Settings** and run **OpenInline: Set or Clear API Key**. Completions send text around the cursor to your configured endpoint. The example limits context to the current file and enables Markdown alongside Go.
+
+```json
+{
+  "openInline.apiMode": "responses",
+  "openInline.allowRemoteEndpoint": true,
+  "openInline.endpoint": "https://api.openai.com/v1",
+  "openInline.model": "gpt-6-luna",
+  "openInline.markdown": true,
+  "openInline.definitions": false
+}
+```
+
+You can also use `gpt-6.1-terra` or set `openInline.markdownModel` to select a different model for writing. Both models share the endpoint and API mode. To return to local FIM, restore your local endpoint and model, set `openInline.apiMode` to `fim`, and turn off remote access.
+
+In Responses mode OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. If a model echoes the request’s cursor marker, OpenInline discards the suggestion. Source and optional related Go declarations are subject to the provider’s data-handling policy. A compatible local Responses server can use a loopback endpoint. Model discovery still uses `GET /models`.
+
+The FIM template, temperature and model warm-up settings apply only in FIM mode. Luna and Terra use reasoning effort `none` for inline suggestions. Other model IDs use the provider’s default. Set the code and Markdown token limits within the provider’s supported range. See the [Go and Markdown comparison](../performance/results.md#responses-api-results) for quality, latency and cost.
 
 ## Allow a remote endpoint
 

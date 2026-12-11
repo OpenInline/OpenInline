@@ -2,7 +2,7 @@
 
 Enable `openInline.metrics` in User Settings and run **OpenInline: Show Performance Dashboard**. Type in a file you work on regularly. Compare new suggestions with reused ones. Turning metrics off clears the session data.
 
-![OpenInline dashboard with first text, latency, reuse and request counts from a test with an intentional timeout.](../assets/dashboard.png)
+![OpenInline dashboard showing a $0.000014 estimate and usage receipts for three local Qwen requests priced at Luna’s rates.](../assets/dashboard.png)
 
 ## Read the dashboard
 
@@ -14,6 +14,21 @@ Enable `openInline.metrics` in User Settings and run **OpenInline: Show Performa
 | P95 latency | The 95th percentile of recent offers. A high value can reveal occasional stalls hidden by the median. |
 
 Timings use up to 100 samples per category. The acceptance rate counts full acceptances as a share of all suggestions returned to VS Code, including any it hides. The provider waits for generation to finish or a stopping rule to fire before returning the suggestion. First text alone doesn’t measure what you see on screen.
+
+For a dedicated oMLX autocomplete server, [compare Burst Decode settings](../providers/omlx.md#burst-decode-for-short-suggestions). Turning it off reduced median Go latency on both tested Qwen2.5-Coder checkpoints.
+
+## Estimate session cost
+
+The dashboard shows estimated USD for model requests with reported token usage, including warm-ups. Reusing an existing suggestion adds no charge. **Priced requests with usage** shows coverage. A partial total excludes requests without a usable receipt, which can happen when you type again or OpenInline stops a stream early. With no receipts for priced requests, the dashboard shows **Usage unavailable**.
+
+In User Settings, search for `PricePerMillion` to set USD per million tokens for ordinary input, cached reads, 30-minute writes, 12-hour writes and output. A positive rate overrides that category for future requests across models. Zero uses the bundled Standard rate for the selected Luna or Terra model in Responses mode. Other models default to zero. With metrics on and any positive FIM rate, OpenInline requests streaming usage. With all FIM rates at zero or metrics off, it omits that option. A compatible server may send usage with the final text or in a separate frame.
+
+| USD per million tokens | Ordinary input | Cached reads | 30-minute writes | 12-hour writes | Output |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GPT-6 Luna | $0.10 | $0.01 | $0.125 | $0.25 | $0.50 |
+| GPT-6.1 Terra | $1.00 | $0.05 | $1.25 | $2.50 | $5.00 |
+
+Rates were checked December 11, 2026 and ship with the extension. Writes with unspecified retention use the 30-minute rate. Credits, discounts and service-tier adjustments can change your bill. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
 
 ## Tune one thing at a time
 

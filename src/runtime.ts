@@ -119,6 +119,7 @@ export class Runtime {
     if (
       secret ||
       previous?.base !== this.config?.base ||
+      previous?.apiMode !== this.config?.apiMode ||
       !this.config?.enabled ||
       !this.config.warmUpModel
     ) {
@@ -165,6 +166,7 @@ export class Runtime {
       !vs.workspace.isTrusted ||
       !cfg?.enabled ||
       !cfg.warmUpModel ||
+      cfg.apiMode === "responses" ||
       !model ||
       this.paused ||
       this.warmed.has(model) ||
@@ -182,6 +184,7 @@ export class Runtime {
           { base: cfg.base, allowRemote: cfg.allowRemote, key },
           model,
           AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
+          cfg.metrics ? this.stats.price.start(model, false, cfg) : undefined,
         );
         if (!controller.signal.aborted) {
           this.warmed.add(model);

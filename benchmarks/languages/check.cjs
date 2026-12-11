@@ -57,6 +57,9 @@ for (const language of ["typescript", "nodejs", "python", "java"]) {
     ...require("./expanded.json")
       .filter((c) => c.lang === language)
       .map((c) => ({ ...c, id: "expanded-" + c.id })),
+    ...require("./validation.json")
+      .filter((c) => c.lang === language)
+      .map((c) => ({ ...c, id: "validation-" + c.id })),
     ...require("./holdout.json")
       .filter((c) => c.lang === language)
       .map((c) => ({ ...c, id: "extra-" + c.id })),

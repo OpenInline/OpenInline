@@ -161,3 +161,16 @@ test("code off suppresses Go and all optional code languages, even explicit IDs"
   assert.equal(rulesFor("markdown", cfg), "markdown");
   assert.deepEqual(languageIds({ ...cfg, markdown: false }), []);
 });
+
+test("Python automatic returns stop before unrelated code but keep continued expressions", () => {
+  const run = (prefix, raw, mode = "auto") => complete("python", prefix, "\n", raw, mode);
+  assert.equal(run("def add(a,b):\n    return a +", " b\ndef subtract(a,b):").text, " b");
+  assert.equal(run("    return ", '"(" # bracket\nprint(1)').reason, "line");
+  for (const [before, raw] of [
+    ["    return (", "a +\n        b)"],
+    ["    return ", "a + \\\n        b"],
+    ['    return """', 'one\ntwo"""'],
+  ])
+    assert.ok(run(before, raw).text.includes("\n"));
+  assert.ok(run("    return a +", " b\nprint(1)", "multiline").text.includes("\n"));
+});

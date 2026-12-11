@@ -30,7 +30,7 @@ Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigge
 - **Cannot connect.** Check the server’s host and port from the workspace extension host. Include the API base path once. Verify remote HTTPS permission, certificate trust and the final URL. Redirects are blocked.
 - **HTTP 401 or 403.** Confirm the selected endpoint and [replace its saved key](../providers/index.md#authentication). Check whether the account can use this model. Avoid pasting tokens into settings or reports.
 - **HTTP 404 or empty model list.** Check the base path and whether the server exposes `GET /models`. An empty list can also mean no model was discovered. If only completions are available, enter the exact ID manually.
-- **Model listed but no generation.** Confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/index.md) for invalid responses, HTTP errors and timeouts.
+- **Model listed but no generation.** For Responses mode, check the base URL and whether the model supports streaming at `POST /responses`. For FIM mode, confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/index.md) for invalid responses, HTTP errors and timeouts.
 
 ## Markdown suggestions
 

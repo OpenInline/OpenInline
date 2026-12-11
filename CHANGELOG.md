@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (preview)
+
+- Use instruction-following models for inline suggestions with the opt-in [Responses API mode](https://docs.openinline.dev/providers/compatible/#responses-api-mode). Local FIM remains the default.
+- See estimated session cost and token receipt coverage in the [performance dashboard](https://docs.openinline.dev/performance/#estimate-session-cost). Set your own token prices or use the bundled Luna and Terra rates.
+- Compare Luna and Terra on 107 frozen Go gaps and 60 Markdown gaps in the [benchmark results](https://docs.openinline.dev/performance/results/#responses-api-results).
+- Stop Python suggestions after a completed return expression in automatic mode. Preserve multiline returns and handle longer Markdown code fences when applying sentence stops.
+- Compare [oMLX Burst Decode settings](https://docs.openinline.dev/providers/omlx/#burst-decode-for-short-suggestions) and see [completion quality on four additional languages](https://docs.openinline.dev/performance/results/#additional-programming-languages).
+- Skip oversized unsaved Go definition files before copying their text. Report malformed UTF-8 and empty HTTP 204 responses as **Invalid response** in the status bar.
+
 ## 0.4.0 (preview)
 
 - Use **Complete with Instructions** for one guided Go or Markdown suggestion. Set optional conventions and a Markdown example in `.openinline.json` at the workspace root. You can skip project guidance for one request.

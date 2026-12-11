@@ -40,7 +40,9 @@ def reference(properties):
             kind += " of " + spec["items"]["type"] + "s"
         default = json.dumps(spec["default"])
         yield f"**Type** {kind} · **Default** `{default}`"
-        if "minimum" in spec:
+        if "minimum" in spec and "maximum" not in spec:
+            yield f"**Minimum** {spec['minimum']}"
+        elif "minimum" in spec:
             yield f"**Range** {spec['minimum']}–{spec['maximum']} inclusive"
         if "maxLength" in spec:
             yield f"**Maximum length** {spec['maxLength']} UTF-16 code units"

@@ -43,6 +43,21 @@ function pythonEnd(lines: string[], base: string) {
   }
 }
 
+// Python continues a return expression across lines inside brackets or after
+// a backslash. Leave multiline strings and incomplete literals on the normal path.
+function endsPythonReturn(left: string, before: string, first: string) {
+  if (!/^[ \t]+return\b/.test(before)) return false;
+  if (/"{3}|'{3}/.test(left) || /"{3}|'{3}/.test(first)) return false;
+  const code = (before + first).replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#.*$/g, "");
+  if (/['"]|\\\s*$/.test(code)) return false;
+  let depth = 0;
+  for (const delimiter of code.match(/[()[\]{}]/g) ?? []) {
+    depth += "([{".includes(delimiter) ? 1 : -1;
+    if (depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
   if (rules === "go") return processGo(gap, raw, mode);
   if (rules === "markdown") return processMarkdown(gap, raw);
@@ -60,6 +75,15 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
   const tail = right.split("\n", 1)[0]!;
   const firstBreak = text.indexOf("\n");
   if (firstBreak >= 0 && (mode === "singleLine" || (mode === "auto" && !blank && tail.trim()))) {
+    text = text.slice(0, firstBreak);
+    reason = "line";
+  }
+  if (
+    firstBreak >= 0 &&
+    mode === "auto" &&
+    rules === "python" &&
+    endsPythonReturn(gap.left, before, text.slice(0, firstBreak))
+  ) {
     text = text.slice(0, firstBreak);
     reason = "line";
   }

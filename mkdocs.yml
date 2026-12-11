@@ -81,7 +81,7 @@ nav:
   - Performance:
       - Understand latency: performance/index.md
       - VS Code extension comparison: performance/extensions.md
-      - Published Go results: performance/results.md
+      - Model benchmark results: performance/results.md
       - Markdown and model switching: performance/markdown.md
   - Development:
       - Architecture: development/index.md

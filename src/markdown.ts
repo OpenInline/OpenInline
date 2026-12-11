@@ -77,6 +77,19 @@ function sentenceBoundary(text: string, before: string) {
   }
 }
 
+// A shorter run, or a different delimiter inside a fence, is literal content.
+function openFence(left: string) {
+  let opening: RegExpMatchArray | undefined;
+  for (const line of left.matchAll(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)/gm)) {
+    const run = line[1]!;
+    const info = line[2]!;
+    if (opening) {
+      if (run.startsWith(opening[1]!) && !info.trim()) opening = undefined;
+    } else if (run[0] !== "`" || !info.includes("`")) opening = line;
+  }
+  return opening?.[0];
+}
+
 // A Markdown suggestion stays on one line, even with multiline code enabled.
 export function processMarkdown(gap: Gap, raw: string) {
   const before = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
@@ -121,8 +134,7 @@ export function processMarkdown(gap: Gap, raw: string) {
   }
 
   // A period in a fenced command (for example, `git add .`) is literal.
-  const fences = gap.left.match(/^ {0,3}(?:```|~~~).*$/gm) ?? [];
-  const fence = fences.length % 2 ? fences.at(-1) : undefined;
+  const fence = openFence(gap.left);
   const sentence = fence ? undefined : sentenceBoundary(text, before);
   if (sentence !== undefined) {
     const end = sentence + 1;
@@ -140,7 +152,9 @@ export function processMarkdown(gap: Gap, raw: string) {
   else text = text.trimEnd();
   if (
     text &&
-    ((fence && /^\s*(?:```|~~~)(?:csv|tsv)\b/i.test(fence) && !/^(?:`+|~+)$/.test(text.trim())) ||
+    ((fence &&
+      /^\s*(?:`{3,}|~{3,})[ \t]*(?:csv|tsv)\b/i.test(fence) &&
+      !/^(?:`+|~+)$/.test(text.trim())) ||
       novelLink(gap, before, text, tail))
   )
     text = "";

@@ -62,6 +62,7 @@ function protocol(host) {
     });
 }
 
+const responsesPilot = process.env.OPENINLINE_RESPONSES_PILOT === "1";
 async function run() {
   fs.mkdirSync(workspace);
   fs.mkdirSync(path.join(profile, "User"), { recursive: true });
@@ -127,7 +128,8 @@ async function run() {
         ? ["--no-sandbox", "--disable-dev-shm-usage"]
         : []),
       "--extensionDevelopmentPath=" + __dirname,
-      "--extensionTestsPath=" + path.join(__dirname, "suite.cjs"),
+      "--extensionTestsPath=" +
+        path.join(__dirname, responsesPilot ? "responses.cjs" : "suite.cjs"),
       "--disable-workspace-trust",
       "--skip-welcome",
       "--skip-release-notes",
@@ -172,6 +174,10 @@ async function run() {
       sessionId,
     );
     mark("focused");
+    if (responsesPilot) {
+      await require("./responses-control.cjs")({ send, sessionId, workspace, wait, mark });
+      return;
+    }
     await wait("tab");
     const { result } = await send(
       "Runtime.evaluate",

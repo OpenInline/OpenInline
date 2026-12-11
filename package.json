@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -167,6 +167,20 @@
           "description": "Model ID for completions. Run OpenInline: Select Model to list available models.",
           "scope": "machine"
         },
+        "openInline.apiMode": {
+          "type": "string",
+          "enum": [
+            "fim",
+            "responses"
+          ],
+          "enumDescriptions": [
+            "Send a native fill-in-the-middle prompt to /completions.",
+            "Send a cursor-marker prompt to /responses."
+          ],
+          "default": "fim",
+          "scope": "machine",
+          "description": "Use native FIM completions or a streaming Responses API with a cursor-marker prompt. Both use the configured endpoint."
+        },
         "openInline.template": {
           "type": "string",
           "default": "qwen",
@@ -258,7 +272,7 @@
           "type": "number",
           "default": 0.1,
           "scope": "machine",
-          "description": "Sampling temperature. Set 0 for greedy decoding where supported.",
+          "description": "FIM sampling temperature. Set 0 for greedy decoding where supported.",
           "minimum": 0,
           "maximum": 2
         },
@@ -313,7 +327,7 @@
           "type": "boolean",
           "default": false,
           "scope": "machine",
-          "description": "Request one token to load the model when you open a supported file. Server charges may apply."
+          "description": "Request one token to load the FIM model when you open a supported file. Server charges may apply."
         },
         "openInline.multiline": {
           "type": "string",
@@ -332,6 +346,41 @@
             "Stop at the first line break.",
             "Allow lines after a completed block. Stop at model markers or repeated code."
           ]
+        },
+        "openInline.inputPricePerMillion": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "scope": "machine",
+          "description": "USD per million uncached input tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+        },
+        "openInline.cachedInputPricePerMillion": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "scope": "machine",
+          "description": "USD per million cached input tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+        },
+        "openInline.cacheWrite30mPricePerMillion": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "scope": "machine",
+          "description": "USD per million tokens written to a 30-minute cache for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+        },
+        "openInline.cacheWrite12hPricePerMillion": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "scope": "machine",
+          "description": "USD per million tokens written to a 12-hour cache for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+        },
+        "openInline.outputPricePerMillion": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "scope": "machine",
+          "description": "USD per million output tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
         }
       }
     },
