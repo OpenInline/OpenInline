@@ -65,6 +65,7 @@ test("invalid project files never supply partial settings, instructions or contr
     "</s>",
     "<!--",
     "-->",
+    "text --!> outside",
   ]) {
     const raw = JSON.stringify({ ...example, markdown: { example: bad } });
     for (const lang of ["go", "markdown"]) assert.throws(() => parseProject(raw, lang));

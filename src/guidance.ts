@@ -10,7 +10,7 @@ export function validateGuidance(text: string) {
   // JSON Schema counts Unicode code points. Bound the work for pasted input.
   if (text.length > 480 || [...text].length > 240) return "Keep this to 240 characters or fewer.";
   if (
-    /[\x00-\x1f\x7f\u2028\u2029]|<\||<fim_|<file_sep>|<\/s>|<\[fim-|<\[(?:begin|end)▁of▁sentence\]>|-->|<!--/i.test(
+    /[\x00-\x1f\x7f\u2028\u2029]|<\||<fim_|<file_sep>|<\/s>|<\[fim-|<\[(?:begin|end)▁of▁sentence\]>|--!?>|<!--/i.test(
       text,
     )
   )

@@ -26,6 +26,7 @@ test("reject multiline text, model delimiters and HTML comment escapes", () => {
     "<fim_middle>",
     "<!--",
     "-->",
+    "text --!> outside",
     "a".repeat(241),
   ]) {
     assert.ok(validateGuidance(value));
