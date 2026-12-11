@@ -8,6 +8,7 @@ export interface Snapshot extends Gap {
 }
 type Generate = (signal: AbortSignal, progress: (text: string) => void) => Promise<string>;
 interface Job {
+  reusable: boolean;
   origin: Snapshot;
   abort: AbortController;
   result: Promise<string>;
@@ -27,7 +28,7 @@ export class Session {
   private recent: Job[] = [];
 
   get available() {
-    return !!this.job || this.recent.length > 0;
+    return !!this.job?.reusable || this.recent.length > 0;
   }
 
   private remove(job: Job) {
@@ -45,7 +46,7 @@ export class Session {
     const job = this.job;
     this.job = undefined;
     clearTimeout(job.orphan);
-    if (!job.settled || !job.preview || job.origin.historyVersion === undefined) {
+    if (!job.reusable || !job.settled || !job.preview || job.origin.historyVersion === undefined) {
       clearTimeout(job.expiry);
       job.abort.abort();
       return;
@@ -64,10 +65,17 @@ export class Session {
     this.job = undefined;
   }
 
-  private start(origin: Snapshot, generate: Generate) {
+  private start(origin: Snapshot, generate: Generate, reusable: boolean) {
     if (this.recent.length >= 4) this.remove(this.recent[3]!);
     const abort = new AbortController();
-    const job: Job = { origin, abort, preview: "", settled: false, result: Promise.resolve("") };
+    const job: Job = {
+      reusable,
+      origin,
+      abort,
+      preview: "",
+      settled: false,
+      result: Promise.resolve(""),
+    };
     this.job = job;
     job.result = generate(abort.signal, (text) => {
       job.preview = text;
@@ -106,7 +114,7 @@ export class Session {
 
   private compatible(now: Snapshot) {
     const job = this.job;
-    if (!job) return false;
+    if (!job?.reusable) return false;
     const old = job.origin;
     const typed = now.left.slice(old.left.length);
     return (
@@ -138,7 +146,7 @@ export class Session {
     const job = this.job;
     const typed = job ? now.left.slice(job.origin.left.length) : "";
     record(job ? (job.settled ? "cache" : "stream") : "fresh");
-    const active = job ?? this.start(now, generate);
+    const active = job ?? this.start(now, generate, reuse);
     clearTimeout(active.orphan);
     const lease = ++this.lease;
     let stop!: () => void;

@@ -26,3 +26,6 @@ out/
 /.venv-docs/
 /site/
 /docs-tools/__pycache__/
+
+# Python benchmark helpers
+__pycache__/

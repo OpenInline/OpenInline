@@ -98,7 +98,8 @@ export function repeatsTail(text: string, tail: string): boolean {
   return !open || balance(text, open, close) < 0;
 }
 
-export const special = /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\/s>/;
+export const special =
+  /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\[(?:fim-(?:prefix|middle|suffix)|(?:begin|end)▁of▁sentence)\]>|<\/s>/;
 export type StopReason =
   "marker" | "line" | "block" | "sentence" | "repetition" | "suffix" | "limit" | "server";
 

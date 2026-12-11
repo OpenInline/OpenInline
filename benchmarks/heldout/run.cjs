@@ -1,6 +1,6 @@
 // Receives cases from reconstruct.py. Results omit prompts, source files and generated code.
 const fs = require("node:fs");
-const { execFile } = require("node:child_process");
+const { execFile, spawnSync } = require("node:child_process");
 const { endpoint, models } = require("../../out/transport");
 const { generate } = require("../../out/generation");
 const { windowFor, promptFor } = require("../../out/fim");
@@ -72,19 +72,29 @@ async function followUps(rows, trial) {
 async function main() {
   const rows = JSON.parse(fs.readFileSync(0, "utf8"));
   const flags = process.argv.slice(4);
+  const frozen = flags.includes("--correctness-v1");
+  const timeoutMs = frozen ? 3000 : 1500;
   if (
     rows.length !== 512 ||
     !process.argv[3] ||
-    flags.some((f) => !["--adaptive", "--follow-ups", "--starcoder"].includes(f))
+    flags.some(
+      (f) =>
+        !["--adaptive", "--follow-ups", "--starcoder", "--behavior", "--correctness-v1"].includes(
+          f,
+        ),
+    )
   )
     throw Error(
-      "Expected 512 cases, a loopback API base, a model ID and optional --adaptive, --follow-ups or --starcoder",
+      "Expected 512 cases, a loopback API base, a model ID and optional --adaptive, --follow-ups, --starcoder or --behavior / --correctness-v1",
     );
   const server = { base: endpoint(process.argv[2]), key: process.env.OPENINLINE_BENCH_KEY };
-  const template = flags.includes("--starcoder") ? "starcoder" : "qwen";
+  const customTemplate = process.env.OPENINLINE_BENCH_FIM_TEMPLATE;
+  if (customTemplate && flags.includes("--starcoder"))
+    throw Error("Choose one FIM template for the run");
+  const template = customTemplate ? "custom" : flags.includes("--starcoder") ? "starcoder" : "qwen";
   const opts = {
     model: process.argv[3],
-    temperature: 0.1,
+    temperature: frozen ? 0 : 0.1,
     maxTokens: 128,
     multiline: flags.includes("--adaptive") ? "adaptive" : "auto",
   };
@@ -92,7 +102,7 @@ async function main() {
     throw Error("Model is not listed");
   async function trial(row, timeout) {
     const gap = windowFor(row, "responsive"),
-      prompt = promptFor(gap, template, [], row.file);
+      prompt = promptFor(gap, template, [], row.file, customTemplate);
     const result = { id: row.id, kind: row.kind, first: null, text: "" };
     const signal = AbortSignal.timeout(timeout),
       start = performance.now();
@@ -122,8 +132,38 @@ async function main() {
   );
   if (warm.error || !warm.text.trim()) throw Error("Warm-up failed");
   const samples = [];
-  for (const row of rows) samples.push(await trial(row, 1500));
+  for (const row of rows) samples.push(await trial(row, timeoutMs));
   const followUpSamples = flags.includes("--follow-ups") ? await followUps(rows, trial) : undefined;
+  let verdicts, correctnessV1;
+  if (flags.includes("--behavior") || frozen) {
+    const result = spawnSync(
+      process.env.OPENINLINE_BENCH_PYTHON || "python3",
+      [
+        require("node:path").join(__dirname, "behavior", "grade.py"),
+        ...(frozen ? ["--frozen-v1"] : []),
+        ...(flags.includes("--behavior") ? ["--all-gaps"] : []),
+      ],
+      {
+        input: JSON.stringify(
+          rows.map((row, i) => ({ ...row, text: samples[i].text, error: samples[i].error })),
+        ),
+        encoding: "utf8",
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    );
+    if (result.status !== 0)
+      throw Error("Behavior grader failed: " + (result.stderr || result.error));
+    const parsed = JSON.parse(result.stdout);
+    correctnessV1 = frozen ? parsed.correctnessV1 : undefined;
+    const grades = frozen ? parsed.verdicts : parsed;
+    verdicts = new Map(grades.map((v) => [v.id, v.verdict]));
+    if (
+      verdicts.size !== grades.length ||
+      ((flags.includes("--behavior") || !frozen) &&
+        (grades.length !== samples.length || rows.some((row) => !verdicts.has(row.id))))
+    )
+      throw Error("Behavior grader returned unexpected IDs");
+  }
   // Grade after inference so gofmt never runs between timed requests.
   for (const [i, r] of samples.entries()) {
     const { left, right, answer } = rows[i];
@@ -134,6 +174,17 @@ async function main() {
     r.exact = r.offered && r.text === answer;
     r.formatted = actual === ref;
     r.parse = !!actual;
+    r.verdict =
+      verdicts?.get(rows[i].id) ??
+      (r.error
+        ? "requestError"
+        : !r.offered
+          ? "noSuggestion"
+          : r.formatted
+            ? "referenceMatch"
+            : r.parse
+              ? "unverified"
+              : "invalidSyntax");
     delete r.text;
   }
   const byKind = {};
@@ -148,6 +199,14 @@ async function main() {
         multiline: opts.multiline,
         summary,
         byKind,
+        correctnessV1,
+        ...(frozen && { temperature: opts.temperature, timeoutMs }),
+        verdicts: Object.fromEntries(
+          [...new Set(samples.map((r) => r.verdict))].map((k) => [
+            k,
+            samples.filter((r) => r.verdict === k).length,
+          ]),
+        ),
         samples,
         followUpSamples,
       },
@@ -155,7 +214,8 @@ async function main() {
       2,
     ),
   );
-  if (summary.error || followUpSamples?.some((r) => r.error)) process.exitCode = 1;
+  if (summary.error || correctnessV1?.unresolved.length || followUpSamples?.some((r) => r.error))
+    process.exitCode = 1;
 }
 main().catch((e) => {
   console.error(e.name, e.status || "Check the input, gofmt, model ID and local server.");

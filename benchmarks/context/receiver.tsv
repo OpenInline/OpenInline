@@ -1,0 +1,5 @@
+model	group	arm	n	matches	gains	losses	changed	offered	median_ms	paired_delta_ms	errors
+1.5B-8bit	FollowUp	base	70	28	0	0	0	69	162.1	0.0	0
+1.5B-8bit	FollowUp	note	70	27	0	1	17	70	166.9	3.3	0
+7B-4bit	FollowUp	base	70	41	0	0	0	67	292.3	0.0	0
+7B-4bit	FollowUp	note	70	37	1	5	16	68	301.5	13.2	0

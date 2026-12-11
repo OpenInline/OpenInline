@@ -1,0 +1,8 @@
+{
+  "go": {
+    "convention": "People pipe this command into other programs. Keep standard output available for machine-readable results. Whenever the command prints a warning or progress diagnostic, send the message to standard error."
+  },
+  "markdown": {
+    "convention": "Use the built-in command forge self-update whenever a guide tells someone how to upgrade the CLI. Keep this spelling consistent across quick starts, troubleshooting articles, and release announcements."
+  }
+}

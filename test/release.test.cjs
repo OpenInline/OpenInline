@@ -28,6 +28,10 @@ test("documentation links resolve to local files and headings", () => {
     "CONTRIBUTING.md",
     "RELEASING.md",
     "benchmarks/README.md",
+    "benchmarks/go-functional/README.md",
+    "benchmarks/go-functional/results.md",
+    "benchmarks/heldout/behavior/README.md",
+    "benchmarks/heldout/behavior/model-comparison.md",
     "benchmarks/languages/README.md",
     "benchmarks/markdown/README.md",
     "benchmarks/markdown/round2.md",
@@ -51,7 +55,8 @@ test("documentation links resolve to local files and headings", () => {
       if (link.startsWith("https://")) continue;
       const [relative, anchor] = link.split("#");
       const target = relative ? path.join(path.dirname(file), relative) : file;
-      assert.ok(fs.statSync(target).isFile(), target);
+      const stat = fs.statSync(target);
+      assert.ok(stat.isFile() || (!anchor && stat.isDirectory()), target);
       if (anchor) {
         const headings = fs.readFileSync(target, "utf8").matchAll(/^#+ (.+)$/gm);
         const ids = Array.from(headings, ([, title]) =>
@@ -133,14 +138,26 @@ test("base model results use the same Go gaps, typing sequences and build target
     cpp15: "Qwen 1.5B GGUF",
   };
   assert.equal(rows.length, Object.keys(names).length * (512 + 158 + 48));
-  const readme = fs.readFileSync("README.md", "utf8");
   for (const [run, name] of Object.entries(names)) {
     const model = models[run];
     assert.match(model.revision, /^[0-9a-f]{40}$/);
     assert.equal(model.template, run === "ibm3" ? "starcoder" : "qwen");
     assert.equal(model.metric, run === "cpp15" ? "rss" : "phys_footprint");
     const gb = (bytes) => (bytes / 1e9).toFixed(2) + " GB";
-    checkSiteRow([name, gb(model.weightBytes), gb(model.peakBytes)]);
+    const checkpoint = {
+      q15: "Qwen2.5-Coder 1.5B Base",
+      q3: "Qwen2.5-Coder 3B Base",
+      q7: "Qwen2.5-Coder 7B Base",
+      ibm3: "IBM Granite 3B Code Base",
+      cpp15: "Qwen2.5-Coder 1.5B Base",
+    }[run];
+    const format = run === "cpp15" ? ["llama.cpp", "GGUF Q8_0 (8-bit)"] : ["oMLX", "MLX 8-bit"];
+    const memory = [checkpoint, ...format, gb(model.weightBytes), gb(model.peakBytes)];
+    checkSiteRow(memory);
+    if (["q15", "q7", "cpp15"].includes(run)) {
+      const guide = fs.readFileSync("docs/providers/index.md", "utf8");
+      assert.ok(guide.includes("| " + memory.join(" | ") + " |"));
+    }
     for (const suite of ["heldout", "go-editor", "go-typing"]) {
       const samples = rows.filter((r) => r.run === run && r.suite === suite);
       const previous = require("../benchmarks/" + suite + ".json").samples;
@@ -161,8 +178,70 @@ test("base model results use the same Go gaps, typing sequences and build target
         fraction("matched"),
         suite === "heldout" ? hits : built,
       ]);
-      if (suite === "heldout" && ["q15", "q7", "ibm3"].includes(run))
-        assert.ok(readme.includes("| " + [...cells, fraction("matched")].join(" | ") + " |"));
+    }
+  }
+});
+
+test("published correctness and speed use the frozen gaps and all 512 timings", () => {
+  const dir = "benchmarks/heldout/behavior/";
+  const ids = require("../benchmarks/heldout/behavior/correctness-v1.json").map((r) => r.id);
+  const readme = fs.readFileSync("README.md", "utf8");
+  const report = fs.readFileSync(dir + "model-comparison.md", "utf8");
+  const [, ...lines] = fs
+    .readFileSync(dir + "model-comparison.tsv", "utf8")
+    .trimEnd()
+    .split("\n");
+  const groups = new Map();
+  for (const line of lines) {
+    const [model, id, , , , verdict, ms] = line.split("\t");
+    if (!groups.has(model)) groups.set(model, []);
+    groups.get(model).push({ id: Number(id), ms: Number(ms), verdict });
+  }
+  assert.equal(groups.size, 8);
+  const pass = new Set([
+    "referenceMatch",
+    "sameGoTokens",
+    "testsPassed",
+    "regionTestsPassed",
+    "packageTestsPassed",
+  ]);
+  const inconclusive = new Set(["unverified", "requestError"]);
+  const miss = new Set([
+    "testsFailed",
+    "regionTestsFailed",
+    "packageTestsFailed",
+    "buildFailed",
+    "invalidSyntax",
+    "noSuggestion",
+  ]);
+  for (const [model, rows] of groups) {
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      Array.from({ length: 512 }, (_, i) => i),
+    );
+    const graded = rows.filter((r) => r.verdict);
+    assert.deepEqual(
+      graded.map((r) => r.id),
+      ids,
+    );
+    for (const { verdict } of graded)
+      assert.ok(pass.has(verdict) || miss.has(verdict) || inconclusive.has(verdict), verdict);
+    assert.ok(rows.every((r) => Number.isFinite(r.ms) && r.ms > 0));
+    const correct = graded.filter((r) => pass.has(r.verdict));
+    const unknown = graded.filter((r) => inconclusive.has(r.verdict)).length;
+    const fast = correct.filter((r) => r.ms <= 250).length;
+    const times = rows.map((r) => r.ms).sort((a, b) => a - b);
+    const latency = (p) => times[Math.ceil(times.length * p) - 1];
+    const pair = latency(0.5).toFixed(1) + " / " + latency(0.95).toFixed(1);
+    assert.ok(report.includes(`| ${model} | ${correct.length} | ${unknown} | ${fast} | ${pair} |`));
+    const site = fs.readFileSync("docs/performance/results.md", "utf8");
+    assert.ok(
+      site.includes(`| ${model} | ${correct.length} | ${unknown} | ${fast} | ${pair} ms |`),
+    );
+    if (model.startsWith("Qwen2.5-Coder ")) {
+      const label = model.replace("Qwen2.5-Coder ", "").replace(/Q(\d+)/, "$1-bit");
+      const cells = [label, correct.length, fast, Math.round(latency(0.5)) + " ms"];
+      assert.ok(readme.includes("| " + cells.join(" | ") + " |"));
     }
   }
 });
@@ -237,7 +316,7 @@ test("stock server comparisons agree with all 512 gaps and 144 follow-ups per ru
       p95 = time(rows, "total_ms", 0.95);
     const matches = rows.filter((r) => r.matched).length;
     if (run === "off1" || run === "cpp") {
-      const server = run === "cpp" ? "llama.cpp Q8_0 with n-grams" : "oMLX 8-bit";
+      const server = run === "cpp" ? "llama.cpp (GGUF Q8_0) with n-grams" : "oMLX (MLX 8-bit)";
       const cells = [server, median, p95, matches + "/512"];
       checkSiteRow(cells);
     }
@@ -396,9 +475,9 @@ test("Go stopping comparison covers both full suites and the four stress cases",
     .map((line) => line.split("\t"));
   assert.equal(rows.length, 1408);
   for (const [id, name, n, siteLabel] of [
-    ["gguf", "GGUF", 512, "llama.cpp Q8_0"],
-    ["mlx", "MLX", 512, "oMLX 8-bit"],
-    ["stress", "Stress test (GGUF)", 384, "Go standard library, llama.cpp Q8_0"],
+    ["gguf", "GGUF", 512, "llama.cpp (GGUF Q8_0)"],
+    ["mlx", "MLX", 512, "oMLX (MLX 8-bit)"],
+    ["stress", "Stress test (GGUF)", 384, "Go standard library, llama.cpp (GGUF Q8_0)"],
   ]) {
     const suite = rows.filter((row) => row[0] === id);
     assert.equal(suite.length, n);
@@ -526,4 +605,86 @@ test("Markdown benchmark tables match the recorded model and switching runs", ()
   assert.equal(memory.length, 6);
   const peak = Math.max(...memory.map((r) => Number(r.peak)));
   assert.ok(page.includes(`**${peak.toFixed(2)} GB**`));
+});
+
+test("editor comparison reports the same frozen gaps for all four providers", () => {
+  const dir = "benchmarks/heldout/editor/";
+  const totals = JSON.parse(fs.readFileSync(dir + "summary.json", "utf8"));
+  const page = fs.readFileSync("docs/performance/extensions.md", "utf8");
+  const ids = require("../benchmarks/heldout/behavior/correctness-v1.json").map((r) => r.id);
+  const lines = fs
+    .readFileSync(dir + "per-gap.tsv", "utf8")
+    .trimEnd()
+    .split("\n")
+    .slice(1);
+  const names = {
+    openinline: "OpenInline",
+    continue: "Continue",
+    twinny: "Twinny",
+    llama: "llama.vscode",
+  };
+  assert.equal(lines.length, 4 * 512);
+  const pass = new Set([
+    "referenceMatch",
+    "sameGoTokens",
+    "testsPassed",
+    "regionTestsPassed",
+    "packageTestsPassed",
+  ]);
+  for (const [id, label] of Object.entries(names)) {
+    const rows = lines.map((l) => l.split("\t")).filter((r) => r[0] === id);
+    assert.deepEqual(
+      rows.map((r) => +r[1]),
+      Array.from({ length: 512 }, (_, i) => i),
+    );
+    assert.deepEqual(
+      rows.filter((r) => r[7]).map((r) => +r[1]),
+      ids,
+    );
+    const confirmed = rows.filter((r) => pass.has(r[7]));
+    const unknown = rows.filter((r) => r[7] === "unverified").length;
+    const offers = rows.filter((r) => r[4] === "1" || r[5] === "1").length;
+    const timings = rows.map((r) => +r[2]).sort((a, b) => a - b);
+    const t = totals[id];
+    assert.equal(
+      rows.reduce((n, r) => n + Number(r[8]), 0),
+      t.wire,
+    );
+    const row = [
+      label + " " + t.version.version + (id === "openinline" ? " preview" : ""),
+      confirmed.length,
+      unknown,
+      confirmed.filter((r) => +r[2] <= 250).length,
+      offers,
+      Math.round(timings[255]) + " / " + Math.round(timings[486]) + " ms",
+    ];
+    assert.ok(page.includes("| " + row.join(" | ") + " |"), row.join(" | "));
+  }
+});
+
+test("Markdown checkpoint results use the same 60 writing gaps", () => {
+  const text = fs.readFileSync("docs/performance/markdown.md", "utf8");
+  const data = fs
+    .readFileSync("benchmarks/markdown/model-comparison.tsv", "utf8")
+    .trimEnd()
+    .split("\n")
+    .slice(1)
+    .map((l) => l.split("\t"));
+  const models = new Set(data.map((r) => r[0]));
+  assert.equal(models.size, 8);
+  const gaps = new Set(data.map((r) => r[1]));
+  assert.equal(gaps.size, 60);
+  for (const name of models) {
+    const rows = data.filter((r) => r[0] === name);
+    assert.equal(rows.length, 60);
+    assert.deepEqual(new Set(rows.map((r) => r[1])), gaps);
+    const times = rows.map((r) => Number(r[4])).sort((a, b) => a - b);
+    const cells = [
+      name,
+      rows.filter((r) => r[2] === "1").length,
+      rows.filter((r) => r[3] === "1").length,
+      Math.round((times[29] + times[30]) / 2) + " / " + Math.round(times[56]) + " ms",
+    ];
+    assert.ok(text.includes("| " + cells.join(" | ") + " |"), name);
+  }
 });

@@ -1,0 +1,8 @@
+{
+  "go": {
+    "convention": "Every event we persist should carry a UTC timestamp. Convert incoming time values to UTC before writing them to the event store so that replay jobs in different time zones will produce consistent records. Pass context through storage calls. Make retries bounded and record the number of attempts in the job log. Acknowledge a message only after its result is stored."
+  },
+  "markdown": {
+    "convention": "When documenting an incident that affects production workers, direct the responder to page queue-primary. This is the shared on-call alias for the queue service and should be used in runbooks and incident handoffs. State the observed symptom before suggesting a recovery step. Mark destructive actions clearly, and record the recovery time after the incident is resolved."
+  }
+}

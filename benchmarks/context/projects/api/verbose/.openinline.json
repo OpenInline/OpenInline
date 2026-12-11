@@ -1,0 +1,8 @@
+{
+  "go": {
+    "convention": "When a function returns an error to its caller, preserve the original cause so the caller can inspect it with errors.Is or errors.As. When adding context with fmt.Errorf, use the %w formatting verb for the underlying error."
+  },
+  "markdown": {
+    "convention": "In all customer-facing API documentation, use the product term access token for the credential a client sends with a request. Use the same term in setup instructions, troubleshooting steps, and the reference guide."
+  }
+}

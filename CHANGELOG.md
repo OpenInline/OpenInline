@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (preview)
+
+- Use **Complete with Instructions** for one guided Go or Markdown suggestion. Set optional conventions and a Markdown example in `.openinline.json` at the workspace root. You can skip project guidance for one request.
+- Strip Seed-Coder FIM and sentence markers when a server returns them in the completion text.
+- Compare Go correctness and latency across eight MLX checkpoints and four VS Code extensions in the [performance guide](https://docs.openinline.dev/performance/results/).
+
 ## 0.3.0 (preview)
 
 - Enable `openInline.markdown` for short suggestions in documentation and notes. If you previously added `markdown` to `openInline.genericLanguages`, turn on the new setting to keep receiving suggestions.

@@ -44,7 +44,9 @@ Check `editor.inlineSuggest.enabled` and temporarily disable competing inline pr
 
 ## Repeated code, explanations or missing fields
 
-Check the [model and FIM template](../models/index.md). Disable chat formatting on the server. For missing Go members, verify **Go to Definition** works, check `definitions` and ensure related files are eligible in the same workspace folder. Try opening the sibling file beside the active editor.
+Confirm that your model supports fill-in-the-middle (FIM), [match its template](../models/index.md#match-the-template) and disable chat formatting on the server.
+
+For missing Go members, verify **Go to Definition** works, check `definitions` and ensure related files are eligible in the same workspace folder. Try opening the sibling file beside the active editor.
 
 ## Suggestions stop too early or include an extra line
 

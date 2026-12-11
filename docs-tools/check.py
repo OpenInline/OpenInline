@@ -68,6 +68,7 @@ def check_examples(pages):
         require(command["command"] in commands and command["title"] in commands,
                 f"Missing command: {command['command']}")
 
+    project = Draft7Validator(json.loads(Path("assets/openinline.schema.json").read_text(encoding="utf-8")))
     bindings = Draft7Validator({
         "type": "array", "minItems": 1,
         "items": {"type": "object", "required": ["key", "command"],
@@ -81,6 +82,8 @@ def check_examples(pages):
         for block in soup.select("article .language-json code"):
             example = json.loads(block.get_text())
             validator = bindings if isinstance(example, list) else schema
+            if isinstance(example, dict) and example.keys() & {"go", "markdown"}:
+                validator = project
             for error in validator.iter_errors(example):
                 raise SystemExit(f"{url}: {error.message}")
             examples += 1

@@ -1,0 +1,481 @@
+checkpoint	gap	exact	usable	ms
+Qwen2.5-Coder 1.5B 8-bit	d03	1	1	16.757
+Qwen2.5-Coder 1.5B 8-bit	d15	1	1	33.401
+Qwen2.5-Coder 1.5B 8-bit	d25	0	0	89.994
+Qwen2.5-Coder 1.5B 8-bit	d26	0	1	89.015
+Qwen2.5-Coder 1.5B 8-bit	d27	0	1	31.069
+Qwen2.5-Coder 1.5B 8-bit	d28	0	0	89.514
+Qwen2.5-Coder 1.5B 8-bit	d29	1	1	88.542
+Qwen2.5-Coder 1.5B 8-bit	d30	1	1	73.238
+Qwen2.5-Coder 1.5B 8-bit	h01	1	1	25.490
+Qwen2.5-Coder 1.5B 8-bit	h02	1	1	86.417
+Qwen2.5-Coder 1.5B 8-bit	h03	1	1	22.783
+Qwen2.5-Coder 1.5B 8-bit	h04	1	1	88.416
+Qwen2.5-Coder 1.5B 8-bit	h05	0	0	87.678
+Qwen2.5-Coder 1.5B 8-bit	h06	0	0	85.957
+Qwen2.5-Coder 1.5B 8-bit	h07	0	1	85.602
+Qwen2.5-Coder 1.5B 8-bit	h08	0	1	85.019
+Qwen2.5-Coder 1.5B 8-bit	h09	0	0	45.439
+Qwen2.5-Coder 1.5B 8-bit	h10	0	1	68.050
+Qwen2.5-Coder 1.5B 8-bit	h11	0	1	86.290
+Qwen2.5-Coder 1.5B 8-bit	h12	1	1	86.921
+Qwen2.5-Coder 1.5B 8-bit	h13	1	1	86.098
+Qwen2.5-Coder 1.5B 8-bit	h14	0	0	86.800
+Qwen2.5-Coder 1.5B 8-bit	h15	0	0	85.704
+Qwen2.5-Coder 1.5B 8-bit	h16	1	1	86.701
+Qwen2.5-Coder 1.5B 8-bit	h17	0	1	86.485
+Qwen2.5-Coder 1.5B 8-bit	h18	1	1	85.754
+Qwen2.5-Coder 1.5B 8-bit	h19	0	1	60.915
+Qwen2.5-Coder 1.5B 8-bit	h20	1	1	87.118
+Qwen2.5-Coder 1.5B 8-bit	h21	1	1	15.587
+Qwen2.5-Coder 1.5B 8-bit	h22	1	1	20.406
+Qwen2.5-Coder 1.5B 8-bit	h23	0	1	32.030
+Qwen2.5-Coder 1.5B 8-bit	h24	0	0	86.234
+Qwen2.5-Coder 1.5B 8-bit	h25	0	0	30.068
+Qwen2.5-Coder 1.5B 8-bit	h26	1	1	87.024
+Qwen2.5-Coder 1.5B 8-bit	h27	1	1	85.662
+Qwen2.5-Coder 1.5B 8-bit	h28	0	1	22.209
+Qwen2.5-Coder 1.5B 8-bit	h29	0	0	86.675
+Qwen2.5-Coder 1.5B 8-bit	h30	0	0	52.594
+Qwen2.5-Coder 1.5B 8-bit	n10	0	0	87.566
+Qwen2.5-Coder 1.5B 8-bit	n13	0	0	86.680
+Qwen2.5-Coder 1.5B 8-bit	n17	0	1	86.263
+Qwen2.5-Coder 1.5B 8-bit	n22	0	1	32.075
+Qwen2.5-Coder 1.5B 8-bit	n23	0	1	26.229
+Qwen2.5-Coder 1.5B 8-bit	n25	0	0	89.327
+Qwen2.5-Coder 1.5B 8-bit	n26	0	0	22.484
+Qwen2.5-Coder 1.5B 8-bit	n27	0	0	88.452
+Qwen2.5-Coder 1.5B 8-bit	n28	0	1	89.129
+Qwen2.5-Coder 1.5B 8-bit	n29	0	1	37.228
+Qwen2.5-Coder 1.5B 8-bit	n30	1	1	88.207
+Qwen2.5-Coder 1.5B 8-bit	r03	1	1	85.654
+Qwen2.5-Coder 1.5B 8-bit	r05	1	1	21.207
+Qwen2.5-Coder 1.5B 8-bit	r12	0	0	86.238
+Qwen2.5-Coder 1.5B 8-bit	r15	1	1	25.810
+Qwen2.5-Coder 1.5B 8-bit	r21	0	1	85.128
+Qwen2.5-Coder 1.5B 8-bit	r25	0	1	88.779
+Qwen2.5-Coder 1.5B 8-bit	r26	1	1	89.077
+Qwen2.5-Coder 1.5B 8-bit	r27	0	0	89.016
+Qwen2.5-Coder 1.5B 8-bit	r28	0	0	83.130
+Qwen2.5-Coder 1.5B 8-bit	r29	0	0	89.238
+Qwen2.5-Coder 1.5B 8-bit	r30	0	1	88.163
+Qwen2.5-Coder 7B 4-bit	d03	1	1	28.074
+Qwen2.5-Coder 7B 4-bit	d15	1	1	55.485
+Qwen2.5-Coder 7B 4-bit	d25	0	0	144.771
+Qwen2.5-Coder 7B 4-bit	d26	0	1	142.551
+Qwen2.5-Coder 7B 4-bit	d27	0	1	141.144
+Qwen2.5-Coder 7B 4-bit	d28	0	0	144.232
+Qwen2.5-Coder 7B 4-bit	d29	1	1	73.701
+Qwen2.5-Coder 7B 4-bit	d30	1	1	45.867
+Qwen2.5-Coder 7B 4-bit	h01	1	1	41.469
+Qwen2.5-Coder 7B 4-bit	h02	1	1	134.153
+Qwen2.5-Coder 7B 4-bit	h03	1	1	107.422
+Qwen2.5-Coder 7B 4-bit	h04	1	1	50.321
+Qwen2.5-Coder 7B 4-bit	h05	0	0	82.664
+Qwen2.5-Coder 7B 4-bit	h06	0	0	48.946
+Qwen2.5-Coder 7B 4-bit	h07	0	1	135.903
+Qwen2.5-Coder 7B 4-bit	h08	0	1	35.937
+Qwen2.5-Coder 7B 4-bit	h09	0	0	132.957
+Qwen2.5-Coder 7B 4-bit	h10	1	1	112.152
+Qwen2.5-Coder 7B 4-bit	h11	0	0	133.714
+Qwen2.5-Coder 7B 4-bit	h12	1	1	130.408
+Qwen2.5-Coder 7B 4-bit	h13	1	1	132.499
+Qwen2.5-Coder 7B 4-bit	h14	1	1	41.260
+Qwen2.5-Coder 7B 4-bit	h15	0	0	41.044
+Qwen2.5-Coder 7B 4-bit	h16	1	1	133.851
+Qwen2.5-Coder 7B 4-bit	h17	0	1	32.781
+Qwen2.5-Coder 7B 4-bit	h18	1	1	42.762
+Qwen2.5-Coder 7B 4-bit	h19	0	0	134.541
+Qwen2.5-Coder 7B 4-bit	h20	1	1	132.593
+Qwen2.5-Coder 7B 4-bit	h21	1	1	23.367
+Qwen2.5-Coder 7B 4-bit	h22	1	1	32.087
+Qwen2.5-Coder 7B 4-bit	h23	0	1	130.278
+Qwen2.5-Coder 7B 4-bit	h24	1	1	37.508
+Qwen2.5-Coder 7B 4-bit	h25	0	0	50.211
+Qwen2.5-Coder 7B 4-bit	h26	0	0	135.484
+Qwen2.5-Coder 7B 4-bit	h27	1	1	30.648
+Qwen2.5-Coder 7B 4-bit	h28	0	1	40.184
+Qwen2.5-Coder 7B 4-bit	h29	0	0	138.063
+Qwen2.5-Coder 7B 4-bit	h30	0	1	54.444
+Qwen2.5-Coder 7B 4-bit	n10	0	0	54.103
+Qwen2.5-Coder 7B 4-bit	n13	0	1	132.350
+Qwen2.5-Coder 7B 4-bit	n17	0	1	131.680
+Qwen2.5-Coder 7B 4-bit	n22	1	1	32.857
+Qwen2.5-Coder 7B 4-bit	n23	0	1	37.848
+Qwen2.5-Coder 7B 4-bit	n25	0	1	143.015
+Qwen2.5-Coder 7B 4-bit	n26	0	0	142.854
+Qwen2.5-Coder 7B 4-bit	n27	0	0	139.245
+Qwen2.5-Coder 7B 4-bit	n28	0	1	95.645
+Qwen2.5-Coder 7B 4-bit	n29	0	1	55.755
+Qwen2.5-Coder 7B 4-bit	n30	1	1	140.996
+Qwen2.5-Coder 7B 4-bit	r03	1	1	130.952
+Qwen2.5-Coder 7B 4-bit	r05	1	1	35.152
+Qwen2.5-Coder 7B 4-bit	r12	0	0	145.989
+Qwen2.5-Coder 7B 4-bit	r15	1	1	46.135
+Qwen2.5-Coder 7B 4-bit	r21	0	0	135.355
+Qwen2.5-Coder 7B 4-bit	r25	0	1	148.179
+Qwen2.5-Coder 7B 4-bit	r26	0	1	147.030
+Qwen2.5-Coder 7B 4-bit	r27	0	0	114.170
+Qwen2.5-Coder 7B 4-bit	r28	0	1	143.856
+Qwen2.5-Coder 7B 4-bit	r29	0	0	56.716
+Qwen2.5-Coder 7B 4-bit	r30	0	1	47.099
+Qwen2.5-Coder 14B 4-bit	d03	1	1	49.876
+Qwen2.5-Coder 14B 4-bit	d15	1	1	168.839
+Qwen2.5-Coder 14B 4-bit	d25	0	0	189.751
+Qwen2.5-Coder 14B 4-bit	d26	0	1	189.897
+Qwen2.5-Coder 14B 4-bit	d27	0	1	177.637
+Qwen2.5-Coder 14B 4-bit	d28	0	0	187.274
+Qwen2.5-Coder 14B 4-bit	d29	1	1	187.657
+Qwen2.5-Coder 14B 4-bit	d30	1	1	163.616
+Qwen2.5-Coder 14B 4-bit	h01	1	1	87.540
+Qwen2.5-Coder 14B 4-bit	h02	1	1	157.339
+Qwen2.5-Coder 14B 4-bit	h03	1	1	157.197
+Qwen2.5-Coder 14B 4-bit	h04	0	0	271.645
+Qwen2.5-Coder 14B 4-bit	h05	0	0	276.899
+Qwen2.5-Coder 14B 4-bit	h06	0	0	166.987
+Qwen2.5-Coder 14B 4-bit	h07	0	1	77.169
+Qwen2.5-Coder 14B 4-bit	h08	1	1	156.148
+Qwen2.5-Coder 14B 4-bit	h09	0	0	271.639
+Qwen2.5-Coder 14B 4-bit	h10	1	1	173.400
+Qwen2.5-Coder 14B 4-bit	h11	0	1	164.366
+Qwen2.5-Coder 14B 4-bit	h12	0	1	87.375
+Qwen2.5-Coder 14B 4-bit	h13	1	1	75.161
+Qwen2.5-Coder 14B 4-bit	h14	0	1	104.676
+Qwen2.5-Coder 14B 4-bit	h15	0	0	55.085
+Qwen2.5-Coder 14B 4-bit	h16	1	1	167.493
+Qwen2.5-Coder 14B 4-bit	h17	0	0	157.669
+Qwen2.5-Coder 14B 4-bit	h18	1	1	164.450
+Qwen2.5-Coder 14B 4-bit	h19	0	1	73.702
+Qwen2.5-Coder 14B 4-bit	h20	1	1	161.609
+Qwen2.5-Coder 14B 4-bit	h21	1	1	55.845
+Qwen2.5-Coder 14B 4-bit	h22	0	0	130.755
+Qwen2.5-Coder 14B 4-bit	h23	0	1	104.413
+Qwen2.5-Coder 14B 4-bit	h24	1	1	163.457
+Qwen2.5-Coder 14B 4-bit	h25	1	1	87.128
+Qwen2.5-Coder 14B 4-bit	h26	0	0	157.281
+Qwen2.5-Coder 14B 4-bit	h27	1	1	156.915
+Qwen2.5-Coder 14B 4-bit	h28	1	1	157.144
+Qwen2.5-Coder 14B 4-bit	h29	0	0	283.851
+Qwen2.5-Coder 14B 4-bit	h30	0	1	171.030
+Qwen2.5-Coder 14B 4-bit	n10	0	0	162.131
+Qwen2.5-Coder 14B 4-bit	n13	1	1	67.523
+Qwen2.5-Coder 14B 4-bit	n17	0	1	129.608
+Qwen2.5-Coder 14B 4-bit	n22	1	1	157.351
+Qwen2.5-Coder 14B 4-bit	n23	0	1	67.742
+Qwen2.5-Coder 14B 4-bit	n25	1	1	105.355
+Qwen2.5-Coder 14B 4-bit	n26	0	0	110.186
+Qwen2.5-Coder 14B 4-bit	n27	0	0	177.582
+Qwen2.5-Coder 14B 4-bit	n28	0	0	220.464
+Qwen2.5-Coder 14B 4-bit	n29	1	1	173.942
+Qwen2.5-Coder 14B 4-bit	n30	1	1	177.805
+Qwen2.5-Coder 14B 4-bit	r03	1	1	67.167
+Qwen2.5-Coder 14B 4-bit	r05	1	1	62.468
+Qwen2.5-Coder 14B 4-bit	r12	0	0	119.360
+Qwen2.5-Coder 14B 4-bit	r15	1	1	156.770
+Qwen2.5-Coder 14B 4-bit	r21	0	0	166.772
+Qwen2.5-Coder 14B 4-bit	r25	0	1	161.639
+Qwen2.5-Coder 14B 4-bit	r26	1	1	190.242
+Qwen2.5-Coder 14B 4-bit	r27	0	0	300.782
+Qwen2.5-Coder 14B 4-bit	r28	0	1	170.350
+Qwen2.5-Coder 14B 4-bit	r29	0	1	184.885
+Qwen2.5-Coder 14B 4-bit	r30	0	1	164.663
+Qwen3.5 Base 4B 6-bit	d03	0	0	28.170
+Qwen3.5 Base 4B 6-bit	d15	1	1	65.599
+Qwen3.5 Base 4B 6-bit	d25	0	1	48.506
+Qwen3.5 Base 4B 6-bit	d26	0	0	57.353
+Qwen3.5 Base 4B 6-bit	d27	0	0	102.683
+Qwen3.5 Base 4B 6-bit	d28	0	0	71.358
+Qwen3.5 Base 4B 6-bit	d29	1	1	80.378
+Qwen3.5 Base 4B 6-bit	d30	1	1	61.853
+Qwen3.5 Base 4B 6-bit	h01	0	0	29.181
+Qwen3.5 Base 4B 6-bit	h02	1	1	40.226
+Qwen3.5 Base 4B 6-bit	h03	0	0	26.927
+Qwen3.5 Base 4B 6-bit	h04	1	1	52.584
+Qwen3.5 Base 4B 6-bit	h05	0	0	156.225
+Qwen3.5 Base 4B 6-bit	h06	0	0	74.528
+Qwen3.5 Base 4B 6-bit	h07	0	1	40.193
+Qwen3.5 Base 4B 6-bit	h08	0	0	153.984
+Qwen3.5 Base 4B 6-bit	h09	0	0	114.016
+Qwen3.5 Base 4B 6-bit	h10	0	0	28.179
+Qwen3.5 Base 4B 6-bit	h11	0	0	25.917
+Qwen3.5 Base 4B 6-bit	h12	0	0	29.102
+Qwen3.5 Base 4B 6-bit	h13	1	1	50.798
+Qwen3.5 Base 4B 6-bit	h14	1	1	47.696
+Qwen3.5 Base 4B 6-bit	h15	0	0	25.413
+Qwen3.5 Base 4B 6-bit	h16	0	0	64.695
+Qwen3.5 Base 4B 6-bit	h17	1	1	34.745
+Qwen3.5 Base 4B 6-bit	h18	1	1	50.395
+Qwen3.5 Base 4B 6-bit	h19	0	1	42.143
+Qwen3.5 Base 4B 6-bit	h20	0	0	28.156
+Qwen3.5 Base 4B 6-bit	h21	0	0	25.724
+Qwen3.5 Base 4B 6-bit	h22	0	0	25.956
+Qwen3.5 Base 4B 6-bit	h23	0	0	70.026
+Qwen3.5 Base 4B 6-bit	h24	1	1	40.401
+Qwen3.5 Base 4B 6-bit	h25	0	0	33.635
+Qwen3.5 Base 4B 6-bit	h26	1	1	52.149
+Qwen3.5 Base 4B 6-bit	h27	1	1	34.748
+Qwen3.5 Base 4B 6-bit	h28	0	1	92.379
+Qwen3.5 Base 4B 6-bit	h29	0	0	27.282
+Qwen3.5 Base 4B 6-bit	h30	0	0	33.905
+Qwen3.5 Base 4B 6-bit	n10	0	0	77.806
+Qwen3.5 Base 4B 6-bit	n13	0	0	28.609
+Qwen3.5 Base 4B 6-bit	n17	0	1	45.582
+Qwen3.5 Base 4B 6-bit	n22	1	1	35.197
+Qwen3.5 Base 4B 6-bit	n23	0	0	26.915
+Qwen3.5 Base 4B 6-bit	n25	1	1	53.096
+Qwen3.5 Base 4B 6-bit	n26	0	0	37.199
+Qwen3.5 Base 4B 6-bit	n27	0	0	145.924
+Qwen3.5 Base 4B 6-bit	n28	0	0	119.631
+Qwen3.5 Base 4B 6-bit	n29	0	1	57.951
+Qwen3.5 Base 4B 6-bit	n30	1	1	51.854
+Qwen3.5 Base 4B 6-bit	r03	0	0	27.857
+Qwen3.5 Base 4B 6-bit	r05	0	0	28.194
+Qwen3.5 Base 4B 6-bit	r12	0	1	75.242
+Qwen3.5 Base 4B 6-bit	r15	1	1	50.423
+Qwen3.5 Base 4B 6-bit	r21	0	0	28.293
+Qwen3.5 Base 4B 6-bit	r25	0	1	51.541
+Qwen3.5 Base 4B 6-bit	r26	0	1	70.335
+Qwen3.5 Base 4B 6-bit	r27	0	0	137.885
+Qwen3.5 Base 4B 6-bit	r28	0	0	114.787
+Qwen3.5 Base 4B 6-bit	r29	0	0	32.679
+Qwen3.5 Base 4B 6-bit	r30	0	1	66.954
+Qwen3.5 Base 9B 4-bit	d03	0	0	33.470
+Qwen3.5 Base 9B 4-bit	d15	1	1	73.702
+Qwen3.5 Base 9B 4-bit	d25	0	1	65.292
+Qwen3.5 Base 9B 4-bit	d26	0	0	41.771
+Qwen3.5 Base 9B 4-bit	d27	0	0	39.001
+Qwen3.5 Base 9B 4-bit	d28	0	0	42.113
+Qwen3.5 Base 9B 4-bit	d29	1	1	149.897
+Qwen3.5 Base 9B 4-bit	d30	1	1	149.333
+Qwen3.5 Base 9B 4-bit	h01	0	0	30.271
+Qwen3.5 Base 9B 4-bit	h02	0	0	29.875
+Qwen3.5 Base 9B 4-bit	h03	0	0	29.786
+Qwen3.5 Base 9B 4-bit	h04	1	1	59.646
+Qwen3.5 Base 9B 4-bit	h05	0	0	36.441
+Qwen3.5 Base 9B 4-bit	h06	0	1	146.774
+Qwen3.5 Base 9B 4-bit	h07	0	0	30.928
+Qwen3.5 Base 9B 4-bit	h08	0	1	139.148
+Qwen3.5 Base 9B 4-bit	h09	0	0	32.065
+Qwen3.5 Base 9B 4-bit	h10	1	1	55.047
+Qwen3.5 Base 9B 4-bit	h11	0	0	32.642
+Qwen3.5 Base 9B 4-bit	h12	0	0	29.909
+Qwen3.5 Base 9B 4-bit	h13	1	1	63.082
+Qwen3.5 Base 9B 4-bit	h14	0	1	64.979
+Qwen3.5 Base 9B 4-bit	h15	0	0	36.328
+Qwen3.5 Base 9B 4-bit	h16	0	0	85.573
+Qwen3.5 Base 9B 4-bit	h17	0	0	30.522
+Qwen3.5 Base 9B 4-bit	h18	1	1	56.684
+Qwen3.5 Base 9B 4-bit	h19	0	1	55.118
+Qwen3.5 Base 9B 4-bit	h20	0	0	33.623
+Qwen3.5 Base 9B 4-bit	h21	0	0	30.097
+Qwen3.5 Base 9B 4-bit	h22	0	0	71.116
+Qwen3.5 Base 9B 4-bit	h23	0	0	71.092
+Qwen3.5 Base 9B 4-bit	h24	1	1	45.644
+Qwen3.5 Base 9B 4-bit	h25	0	0	65.503
+Qwen3.5 Base 9B 4-bit	h26	1	1	52.826
+Qwen3.5 Base 9B 4-bit	h27	1	1	72.975
+Qwen3.5 Base 9B 4-bit	h28	0	1	53.105
+Qwen3.5 Base 9B 4-bit	h29	0	0	38.703
+Qwen3.5 Base 9B 4-bit	h30	0	1	74.482
+Qwen3.5 Base 9B 4-bit	n10	1	1	73.646
+Qwen3.5 Base 9B 4-bit	n13	0	0	31.878
+Qwen3.5 Base 9B 4-bit	n17	0	0	30.306
+Qwen3.5 Base 9B 4-bit	n22	1	1	44.705
+Qwen3.5 Base 9B 4-bit	n23	0	0	30.365
+Qwen3.5 Base 9B 4-bit	n25	1	1	67.933
+Qwen3.5 Base 9B 4-bit	n26	0	1	67.915
+Qwen3.5 Base 9B 4-bit	n27	0	0	149.780
+Qwen3.5 Base 9B 4-bit	n28	0	0	39.965
+Qwen3.5 Base 9B 4-bit	n29	0	1	80.614
+Qwen3.5 Base 9B 4-bit	n30	1	1	60.436
+Qwen3.5 Base 9B 4-bit	r03	0	0	29.657
+Qwen3.5 Base 9B 4-bit	r05	0	0	59.688
+Qwen3.5 Base 9B 4-bit	r12	0	1	89.789
+Qwen3.5 Base 9B 4-bit	r15	1	1	62.861
+Qwen3.5 Base 9B 4-bit	r21	0	0	76.807
+Qwen3.5 Base 9B 4-bit	r25	0	1	73.752
+Qwen3.5 Base 9B 4-bit	r26	0	1	95.336
+Qwen3.5 Base 9B 4-bit	r27	0	0	39.358
+Qwen3.5 Base 9B 4-bit	r28	0	1	123.314
+Qwen3.5 Base 9B 4-bit	r29	0	0	72.728
+Qwen3.5 Base 9B 4-bit	r30	0	1	145.703
+Seed-Coder Base 8B mixed 3/4-bit	d03	1	1	28.846
+Seed-Coder Base 8B mixed 3/4-bit	d15	1	1	135.077
+Seed-Coder Base 8B mixed 3/4-bit	d25	0	0	146.387
+Seed-Coder Base 8B mixed 3/4-bit	d26	0	1	147.534
+Seed-Coder Base 8B mixed 3/4-bit	d27	0	1	145.602
+Seed-Coder Base 8B mixed 3/4-bit	d28	0	0	143.327
+Seed-Coder Base 8B mixed 3/4-bit	d29	1	1	141.590
+Seed-Coder Base 8B mixed 3/4-bit	d30	1	1	139.865
+Seed-Coder Base 8B mixed 3/4-bit	h01	1	1	135.644
+Seed-Coder Base 8B mixed 3/4-bit	h02	1	1	130.439
+Seed-Coder Base 8B mixed 3/4-bit	h03	1	1	131.269
+Seed-Coder Base 8B mixed 3/4-bit	h04	1	1	48.404
+Seed-Coder Base 8B mixed 3/4-bit	h05	0	0	134.278
+Seed-Coder Base 8B mixed 3/4-bit	h06	0	0	135.028
+Seed-Coder Base 8B mixed 3/4-bit	h07	0	1	135.255
+Seed-Coder Base 8B mixed 3/4-bit	h08	0	0	129.069
+Seed-Coder Base 8B mixed 3/4-bit	h09	0	0	138.749
+Seed-Coder Base 8B mixed 3/4-bit	h10	0	1	138.340
+Seed-Coder Base 8B mixed 3/4-bit	h11	0	0	75.342
+Seed-Coder Base 8B mixed 3/4-bit	h12	1	1	130.603
+Seed-Coder Base 8B mixed 3/4-bit	h13	1	1	36.420
+Seed-Coder Base 8B mixed 3/4-bit	h14	1	1	132.706
+Seed-Coder Base 8B mixed 3/4-bit	h15	0	0	134.176
+Seed-Coder Base 8B mixed 3/4-bit	h16	0	0	132.469
+Seed-Coder Base 8B mixed 3/4-bit	h17	0	0	130.279
+Seed-Coder Base 8B mixed 3/4-bit	h18	1	1	129.563
+Seed-Coder Base 8B mixed 3/4-bit	h19	0	0	138.693
+Seed-Coder Base 8B mixed 3/4-bit	h20	1	1	134.278
+Seed-Coder Base 8B mixed 3/4-bit	h21	1	1	29.992
+Seed-Coder Base 8B mixed 3/4-bit	h22	1	1	32.406
+Seed-Coder Base 8B mixed 3/4-bit	h23	0	1	51.935
+Seed-Coder Base 8B mixed 3/4-bit	h24	0	0	130.511
+Seed-Coder Base 8B mixed 3/4-bit	h25	0	0	139.840
+Seed-Coder Base 8B mixed 3/4-bit	h26	1	1	136.889
+Seed-Coder Base 8B mixed 3/4-bit	h27	1	1	130.438
+Seed-Coder Base 8B mixed 3/4-bit	h28	0	1	124.435
+Seed-Coder Base 8B mixed 3/4-bit	h29	0	0	137.301
+Seed-Coder Base 8B mixed 3/4-bit	h30	0	0	137.546
+Seed-Coder Base 8B mixed 3/4-bit	n10	0	0	53.175
+Seed-Coder Base 8B mixed 3/4-bit	n13	1	1	42.946
+Seed-Coder Base 8B mixed 3/4-bit	n17	0	1	131.699
+Seed-Coder Base 8B mixed 3/4-bit	n22	0	1	36.153
+Seed-Coder Base 8B mixed 3/4-bit	n23	0	1	132.023
+Seed-Coder Base 8B mixed 3/4-bit	n25	1	1	142.852
+Seed-Coder Base 8B mixed 3/4-bit	n26	0	0	59.838
+Seed-Coder Base 8B mixed 3/4-bit	n27	0	0	140.518
+Seed-Coder Base 8B mixed 3/4-bit	n28	0	0	96.095
+Seed-Coder Base 8B mixed 3/4-bit	n29	0	1	138.989
+Seed-Coder Base 8B mixed 3/4-bit	n30	0	0	140.963
+Seed-Coder Base 8B mixed 3/4-bit	r03	1	1	30.993
+Seed-Coder Base 8B mixed 3/4-bit	r05	1	1	35.193
+Seed-Coder Base 8B mixed 3/4-bit	r12	0	0	130.853
+Seed-Coder Base 8B mixed 3/4-bit	r15	1	1	134.898
+Seed-Coder Base 8B mixed 3/4-bit	r21	0	0	134.411
+Seed-Coder Base 8B mixed 3/4-bit	r25	0	1	147.056
+Seed-Coder Base 8B mixed 3/4-bit	r26	1	1	147.046
+Seed-Coder Base 8B mixed 3/4-bit	r27	0	0	140.811
+Seed-Coder Base 8B mixed 3/4-bit	r28	0	0	100.596
+Seed-Coder Base 8B mixed 3/4-bit	r29	0	0	140.064
+Seed-Coder Base 8B mixed 3/4-bit	r30	0	0	134.314
+Mellum Base 4B 4-bit	d03	1	1	23.803
+Mellum Base 4B 4-bit	d15	1	1	107.720
+Mellum Base 4B 4-bit	d25	0	0	117.407
+Mellum Base 4B 4-bit	d26	0	1	111.261
+Mellum Base 4B 4-bit	d27	0	0	75.559
+Mellum Base 4B 4-bit	d28	0	0	112.427
+Mellum Base 4B 4-bit	d29	1	1	110.355
+Mellum Base 4B 4-bit	d30	0	0	108.614
+Mellum Base 4B 4-bit	h01	1	1	33.503
+Mellum Base 4B 4-bit	h02	1	1	34.115
+Mellum Base 4B 4-bit	h03	1	1	104.287
+Mellum Base 4B 4-bit	h04	1	1	32.020
+Mellum Base 4B 4-bit	h05	0	0	105.700
+Mellum Base 4B 4-bit	h06	0	0	102.995
+Mellum Base 4B 4-bit	h07	0	1	32.869
+Mellum Base 4B 4-bit	h08	1	1	102.169
+Mellum Base 4B 4-bit	h09	0	0	56.808
+Mellum Base 4B 4-bit	h10	0	0	105.026
+Mellum Base 4B 4-bit	h11	0	0	51.689
+Mellum Base 4B 4-bit	h12	1	1	26.617
+Mellum Base 4B 4-bit	h13	1	1	34.464
+Mellum Base 4B 4-bit	h14	0	0	105.874
+Mellum Base 4B 4-bit	h15	0	1	102.565
+Mellum Base 4B 4-bit	h16	1	1	104.071
+Mellum Base 4B 4-bit	h17	0	1	28.248
+Mellum Base 4B 4-bit	h18	1	1	103.148
+Mellum Base 4B 4-bit	h19	0	0	32.295
+Mellum Base 4B 4-bit	h20	1	1	105.115
+Mellum Base 4B 4-bit	h21	1	1	20.210
+Mellum Base 4B 4-bit	h22	1	1	27.178
+Mellum Base 4B 4-bit	h23	0	1	104.299
+Mellum Base 4B 4-bit	h24	0	0	38.784
+Mellum Base 4B 4-bit	h25	1	1	104.804
+Mellum Base 4B 4-bit	h26	0	0	48.010
+Mellum Base 4B 4-bit	h27	1	1	107.844
+Mellum Base 4B 4-bit	h28	0	1	101.610
+Mellum Base 4B 4-bit	h29	0	0	33.873
+Mellum Base 4B 4-bit	h30	0	0	104.873
+Mellum Base 4B 4-bit	n10	0	0	34.638
+Mellum Base 4B 4-bit	n13	1	1	30.326
+Mellum Base 4B 4-bit	n17	0	0	103.352
+Mellum Base 4B 4-bit	n22	1	1	26.686
+Mellum Base 4B 4-bit	n23	0	1	108.200
+Mellum Base 4B 4-bit	n25	0	0	113.518
+Mellum Base 4B 4-bit	n26	0	0	34.975
+Mellum Base 4B 4-bit	n27	0	0	110.005
+Mellum Base 4B 4-bit	n28	0	0	73.557
+Mellum Base 4B 4-bit	n29	0	1	105.330
+Mellum Base 4B 4-bit	n30	0	0	110.708
+Mellum Base 4B 4-bit	r03	1	1	25.851
+Mellum Base 4B 4-bit	r05	1	1	32.132
+Mellum Base 4B 4-bit	r12	0	0	30.172
+Mellum Base 4B 4-bit	r15	0	0	102.483
+Mellum Base 4B 4-bit	r21	0	0	102.466
+Mellum Base 4B 4-bit	r25	0	0	36.206
+Mellum Base 4B 4-bit	r26	0	0	110.201
+Mellum Base 4B 4-bit	r27	0	0	110.053
+Mellum Base 4B 4-bit	r28	0	0	113.824
+Mellum Base 4B 4-bit	r29	0	0	110.251
+Mellum Base 4B 4-bit	r30	0	0	109.590
+Mellum DPO All 4B 8-bit	d03	1	1	33.731
+Mellum DPO All 4B 8-bit	d15	1	1	61.763
+Mellum DPO All 4B 8-bit	d25	0	0	46.156
+Mellum DPO All 4B 8-bit	d26	0	1	77.976
+Mellum DPO All 4B 8-bit	d27	0	1	65.362
+Mellum DPO All 4B 8-bit	d28	0	0	140.495
+Mellum DPO All 4B 8-bit	d29	1	1	76.342
+Mellum DPO All 4B 8-bit	d30	0	0	53.008
+Mellum DPO All 4B 8-bit	h01	1	1	44.047
+Mellum DPO All 4B 8-bit	h02	1	1	44.106
+Mellum DPO All 4B 8-bit	h03	1	1	33.863
+Mellum DPO All 4B 8-bit	h04	1	1	39.667
+Mellum DPO All 4B 8-bit	h05	0	0	87.616
+Mellum DPO All 4B 8-bit	h06	0	0	44.013
+Mellum DPO All 4B 8-bit	h07	0	1	33.247
+Mellum DPO All 4B 8-bit	h08	1	1	43.019
+Mellum DPO All 4B 8-bit	h09	0	0	104.481
+Mellum DPO All 4B 8-bit	h10	0	1	62.051
+Mellum DPO All 4B 8-bit	h11	1	1	38.551
+Mellum DPO All 4B 8-bit	h12	1	1	33.334
+Mellum DPO All 4B 8-bit	h13	1	1	38.957
+Mellum DPO All 4B 8-bit	h14	0	0	34.697
+Mellum DPO All 4B 8-bit	h15	0	0	49.073
+Mellum DPO All 4B 8-bit	h16	1	1	50.356
+Mellum DPO All 4B 8-bit	h17	0	1	35.134
+Mellum DPO All 4B 8-bit	h18	1	1	49.072
+Mellum DPO All 4B 8-bit	h19	0	0	34.266
+Mellum DPO All 4B 8-bit	h20	1	1	50.221
+Mellum DPO All 4B 8-bit	h21	1	1	25.616
+Mellum DPO All 4B 8-bit	h22	1	1	33.969
+Mellum DPO All 4B 8-bit	h23	0	1	55.245
+Mellum DPO All 4B 8-bit	h24	0	0	33.961
+Mellum DPO All 4B 8-bit	h25	1	1	44.867
+Mellum DPO All 4B 8-bit	h26	0	0	32.683
+Mellum DPO All 4B 8-bit	h27	1	1	33.759
+Mellum DPO All 4B 8-bit	h28	0	1	41.510
+Mellum DPO All 4B 8-bit	h29	0	0	38.737
+Mellum DPO All 4B 8-bit	h30	0	0	72.333
+Mellum DPO All 4B 8-bit	n10	1	1	50.545
+Mellum DPO All 4B 8-bit	n13	1	1	39.055
+Mellum DPO All 4B 8-bit	n17	0	0	33.113
+Mellum DPO All 4B 8-bit	n22	0	0	55.032
+Mellum DPO All 4B 8-bit	n23	0	1	44.547
+Mellum DPO All 4B 8-bit	n25	0	0	40.733
+Mellum DPO All 4B 8-bit	n26	0	0	50.615
+Mellum DPO All 4B 8-bit	n27	0	0	127.095
+Mellum DPO All 4B 8-bit	n28	0	0	98.148
+Mellum DPO All 4B 8-bit	n29	0	0	62.419
+Mellum DPO All 4B 8-bit	n30	1	1	49.291
+Mellum DPO All 4B 8-bit	r03	1	1	33.187
+Mellum DPO All 4B 8-bit	r05	1	1	35.357
+Mellum DPO All 4B 8-bit	r12	0	0	135.962
+Mellum DPO All 4B 8-bit	r15	0	0	48.758
+Mellum DPO All 4B 8-bit	r21	0	1	38.143
+Mellum DPO All 4B 8-bit	r25	0	1	53.804
+Mellum DPO All 4B 8-bit	r26	0	0	59.356
+Mellum DPO All 4B 8-bit	r27	0	0	138.180
+Mellum DPO All 4B 8-bit	r28	0	0	92.879
+Mellum DPO All 4B 8-bit	r29	0	0	59.925
+Mellum DPO All 4B 8-bit	r30	0	1	64.375

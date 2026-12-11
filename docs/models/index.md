@@ -1,12 +1,14 @@
 # Models and fill-in-the-middle
 
-A fill-in-the-middle (FIM) model learns to insert code between two pieces of text. A chat model may answer the same prompt with an explanation, a Markdown fence or a second copy of the function. Check the model card for FIM training and the exact marker sequence.
+Choose a model that supports fill-in-the-middle (FIM). OpenInline sends the text on both sides of the cursor, and the model supplies the missing text.
 
 ## Choose a model
 
+A **base model** is a pretrained model that hasn’t been tuned to follow instructions. Some base models support FIM, and so do some instruction-tuned models. Check the model card for the exact variant you plan to run.
+
 For fast Go suggestions, start with **Qwen2.5-Coder 1.5B Base**. Use [8-bit MLX with oMLX](../providers/omlx.md) or [Q8_0 GGUF with llama.cpp](../providers/llama-cpp.md). Both use the default `qwen` template.
 
-If you can wait longer for a suggestion, try [Qwen2.5-Coder 7B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit). In our [VS Code replay](../performance/results.md#in-vs-code), it matched 110 of 158 Go references after formatting, compared with 89 for 1.5B. Median latency rose from 164 to 296 ms. [Compare peak memory](../performance/results.md#model-memory) before downloading.
+For higher Go correctness on oMLX, try Qwen2.5-Coder 7B Base 4-bit. It passed 56 of 107 repository gaps against 48 for 1.5B, with median completion latency rising from 158 to 271 ms. The 14B 4-bit checkpoint passed 63, with a 456 ms median. [Compare all eight checkpoints](../performance/results.md#go-correctness-and-latency).
 
 For [IBM Granite 3B Code Base](https://huggingface.co/mlx-community/granite-3b-code-base-8bit), select `starcoder` and consider `openInline.context` set to `compact`. The default preset exceeded the model’s 2,048-token window on [three editor cases](../performance/results.md#in-vs-code).
 
@@ -43,7 +45,7 @@ OpenInline puts both sides in a single prompt. It can omit indentation on an oth
 | `starcoder` | `<fim_prefix>` → `<fim_suffix>` → `<fim_middle>` | Comments after `<fim_prefix>` and before the current file’s code |
 | `custom` | Determined by `customTemplate` | Comments only when requested |
 
-The [llama.cpp](../providers/llama-cpp.md) and [oMLX](../providers/omlx.md) examples use Qwen2.5-Coder 1.5B **Base**. Check the model card before substituting an instruction-tuned variant. It may expect a chat prompt.
+Match the markers and their order to the model card. Configure your [server](../providers/compatible.md#api-contract) to pass the prompt through unchanged. If the server wraps the prompt in a chat template, the model may explain the code or wrap it in a Markdown code block.
 
 ## Custom templates
 

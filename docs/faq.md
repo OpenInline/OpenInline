@@ -16,7 +16,9 @@ No. Your server loads and runs the model. **OpenInline: Select Model** lists the
 
 ### How much memory do I need?
 
-With Qwen2.5-Coder 1.5B Base and extra prompt caching off, llama.cpp peaked at 2.07 GB RSS and oMLX at 3.27 GB physical footprint. These are different measures of server memory. See [how to budget for your setup](providers/index.md#how-much-memory-do-i-need) before choosing a model.
+In our Go tests with 8-bit models, oMLX peaked at **3.27 GB** for Qwen2.5-Coder 1.5B Base and **9.68 GB** for Qwen2.5-Coder 7B Base. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
+
+[Compare disk space and memory for oMLX and llama.cpp](providers/index.md#how-much-memory-do-i-need) or [see the full Go benchmarks for additional models](performance/results.md#go-correctness-and-latency).
 
 ## Servers and models
 
@@ -28,13 +30,17 @@ OpenInline is MIT licensed. For commercial use, the Apache 2.0 options include Q
 
 Check that your setup accepts raw text prompts at `POST /v1/completions`, preserves the model’s fill-in-the-middle markers and returns `choices[0].text`. See the [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/completions) API documentation and try the [Go example](getting-started/index.md#4-fill-a-gap). A successful connection check only confirms model discovery.
 
-### Why use a base model?
+<a id="why-use-a-base-model"></a>
 
-The example base model learned to fill gaps between a prefix and suffix. A chat template can make the model explain the code or wrap it in Markdown. For other models, check their [fill-in-the-middle (FIM) format](models/index.md#match-the-template) and make sure the server preserves it.
+### Why does OpenInline need a fill-in-the-middle model?
+
+Fill-in-the-middle (FIM) lets a model use the text before and after your cursor to predict what belongs in the gap. For example, if a closing brace is already in the file, the model can see where to stop.
+
+We recommend Qwen2.5-Coder 1.5B Base because it supports FIM. For other models, check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
 
 ### Which model and quantization should I choose?
 
-Start with Qwen2.5-Coder 1.5B Base in Q8_0 for llama.cpp or 8-bit for oMLX. In our [Go tests](performance/results.md#base-model-comparison), 7B matched more references overall, while 1.5B returned more matches within 250 ms. Use the [base model with the correct FIM template](models/index.md#match-the-template).
+Start with Qwen2.5-Coder 1.5B Base in Q8_0 for llama.cpp or 8-bit for oMLX. In our [Go tests](performance/results.md#base-model-comparison), 7B matched more references overall, while 1.5B returned more matches within 250 ms. Both use the `qwen` template.
 
 ### Can I use a different model for Markdown?
 

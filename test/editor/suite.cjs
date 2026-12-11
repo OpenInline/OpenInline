@@ -55,7 +55,14 @@ exports.run = async () => {
   await once(server, "listening");
   try {
     const cfg = vs.workspace.getConfiguration("openInline");
-    await cfg.update("endpoint", "http://127.0.0.1:" + server.address().port + "/v1", true);
+    const live = process.env.OPENINLINE_LIVE_PORT;
+    if (live) assert.match(live, /^[1-9][0-9]{0,4}$/);
+    await cfg.update(
+      "endpoint",
+      "http://127.0.0.1:" + (live || server.address().port) + "/v1",
+      true,
+    );
+    if (live) await cfg.update("model", process.env.OPENINLINE_LIVE_MODEL || "coder", true);
     const doc = await vs.workspace.openTextDocument(vs.Uri.joinPath(folder, "sum.go"));
     const editor = await vs.window.showTextDocument(doc);
     const { publisher, name } = require("../../package.json");
@@ -89,13 +96,6 @@ exports.run = async () => {
       await cmd("deleteLeft");
       await cmd("type", { text: "+" });
     }
-    const live = process.env.OPENINLINE_LIVE_PORT;
-    if (live) {
-      assert.match(live, /^[1-9][0-9]{0,4}$/);
-      await cfg.update("model", process.env.OPENINLINE_LIVE_MODEL || "coder", true);
-      await cfg.update("endpoint", "http://127.0.0.1:" + live + "/v1", true);
-      await sleep(200);
-    }
     await typeLast();
     if (live)
       await until(() => /offered [1-9]/.test(extension.exports.metrics()), "live model offer");
@@ -119,8 +119,12 @@ exports.run = async () => {
     await until(() => doc.getText() === original, "undo");
     if (live) {
       console.log("Live model passed visible suggestion, Tab acceptance and undo.");
+      // Undo can schedule a suggestion while these two settings are being switched.
+      await cfg.update("enabled", false, true);
+      await until(() => extension.exports.status() === "Disabled", "pause before endpoint change");
       await cfg.update("endpoint", "http://127.0.0.1:" + server.address().port + "/v1", true);
       await cfg.update("model", "smoke", true);
+      await cfg.update("enabled", true, true);
     }
     // A deliberately long result exercises VS Code's real partial-accept path.
     await cmd("editor.action.inlineSuggest.hide");
@@ -501,6 +505,112 @@ exports.run = async () => {
     await sample("after.go", "go", goSamples["after.go"], " b", " b");
     assert.equal(requests.at(-1).max_tokens, 73);
     assert.equal(requests.at(-1).model, "smoke");
+    if (
+      extension.packageJSON.contributes.commands.some(
+        (c) => c.command === "openInline.completeWithInstructions",
+      )
+    ) {
+      const project = vs.Uri.joinPath(folder, ".openinline.json");
+      await writeFile(project.fsPath, '{ "markdown": {  } }');
+      await vs.workspace.openTextDocument(project);
+      const suggestions = await cmd(
+        "vscode.executeCompletionItemProvider",
+        project,
+        new vs.Position(0, 16),
+      );
+      const fields = suggestions.items.map((i) =>
+        typeof i.label === "string" ? i.label : i.label.label,
+      );
+      assert.ok(
+        fields.includes("convention") && fields.includes("example"),
+        "Missing project schema fields: " + fields,
+      );
+      const guided = async (file, source, convention, instruction, answer, example) => {
+        const uri = vs.Uri.joinPath(folder, file);
+        await writeFile(uri.fsPath, source);
+        const doc = await vs.workspace.openTextDocument(uri);
+        const ed = await vs.window.showTextDocument(doc);
+        const pos = doc.positionAt(source.length);
+        ed.selection = new vs.Selection(pos, pos);
+        await sleep(200);
+        const input = async (command, text, suffix = "") => {
+          await writeFile(
+            vs.Uri.joinPath(folder, "guide-" + file + "-" + command + suffix).fsPath,
+            text,
+          );
+          await cmd("openInline." + command);
+        };
+        const prior = requests.length;
+        const other = "Other language convention";
+        await writeFile(
+          project.fsPath,
+          JSON.stringify({
+            go: { convention: example ? other : convention },
+            markdown: {
+              convention: example ? convention : other,
+              example: example ?? "Example from Markdown",
+            },
+          }),
+        );
+        assert.equal(requests.length, prior);
+        reply = answer;
+        await input("completeWithInstructions", instruction);
+        await until(() => requests.length > prior, "guided request for " + file);
+        const prompt = requests.at(-1).prompt;
+        assert.ok(prompt.includes(convention) && prompt.includes(instruction), prompt);
+        assert.ok(!prompt.includes(other) && !prompt.includes("Example from Markdown"), prompt);
+        if (example) assert.ok(prompt.includes(example), prompt);
+        await sleep(320);
+        await cmd("editor.action.inlineSuggest.commit");
+        await until(() => doc.getText() === source + answer, "guided acceptance for " + file);
+        await cmd("undo");
+        await until(() => doc.getText() === source, "undo guided completion");
+        await sleep(150);
+        const after = requests.length;
+        await cmd("openInline.trigger");
+        await until(() => requests.length > after, "fresh ordinary request");
+        const ordinary = requests.at(-1).prompt;
+        for (const text of [instruction, convention, example].filter(Boolean))
+          assert.ok(!ordinary.includes(text), ordinary);
+        await cmd("editor.action.inlineSuggest.hide");
+        await sleep(150);
+        const count = requests.length;
+        await input("completeWithInstructions", "Only this instruction", "-skip");
+        await until(() => requests.length > count, "skip guidance for " + file);
+        const skipped = requests.at(-1).prompt;
+        assert.ok(skipped.includes("Only this instruction"), skipped);
+        for (const text of [convention, example].filter(Boolean))
+          assert.ok(!skipped.includes(text), skipped);
+        await cmd("editor.action.inlineSuggest.hide");
+        await change("exclude", ["**/.openinline.json"]);
+        const excluded = requests.length;
+        await input("completeWithInstructions", "Use only my hint", "-excluded");
+        await until(() => requests.length > excluded, "excluded guidance for " + file);
+        const isolated = requests.at(-1).prompt;
+        assert.ok(
+          isolated.includes("Use only my hint") && !isolated.includes(convention),
+          isolated,
+        );
+        await change("exclude", []);
+        await cmd("editor.action.inlineSuggest.hide");
+      };
+      await guided(
+        "guided.go",
+        "package demo\nfunc add(a, b int) int {\n\treturn a +",
+        "Use the arguments",
+        "Add the second value",
+        " b",
+      );
+      await change("markdown", true);
+      await guided(
+        "guided.md",
+        "# Release\n\nIssue: ",
+        "Use the OPS key",
+        "Reference ticket 284",
+        "OPS-284",
+        "Issue: OPS-179",
+      );
+    }
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {

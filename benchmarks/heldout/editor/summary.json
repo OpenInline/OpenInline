@@ -1,0 +1,192 @@
+{
+  "openinline": {
+    "version": {
+      "version": "0.4.0",
+      "vscode": "1.148.0"
+    },
+    "confirmed": 48,
+    "ungraded": [],
+    "correct250": 43,
+    "offered": 509,
+    "all_p50": 203.8,
+    "all_p95": 494.4,
+    "offer_p50": 204.0,
+    "offer_p95": 494.4,
+    "errors": 0,
+    "edits": 0,
+    "wire": 512,
+    "wire_cases": 512,
+    "temps": {
+      "0": 512
+    },
+    "caps": {
+      "128": 512
+    },
+    "status": {
+      "200": 512
+    },
+    "verdicts": {
+      "buildFailed": 16,
+      "invalidSyntax": 9,
+      "testsFailed": 16,
+      "referenceMatch": 18,
+      "regionTestsPassed": 9,
+      "testsPassed": 12,
+      "packageTestsFailed": 9,
+      "packageTestsPassed": 9,
+      "regionTestsFailed": 9
+    },
+    "common": 100,
+    "common_correct": 47,
+    "head_to_head": {
+      "win": 0,
+      "loss": 0
+    }
+  },
+  "continue": {
+    "version": {
+      "version": "2.0.0",
+      "vscode": "1.148.0"
+    },
+    "confirmed": 43,
+    "ungraded": [
+      7,
+      29,
+      361,
+      475,
+      495
+    ],
+    "correct250": 39,
+    "offered": 501,
+    "all_p50": 157.2,
+    "all_p95": 326.4,
+    "offer_p50": 156.4,
+    "offer_p95": 320.4,
+    "errors": 0,
+    "edits": 0,
+    "wire": 512,
+    "wire_cases": 512,
+    "temps": {
+      "0": 512
+    },
+    "caps": {
+      "128": 512
+    },
+    "status": {
+      "200": 512
+    },
+    "verdicts": {
+      "buildFailed": 24,
+      "testsFailed": 12,
+      "referenceMatch": 17,
+      "packageTestsPassed": 10,
+      "unverified": 5,
+      "invalidSyntax": 11,
+      "packageTestsFailed": 5,
+      "noSuggestion": 3,
+      "regionTestsFailed": 4,
+      "testsPassed": 9,
+      "regionTestsPassed": 7
+    },
+    "common": 100,
+    "common_correct": 42,
+    "head_to_head": {
+      "win": 9,
+      "loss": 14
+    }
+  },
+  "twinny": {
+    "version": {
+      "version": "4.3.28",
+      "vscode": "1.148.0"
+    },
+    "confirmed": 42,
+    "ungraded": [
+      12
+    ],
+    "correct250": 41,
+    "offered": 509,
+    "all_p50": 149.4,
+    "all_p95": 314.6,
+    "offer_p50": 149.4,
+    "offer_p95": 314.6,
+    "errors": 0,
+    "edits": 0,
+    "wire": 512,
+    "wire_cases": 512,
+    "temps": {
+      "0": 512
+    },
+    "caps": {
+      "128": 512
+    },
+    "status": {
+      "200": 512
+    },
+    "verdicts": {
+      "buildFailed": 22,
+      "invalidSyntax": 19,
+      "unverified": 1,
+      "packageTestsPassed": 10,
+      "regionTestsPassed": 7,
+      "noSuggestion": 1,
+      "referenceMatch": 17,
+      "regionTestsFailed": 6,
+      "testsFailed": 12,
+      "testsPassed": 8,
+      "packageTestsFailed": 4
+    },
+    "common": 100,
+    "common_correct": 41,
+    "head_to_head": {
+      "win": 5,
+      "loss": 11
+    }
+  },
+  "llama": {
+    "version": {
+      "version": "0.0.80",
+      "vscode": "1.148.0"
+    },
+    "confirmed": 6,
+    "ungraded": [
+      55
+    ],
+    "correct250": 6,
+    "offered": 510,
+    "all_p50": 500.1,
+    "all_p95": 523.6,
+    "offer_p50": 500.2,
+    "offer_p95": 523.6,
+    "errors": 0,
+    "edits": 0,
+    "wire": 1021,
+    "wire_cases": 512,
+    "temps": {
+      "0.1": 1021
+    },
+    "caps": {
+      "128": 1021
+    },
+    "status": {
+      "200": 1021
+    },
+    "verdicts": {
+      "invalidSyntax": 93,
+      "unverified": 1,
+      "testsPassed": 3,
+      "buildFailed": 4,
+      "testsFailed": 1,
+      "packageTestsFailed": 1,
+      "referenceMatch": 2,
+      "packageTestsPassed": 1,
+      "regionTestsFailed": 1
+    },
+    "common": 100,
+    "common_correct": 6,
+    "head_to_head": {
+      "win": 0,
+      "loss": 41
+    }
+  }
+}

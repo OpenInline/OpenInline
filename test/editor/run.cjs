@@ -210,6 +210,44 @@ async function run() {
       fs.writeFileSync(process.env.OPENINLINE_DASHBOARD, Buffer.from(data, "base64"));
     }
     mark("captured");
+    // Drive only this temporary workbench's input boxes.
+    const handled = new Set();
+    for (let i = 0; i < 500 && !has("passed") && host.exitCode === null; i++) {
+      const file = fs.readdirSync(workspace).find((f) => f.startsWith("guide-") && !handled.has(f));
+      if (file) {
+        const { result } = await send(
+          "Runtime.evaluate",
+          { expression: "!!document.activeElement?.closest('.quick-input-widget')" },
+          sessionId,
+        );
+        if (result.value) {
+          const text = fs.readFileSync(path.join(workspace, file), "utf8");
+          if (file.endsWith("-skip")) {
+            const { result: click } = await send(
+              "Runtime.evaluate",
+              {
+                expression:
+                  "(()=>{const button=document.querySelector('.quick-input-widget .codicon-circle-slash');if(!button)return false;button.click();return true;})()",
+              },
+              sessionId,
+            );
+            if (!click.value) continue;
+            await sleep(150);
+          }
+          await send("Input.insertText", { text }, sessionId);
+          await sleep(150);
+          for (const type of ["rawKeyDown", "keyUp"])
+            await send(
+              "Input.dispatchKeyEvent",
+              { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 },
+              sessionId,
+            );
+          handled.add(file);
+          await sleep(150);
+        }
+      }
+      await sleep(100);
+    }
     await wait("passed");
     console.log("Installed VSIX passed editor validation.");
   } finally {

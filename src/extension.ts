@@ -11,8 +11,11 @@ import { modelFor, registerCommands, secretName } from "./settings";
 import { failureStatus } from "./transport";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
+import { Instructions } from "./instructions";
+import { guidedInput } from "./guidance";
 
 class Provider implements vs.InlineCompletionItemProvider {
+  readonly instructions = new Instructions();
   private reader = new DocumentReader();
   private session = new Session();
   private index = new ContextIndex();
@@ -23,6 +26,7 @@ class Provider implements vs.InlineCompletionItemProvider {
   private cursor?: { version: number; pos: vs.Position };
 
   moved(editor: vs.TextEditor) {
+    this.instructions.moved(editor);
     // Moving within the same version cannot be a typed-through edit. Some
     // editor versions leave the old provider token live until the next request.
     if (
@@ -61,6 +65,7 @@ class Provider implements vs.InlineCompletionItemProvider {
   }
 
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
+    this.instructions.cancel();
     if (doc && changes) this.reader.changed(doc, changes);
     else this.reader.reset();
     if (doc && changes && doc.uri.toString() === this.activeUri) this.index.changed(doc, changes);
@@ -80,6 +85,14 @@ class Provider implements vs.InlineCompletionItemProvider {
     const cfg = this.runtime.config;
     const manual = context.triggerKind === vs.InlineCompletionTriggerKind.Invoke;
     if (!cfg?.enabled || this.runtime.paused || (!manual && !cfg.autoTrigger)) return [];
+    const editor = vs.window.activeTextEditor;
+    if (
+      token.isCancellationRequested ||
+      editor?.document !== doc ||
+      !editor.selection.active.isEqual(pos)
+    )
+      return [];
+    const guidance = manual ? this.instructions.take(doc, pos, cfg) : undefined;
     const rules = rulesFor(doc.languageId, cfg);
     const model = modelFor(cfg, rules);
     if (!rules || !model) return [];
@@ -110,7 +123,7 @@ class Provider implements vs.InlineCompletionItemProvider {
     };
     try {
       const delay = manual ? 0 : cfg.debounceMs;
-      const mayReuse = cfg.completionCache && this.session.available;
+      const mayReuse = !guidance && cfg.completionCache && this.session.available;
       if (delay && !mayReuse) await debounce(delay);
       if (!current()) return [];
       const selected = context.selectedCompletionInfo;
@@ -192,10 +205,14 @@ class Provider implements vs.InlineCompletionItemProvider {
             this.apiKey(cfg.base),
           ]);
           signal.throwIfAborted();
+          const input =
+            guidance && (rules === "go" || rules === "markdown")
+              ? guidedInput(gap, snippets, rules, guidance, cfg.template)
+              : { gap, snippets };
           const prompt = promptFor(
-            gap,
+            input.gap,
             cfg.template,
-            snippets,
+            input.snippets,
             basename(doc.fileName),
             cfg.customTemplate,
           );
@@ -220,7 +237,7 @@ class Provider implements vs.InlineCompletionItemProvider {
           reuse = kind;
           if (stats) stats[kind]++;
         },
-        cfg.completionCache,
+        !guidance && cfg.completionCache,
       );
       if (!current()) return [];
       end(true);
@@ -260,6 +277,8 @@ export function activate(ctx: vs.ExtensionContext) {
     ctx,
     () => runtime.dashboard(),
     (result) => runtime.connection(result),
+    () => provider.instructions.open(runtime.config, runtime.paused === true, reset),
+    () => provider.instructions.cancel(),
   );
   let registration: vs.Disposable | undefined;
   let registered = "";

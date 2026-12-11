@@ -28,6 +28,51 @@ By default, OpenInline requests suggestions while you type. For explicit request
 
 **OpenInline: Trigger Completion** invokes VS Code’s inline providers, so another extension may also respond. **OpenInline: Toggle Autocomplete** changes `openInline.enabled` globally and keeps your `openInline.code` and `openInline.markdown` choices. Disabling suggestions also prevents model warm-up. Manual mode alone still permits optional warm-up.
 
+## Complete with instructions
+
+In a saved Go or Markdown file, place one cursor at the gap. Choose **OpenInline: Complete with Instructions** from the Command Palette or click **OpenInline** in the status bar. Describe the next suggestion in one line and press ++enter++. Use ++tab++ to accept it or ++esc++ to dismiss it.
+
+For example, at `return strings.▏(s, value)`, try `Check whether s ends with value`. A model may suggest `HasSuffix`. The instruction stays out of the file. It applies once, even if you dismiss the suggestion.
+
+### Project guidance
+
+Save `.openinline.json` at the root of your VS Code workspace folder to share conventions for **Complete with Instructions**. Ordinary autocomplete and **Trigger Completion** ignore this file. Start with one short rule per language and omit sections you don’t need. VS Code suggests the available fields as you type.
+
+**Command-line tool**
+
+```json
+{
+  "go": {
+    "convention": "Write command diagnostics to stderr and reserve stdout for results."
+  },
+  "markdown": {
+    "convention": "Document upgrades using the command forge self-update."
+  }
+}
+```
+
+**Queue worker and its runbooks**
+
+```json
+{
+  "go": {
+    "convention": "Store event timestamps in UTC."
+  },
+  "markdown": {
+    "convention": "For production incidents, page the on-call operator using the alias queue-primary."
+  }
+}
+```
+
+The input box shows when project guidance applies. Press ++enter++ without typing to use the convention alone, or add a one-time instruction. Markdown also accepts an optional one-line `example` for a format you want the model to follow.
+
+**When to skip guidance.** Click **Skip project guidance once** when the current task has a different requirement. For example, a successful dry run might post results to `queue-testing` even though production incidents page `queue-primary`. Skip the production rule and type `Use the dry-run channel named in this paragraph`. The next guided request uses the project file again.
+
+- OpenInline reads the saved file when you open **Complete with Instructions**. Changes take effect the next time you open it.
+- In a multi-root workspace, each folder has its own file. OpenInline uses only the section for the active language. It does not search parent folders or nested directories.
+- Use UTF-8 JSON up to 8 KiB. Each value and one-time instruction must fit on one line of up to 240 characters. If the file is invalid, the input box tells you and you can still enter a one-time instruction.
+- Review shared guidance before sending it to your [configured server](../PRIVACY.md#what-the-server-receives). To ignore the file, add `**/.openinline.json` to `openInline.exclude` in User Settings.
+
 ## When to stop a suggestion
 
 Keep `openInline.multiline` on `auto` for suggestions that can span several statements. If a Go completion often adds an unwanted second statement, try `adaptive`.
@@ -127,12 +172,13 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
+| Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
 
 ## Keyboard shortcuts
 
-In **Preferences: Open Keyboard Shortcuts (JSON)**, add either or both entries to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Change any shortcut that conflicts with an existing binding.
+In **Preferences: Open Keyboard Shortcuts (JSON)**, add the entries you want to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown. Change any shortcut that conflicts with an existing binding.
 
 ```json
 [
@@ -140,6 +186,11 @@ In **Preferences: Open Keyboard Shortcuts (JSON)**, add either or both entries t
     "key": "alt+shift+enter",
     "command": "openInline.trigger",
     "when": "editorTextFocus && editorLangId == go"
+  },
+  {
+    "key": "alt+shift+g",
+    "command": "openInline.completeWithInstructions",
+    "when": "editorTextFocus && (editorLangId == go || editorLangId == markdown)"
   },
   {
     "key": "alt+shift+i",
