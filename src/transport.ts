@@ -153,6 +153,7 @@ export async function* complete(
   usage?: UsageObserver,
 ) {
   const responses = typeof prompt !== "string";
+  const receipt = !responses && usage ? new AbortController() : undefined;
   const stream = responses
     ? await request(server, "/responses", signal, {
         model,
@@ -165,40 +166,57 @@ export async function* complete(
           ? { reasoning: { effort: "none" } }
           : {}),
       })
-    : await request(server, "/completions", signal, {
-        model,
-        prompt,
-        stream: true,
-        max_tokens: options.maxTokens,
-        temperature: options.temperature,
-        ...(usage ? { stream_options: { include_usage: true } } : {}),
-      });
+    : await request(
+        server,
+        "/completions",
+        receipt ? AbortSignal.any([signal, receipt.signal]) : signal,
+        {
+          model,
+          prompt,
+          stream: true,
+          max_tokens: options.maxTokens,
+          temperature: options.temperature,
+          ...(usage ? { stream_options: { include_usage: true } } : {}),
+        },
+      );
   const parse = responses ? responseDelta : choice;
   let pending = "";
-  let finished = false;
-  for await (const part of chunks(stream)) {
-    pending += part;
-    // Some compatible servers ignore stream=true and return one JSON object.
-    if (pending.trimStart().startsWith("{")) continue;
-    let end: number;
-    while ((end = pending.indexOf("\n")) >= 0) {
-      const line = pending.slice(0, end).trimEnd();
-      pending = pending.slice(end + 1);
-      if (!line.startsWith("data:")) continue;
-      const data = line.slice(5).trimStart();
-      const frame = parse(data, usage);
-      if (frame.text && !finished) yield frame.text;
-      if (frame.done) {
-        if (!("awaitUsage" in frame && frame.awaitUsage)) return;
-        finished = true; // A usage-only frame can follow the FIM finish reason.
+  let receiptTimer: NodeJS.Timeout | undefined;
+  try {
+    for await (const part of chunks(stream)) {
+      pending += part;
+      // Some compatible servers ignore stream=true and return one JSON object.
+      if (pending.trimStart().startsWith("{")) continue;
+      let end: number;
+      while ((end = pending.indexOf("\n")) >= 0) {
+        const line = pending.slice(0, end).trimEnd();
+        pending = pending.slice(end + 1);
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trimStart();
+        const frame = parse(data, usage);
+        if (frame.text && !receiptTimer) {
+          yield frame.text;
+          signal.throwIfAborted();
+        }
+        if (frame.done) {
+          if (!receipt || !("awaitUsage" in frame && frame.awaitUsage)) return;
+          // FIM generation has finished. Allow a short grace period for a
+          // separate usage frame without letting accounting fail the insertion.
+          receiptTimer ??= setTimeout(() => receipt.abort(), 75);
+        }
       }
     }
+  } catch (error) {
+    if (!receiptTimer || (signal.aborted && signal.reason?.name !== "TimeoutError")) throw error;
+    return;
+  } finally {
+    clearTimeout(receiptTimer);
   }
+  if (receiptTimer) return;
   if (!responses && pending.trimStart().startsWith("{")) {
     yield choice(pending, usage, true).text;
     return;
   }
-  if (finished && !pending.trim()) return;
   if (responses || pending.trim() !== "data: [DONE]")
     throw new ResponseError("Incomplete completion stream");
 }

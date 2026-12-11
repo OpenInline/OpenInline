@@ -71,6 +71,87 @@ test("session dashboard distinguishes missing Responses receipts from zero-price
   assert.doesNotMatch(m.html(false), /Session price/);
 });
 
+test("a generation deadline during the receipt grace period preserves finished text", async (t) => {
+  const metrics = new Metrics();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(
+    global,
+    "fetch",
+    async (_, { signal }) =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(
+              new TextEncoder().encode(
+                'data: {"choices":[{"text":"done","finish_reason":"stop"}]}\n\n',
+              ),
+            );
+            signal.addEventListener("abort", () => c.error(signal.reason));
+          },
+        }),
+      ),
+  );
+  const result = runRequest(
+    { base: "http://localhost" },
+    {
+      model: "local",
+      inputPricePerMillion: 1,
+      maxTokens: 64,
+      multiline: "auto",
+      timeoutMs: 10,
+      temperature: 0,
+    },
+    "prompt",
+    new AbortController().signal,
+    { left: "return ", right: "" },
+    "go",
+    () => {},
+    metrics,
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(10);
+  assert.equal(await result, "done");
+  assert.equal(metrics.timeouts, 0);
+  assert.equal(metrics.price.receipts, 0);
+});
+
+test("cancellation after text wins over a receipt in the same chunk", async (t) => {
+  const metrics = new Metrics();
+  const controller = new AbortController();
+  const frames = [
+    { choices: [{ text: "total", finish_reason: "stop" }] },
+    { choices: [], usage: { prompt_tokens: 2, completion_tokens: 1 } },
+  ];
+  t.mock.method(
+    global,
+    "fetch",
+    async () =>
+      new Response(frames.map((frame) => "data: " + JSON.stringify(frame) + "\n\n").join("")),
+  );
+  await assert.rejects(
+    runRequest(
+      { base: "http://localhost" },
+      {
+        model: "local",
+        inputPricePerMillion: 1,
+        maxTokens: 64,
+        multiline: "auto",
+        timeoutMs: 1000,
+        temperature: 0,
+      },
+      "prompt",
+      controller.signal,
+      { left: "return ", right: "" },
+      "go",
+      () => controller.abort(),
+      metrics,
+    ),
+    { name: "AbortError" },
+  );
+  assert.equal(metrics.abortedAfterText, 1);
+  assert.equal(metrics.price.receipts, 0);
+});
+
 test("priced FIM accepts a trailing usage-only frame and an ordinary JSON response", async (t) => {
   const { price } = new Metrics();
   let body;

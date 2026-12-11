@@ -73,7 +73,24 @@ function host() {
     "./quickSettings": load("quickSettings", { vscode: vs }),
   });
   const invoke = (id) => commands["openInline." + id]();
-  return { settings, vs, ctx, global, workspace, keys, commands, inputs, messages, calls, invoke };
+  const runtime = {
+    configurationSignal: new AbortController().signal,
+    connection: (state) => calls.push(state),
+  };
+  return {
+    settings,
+    vs,
+    ctx,
+    global,
+    workspace,
+    keys,
+    commands,
+    inputs,
+    messages,
+    calls,
+    invoke,
+    runtime,
+  };
 }
 test("every contributed option is machine-scoped and uses the schema default", () => {
   const h = host(),
@@ -139,11 +156,7 @@ test("all commands register, keys are scoped, cancel preserves and empty removes
     sent.push(o.headers.get("Authorization"));
     return new Response('{"data":[{"id":"a"},{"id":"b"}]}');
   });
-  h.settings.registerCommands(
-    h.ctx,
-    () => h.calls.push("dashboard"),
-    (ok) => h.calls.push(ok),
-  );
+  h.settings.registerCommands(h.ctx, () => h.calls.push("dashboard"), h.runtime);
   assert.deepEqual(
     Object.keys(h.commands).sort(),
     manifest.contributes.commands.map((c) => c.command).sort(),
@@ -177,6 +190,114 @@ test("all commands register, keys are scoped, cancel preserves and empty removes
     "dashboard",
   ]);
 });
+test("model discovery rechecks permission, endpoint and credential lifetime after SecretStorage", async (t) => {
+  const sent = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "stale" }] }),
+  );
+  for (const command of ["selectModel", "check"]) {
+    for (const change of ["disable", "endpoint", "secret"]) {
+      const h = host();
+      Object.assign(h.global, {
+        endpoint: "https://example.invalid/v1",
+        allowRemoteEndpoint: true,
+      });
+      const controller = new AbortController();
+      h.runtime.configurationSignal = controller.signal;
+      h.settings.registerCommands(h.ctx, () => {}, h.runtime);
+      h.ctx.secrets.get = async () => {
+        if (change === "disable") h.global.allowRemoteEndpoint = false;
+        if (change === "endpoint") h.global.endpoint = "http://localhost:8000";
+        if (change === "secret") controller.abort();
+        return "dummy";
+      };
+      await h.invoke(command);
+      assert.equal(sent.mock.callCount(), 0);
+      assert.equal(h.global.model, undefined);
+      assert.deepEqual(h.calls, []);
+    }
+  }
+});
+
+test("reloading credentials aborts outstanding discovery and ignores stale results", async (t) => {
+  const h = host();
+  h.global.warmUpModel = false;
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  h.settings.registerCommands(h.ctx, () => {}, rt);
+  let request;
+  t.mock.method(globalThis, "fetch", async (_, { signal }) => {
+    request = signal;
+    rt.reload(true);
+    return Response.json({ data: [{ id: "obsolete" }] });
+  });
+  await h.invoke("selectModel");
+  assert.equal(request.aborted, true);
+  assert.equal(h.global.model, undefined);
+  assert.deepEqual(h.messages, []);
+});
+
+test("model errors survive unrelated model activity and successful discovery", async (t) => {
+  const h = host();
+  Object.assign(h.global, {
+    model: "coder",
+    markdown: true,
+    markdownModel: "writer",
+    warmUpModel: false,
+  });
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const focus = (lang) => {
+    h.vs.window.activeTextEditor.document.languageId = lang;
+    rt.focus();
+  };
+  rt.start("coder")("HTTP 404");
+  assert.equal(rt.state, "HTTP 404");
+  rt.connection(true);
+  assert.equal(rt.state, "HTTP 404");
+  focus("markdown");
+  assert.equal(rt.state, "Enabled");
+  rt.start("writer")(true);
+  focus("go");
+  assert.equal(rt.state, "HTTP 404");
+  rt.start("coder")();
+  assert.equal(rt.state, "HTTP 404");
+  rt.start("coder")(true);
+  assert.equal(rt.state, "Enabled");
+});
+
+test("late warm-up results cannot overwrite a newer generation outcome", async (t) => {
+  const h = host();
+  Object.assign(h.global, { model: "coder", warmUpModel: true });
+  let finish;
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": {
+      warmUp: () =>
+        new Promise((resolve, reject) => {
+          finish = { resolve, reject };
+        }),
+      failureStatus: () => "Timed out",
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  rt.start("coder")("HTTP 404");
+  finish.resolve();
+  await tick();
+  assert.equal(rt.state, "HTTP 404");
+  rt.reload(true);
+  await tick();
+  rt.start("coder")(true);
+  finish.reject(Error());
+  await tick();
+  assert.equal(rt.state, "Enabled");
+});
+
 test("battery transitions block warm-up and invalidate active work, disabled checks do not poll", async (t) => {
   const h = host();
   let pending,
@@ -214,7 +335,7 @@ test("battery transitions block warm-up and invalidate active work, disabled che
   assert.equal(warm, 1);
   rt.focus();
   assert.equal(warm, 1);
-  const end = rt.start();
+  const end = rt.start("test");
   assert.equal(rt.state, "Generating");
   rt.reload();
   pending("unknown");
@@ -251,11 +372,7 @@ test("Markdown selects its own model, falls back on blank and never changes code
 test("Check Connection validates an active Markdown override only", async (t) => {
   const h = host();
   t.mock.method(globalThis, "fetch", async () => new Response('{"data":[{"id":"a"},{"id":"b"}]}'));
-  h.settings.registerCommands(
-    h.ctx,
-    () => {},
-    () => {},
-  );
+  h.settings.registerCommands(h.ctx, () => {}, h.runtime);
   Object.assign(h.global, { model: "a", markdownModel: "missing" });
   await h.invoke("check");
   assert.match(h.messages.pop(), /configured model is listed/);
@@ -330,11 +447,7 @@ function menuHost() {
         return this.accept();
       },
     });
-  h.settings.registerCommands(
-    h.ctx,
-    () => {},
-    (state) => h.calls.push(state),
-  );
+  h.settings.registerCommands(h.ctx, () => {}, h.runtime);
   return Object.assign(h, {
     open() {
       const done = h.invoke("quickSettings");
@@ -738,6 +851,33 @@ test("upgrade with missing contributions uses packaged defaults and validates ex
   assert.throws(() => h.settings.settings(), /openInline.markdownMaxTokens/);
 });
 
+test("diagnostics catch an oversized unsaved buffer even when the file on disk passes", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  const cfg = h.settings.settings();
+  h.vs.workspace.getWorkspaceFolder = () => ({ uri: { fsPath: "/mock" } });
+  h.vs.workspace.getConfiguration = () => ({ get: () => true });
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./context": { excluded: () => false },
+    "./scope": { permitted: async () => true },
+  });
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+  let buffer = "日".repeat(180000);
+  Object.assign(h.vs.window.activeTextEditor.document, {
+    uri: { scheme: "file" },
+    lineCount: 1,
+    lineAt: () => ({ range: { end: buffer.length } }),
+    offsetAt: (n) => n,
+    getText: () => buffer,
+  });
+  const report = () => diagnosticReport(h.ctx, { ...h.runtime, config: cfg, state: "Enabled" });
+  assert.match(await report(), /buffer.*512 KiB/);
+  buffer = "a".repeat(512 * 1024);
+  assert.match(await report(), /passes the language/);
+});
+
 test("diagnostics distinguish secret storage, discovery errors and missing model without leaking inputs", async (t) => {
   const h = host();
   h.vs.window.activeTextEditor = undefined;
@@ -745,7 +885,7 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   h.global.model = "private-model";
   h.global.markdown = true;
   h.global.markdownModel = "private-writer";
-  const rt = { config: h.settings.settings(), state: "Timed out" };
+  const rt = { ...h.runtime, config: h.settings.settings(), state: "Timed out" };
   const { diagnosticReport } = load("diagnostics", {
     vscode: h.vs,
     "./settings": h.settings,

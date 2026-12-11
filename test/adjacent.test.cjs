@@ -31,6 +31,91 @@ const examples = {
   python: "if paused:\n    saveDraft()",
   generic: "when paused\n    saveDraft()\n  end",
 };
+
+test("nested calls keep their own delimiters and discard only echoed closers", () => {
+  for (const rule of ["go", "python", "java", "typescript", "javascript", "generic"]) {
+    for (const extra of ["", ")", "))"]) {
+      const call = 'len(read(")"))';
+      check(rule, "outer(inner(", "))", call + extra, call);
+      check(rule, "outer(inner(", "))", call + extra + "\nnext()", call);
+    }
+    for (const extra of ["", "]", "])"])
+      check(rule, "print(a[", "])", "index[b[0]]" + extra, "index[b[0]]");
+    check(rule, "print(a[", "])", "index[b[0]])", "index[b[0]])");
+    check(rule, "outer(inner(", ")", "value))\nnext()", "value)");
+    check(rule, 'outer(inner("', "))", 'value"))', 'value"');
+  }
+  check("python", "f(g(", "))", "a // b))", "a // b");
+  check("go", "func f() {\n\t", "}", "run()\n\tlog()", "run()\n\tlog()", "multiline");
+});
+
+test("Go checks the body before suppressing an adjacent header or comment", () => {
+  const header = "// Check the input.\n\t";
+  const block = "if debug {\n\t\tlog.End()\n\t}";
+  for (const comment of ["", header]) {
+    const copy = comment + block;
+    const right = "\n\n\t" + copy + "\n}";
+    const changed = copy.replace("End", "Start");
+    check("go", "\t", right, copy, "");
+    check("go", "\t", right, copy + "\n\tmore()", "");
+    check("go", "\t", right, changed, changed);
+    check("go", "\t", right, "setup()\n\t" + changed, "setup()\n\t" + changed);
+    check("go", "\t", right, "setup()\n\t" + copy + "\n\tmore()", "setup()");
+    check("go", "\t", right, copy + " else {\n\t\tskip()\n\t}", copy + " else {\n\t\tskip()\n\t}");
+  }
+  check(
+    "go",
+    "\tif de",
+    "\n\t" + block,
+    "bug {\n\t\tlog.Start()\n\t}",
+    "bug {\n\t\tlog.Start()\n\t}",
+  );
+  const other = header + block.replace("debug", "trace");
+  check("go", "\t", "\n\tif debug {", block, block);
+  check("go", "\t", "\n\t" + header + block, other, other);
+  for (const next of [
+    block.replace("{", "{ // trace"),
+    "/* Records */\n\t" + block,
+    block + " else {\n\t\tquiet()\n\t}",
+  ]) {
+    const changed = next.replace("End", "Start");
+    check("go", "\t", "\n\t" + next, changed, changed);
+    check("go", "\t", "\n\t" + next, changed + "\n\t" + next, changed);
+    check("go", "\t", "\n\t" + next, "setup()\n\t" + next, "setup()");
+  }
+});
+
+test("Markdown image and query punctuation survives event boundaries", () => {
+  for (const raw of ["![status](./build.svg)", "[search](/docs?q=go)", "Ready?", "Done!"])
+    check("markdown", "See ", "", raw, raw);
+  check("markdown", "", "", "Done! More", "Done!");
+  check("markdown", "", "", "Ready? Next", "Ready?");
+  check("markdown", "See ", "", "![status](https://new.invalid)", "");
+  check("markdown", "", " kg", "2.5", "2.5");
+  check("markdown", "", " kg", "-5", "-5");
+});
+
+test("all rules exclude the overflow character and never split a surrogate pair", () => {
+  for (const lang of ["go", "markdown", ...Object.keys(examples)]) {
+    const apply = (s) => processCompletion({ left: "x = ", right: "" }, s, "auto", lang);
+    const base = "a".repeat(4095);
+    for (const text of [base, base + "b", base.slice(1) + "🌱"]) {
+      assert.equal(apply(text).text, text);
+      assert.equal(apply(text).stop, false);
+    }
+    assert.deepEqual(apply(base + "bc"), { text: base + "b", stop: true, reason: "limit" });
+    assert.deepEqual(apply(base + "🌱"), { text: base, stop: true, reason: "limit" });
+    const list = lang === "markdown";
+    const afterSpacing = processCompletion(
+      { left: list ? "- [" : "x =", right: "" },
+      (list ? "]" : "a") + base,
+      "auto",
+      lang,
+    );
+    assert.equal(afterSpacing.text.length, 4096);
+    assert.equal(afterSpacing.reason, "limit");
+  }
+});
 for (const [rule, block] of Object.entries(examples)) {
   test(rule + " rejects adjacent copied blocks and keeps different bodies", () => {
     for (const mode of ["auto", "multiline", "adaptive"]) {

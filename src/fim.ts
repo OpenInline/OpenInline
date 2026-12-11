@@ -1,4 +1,6 @@
+import { boundedOutput } from "./output";
 import { guardAdjacent } from "./adjacent";
+export { special } from "./output";
 
 export type Template = "qwen" | "starcoder" | "custom";
 export type Multiline = "auto" | "adaptive" | "singleLine" | "multiline";
@@ -137,17 +139,42 @@ const delimiters = new Map([
   ["}", "{"],
 ]);
 
-export function repeatsTail(text: string, tail: string): boolean {
-  if (!tail.trim() || !text.endsWith(tail)) return false;
-  const close = tail.trim();
-  const open = delimiters.get(close);
-  // In f(g(1)|) the closing parenthesis belongs to g. Only trim a
-  // delimiter that closes something outside the generated text.
-  return !open || balance(text, open, close) < 0;
+const pythonTokens = /#[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
+
+// A model can echo all or just part of a run like "])". Only remove
+// trailing closers that have no matching opener in the insertion.
+export function tailOverlap(text: string, tail: string, left: string, python = false): number {
+  const suffix = tail.trim();
+  if (!suffix || !text) return 0;
+  if (!/^[)\]}]+;?$/.test(suffix)) return text.endsWith(tail) ? tail.length : 0;
+  const code = suffix.endsWith(";") && text.endsWith(";") ? text.slice(0, -1) : text;
+  if (!delimiters.has(code.at(-1)!)) return 0;
+  // Include the cursor line for a literal that starts before the insertion.
+  // Open delimiters in the existing code don't belong to the generated text.
+  const before = left.slice(left.lastIndexOf("\n") + 1);
+  const stack: string[] = [];
+  let start = -1,
+    end = -1;
+  for (const match of (before + code).matchAll(python ? pythonTokens : tokens)) {
+    const token = match[0];
+    const offset = match.index! - before.length;
+    if (offset < 0 || token.length !== 1) continue;
+    const open = delimiters.get(token);
+    if (!open) stack.push(token);
+    else if (stack.length) {
+      if (stack.pop() !== open) return 0;
+    } else {
+      if (offset !== end) start = offset;
+      end = offset + 1;
+    }
+  }
+  if (end !== code.length) return 0;
+  for (let n = Math.min(text.length - start, suffix.length); n > 0; n--) {
+    if (suffix.startsWith(text.slice(-n))) return n;
+  }
+  return 0;
 }
 
-export const special =
-  /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\[(?:fim-(?:prefix|middle|suffix)|(?:begin|end)▁of▁sentence)\]>|<\/s>/;
 export type StopReason =
   "marker" | "line" | "block" | "sentence" | "repetition" | "suffix" | "limit" | "server";
 
@@ -208,11 +235,50 @@ function previousBlockEnd(left: string, text: string) {
   }
 }
 
+// A comment or opening line alone cannot identify a copied statement. Compare
+// through the first complete block, allowing a later delta to add "} else {".
+function goSuffixMatch(candidate: string, right: string) {
+  const next = right.trimStart();
+  const block = next.replace(/^(?:(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)+/, "");
+  const header = block.split("\n", 1)[0]!;
+  let length = next.length - block.length + header.length;
+  if (braceDepth(header) > 0) {
+    let depth = 0;
+    for (const token of block.matchAll(tokens)) {
+      if (token[0] === "{") depth++;
+      if (
+        token[0] === "}" &&
+        --depth === 0 &&
+        !/^[ \t]*else\b/.test(block.slice(token.index! + 1))
+      ) {
+        length = next.length - block.length + token.index! + 1;
+        break;
+      }
+    }
+    // The suffix window may end before the closing brace. A shared header
+    // alone isn't enough to suppress a different body outside that window.
+    if (depth > 0) return next.startsWith(candidate.trimEnd()) ? "pending" : undefined;
+  }
+  const expected = next.slice(0, length).trimEnd();
+  if (candidate.startsWith(expected + "\n")) return "copy";
+  if (expected.startsWith(candidate.trimEnd())) return "pending";
+}
+
+function endsBeforeTail(first: string, left: string, tail: string) {
+  if (tailOverlap(first, tail, left)) return true;
+  // A complete nested call can end just before the editor's closing delimiters.
+  return (
+    /^[)\]]+$/.test(tail.trim()) &&
+    /[)\]]$/.test(first) &&
+    balance(first, "(", ")") === 0 &&
+    balance(first, "[", "]") === 0 &&
+    braceDepth(first) === 0
+  );
+}
+
 export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
-  const marker = raw.search(special);
-  let reason: StopReason | undefined =
-    marker >= 0 ? "marker" : raw.length > 4096 ? "limit" : undefined;
-  let text = raw.slice(0, marker < 0 ? 4096 : Math.min(marker, 4096)).replace(/\r\n?/g, "\n");
+  let { text, reason } = boundedOutput(raw);
+  text = text.replace(/\r\n?/g, "\n");
   const right = gap.right.replace(/\r\n?/g, "\n");
   const tail = right.split("\n", 1)[0]!;
   const newline = text.indexOf("\n");
@@ -225,8 +291,11 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
   if (newline >= 0 && mode === "singleLine") {
     text = text.slice(0, newline);
     reason = "line";
-  } else if (newline >= 0 && tail.trim() && repeatsTail(text.slice(0, newline).trimEnd(), tail)) {
-    // The server echoed the remainder of the current line, then kept going.
+  } else if (
+    newline >= 0 &&
+    tail.trim() &&
+    endsBeforeTail(text.slice(0, newline).trimEnd(), gap.left, tail)
+  ) {
     text = text.slice(0, newline);
     reason = "suffix";
   }
@@ -264,29 +333,31 @@ export function processGo(gap: Gap, raw: string, mode: Multiline = "auto") {
       const prefix = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
       const line = body === text ? prefix + restoreSpacing(gap, first) : first;
       if (line.trim() === code) {
-        // An unfinished stream may still extend a matching identifier.
-        const complete = body.includes("\n") || !!reason;
-        return { text: "", stop: complete, reason: "suffix" as const };
+        const match = goSuffixMatch(code + body.slice(first.length), right);
+        if (match)
+          return { text: "", stop: match === "copy" || !!reason, reason: "suffix" as const };
       }
     }
     const repeated = "\n" + next;
-    const cut = text.indexOf(repeated + "\n");
-    const trimmed = text.trimEnd();
-    const overlap =
-      cut >= 0 ? cut : trimmed.endsWith(repeated) ? trimmed.length - repeated.length : -1;
-    if (
-      overlap >= 0 &&
+    for (
+      let overlap = text.indexOf(repeated);
+      overlap >= 0;
+      overlap = text.indexOf(repeated, overlap + 1)
+    ) {
+      const match = goSuffixMatch(text.slice(overlap).trimStart(), right);
+      if (!match) continue;
       // A truncated prefix can omit the enclosing function. Don't consume
       // a closing brace needed by a block opened in the suggestion itself.
-      !(code === "}" && braceDepth(text.slice(0, overlap)) > 0) &&
-      (code.length > 2 || braceDepth(gap.left + text.slice(0, overlap) + right) === 0)
-    ) {
+      if (code === "}" && braceDepth(text.slice(0, overlap)) > 0) continue;
+      if (code.length <= 2 && braceDepth(gap.left + text.slice(0, overlap) + right) !== 0) continue;
       text = text.slice(0, overlap);
-      if (cut >= 0) reason = "suffix";
+      if (match === "copy") reason = "suffix";
+      break;
     }
   }
   text = text.trimEnd();
-  if (repeatsTail(text, tail)) text = text.slice(0, -tail.length).trimEnd();
+  const overlap = tailOverlap(text, tail, gap.left);
+  if (overlap) text = text.slice(0, -overlap).trimEnd();
   return guardAdjacent(gap, { text: restoreSpacing(gap, text), stop: !!reason, reason }, "code");
 }
 

@@ -1,12 +1,5 @@
-import {
-  processGo,
-  restoreSpacing,
-  special,
-  repeatsTail,
-  type Gap,
-  type StopReason,
-  type Multiline,
-} from "./fim";
+import { boundedOutput } from "./output";
+import { processGo, restoreSpacing, tailOverlap, type Gap, type Multiline } from "./fim";
 import { processMarkdown } from "./markdown";
 import { guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
@@ -68,12 +61,8 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
 function processCode(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
   if (mode === "adaptive") mode = "auto";
 
-  let reason: StopReason | undefined = special.test(raw)
-    ? "marker"
-    : raw.length > 4096
-      ? "limit"
-      : undefined;
-  let text = raw.split(special, 1)[0]!.replace(/\r\n?/g, "\n");
+  let { text, reason } = boundedOutput(raw);
+  text = text.replace(/\r\n?/g, "\n");
   const before = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
   const blank = !before.trim();
   const right = gap.right.replace(/\r\n?/g, "\n");
@@ -147,6 +136,7 @@ function processCode(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
       reason = "block";
     }
   }
-  if (repeatsTail(text, tail)) text = text.slice(0, -tail.length).trimEnd();
+  const overlap = tailOverlap(text, tail, gap.left, rules === "python");
+  if (overlap) text = text.slice(0, -overlap).trimEnd();
   return { text: restoreSpacing(gap, text), stop: !!reason, reason };
 }

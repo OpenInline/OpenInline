@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { firstGoGuard } = require("../out/fim");
+const { firstGoGuard, finish } = require("../out/fim");
 const gap = { left: "func at() {\n\t", right: "\n\twork()\n}" };
 
 test("first Go guard is an exact prefix, including comments, literals and indentation", () => {
@@ -22,6 +22,16 @@ test("first Go guard is an exact prefix, including comments, literals and indent
     " < 0 { return -1 }",
   );
 });
+test("a shared suffix comment leaves both the full and first-guard choices available", () => {
+  const comment = "// Check bounds.\n\t";
+  const first = comment + "if pos < 0 {\n\t\treturn -1\n\t}";
+  const both = first + "\n\tif pos >= size {\n\t\treturn -2\n\t}";
+  const current = { ...gap, right: "\n\t" + comment + "if length < 0 {\n\t\treturn -3\n\t}\n}" };
+  const suggestion = finish(current, both);
+  assert.equal(suggestion, both);
+  assert.equal(firstGoGuard(current, suggestion), first);
+});
+
 test("ambiguous or incomplete guards and offers with no shorter edit have no alternative", () => {
   for (const text of [
     "if pos < 0 { return -1 }",

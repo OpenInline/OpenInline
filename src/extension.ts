@@ -85,6 +85,20 @@ class Provider implements vs.InlineCompletionItemProvider {
     this.session.clear();
   }
 
+  // A sibling save can invalidate Go context without changing the editor,
+  // cursor or instruction being entered. Rebuild context on the next request.
+  definitionsChanged() {
+    if (
+      !this.runtime.config?.definitions ||
+      vs.window.activeTextEditor?.document.languageId !== "go"
+    )
+      return;
+    this.index.clear();
+    this.guardChoices = undefined;
+    this.revision++;
+    this.session.clear();
+  }
+
   async provideInlineCompletionItems(
     doc: vs.TextDocument,
     pos: vs.Position,
@@ -194,8 +208,8 @@ class Provider implements vs.InlineCompletionItemProvider {
       this.cursor = { version, pos };
       eligible = true;
       if (stats) stats.calls++;
-      end = this.runtime.start();
-      let reuse: Reuse = "fresh";
+      end = this.runtime.start(model);
+      let reuse: Reuse | undefined;
       const suggestion = await this.session.suggest(
         snapshot,
         cancel.signal,
@@ -275,7 +289,7 @@ class Provider implements vs.InlineCompletionItemProvider {
         !guidance && cfg.completionCache,
       );
       if (!current()) return [];
-      end(true);
+      end(reuse === "cache" ? undefined : true);
       end = undefined;
       if (!suggestion.trim()) return [];
       if (stats) stats.offer(performance.now() - started, reuse, suggestion.length);
@@ -319,7 +333,7 @@ export function activate(ctx: vs.ExtensionContext) {
   registerCommands(
     ctx,
     () => runtime.dashboard(),
-    (result) => runtime.connection(result),
+    runtime,
     () => provider.instructions.open(runtime.config, runtime.paused === true, reset),
     () => provider.cancelPending(),
     async () => {
@@ -357,21 +371,25 @@ export function activate(ctx: vs.ExtensionContext) {
   }
   register();
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
+  const definitionsChanged = () => provider.definitionsChanged();
   ctx.subscriptions.push(
     vs.commands.registerCommand("openInline.recordAcceptance", (length: number) =>
       provider.accepted(length),
     ),
     { dispose: () => registration?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {
-      if (
-        e.contentChanges.length &&
-        (rulesFor(e.document.languageId, runtime.config) ||
-          /^(?:go\.(?:mod|sum|work)|go\.work\.sum)$/.test(basename(e.document.fileName)))
-      )
+      if (!e.contentChanges.length) return;
+      if (e.document === vs.window.activeTextEditor?.document)
         provider.invalidate(e.document, e.contentChanges);
+      else if (
+        e.document.languageId === "go" ||
+        /^(?:go\.(?:mod|sum|work)|go\.work\.sum)$/.test(basename(e.document.fileName))
+      )
+        definitionsChanged();
     }),
     vs.workspace.onDidCloseTextDocument((doc) => {
-      if (rulesFor(doc.languageId, runtime.config)) reset();
+      if (doc === vs.window.activeTextEditor?.document) reset();
+      else if (doc.languageId === "go") definitionsChanged();
     }),
     vs.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("openInline")) {
@@ -394,9 +412,9 @@ export function activate(ctx: vs.ExtensionContext) {
       register();
     }),
     watcher,
-    watcher.onDidCreate(reset),
-    watcher.onDidDelete(reset),
-    watcher.onDidChange(reset),
+    watcher.onDidCreate(definitionsChanged),
+    watcher.onDidDelete(definitionsChanged),
+    watcher.onDidChange(definitionsChanged),
     { dispose: reset },
   );
   return Object.freeze({

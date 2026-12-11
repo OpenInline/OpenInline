@@ -6,6 +6,8 @@ With valid settings, the report checks whether the active file can receive sugge
 
 ## Read the status bar
 
+Generation errors follow the active model. If you use separate models for code and Markdown, switch back to the affected file to check its status. **Check Connection** tests model discovery. A successful generation clears the model’s error.
+
 | What you see | What to check |
 | --- | --- |
 | No OpenInline item | Focus a supported file. Check workspace trust and [language settings](../configuration/index.md#languages-and-file-types). Virtual workspaces are unsupported. |
@@ -42,7 +44,7 @@ If code works but Markdown does not, clear `openInline.markdownModel` to try the
 
 ## Enabled but no suggestion
 
-Check `editor.inlineSuggest.enabled` and temporarily disable competing inline providers. You can keep another assistant’s chat features enabled while disabling its inline suggestions. Save the file inside the workspace and check its language mode. Hidden paths, symlink aliases, vendor directories, files over 512 KiB and [excluded paths](../PRIVACY.md#which-files-can-contribute-code) can suppress requests. An empty or whitespace-only answer yields no offer.
+Check `editor.inlineSuggest.enabled` and temporarily disable competing inline providers. You can keep another assistant’s chat features enabled while disabling its inline suggestions. Save the file inside the workspace and check its language mode. Hidden paths, symlink aliases, vendor directories and [excluded paths](../PRIVACY.md#which-files-can-contribute-code) can suppress requests. The file on disk and the current buffer, including unsaved edits, must each fit within 512 KiB. An empty or whitespace-only answer yields no offer.
 
 ## Repeated code, explanations or missing fields
 
