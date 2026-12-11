@@ -169,6 +169,7 @@ test("priced FIM accepts a trailing usage-only frame and an ordinary JSON respon
       JSON.stringify({ choices: [], usage }) +
       "\n\ndata: [DONE]\n\n",
     JSON.stringify({ ...final, usage }),
+    "data: " + JSON.stringify(final) + "\n\ndata: " + JSON.stringify({ choices: [], usage }),
   ]) {
     let text = "";
     for await (const part of complete(
@@ -182,8 +183,8 @@ test("priced FIM accepts a trailing usage-only frame and an ordinary JSON respon
       text += part;
     assert.equal(text, "ok");
   }
-  assert.equal(price.receipts, 2);
-  assert.equal(price.usd, 28 / 1e6);
+  assert.equal(price.receipts, 3);
+  assert.equal(price.usd, 42 / 1e6);
 });
 
 test("a priced FIM warm-up reads its trailing receipt and finishes before socket close", async (t) => {

@@ -50,6 +50,16 @@ test("frozen Responses replay and editor agree on recorded deltas through the fi
   }
 });
 
+test("frozen replay reads terminal usage when the server closes on the last event", async (t) => {
+  const gap = { left: "return ", right: "" };
+  const { requests } = frozen.plan([{ language: "go", id: 1, gap }]);
+  const body = (await stream(["result"]).text()).trimEnd();
+  t.mock.method(globalThis, "fetch", async () => new Response(body));
+  const result = await frozen.trial(requests[0], "fake");
+  assert.equal(result.text, "result");
+  assert.deepEqual(result.usage, usage);
+});
+
 test("a frozen run can close at the local stop without waiting for usage", async (t) => {
   let closed = false;
   t.mock.method(

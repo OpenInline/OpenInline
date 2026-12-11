@@ -5,6 +5,7 @@ const { createHash } = require("node:crypto");
 const { readKey } = require("./key.cjs");
 const { windowFor } = require("../../out/fim");
 const { infillPrompt } = require("../../out/infill");
+const { completionFrames } = require("../../out/transport");
 const { completionStream } = require("../../out/completion");
 
 function cases(file) {
@@ -55,7 +56,7 @@ const mode = "auto";
 // to local filtering. Never resume a run with a different compiled processor.
 function processorRevision() {
   const hash = createHash("sha256");
-  for (const name of ["completion", "fim", "adjacent", "markdown", "output"]) {
+  for (const name of ["completion", "fim", "adjacent", "markdown", "output", "transport"]) {
     hash.update(fs.readFileSync(require.resolve("../../out/" + name)));
   }
   return hash.digest("hex");
@@ -133,7 +134,6 @@ async function trial({ language, id, gap, model, marker, body, drain }, key) {
   let first = null;
   let ready = null;
   let text = "";
-  let pending = "";
 
   function finish(response) {
     const elapsed = clock();
@@ -153,40 +153,33 @@ async function trial({ language, id, gap, model, marker, body, drain }, key) {
   }
 
   try {
-    for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) {
-      pending += chunk;
-      let end;
-      while ((end = pending.indexOf("\n")) >= 0) {
-        const line = pending.slice(0, end).trimEnd();
-        pending = pending.slice(end + 1);
-        if (!line.startsWith("data:")) continue;
-        const event = JSON.parse(line.slice(5));
-        if (typeof event?.type !== "string") throw Error("Unsuccessful stream");
+    for await (const { data } of completionFrames(res.body)) {
+      const event = JSON.parse(data);
+      if (typeof event?.type !== "string") throw Error("Unsuccessful stream");
 
-        if (event.type === "response.output_text.delta" && ready === null && !refused) {
-          if (typeof event.delta !== "string") throw Error("Unsuccessful stream");
-          if (!event.delta) continue;
-          first ??= clock();
-          const completion = append(event.delta);
-          text = completion.text;
-          if (completion.stop) {
-            ready = clock();
-            if (!drain) return finish();
-          }
+      if (event.type === "response.output_text.delta" && ready === null && !refused) {
+        if (typeof event.delta !== "string") throw Error("Unsuccessful stream");
+        if (!event.delta) continue;
+        first ??= clock();
+        const completion = append(event.delta);
+        text = completion.text;
+        if (completion.stop) {
+          ready = clock();
+          if (!drain) return finish();
         }
-        if (event.type === "response.refusal.delta" && ready === null) refused = true;
-        if (event.type === "response.failed" || event.type === "error") {
-          throw Error("Unsuccessful stream");
+      }
+      if (event.type === "response.refusal.delta" && ready === null) refused = true;
+      if (event.type === "response.failed" || event.type === "error") {
+        throw Error("Unsuccessful stream");
+      }
+      if (event.type === "response.completed" || event.type === "response.incomplete") {
+        if (
+          event.type === "response.incomplete" &&
+          event.response?.incomplete_details?.reason !== "max_output_tokens"
+        ) {
+          throw Error("Incomplete response");
         }
-        if (event.type === "response.completed" || event.type === "response.incomplete") {
-          if (
-            event.type === "response.incomplete" &&
-            event.response?.incomplete_details?.reason !== "max_output_tokens"
-          ) {
-            throw Error("Incomplete response");
-          }
-          return finish(event.response);
-        }
+        return finish(event.response);
       }
     }
     throw Error("Missing terminal usage event");
