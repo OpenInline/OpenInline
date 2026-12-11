@@ -1,12 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { runInThisContext } = require("node:vm");
-const { createRequire } = require("node:module");
+const { load } = require("./load-module.cjs");
 
 function fixture() {
-  const file = require.resolve("../out/context"),
-    local = createRequire(file);
   const folder = { uri: { fsPath: "/mock" } };
   function document(name, source) {
     const fileName = "/mock/" + name;
@@ -40,17 +36,11 @@ function fixture() {
     },
     window: { visibleTextEditors: [] },
   };
-  const exports = {};
-  runInThisContext("(function(exports,require){" + readFileSync(file, "utf8") + "\n})")(
-    exports,
-    (id) =>
-      id === "vscode"
-        ? vs
-        : id === "./scope"
-          ? { ...local(id), permitted: async () => host.permitted }
-          : local(id),
-  );
-  const index = new exports.ContextIndex();
+  const { ContextIndex } = load("context", {
+    vscode: vs,
+    "./scope": { ...require("../out/scope"), permitted: async () => host.permitted },
+  });
+  const index = new ContextIndex();
   const counts = { lookupHits: 0, lookupTimeouts: 0 };
   const ask = (extra = "", budget = 150) =>
     index.gather(

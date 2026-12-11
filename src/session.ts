@@ -7,7 +7,11 @@ export interface Snapshot extends Gap {
   historyVersion?: number;
 }
 
-type Generate = (signal: AbortSignal, progress: (text: string) => void) => Promise<string>;
+type Generate = (
+  signal: AbortSignal,
+  progress: (text: string) => void,
+  markDispatched: () => void,
+) => Promise<string>;
 
 interface Job {
   reusable: boolean;
@@ -15,6 +19,7 @@ interface Job {
   controller: AbortController;
   result: Promise<string>;
   preview: string;
+  dispatched: boolean;
   settled: boolean;
   expiry?: NodeJS.Timeout;
   handoffTimer?: NodeJS.Timeout;
@@ -76,6 +81,7 @@ export class Session {
       origin,
       controller: new AbortController(),
       preview: "",
+      dispatched: false,
       settled: false,
       result: Promise.resolve(""),
     };
@@ -87,9 +93,16 @@ export class Session {
   private async run(job: Job, generate: Generate) {
     const { signal } = job.controller;
     try {
-      const result = await generate(signal, (text) => {
-        job.preview = text;
-      });
+      const result = await generate(
+        signal,
+        (text) => {
+          job.dispatched = true;
+          job.preview = text;
+        },
+        () => {
+          job.dispatched = true;
+        },
+      );
       if (signal.aborted) return "";
 
       job.preview = result;
@@ -174,8 +187,13 @@ export class Session {
           this.clear();
           return;
         }
-        // Give useful partial text one short handoff window. Jobs with no
-        // text get only a brief grace period for identical re-requests.
+        // Only hand off an existing stream. A cancelled lookup or key read
+        // must never start a new network request during the grace period.
+        if (!active.dispatched) {
+          this.move();
+          return;
+        }
+
         active.handoffTimer = setTimeout(
           () => {
             if (lease === this.lease) this.move();

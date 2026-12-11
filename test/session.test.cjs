@@ -62,11 +62,50 @@ test("an incompatible edit supersedes a pending result even without a cancellati
   assert.equal(await a, "");
   s.clear();
 });
+test("cancelling during setup prevents dispatch when a delayed key becomes available", async () => {
+  const session = new Session();
+  const caller = fresh();
+  const key = Promise.withResolvers();
+  let sent = false;
+  const result = session.suggest(gap, caller.signal, async (signal, _progress, markDispatched) => {
+    await key.promise;
+    signal.throwIfAborted();
+    markDispatched();
+    sent = true;
+    return "late";
+  });
+  caller.abort();
+  key.resolve();
+  assert.equal(await result, "");
+  assert.equal(sent, false);
+  assert.equal(session.available, false);
+});
+
+test("a dispatched request can be reclaimed before its first delta", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const session = new Session();
+  const caller = fresh();
+  const worker = Promise.withResolvers();
+  const first = session.suggest(gap, caller.signal, (_signal, _progress, markDispatched) => {
+    markDispatched();
+    return worker.promise;
+  });
+  caller.abort();
+  assert.equal(await first, "");
+  t.mock.timers.tick(5);
+  const second = session.suggest(gap, fresh().signal, () => assert.fail("unexpected restart"));
+  t.mock.timers.tick(20);
+  worker.resolve("result");
+  assert.equal(await second, "result");
+  session.clear();
+});
+
 test("orphaned requests abort and cancelled callbacks settle immediately", async () => {
   const s = new Session(),
     token = fresh();
   let network;
-  const result = s.suggest(gap, token.signal, (signal) => {
+  const result = s.suggest(gap, token.signal, (signal, _progress, markDispatched) => {
+    markDispatched();
     network = signal;
     return new Promise(() => {});
   });

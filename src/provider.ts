@@ -185,18 +185,19 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (!current() || !(await authorized())) return;
     }
 
-    return { snapshot, offset: view.cursor };
+    return { snapshot, offset: view.cursor, version: doc.version };
   }
 
   private async generate(
     request: EditorRequest,
-    snapshot: Snapshot,
-    offset: number,
+    prepared: { snapshot: Snapshot; offset: number; version: number },
     signal: AbortSignal,
     progress: (text: string) => void,
+    markDispatched: () => void,
   ) {
     const started = performance.now();
     const { doc, folder, range, plan, stats } = request;
+    const { snapshot, offset, version } = prepared;
     const cfg = plan.options;
 
     // A long identifier may hide an operator before the read window. Only
@@ -227,6 +228,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       this.apiKey(cfg.base),
     ]);
     signal.throwIfAborted();
+    if (doc.isClosed || doc.version !== version) return "";
 
     const prompt = plan.prompt(gap, snippets, basename(doc.fileName));
     if (stats) {
@@ -238,6 +240,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     }
 
     const server = { base: cfg.base, key, allowRemote: cfg.allowRemote };
+    markDispatched();
     return runRequest(server, cfg, prompt, signal, gap, plan.rules, progress, stats);
   }
 
@@ -306,11 +309,12 @@ export class Provider implements vs.InlineCompletionItemProvider {
       finishRequest = this.runtime.start(plan.options.model);
 
       let reuse: Reuse | undefined;
-      const { snapshot, offset } = prepared;
+      const { snapshot } = prepared;
       const suggestion = await this.session.suggest(
         snapshot,
         cancel.signal,
-        (signal, progress) => this.generate(request, snapshot, offset, signal, progress),
+        (signal, progress, markDispatched) =>
+          this.generate(request, prepared, signal, progress, markDispatched),
         (kind) => {
           reuse = kind;
           if (stats) stats[kind]++;
