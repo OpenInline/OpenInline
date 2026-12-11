@@ -94,25 +94,23 @@ async function poll(read) {
   }
 }
 
-// A canceled check is red in GitHub's aggregate PR status. After Intel has passed,
-// retire a still-queued worker and rerun its bookkeeping so the unused ARM check
-// ends as skipped. Never rerequest a worker that received an ARM grant.
+// Retire the unused reservation when Intel finishes. GitHub counts a canceled
+// check as red, so after a successful parent run, rerequest only its bookkeeping
+// to record the ARM test as skipped.
 async function settle(parent, get, post, wait = sleep) {
   if (
-    parent.conclusion !== "success" ||
+    !["success", "failure", "cancelled"].includes(parent.conclusion) ||
     !["push", "pull_request"].includes(parent.event) ||
     ![".github/workflows/ci.yml", ".github/workflows/release.yml"].includes(parent.path)
   )
     return;
-  if (
-    !jobs(get, parent).some(
-      (j) =>
-        /^(checks \/ )?macOS editor$/.test(j.name) &&
-        j.conclusion === "success" &&
-        j.labels.length === 1 &&
-        j.labels[0] === "macos-26-intel",
-    )
-  )
+  const intel = jobs(get, parent).find(
+    (j) =>
+      /^(checks \/ )?macOS editor$/.test(j.name) &&
+      j.labels.length === 1 &&
+      j.labels[0] === "macos-26-intel",
+  );
+  if (!intel || !["success", "failure", "cancelled", "timed_out"].includes(intel.conclusion))
     return;
   const { artifacts } = get(`actions/runs/${parent.id}/artifacts?per_page=100`);
   const tickets = artifacts.filter((a) => !a.expired && /^macos-intel-\d+-1$/.test(a.name));
@@ -140,6 +138,8 @@ async function settle(parent, get, post, wait = sleep) {
   }
   const final = jobs(get, worker).find((j) => j.name === "Apple silicon");
   if (
+    parent.conclusion === "success" &&
+    intel.conclusion === "success" &&
     worker.run_attempt === 1 &&
     final?.conclusion === "cancelled" &&
     !final.steps?.some(

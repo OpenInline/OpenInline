@@ -97,7 +97,7 @@ test("select the companion for this event and reject ambiguous runs", () => {
   assert.throws(() => find([worker, { ...worker, id: 3 }]), /Ambiguous/);
 });
 
-test("only settle the matching unused reservation after the Intel editor check passes", async () => {
+test("retire the matching unused reservation and clear its status only after Intel passes", async () => {
   const { settle } = require("../scripts/macos-capacity.cjs");
   function fixture() {
     const parent = {
@@ -153,9 +153,13 @@ test("only settle the matching unused reservation after the Intel editor check p
     await f.run();
     assert.deepEqual(f.writes, ["actions/runs/11/cancel", "actions/runs/11/rerun"]);
   }
+  const failed = fixture();
+  failed.parent.conclusion = "failure";
+  failed.intel.conclusion = "failure";
+  await failed.run();
+  assert.deepEqual(failed.writes, ["actions/runs/11/cancel"]);
   for (const change of [
-    (f) => (f.parent.conclusion = "failure"),
-    (f) => (f.intel.conclusion = "failure"),
+    (f) => (f.intel.conclusion = "skipped"),
     (f) => (f.intel.labels = ["ubuntu-latest"]),
     (f) => (f.worker.head_sha = "unrelated"),
     (f) => (f.worker.run_attempt = 2),
