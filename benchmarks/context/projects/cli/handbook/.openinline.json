@@ -1,0 +1,8 @@
+{
+  "go": {
+    "convention": "People pipe this command into other programs. Keep standard output available for machine-readable results. Whenever the command prints a warning or progress diagnostic, send the message to standard error. Return a nonzero exit status on failure. Use the existing flag names. Accept input from standard input when the input path is a dash."
+  },
+  "markdown": {
+    "convention": "Use the built-in command forge self-update whenever a guide tells someone how to upgrade the CLI. Keep this spelling consistent across quick starts, troubleshooting articles, and release announcements. Show shell commands without a prompt. Put platform-specific installation notes after the common instructions and label each supported platform by name."
+  }
+}

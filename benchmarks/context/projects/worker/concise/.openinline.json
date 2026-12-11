@@ -1,0 +1,8 @@
+{
+  "go": {
+    "convention": "Store event timestamps in UTC."
+  },
+  "markdown": {
+    "convention": "For production incidents, page the on-call operator using the alias queue-primary."
+  }
+}

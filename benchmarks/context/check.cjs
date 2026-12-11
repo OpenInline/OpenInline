@@ -5,6 +5,20 @@ const { windowFor, promptFor } = require("../../out/fim");
 const { corpus, distant, transfer, replication } = require("./cases.cjs");
 const { build, extraPrompt, summaryPrompt, short } = require("./prompts.cjs");
 const intent = require("./intent.json");
+const issueField = require("./issue-field.cjs");
+const issues = issueField.cases();
+assert.equal(new Set(issues.map((r) => r.id)).size, 48);
+for (const r of issues) {
+  const baseline = issueField.request(r, "base").prompt;
+  for (const arm of issueField.arms.slice(1)) {
+    const prompt = issueField.request(r, arm).prompt;
+    assert.equal(prompt === baseline, r.group === "control");
+    if (r.group !== "control") {
+      assert.equal(prompt.includes("-<number>"), arm === "format");
+      assert.equal(prompt.includes("-179"), arm === "concrete");
+    }
+  }
+}
 const distantRows = distant();
 function paired(rows) {
   assert.equal(rows.length, 48);
@@ -153,4 +167,15 @@ for (const row of table("results.tsv")) {
     );
   }
 }
+
+const projectProfiles = require("./profiles.cjs");
+for (const r of projectProfiles.boundaries()) {
+  const { gap, prompt } = projectProfiles.request(r, "base");
+  for (const arm of projectProfiles.arms.slice(1)) {
+    const guided = projectProfiles.request(r, arm);
+    assert.deepEqual(guided.gap, gap);
+    assert.notEqual(guided.prompt, prompt);
+  }
+}
+
 console.log("Context benchmark checks passed.");

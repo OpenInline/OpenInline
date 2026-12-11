@@ -31,6 +31,63 @@ for suite in guided stress; do
 done
 ```
 
+## Automatic project guidance
+
+We replayed 188 gaps per model with no one-time instruction. Both Qwen2.5-Coder checkpoints ran locally in oMLX (1.5B 8-bit and 7B 4-bit). Each of the 48 convention-sensitive cases had a rule that resolved an ambiguity. The other 140 were ordinary gaps from the existing corpus. Every ordinary Go file received the same UTC rule. Every ordinary Markdown file received the same OPS issue convention, the example `Issue: OPS-179`, or both. Across 1,088 warm requests there were no timeouts.
+
+| Cases | Model | No guidance | Convention | Example | Both |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Convention-sensitive Go (24) | 1.5B / 7B | 3 / 4 | 15 / 16 | — | — |
+| Convention-sensitive Markdown (24) | 1.5B / 7B | 0 / 3 | 7 / 9 | 7 / 10 | 13 / 15 |
+| Ordinary Go (80) | 1.5B / 7B | 38 / 39 | 37 / 38 | — | — |
+| Ordinary Markdown (60) | 1.5B / 7B | 40 / 42 | 37 / 42 | 35 / 43 | 36 / 43 |
+
+Counts are reference matches except for ordinary Markdown, which includes usable alternatives. New Markdown alternatives were reviewed without their model or strategy labels. On the 24 formatting cases, 1.5B copied the example’s exact sample value on 17 requests with the example alone and 11 with both. On 7B those counts were 10 and 4. The sample value was always different from the intended value.
+
+The median paired change on ordinary gaps was under 1 ms in magnitude for a convention alone. Adding both Markdown fields cost 1.4 ms on 1.5B and 9.3 ms on 7B. These timings include generation and stopping. They exclude editor debounce, rendering and reading a configuration file. Each variant ran once per gap, so tail timings are descriptive.
+
+Keep ordinary autocomplete unchanged for now. The results support trying per-field Markdown guidance, for example applying an issue convention only after an `Issue:` label. This benchmark did not test a relevance detector. See the [full results](automatic.tsv) for paired gains, losses and latency. Run the `automatic` suite with the reconstructed Go input described [below](#reproduce).
+
+### Project-wide conventions
+
+Three [example project files](projects/README.md) define conventions for an HTTP API, a command-line tool and a queue worker. We compared a concise rule (30–82 characters per language) with an expanded explanation of the same policy (201–223). We also simulated a handbook that adds adjacent policies (338–382 characters per language). The real extension rejects the handbook files because a field exceeds 240 characters. Only the benchmark injected their contents. A Markdown example or one-time instruction would introduce another variable, so we omitted both.
+
+These are warm, paired Qwen2.5-Coder requests on oMLX. Each cell lists 1.5B 8-bit / 7B 4-bit. We replayed the same gap once per arm, rotating the arm order. Go scoring compares the filled file after gofmt. Markdown scoring uses the expected completion, with usable alternatives also counted on the ordinary set. New alternatives were reviewed without model or arm labels. This measures prompt effects, excluding editor debounce, configuration reads and rendering.
+
+| Cases per model | None | Concise | Expanded | Simulated handbook |
+| --- | ---: | ---: | ---: | ---: |
+| Matching Go (24) | 16 / 10 | 24 / 24 | 24 / 24 | 24 / 24 |
+| Matching Markdown (24) | 0 / 0 | 20 / 16 | 20 / 15 | 20 / 16 |
+| Ordinary Go (80) | 38 / 39 | 37 / 38 | 37 / 39 | 37 / 39 |
+| Ordinary Markdown (60) | 40 / 42 | 37 / 42 | 32 / 44 | 33 / 44 |
+| Local exception, Go (9) | 5 / 8 | 5 / 7 | 3 / 5 | 6 / 7 |
+| Local exception, Markdown (9) | 3 / 3 | 4 / 3 | 4 / 4 | 4 / 4 |
+
+The matching cases reuse three policies across eight task names per language. They test whether a model can apply a project rule and often supply the missing term directly. The ordinary cases use the existing public Go and Markdown corpus, with one project assigned to each gap in rotation within its language. A separate set probes 18 exceptions where the surrounding code or prose establishes the answer. For a successful dry run, the runbook explicitly said to post results to `queue-testing`. Both models supplied that channel unaided. With any version of the production paging convention, both supplied `queue-primary` instead.
+
+Across ordinary gaps, the concise rules changed paired median latency by +0.2 to +2.0 ms depending on language and model. Expanded rules added +1.2 to +5.2 ms and simulated handbooks +2.2 to +10.8 ms. All 1,648 requests completed. The longer files changed wording and, in the handbook arm, introduced extra policies, so this is a comparison of writing styles rather than a pure token-length experiment.
+
+Use a short rule for an intentional guided completion. These results do not support enabling project-wide guidance on every keystroke or lifting the field limit. See the [per-project scores, gains, losses and timings](profiles.tsv). To reproduce the ordinary and matching cases, run the `profiles` suite with the reconstructed Go snapshot as described [below](#reproduce). The `profilesBoundary` suite requires no snapshot.
+
+### Issue fields
+
+A narrower follow-up applied guidance only at an empty Markdown `Issue:` field. We tested plain labels, bullets, bold labels and lowercase labels. Six ticket numbers and three project keys appeared across four templates, including fields with an earlier issue or unrelated build number nearby. All four variants ran on both models, for 384 warm requests.
+
+| Result (1.5B / 7B) | No guidance | Convention only | Convention + format | Convention + concrete example |
+| --- | ---: | ---: | ---: | ---: |
+| Correct ID when the ticket was given (24) | 0 / 0 | 1 / 10 | 17 / 10 | 3 / 8 |
+| No suggestion when the ticket was unknown (12) | 6 / 12 | 8 / 8 | 0 / 0 | 0 / 0 |
+
+With an unknown ticket, both models echoed the literal `<number>` placeholder on all 12 format-example requests. With a known ticket, the concrete example’s number appeared in 20 of 24 outputs on 1.5B and 11 on 7B. The trigger left all 12 off-label prompts and completions unchanged on each model. These controls included only an owner field and unfinished prose. They do not establish that a line-based trigger handles code fences or other Markdown structures.
+
+A format example helped 1.5B when the number was known. On 7B it added no exact matches over the convention alone. An empty field by itself is insufficient evidence to offer an ID. We have not enabled automatic issue formatting in the extension.
+
+See [per-group results and timings](issue-field.tsv). In that table, `exact` counts nonempty reference matches. Use `empty` to evaluate abstention. The `sample` and `placeholder` columns count outputs containing the example number or literal placeholder. To replay these synthetic cases after building the extension, run:
+
+```sh
+node benchmarks/context/run.cjs http://127.0.0.1:8000/v1 "$MODEL" issueField > "$OUT/issue-field.jsonl"
+```
+
 ## Ordinary autocomplete
 
 The Go columns count matches after formatting out of 80. The Markdown columns count usable suggestions out of 60, including alternatives. Each model saw the same gaps. The first row uses the normal current-file prompt.

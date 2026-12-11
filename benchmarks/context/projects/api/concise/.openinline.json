@@ -1,0 +1,8 @@
+{
+  "go": {
+    "convention": "Wrap returned errors with %w so callers can inspect the cause."
+  },
+  "markdown": {
+    "convention": "Call the customer-facing API credential an access token."
+  }
+}
