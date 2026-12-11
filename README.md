@@ -49,15 +49,15 @@ code --install-extension nick-rose-gh.openinline --pre-release
 
 ## Performance
 
-We tested three Apache 2.0 base models with OpenInline 0.2.0 on 512 Go gaps from 119 repositories. All ran at 8-bit precision on oMLX with an M5 Ultra Mac Studio and 256 GB of memory.
+We timed eight MLX checkpoints on 512 Go gaps from 119 repositories. On 107 of those gaps, we also checked correctness, accepting alternative implementations that passed the applicable tests. These are warm requests on an M5 Ultra Mac Studio running oMLX.
 
-| Model | Median | p95 | Matched after `gofmt` |
+| Qwen2.5-Coder | Correct on 107 | Correct within 250 ms | Median completion |
 | --- | ---: | ---: | ---: |
-| Qwen 1.5B | 161.3 ms | 487.5 ms | 239/512 |
-| Qwen 7B | 311.7 ms | 1080.5 ms | 273/512 |
-| Granite 3B | 287.4 ms | 1001.0 ms | 209/512 |
+| 1.5B 8-bit | 48 | 44 | 158 ms |
+| 7B 4-bit | 56 | 15 | 271 ms |
+| 14B 4-bit | 63 | 2 | 456 ms |
 
-Qwen 1.5B returned 236 matches within 250 ms, compared with 96 for 7B. Timings exclude prompt construction and rendering. [VS Code, rapid typing, llama.cpp and memory results](https://docs.openinline.dev/performance/results/#base-model-comparison)
+The 1.5B model delivered the most correct suggestions within 250 ms. Timings exclude editor debounce and rendering. [Compare the eight checkpoints](https://docs.openinline.dev/performance/results/#go-correctness-and-latency) or [see how OpenInline, Continue, Twinny and llama.vscode performed in VS Code](https://docs.openinline.dev/performance/extensions/).
 
 To [measure your setup](https://docs.openinline.dev/performance/), enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**.
 

@@ -1,5 +1,34 @@
 # Published Go results
 
+## Go correctness and latency
+
+For the OpenInline 0.4.0 preview, we timed eight MLX checkpoints on the same 512 Go gaps using oMLX 0.8.5 on an M5 Ultra Mac Studio. The frozen correctness suite grades 107 of those gaps. It accepts reference matches and alternative implementations that pass the applicable checks.
+
+| Checkpoint | Confirmed correct / 107 | Inconclusive | Correct within 250 ms / 107 | Median / p95 on 512 requests | Peak server memory |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder 1.5B Q8 | 48 | 0 | 44 | 158.3 / 457.2 ms | 3.32 GB |
+| Qwen2.5-Coder 7B Q4 | 56 | 0 | 15 | 271.3 / 676.7 ms | 5.95 GB |
+| Qwen2.5-Coder 14B Q4 | 63 | 0 | 2 | 456.4 / 1001.8 ms | 10.06 GB |
+| Qwen3.5 Base 4B Q6 | 32 | 0 | 28 | 190.5 / 506.5 ms | 5.89 GB |
+| Qwen3.5 Base 9B Q4 | 35 | 0 | 12 | 262.0 / 487.1 ms | 7.58 GB |
+| Mellum 4B Base Q4 | 44 | 4 | 36 | 205.5 / 680.8 ms | 4.49 GB |
+| Mellum 4B DPO All Q8 | 45 | 4 | 30 | 208.4 / 890.2 ms | 6.49 GB |
+| Seed-Coder 8B Base mixed 3/4-bit | 48 | 2 | 14 | 306.0 / 880.3 ms | 5.49 GB |
+
+The 1.5B checkpoint delivered the most correct suggestions within 250 ms. Mellum 4B Base came closest with 36. Qwen2.5-Coder 14B scored highest overall and used 10.06 GB of server memory. Timings include empty suggestions and exclude editor debounce and rendering. Peak memory is the sampled oMLX process footprint in decimal GB.
+
+The full comparison lists inconclusive grades separately and compares all eight checkpoints on the 98 gaps with a verdict for every model. [Eight-model results, memory and per-request data](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/heldout/behavior/model-comparison.md) · [Frozen suite and replay instructions](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/heldout/behavior/README.md)
+
+The [four-extension VS Code replay](extensions.md) measures the provider callback with the 1.5B checkpoint. It adds editor-side work to the direct model timing above.
+
+### Short algorithmic Go tasks
+
+On a separate HumanEval-X replay, 146 of 164 one-line gaps passed the reference and negative controls. Qwen2.5-Coder 7B 4-bit passed 139 of those 146, ahead of 14B 4-bit (134) and 1.5B 8-bit (131, with one inconclusive grade). On the repository gaps above, 14B led instead. The shorter tasks have different prompts and assertions, and public training exposure is possible. [Functional results and per-case verdicts](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/go-functional/results.md)
+
+### Guided requests
+
+On 24 Go gaps designed to have two plausible completions, a one-time instruction increased reference matches from 3 to 12 with 1.5B and from 4 to 18 with 7B. On 24 Markdown formatting gaps, both models matched 17 with an instruction, a relevant convention and a different example value. Unrelated or conflicting rules could reduce accuracy. OpenInline reads project guidance only for an explicit guided request. [Configure guided suggestions](../configuration/index.md) · [Context, file-summary and project-convention experiments](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/context/README.md)
+
 ## OpenInline 0.2.0 preview
 
 We tested on an M5 Ultra Mac Studio with 256 GB of memory. A match means the edited file and original agree after `gofmt`. For BF16, Q8 and Q4, see the [0.1.1 comparison](#openinline-011-preview).

@@ -55,7 +55,14 @@ exports.run = async () => {
   await once(server, "listening");
   try {
     const cfg = vs.workspace.getConfiguration("openInline");
-    await cfg.update("endpoint", "http://127.0.0.1:" + server.address().port + "/v1", true);
+    const live = process.env.OPENINLINE_LIVE_PORT;
+    if (live) assert.match(live, /^[1-9][0-9]{0,4}$/);
+    await cfg.update(
+      "endpoint",
+      "http://127.0.0.1:" + (live || server.address().port) + "/v1",
+      true,
+    );
+    if (live) await cfg.update("model", process.env.OPENINLINE_LIVE_MODEL || "coder", true);
     const doc = await vs.workspace.openTextDocument(vs.Uri.joinPath(folder, "sum.go"));
     const editor = await vs.window.showTextDocument(doc);
     const { publisher, name } = require("../../package.json");
@@ -89,13 +96,6 @@ exports.run = async () => {
       await cmd("deleteLeft");
       await cmd("type", { text: "+" });
     }
-    const live = process.env.OPENINLINE_LIVE_PORT;
-    if (live) {
-      assert.match(live, /^[1-9][0-9]{0,4}$/);
-      await cfg.update("model", process.env.OPENINLINE_LIVE_MODEL || "coder", true);
-      await cfg.update("endpoint", "http://127.0.0.1:" + live + "/v1", true);
-      await sleep(200);
-    }
     await typeLast();
     if (live)
       await until(() => /offered [1-9]/.test(extension.exports.metrics()), "live model offer");
@@ -119,8 +119,12 @@ exports.run = async () => {
     await until(() => doc.getText() === original, "undo");
     if (live) {
       console.log("Live model passed visible suggestion, Tab acceptance and undo.");
+      // Undo can schedule a suggestion while these two settings are being switched.
+      await cfg.update("enabled", false, true);
+      await until(() => extension.exports.status() === "Disabled", "pause before endpoint change");
       await cfg.update("endpoint", "http://127.0.0.1:" + server.address().port + "/v1", true);
       await cfg.update("model", "smoke", true);
+      await cfg.update("enabled", true, true);
     }
     // A deliberately long result exercises VS Code's real partial-accept path.
     await cmd("editor.action.inlineSuggest.hide");

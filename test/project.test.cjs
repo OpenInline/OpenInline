@@ -60,6 +60,9 @@ test("invalid project files never supply partial settings, instructions or contr
     "\t",
     "<|fim_suffix|>",
     "<fim_middle>",
+    "<[fim-middle]>",
+    "<[end▁of▁sentence]>",
+    "</s>",
     "<!--",
     "-->",
   ]) {

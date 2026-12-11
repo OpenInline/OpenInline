@@ -1,5 +1,7 @@
 # Go completion benchmarks
 
+Use the [Go functional suite](go-functional/README.md) to score alternative implementations with executable tests. For repository gaps, all 512 requests contribute to performance measurements and 107 belong to the [frozen Go correctness suite](heldout/behavior/README.md). The [eight-checkpoint comparison](heldout/behavior/model-comparison.md) reports correct suggestions, latency and peak memory. The [VS Code comparison](https://docs.openinline.dev/performance/extensions/) uses the same gaps with four extensions. See the [per-gap provider records](heldout/editor/per-gap.tsv) and [request totals](heldout/editor/summary.json). Historical reference-match counts below measure reconstruction of the original code.
+
 See the [0.4.0 context experiments](context/README.md) for one-time hints, file outlines and cached summaries.
 
 See [Markdown model comparisons](markdown/qwen7.md) and [switching between Go and Markdown](markdown/switching.md) for writing tasks.
@@ -79,7 +81,7 @@ python3 -m venv "$DATA/venv"
 node -p 'require("./result.json").summary'
 ```
 
-The [extractor](heldout/reconstruct.py) verifies both Parquet checksums and the original file hashes. The [runner](heldout/run.cjs) sends only the benchmark prompts to a loopback endpoint. Set `OPENINLINE_BENCH_KEY` if needed. It uses the extension’s prompt construction, streaming and stopping code. Timing starts after prompt construction and ends when the server finishes or OpenInline stops the stream. It excludes initial model loading, editor scheduling, definition lookup and grading. Percentiles use nearest rank. The runner never executes a suggestion.
+The [extractor](heldout/reconstruct.py) verifies both Parquet checksums and the original file hashes. The [runner](heldout/run.cjs) sends only the benchmark prompts to a loopback endpoint. Set `OPENINLINE_BENCH_KEY` if needed. It uses the extension’s prompt construction, streaming and stopping code. Timing starts after prompt construction and ends when the server finishes or OpenInline stops the stream. It excludes initial model loading, editor scheduling, definition lookup and grading. Percentiles use nearest rank. The default run checks formatting with `gofmt`. The optional behavioral grader compiles candidate code and runs eligible tests in WebAssembly.
 
 ## VS Code provider replay
 

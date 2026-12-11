@@ -58,6 +58,23 @@ Compared with 1.5B, 7B 4-bit improved 15 examples and regressed on eight. It gai
 
 An exact answer or an alternative that fit without edits counted as usable. One AI reviewer assessed the alternatives in context. These scores are subjective and do not measure user acceptance. Both 7B models occasionally invented details. Check facts and numbers before accepting a suggestion.
 
+### Other MLX checkpoints
+
+A separate warm model replay used 60 gaps in documentation, notes and reports with the same 24-token limit. Each checkpoint ran once per gap on the M5 Ultra. Usable suggestions include exact answers and alternatives reviewed for fit and factual consistency. The timing includes empty responses and excludes the editor.
+
+| Checkpoint | Exact / 60 | Usable / 60 | Median / p95 |
+| --- | ---: | ---: | ---: |
+| Qwen2.5-Coder 1.5B 8-bit | 22 | 40 | 86 / 89 ms |
+| Qwen2.5-Coder 7B 4-bit | 24 | 42 | 110 / 145 ms |
+| Qwen2.5-Coder 14B 4-bit | 27 | 42 | 162 / 272 ms |
+| Qwen3.5 Base 4B 6-bit | 16 | 26 | 49 / 138 ms |
+| Qwen3.5 Base 9B 4-bit | 15 | 29 | 58 / 147 ms |
+| Seed-Coder Base 8B mixed 3/4-bit | 23 | 34 | 134 / 146 ms |
+| Mellum Base 4B 4-bit | 21 | 29 | 103 / 112 ms |
+| Mellum DPO All 4B 8-bit | 23 | 34 | 47 / 127 ms |
+
+Qwen2.5-Coder 14B matched three more references than 7B, but both produced 42 usable suggestions. Mellum DPO had the shortest median and eight fewer usable suggestions than 7B. These timings span separate runs. [Per-gap grades and timings](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/model-comparison.tsv) · [Exact model revisions](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/heldout/behavior/model-comparison.md#checkpoints)
+
 ## How long should a suggestion be?
 
 Start with the default 24 tokens. With 7B 4-bit, raising the limit to 32, 48, 96 or 128 returned the same text on all 120 examples. For longer commands and repeated passages, try 48 tokens. On 12 examples written to test longer insertions, exact matches rose from 5 at 24 tokens to 9 at 32 and 10 at 48. Higher limits added no matches.

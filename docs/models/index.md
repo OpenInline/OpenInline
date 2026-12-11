@@ -8,7 +8,7 @@ A **base model** is a pretrained model that hasn’t been tuned to follow instru
 
 For fast Go suggestions, start with **Qwen2.5-Coder 1.5B Base**. Use [8-bit MLX with oMLX](../providers/omlx.md) or [Q8_0 GGUF with llama.cpp](../providers/llama-cpp.md). Both use the default `qwen` template.
 
-If you can wait longer for a suggestion, try [Qwen2.5-Coder 7B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit). In our [VS Code replay](../performance/results.md#in-vs-code), it matched 110 of 158 Go references after formatting, compared with 89 for 1.5B. Median latency rose from 164 to 296 ms. [Compare peak memory](../performance/results.md#model-memory) before downloading.
+For higher Go correctness on oMLX, try Qwen2.5-Coder 7B Base 4-bit. It passed 56 of 107 repository gaps against 48 for 1.5B, with median completion latency rising from 158 to 271 ms. The 14B 4-bit checkpoint passed 63, with a 456 ms median. [Compare all eight checkpoints](../performance/results.md#go-correctness-and-latency).
 
 For [IBM Granite 3B Code Base](https://huggingface.co/mlx-community/granite-3b-code-base-8bit), select `starcoder` and consider `openInline.context` set to `compact`. The default preset exceeded the model’s 2,048-token window on [three editor cases](../performance/results.md#in-vs-code).
 

@@ -18,7 +18,7 @@ No. Your server loads and runs the model. **OpenInline: Select Model** lists the
 
 In our Go tests with 8-bit models, oMLX peaked at **3.27 GB** for Qwen2.5-Coder 1.5B Base and **9.68 GB** for Qwen2.5-Coder 7B Base. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
 
-[Compare disk space and memory for oMLX and llama.cpp](providers/index.md#how-much-memory-do-i-need) or [see the full Go benchmarks for additional models](performance/results.md#base-model-comparison).
+[Compare disk space and memory for oMLX and llama.cpp](providers/index.md#how-much-memory-do-i-need) or [see the full Go benchmarks for additional models](performance/results.md#go-correctness-and-latency).
 
 ## Servers and models
 

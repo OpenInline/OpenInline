@@ -1,0 +1,165 @@
+case	reference	negative	eligible
+0	testsPassed	testsFailed	1
+1	testsPassed	testsFailed	1
+2	buildFailed		0
+3	testsPassed	testsFailed	1
+4	buildFailed		0
+5	testsPassed	testsFailed	1
+6	testsPassed	testsFailed	1
+7	testsPassed	testsFailed	1
+8	testsPassed	testsFailed	1
+9	testsPassed	testsFailed	1
+10	testsPassed	testsFailed	1
+11	testsPassed	testsFailed	1
+12	testsPassed	testsFailed	1
+13	testsPassed	testsFailed	1
+14	testsPassed	testsFailed	1
+15	testsPassed	testsFailed	1
+16	testsPassed	testsFailed	1
+17	buildFailed		0
+18	testsPassed	testsFailed	1
+19	testsPassed	testsFailed	1
+20	buildFailed		0
+21	testsPassed	testsFailed	1
+22	testsPassed	testsFailed	1
+23	testsPassed	testsFailed	1
+24	testsPassed	testsFailed	1
+25	testsPassed	testsFailed	1
+26	testsPassed	testsFailed	1
+27	buildFailed		0
+28	testsPassed	testsFailed	1
+29	testsPassed	testsFailed	1
+30	testsPassed	testsFailed	1
+31	testsPassed	testsFailed	1
+32	testsPassed	testsFailed	1
+33	testsPassed	testsFailed	1
+34	testsPassed	testsFailed	1
+35	testsPassed	testsFailed	1
+36	testsPassed	testsFailed	1
+37	testsPassed	testsFailed	1
+38	buildFailed		0
+39	testsPassed	testsFailed	1
+40	testsPassed	testsFailed	1
+41	testsPassed	testsFailed	1
+42	testsPassed	testsFailed	1
+43	testsPassed	testsFailed	1
+44	buildFailed		0
+45	testsPassed	testsFailed	1
+46	testsPassed	testsFailed	1
+47	testsPassed	testsFailed	1
+48	testsPassed	testsFailed	1
+49	testsPassed	testsFailed	1
+50	unverified		0
+51	testsPassed	testsFailed	1
+52	testsPassed	testsFailed	1
+53	testsPassed	testsFailed	1
+54	testsPassed	testsFailed	1
+55	testsPassed	testsFailed	1
+56	testsPassed	testsFailed	1
+57	testsPassed	testsFailed	1
+58	testsPassed	testsFailed	1
+59	buildFailed		0
+60	testsPassed	testsFailed	1
+61	testsPassed	testsFailed	1
+62	testsPassed	testsFailed	1
+63	testsPassed	testsFailed	1
+64	testsPassed	testsFailed	1
+65	buildFailed		0
+66	testsPassed	testsFailed	1
+67	testsPassed	testsFailed	1
+68	testsPassed	testsFailed	1
+69	testsPassed	testsFailed	1
+70	testsPassed	testsFailed	1
+71	testsPassed	testsFailed	1
+72	testsPassed	testsFailed	1
+73	testsPassed	testsFailed	1
+74	testsPassed	testsFailed	1
+75	buildFailed		0
+76	testsPassed	testsFailed	1
+77	testsPassed	testsFailed	1
+78	testsPassed	testsFailed	1
+79	testsPassed	testsFailed	1
+80	testsPassed	testsFailed	1
+81	testsPassed	testsPassed	0
+82	testsPassed	testsFailed	1
+83	testsPassed	testsFailed	1
+84	testsPassed	testsFailed	1
+85	testsPassed	testsFailed	1
+86	testsPassed	testsFailed	1
+87	testsPassed	testsFailed	1
+88	testsPassed	testsFailed	1
+89	testsPassed	testsFailed	1
+90	buildFailed		0
+91	testsPassed	testsFailed	1
+92	testsPassed	testsFailed	1
+93	testsPassed	testsFailed	1
+94	testsPassed	testsFailed	1
+95	testsFailed		0
+96	testsPassed	testsFailed	1
+97	testsPassed	testsFailed	1
+98	testsPassed	testsFailed	1
+99	testsPassed	testsFailed	1
+100	testsPassed	testsFailed	1
+101	testsPassed	testsFailed	1
+102	testsPassed	testsFailed	1
+103	testsPassed	testsFailed	1
+104	testsPassed	testsFailed	1
+105	testsPassed	testsFailed	1
+106	testsPassed	testsFailed	1
+107	testsPassed	testsFailed	1
+108	buildFailed		0
+109	testsPassed	testsFailed	1
+110	testsPassed	testsFailed	1
+111	testsPassed	testsFailed	1
+112	testsPassed	testsFailed	1
+113	testsPassed	testsFailed	1
+114	testsPassed	testsFailed	1
+115	testsPassed	testsFailed	1
+116	testsPassed	testsFailed	1
+117	testsPassed	testsFailed	1
+118	testsPassed	testsFailed	1
+119	testsPassed	testsFailed	1
+120	testsPassed	testsFailed	1
+121	testsPassed	testsFailed	1
+122	testsPassed	testsFailed	1
+123	testsPassed	testsFailed	1
+124	testsPassed	testsFailed	1
+125	testsPassed	testsFailed	1
+126	testsPassed	testsFailed	1
+127	testsPassed	testsPassed	0
+128	testsPassed	testsFailed	1
+129	testsPassed	testsFailed	1
+130	testsPassed	testsFailed	1
+131	testsPassed	testsFailed	1
+132	testsPassed	testsFailed	1
+133	testsPassed	testsFailed	1
+134	testsPassed	testsFailed	1
+135	testsPassed	testsFailed	1
+136	testsPassed	testsFailed	1
+137	testsPassed	testsFailed	1
+138	testsPassed	testsFailed	1
+139	testsPassed	testsFailed	1
+140	testsPassed	testsFailed	1
+141	testsPassed	testsFailed	1
+142	testsPassed	testsFailed	1
+143	testsPassed	testsFailed	1
+144	testsPassed	testsFailed	1
+145	testsPassed	testsFailed	1
+146	testsPassed	testsFailed	1
+147	testsPassed	testsFailed	1
+148	testsPassed	testsFailed	1
+149	testsPassed	testsFailed	1
+150	testsPassed	testsFailed	1
+151	buildFailed		0
+152	testsPassed	testsFailed	1
+153	testsPassed	testsFailed	1
+154	testsPassed	testsFailed	1
+155	testsPassed	testsFailed	1
+156	testsPassed	testsFailed	1
+157	testsPassed	testsFailed	1
+158	testsPassed	testsFailed	1
+159	testsPassed	testsFailed	1
+160	testsPassed	testsFailed	1
+161	testsPassed	testsFailed	1
+162	buildFailed		0
+163	testsPassed	testsFailed	1

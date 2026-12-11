@@ -34,6 +34,8 @@ test("reject multiline text, model delimiters and HTML comment escapes", () => {
     );
   }
   assert.equal(validateGuidance("a".repeat(240)), undefined);
+  assert.equal(validateGuidance("🐹".repeat(240)), undefined);
+  assert.ok(validateGuidance("🐹".repeat(241)));
 });
 test("guided benchmark pairs preserve the gap and use different example values", () => {
   const rows = stressCases();

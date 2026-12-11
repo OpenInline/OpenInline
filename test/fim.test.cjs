@@ -30,6 +30,19 @@ test("avoids repeated indentation, suffixes, stop tokens and duplicate closing b
   assert.equal(finish({ left: "len(", right: ")\n" }, "list()"), "list()");
   assert.equal(finish({ left: "", right: "" }, "\treturn a + b\n}"), "\treturn a + b\n}");
 });
+test("stop before Seed-Coder FIM and sentence markers", () => {
+  const gap = { left: "return ", right: "" };
+  for (const marker of [
+    "<[fim-prefix]>",
+    "<[fim-suffix]>",
+    "<[fim-middle]>",
+    "<[end▁of▁sentence]>",
+  ]) {
+    assert.equal(finish(gap, "value" + marker + "extra"), "value");
+    assert.equal(boundary(gap, "value" + marker), true);
+  }
+});
+
 test("ignore non-code braces and allow the final brace at EOF", () => {
   const gap = { left: "func f() int {\n\treturn a +", right: "" };
   assert.equal(braceDepth('/* } */ { "\\"}" // }\n \x60}\x60 \x27}\x27'), 1);

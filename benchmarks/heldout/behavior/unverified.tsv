@@ -1,0 +1,52 @@
+gap	blocker	next_evidence_needed
+4	Unspecified behavior	A visual acceptance criterion for the fallback palette when theme colors cannot be blended.
+41	Package unavailable	A buildable event/provider fixture to exercise missing, malformed and valid pull-request metadata.
+47	Package unavailable	A buildable store and a recording client to check Redis scores and persisted workflow entries.
+54	Integration fixture	A stream context and log recorder that exercise the parser's error path.
+63	Unspecified behavior	A release-manifest requirement establishing which search tags consumers depend on.
+68	Unspecified behavior	A requirement for the golden-file update diagnostic. Comparing the written file would miss this difference.
+73	Integration fixture	A recording routes handler to observe the default route after deleting the last service.
+76	Lifecycle or timing	A controllable clock and a shutdown signal to measure retry scheduling without waiting in real time.
+79	Package unavailable	A buildable sender and a captured outbound request to verify the status field on the wire.
+81	Integration fixture	A recorded provider response and a filesystem fixture for the generated configuration file and its access mode.
+96	Unspecified behavior	An observable requirement for the bundle-discovery progress message.
+101	Unspecified behavior	A CLI-output contract for the workflow creation preview.
+103	Package unavailable	The isolated namespace/name expression has checks, but the pinned controller package did not build in the recorded runs.
+125	Unspecified behavior	A contract for which details a rejected metric must log.
+131	Integration fixture	A request-handler fixture with a recording transaction and independent cases for conflicting query and batch options.
+147	Integration fixture	Admission review payloads and captured HTTP responses that distinguish the affected response fields.
+152	Package unavailable	A buildable Kubernetes scheme with the intended resource versions and registrations.
+157	Package unavailable	A buildable Dagger runtime fixture with deliberately different source fields.
+183	Unspecified behavior	An authoritative list of required CLI flags, aliases and help text for the generated help.
+195	Integration fixture	An isolated CLI startup harness that can observe flag aliases, defaults and binding without sharing global flag state.
+197	Package unavailable	The empty-provider branch has an isolated check. Its pinned client package did not build in the recorded runs.
+204	Package unavailable	A buildable rules package and mixed matching and nonmatching alert and recording rules.
+207	Unspecified behavior	The original preallocates tag keys and then appends, emitting empty entries. An independent metric-naming contract must decide whether those entries are intentional.
+214	Lifecycle or timing	A fake Docker client that records Close on both successful copies and early returns.
+232	Package unavailable	A buildable Kubernetes-to-GraphQL error adapter and an independently specified extension code.
+235	Unspecified behavior	Both messages describe an empty result. There is no precise user-facing wording requirement for this fixture.
+250	Lifecycle or timing	An interleaving that checks the audio and video locks across publisher reset and a concurrent reader.
+280	Integration fixture	A Terraform schema round trip that distinguishes nil from an empty member list in persisted state.
+288	Integration fixture	A cassette rendering or state-transition fixture that distinguishes the supplied initial player state.
+311	Integration fixture	A render with real style defaults to determine whether an explicit new style changes a new row.
+317	Lifecycle or timing	A process-level exit and stderr harness with multiple queued errors and a controllable timeout.
+318	Package unavailable	A buildable Compose configuration and a resolved option set showing how environment values propagate.
+352	Lifecycle or timing	A Go benchmark lifecycle fixture that checks initialization before any sub-benchmark runs.
+363	Unspecified behavior	A requirement for the completion notice after a successful download. The downloader's return value alone cannot decide it.
+370	Lifecycle or timing	A deterministic cancellation while a stream delivery is pending, with the caller's expected return semantics.
+375	Unspecified behavior	Both implementations emit an internal RPC error. The diagnostic wording has no independently established requirement here.
+379	Integration fixture	A reachable encoding failure from the actual payload types. A synthetic failing encoder alone would not establish that callers can hit the branch.
+385	Package unavailable	A buildable gateway API fixture and a serialized parent reference to compare against API defaults.
+392	Integration fixture	A recording metrics exporter and trace sink to distinguish a request label from a span annotation.
+404	Unspecified behavior	A requirement that startup diagnostics include the monitor interval.
+408	Integration fixture	A complete dependency graph and generated output file to check extra emitted build dependencies.
+415	Integration fixture	A Caddy configuration load that exercises admin and storage defaults against observable settings.
+438	Integration fixture	A generated design-problem test program compiled and run against a representative operation sequence.
+452	Lifecycle or timing	A fake watcher, clock and shutdown channel that check polling frequency and termination.
+468	Unspecified behavior	A logging contract specifying newline and framing around the rendered box.
+470	Integration fixture	A provider schema round trip that exercises the identity and value returned from the repository factory.
+474	Integration fixture	A recording logging handler to validate severity routing, structured fields and output destination.
+480	Lifecycle or timing	A fake browser launcher and concurrent callers to observe startup and close behavior without launching a browser.
+484	Integration fixture	A handler fixture with signed, malformed and missing-subject tokens, captured responses and a test verifier.
+485	Integration fixture	A terminal renderer with fixed column widths, borders and wide characters to check horizontal clipping.
+487	Integration fixture	A fake assertion verifier and OIDC error recorder for missing assertions and verifier configurations.
