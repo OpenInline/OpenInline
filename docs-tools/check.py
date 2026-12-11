@@ -10,7 +10,7 @@ from jsonschema import Draft7Validator
 
 BASE = "https://docs.openinline.dev/"
 SITE = Path("site")
-REPO = "https://github.com/nick-rose-gh/OpenInline/edit/main/"
+REPO = "https://github.com/OpenInline/OpenInline/edit/main/"
 
 
 def require(condition, message):

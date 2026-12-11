@@ -1,7 +1,7 @@
 site_name: OpenInline
 site_url: https://docs.openinline.dev/
 site_description: Set up local inline code completion in VS Code with OpenInline, select a FIM server and tune Go context.
-repo_url: https://github.com/nick-rose-gh/OpenInline
+repo_url: https://github.com/OpenInline/OpenInline
 repo_name: GitHub
 edit_uri: edit/main/docs/
 strict: true

@@ -404,11 +404,11 @@
   "preview": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/nick-rose-gh/openinline.git"
+    "url": "https://github.com/OpenInline/OpenInline.git"
   },
   "homepage": "https://docs.openinline.dev/",
   "bugs": {
-    "url": "https://github.com/nick-rose-gh/openinline/issues"
+    "url": "https://github.com/OpenInline/OpenInline/issues"
   },
   "keywords": [
     "autocomplete",

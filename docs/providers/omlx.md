@@ -61,7 +61,7 @@ If this server mainly handles autocomplete, try **Burst Decode → Off** in oMLX
 | 1.5B 8-bit | 161 → 106 ms | 44 → 48 of 107 |
 | 7B 4-bit | 287 → 250 ms | 15 → 30 of 107 |
 
-Each model returned identical text in all three modes tested (Balanced, Light and Off), on 107 Go gaps and 24 additional-language gaps. For a server shared with chat or batch jobs, measure those workloads before changing its setting. [All timings and setup](https://github.com/nick-rose-gh/OpenInline/tree/main/benchmarks/preview-0.5#omlx-burst-decode)
+Each model returned identical text in all three modes tested (Balanced, Light and Off), on 107 Go gaps and 24 additional-language gaps. For a server shared with chat or batch jobs, measure those workloads before changing its setting. [All timings and setup](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.5#omlx-burst-decode)
 
 ## Speculative decoding
 

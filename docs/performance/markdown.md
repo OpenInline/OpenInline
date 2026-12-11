@@ -73,7 +73,7 @@ A separate warm model replay used 60 gaps in documentation, notes and reports wi
 | Mellum Base 4B 4-bit | 21 | 29 | 103 / 112 ms |
 | Mellum DPO All 4B 8-bit | 23 | 34 | 47 / 127 ms |
 
-Qwen2.5-Coder 14B matched three more references than 7B, but both produced 42 usable suggestions. Mellum DPO had the shortest median and eight fewer usable suggestions than 7B. These timings span separate runs. [Per-gap grades and timings](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/model-comparison.tsv) · [Exact model revisions](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/heldout/behavior/model-comparison.md#checkpoints)
+Qwen2.5-Coder 14B matched three more references than 7B, but both produced 42 usable suggestions. Mellum DPO had the shortest median and eight fewer usable suggestions than 7B. These timings span separate runs. [Per-gap grades and timings](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/model-comparison.tsv) · [Exact model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/heldout/behavior/model-comparison.md#checkpoints)
 
 ## How long should a suggestion be?
 
@@ -81,7 +81,7 @@ Start with the default 24 tokens. With 7B 4-bit, raising the limit to 32, 48, 96
 
 We also tried letting the model continue past the first sentence. At 128 tokens, P95 latency rose from 144 ms to 354 ms on the original set. Some suggestions repeated the surrounding text. The [revised stopping rules](../configuration/index.md#markdown) kept the 144 ms P95 and let suggestions continue past abbreviations such as `Dr.` and periods in fenced commands.
 
-In one command example, the model kept repeating flags. At 128 tokens OpenInline withheld the suggestion after 253 ms. The earlier build returned the repeated flags after 676 ms. See the [stopping trials](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/stopping.md) for examples and limitations.
+In one command example, the model kept repeating flags. At 128 tokens OpenInline withheld the suggestion after 253 ms. The earlier build returned the repeated flags after 676 ms. See the [stopping trials](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/stopping.md) for examples and limitations.
 
 ## Switching between Go and Markdown
 
@@ -108,4 +108,4 @@ These figures cover the oMLX process alone. Leave room for macOS, VS Code and ot
 
 We used a local OpenInline preview build, VS Code 1.148.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio with 256 GB of memory. We used responsive context, temperature zero, one request slot, ordinary decoding and no paged cache. Go had a 128-token limit. Markdown used 24 tokens except in the length and stopping trials. Provider timings include empty results and exclude tab activation and rendering. Memory is the sampled macOS physical footprint in decimal GB.
 
-See the [Markdown examples and scores](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/qwen7.md) and [switching measurements](https://github.com/nick-rose-gh/OpenInline/blob/main/benchmarks/markdown/switching.md) for checkpoint revisions, timings and methods.
+See the [Markdown examples and scores](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/qwen7.md) and [switching measurements](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/switching.md) for checkpoint revisions, timings and methods.

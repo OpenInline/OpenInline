@@ -4,7 +4,7 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 
 ## Follow one completion
 
-| Stage | Source in [src/](https://github.com/nick-rose-gh/OpenInline/tree/main/src) | Responsibility |
+| Stage | Source in [src/](https://github.com/OpenInline/OpenInline/tree/main/src) | Responsibility |
 | --- | --- | --- |
 | Activate | `extension.ts`, `runtime.ts`, `settings.ts`, `quickSettings.ts`, `power.ts` | Register providers and commands, read machine settings, manage the status bar, power checks and warm-up |
 | Check eligibility | `languages.ts`, `scope.ts`, `document.ts`, `context.ts` | Check file type, workspace boundaries, exclusions and size. Read the text near the cursor. |
@@ -22,6 +22,6 @@ The provider checks document versions and cancellation before returning a result
 1. Follow the [build and test checklist](../CONTRIBUTING.md#build-and-test) from a clean checkout. Python is only needed for the separate documentation workflow.
 2. Run `npm run build` after TypeScript edits. From the repository root in a POSIX shell, open a separate Extension Development Host with `code --extensionDevelopmentPath="$PWD"`. Open a trusted sample folder there.
 3. Exercise the changed command or suggestion with synthetic code. Reload the development window after rebuilding. Use **Developer: Show Running Extensions** to check activation.
-4. Add focused tests in [test/](https://github.com/nick-rose-gh/OpenInline/tree/main/test). Use the packaged editor test for cancellation, acceptance and dashboard behavior. Its default server is a local fixture.
+4. Add focused tests in [test/](https://github.com/OpenInline/OpenInline/tree/main/test). Use the packaged editor test for cancellation, acceptance and dashboard behavior. Its default server is a local fixture.
 
 Review the [contribution process](../CONTRIBUTING.md#pull-requests) before opening a pull request. Keep documentation builds separate using the [site guide](documentation.md).
