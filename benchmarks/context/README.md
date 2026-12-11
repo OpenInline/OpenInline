@@ -81,6 +81,41 @@ for suite in metadata marker; do
 done
 ```
 
+## Context outside the current window
+
+We added a declaration or heading only when it fell entirely outside the normal prompt. The pilot used 39 gaps per model. We compared no added context with a comment and a source excerpt. Each cell lists reference matches in that order.
+
+| Missing information | Gaps | 1.5B | 7B |
+| --- | ---: | ---: | ---: |
+| Enclosing Go function signature | 3 | 2 / 2 / 2 | 2 / 2 / 2 |
+| Go parameter or result types | 12 | 5 / 4 / 4 | 5 / 5 / 5 |
+| Go receiver type and other methods | 12 | 3 / 5 / 3 | 6 / 6 / 6 |
+| Markdown parent headings | 12 | 0 / 0 / 0 | 1 / 1 / 1 |
+
+We planned to expand a variant if it gained two matches on one model or improved both. Only receiver comments qualified. In one 1.5B case the extra information corrected a method name. In the other the model stopped after the expected line.
+
+On 70 additional gaps from 41 repositories, the gain disappeared. Receiver comments took 1.5B from 28 to 27 matches and 7B from 41 to 37. They added a median of 3.3 ms and 13.2 ms respectively to paired requests. We kept the normal prompt unchanged.
+
+The signature sample is too small to draw a conclusion. The Markdown gaps came from long OpenInline documents. Most missing headings were document titles. In one issue-reporting example, headings prompted 7B to suggest “exact steps to reproduce” instead of a dashboard link. Neither matched the original wording. Exact phrase matches alone say little about prose quality.
+
+### Method and replay
+
+The [Go helper](scope.go) uses Go’s parser on the file with a placeholder at the gap. It looks for the enclosing function, its receiver, other methods on that receiver and same-file types named in its parameters or results. It skips large declarations and can miss context in incomplete code. The [selector](scope.cjs) tracks active Markdown headings outside fenced code blocks and caps each excerpt at 768 characters. It orders gaps by a hash of the case ID and takes up to 12 per category, with one case per Go repository within each pilot category. No gap appears in both rounds.
+
+For Go, the source variant uses Qwen’s file separator with a virtual Go file. For Markdown, it prepends the headings directly. Comments use the language’s own syntax. All variants preserve the surrounding text. The 514 requests were made with the same model settings as the original experiments. Timings exclude extraction, which ran once before inference. This benchmark does not add a Go dependency to the extension.
+
+After the [reproduction setup](#reproduce), run these commands with Go installed and the pinned documentation revision available locally.
+
+```sh
+node benchmarks/context/check.cjs --go --scope < "$OUT/gaps.json"
+for suite in scope receiver; do
+  node benchmarks/context/run.cjs http://127.0.0.1:8000/v1 "$MODEL" "$suite" \
+    < "$OUT/gaps.json" > "$OUT/$suite.jsonl"
+done
+```
+
+See the [pilot](scope.tsv) and [receiver follow-up](receiver.tsv) for paired gains, losses and request latency.
+
 ## What a hint can change
 
 A single comment changed both models’ answer to the same Go prompt. For `return strings.▏(s, value)`, asking whether the string starts with the value produced `HasPrefix`. Asking whether it ends with the value produced `HasSuffix`. The comment was part of the prompt only.

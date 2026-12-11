@@ -65,8 +65,31 @@ for (const [arm, line] of Object.entries({
   assert.deepEqual(variant.gap, baseline.gap);
   assert.equal(variant.prompt.replace(line + "\n", ""), baseline.prompt);
 }
+const { headings, scopeCases, scopePrompt } = require("./scope.cjs");
+const doc = "# Guide\n## Old\n## Current\n~~~go\n# Ignored\n~~~\n### Visible\n";
+assert.deepEqual(headings(doc, "### Visible\n"), ["# Guide", "## Current"]);
+assert.deepEqual(headings(doc, doc), []);
+assert.deepEqual(scopePrompt(sampleFile, "note"), scopePrompt(sampleFile, "base"));
 if (process.argv.includes("--go")) {
   const go = JSON.parse(fs.readFileSync(0, "utf8"));
+  if (process.argv.includes("--scope")) {
+    const pilot = scopeCases(go),
+      follow = scopeCases(go, true);
+    assert.equal(pilot.length, 39);
+    assert.equal(follow.length, 70);
+    const all = [...pilot, ...follow];
+    assert.equal(new Set(all.map((r) => r.id)).size, all.length);
+    for (const r of all) {
+      assert(r.context.length > 0 && r.context.length <= 768);
+      assert(!r.context.includes("__gap__") && !r.context.includes("<|"));
+      const base = scopePrompt(r, "base");
+      for (const arm of ["note", "source"]) {
+        const next = scopePrompt(r, arm);
+        assert.deepEqual(next.gap, base.gap);
+        assert(next.prompt.length > base.prompt.length);
+      }
+    }
+  }
   if (process.argv.includes("--parent")) {
     const metadata = metadataCases(go);
     assert.equal(metadata.filter((r) => r.parent).length, 484);

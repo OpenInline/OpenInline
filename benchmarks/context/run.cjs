@@ -8,7 +8,10 @@ const { generate } = require("../../out/generation");
 const { corpus, distant, replication, transfer } = require("./cases.cjs");
 const { build, short, outline, extraPrompt, summaryPrompt } = require("./prompts.cjs");
 const { metadataCases, metadataPrompt } = require("./metadata.cjs");
+const { scopeCases, scopePrompt } = require("./scope.cjs");
 const suites = {
+  receiver: ["base", "note"],
+  scope: ["base", "note", "source"],
   marker: ["path"],
   metadata: ["base", "filename", "path", "plain", "comment", "package"],
   transfer: ["base", "comment", "evidence", "assisted"],
@@ -73,6 +76,7 @@ async function summarize(server, r, signal = AbortSignal.timeout(15000)) {
 }
 async function run() {
   const variants = suites[suite];
+  const scoped = suite === "scope" || suite === "receiver";
   const fileLabels = suite === "metadata" || suite === "marker";
   if (!url || !model || !Object.hasOwn(suites, suite))
     throw Error("Expected loopback URL, model ID and suite: " + Object.keys(suites).join(", "));
@@ -83,13 +87,15 @@ async function run() {
   else if (suite === "distant") rows = distant();
   else {
     const go = JSON.parse(fs.readFileSync(0, "utf8"));
-    rows = fileLabels ? metadataCases(go) : suite === "replication" ? replication(go) : corpus(go);
+    if (scoped) rows = scopeCases(go, suite === "receiver");
+    else if (fileLabels) rows = metadataCases(go);
+    else rows = suite === "replication" ? replication(go) : corpus(go);
     if (suite === "extended") rows.push(...distant());
   }
   const index = new Map(rows.map((r) => [r.id, r]));
   const summaries = new Map();
   await warmUp(server, model, AbortSignal.timeout(30000));
-  if (suite !== "intent" && suite !== "transfer" && !fileLabels) {
+  if (["corpus", "replication", "extended", "distant", "timing"].includes(suite)) {
     for (const r of rows) {
       const { summary, ms } = await summarize(server, r);
       summaries.set(r.id, summary);
@@ -153,11 +159,12 @@ async function run() {
       const variant =
         { intro: "outline", staleOutline: "outline", stale: "summary", cached: "summary" }[arm] ??
         arm;
-      const { prompt, gap } = fileLabels
-        ? metadataPrompt(r, arm)
-        : suite === "extended"
-          ? extraPrompt(r, arm, summary)
-          : build(r, variant, summary, opts);
+      let request;
+      if (scoped) request = scopePrompt(r, arm);
+      else if (fileLabels) request = metadataPrompt(r, arm);
+      else if (suite === "extended") request = extraPrompt(r, arm, summary);
+      else request = build(r, variant, summary, opts);
+      const { prompt, gap } = request;
       const signal = AbortSignal.timeout(3000);
       let text = "",
         first = null,
