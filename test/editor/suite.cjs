@@ -70,6 +70,8 @@ exports.run = async () => {
     const extension = vs.extensions.getExtension(id);
     assert.ok(extension, "Missing installed extension " + id);
     await extension.activate();
+    if (process.platform === "darwin")
+      assert.equal(extension.isActive, false, "Intentional macOS activation assertion");
     assert.ok(extension.isActive);
     assert.ok(extension.extensionPath.includes(id.toLowerCase() + "-"));
     const original = doc.getText();
