@@ -75,7 +75,7 @@ The input box shows when project guidance applies. Press ++enter++ without typin
 
 ## When to stop a suggestion
 
-Keep `openInline.multiline` on `auto` for suggestions that can span several statements. If a Go completion often adds an unwanted second statement, try `adaptive`.
+Keep `openInline.multiline` on `auto` for suggestions that can span several statements. Python stops after a complete indented return line in `auto` mode and preserves continued expressions. If a Go completion often adds an unwanted second statement, try `adaptive`.
 
 ```json
 {

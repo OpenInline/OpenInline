@@ -46,6 +46,7 @@ function cases(file) {
 async function trial({ language, id, gap }, model, key) {
   const start = performance.now();
   const clock = () => Math.round(performance.now() - start);
+  const { instructions, input } = infillPrompt(language, gap);
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     redirect: "error",
@@ -53,7 +54,8 @@ async function trial({ language, id, gap }, model, key) {
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
-      ...infillPrompt(language, gap),
+      instructions,
+      input,
       stream: true,
       store: false,
       service_tier: "default",

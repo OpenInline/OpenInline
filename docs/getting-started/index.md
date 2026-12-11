@@ -1,6 +1,6 @@
 # Your first completion
 
-You need desktop VS Code 1.96 or later, a folder you trust and a server running a [fill-in-the-middle (FIM) model](../models/index.md). OpenInline sends the model the code on both sides of your cursor.
+This walkthrough uses desktop VS Code 1.96 or later, a folder you trust and a local server running a [fill-in-the-middle (FIM) model](../models/index.md). For an instruction-following model on a local or hosted server, see [Responses API mode](../providers/compatible.md#responses-api-mode).
 
 ## 1. Install the preview
 

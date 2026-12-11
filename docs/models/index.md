@@ -1,6 +1,6 @@
 # Models and fill-in-the-middle
 
-Choose a model that supports fill-in-the-middle (FIM). OpenInline sends the text on both sides of the cursor, and the model supplies the missing text.
+For the default local setup, choose a model trained for fill-in-the-middle (FIM). It reads both sides of the cursor and supplies the missing text. To use an instruction-following model, choose [Responses API mode](../providers/compatible.md#responses-api-mode).
 
 ## Choose a model
 

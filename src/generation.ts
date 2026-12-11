@@ -27,10 +27,16 @@ export async function generate(
 ) {
   let raw = "",
     text = "";
+  const marker = typeof prompt === "string" ? undefined : prompt.marker;
   for await (const part of complete(server, options.model, prompt, signal, options, usage)) {
     if (!part) continue;
     observe?.(raw ? "chunk" : "first", part.length);
     raw += part.slice(0, 4097 - raw.length);
+    if (marker && raw.includes(marker)) {
+      progress("");
+      observe?.("marker", 0);
+      return "";
+    }
     const result = processCompletion(gap, raw, options.multiline, rules);
     text = result.text;
     progress(text);

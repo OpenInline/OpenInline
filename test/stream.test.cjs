@@ -284,3 +284,38 @@ test("Go keeps useful code and waits for the end of a matching line", () => {
   const header = { left: "func Bu", right: "\n\treturn 1\n}" };
   assert.equal(replay(header, ["ild() int {\n\treturn 1\n}"]), "ild() int {");
 });
+
+test("Responses discards an echoed cursor marker split across deltas and keeps literal document markers", async (t) => {
+  const { infillPrompt } = require("../out/infill");
+  const gap = { left: "// <|insert_here|> is a literal example\n// ", right: "\n" };
+  const prompt = infillPrompt("go", gap);
+  assert.equal(prompt.marker, "<|insert_here_1|>");
+  let chunks;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        [
+          ...chunks.map((delta) => ({ type: "response.output_text.delta", delta })),
+          { type: "response.completed" },
+        ]
+          .map((event) => "data: " + JSON.stringify(event) + "\n\n")
+          .join(""),
+      ),
+  );
+  async function run(parts) {
+    chunks = parts;
+    return generate(
+      { base: "http://localhost/v1" },
+      { model: "test", maxTokens: 24, temperature: 0, multiline: "auto" },
+      prompt,
+      new AbortController().signal,
+      gap,
+      "go",
+      () => {},
+    );
+  }
+  assert.equal(await run(["prefix <|insert_", "here_1|>"]), "");
+  assert.equal(await run(["the literal ", "<|insert_here|>"]), "the literal <|insert_here|>");
+});

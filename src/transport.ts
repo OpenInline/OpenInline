@@ -17,7 +17,7 @@ export function endpoint(input: string, allowRemote = false): string {
   return url.href.replace(/\/+$/, "");
 }
 
-export type Prompt = string | { instructions: string; input: string };
+export type Prompt = string | { instructions: string; input: string; marker?: string };
 
 export interface Server {
   base: string;
@@ -53,10 +53,11 @@ async function request(server: Server, path: string, signal: AbortSignal, body?:
     redirect: "error",
     signal,
   });
-  if (!res.ok || !res.body) {
+  if (!res.ok) {
     await res.body?.cancel();
     throw new HttpError(res.status);
   }
+  if (!res.body) throw new ResponseError("Missing response body");
   return res.body;
 }
 
@@ -64,15 +65,22 @@ async function request(server: Server, path: string, signal: AbortSignal, body?:
 async function* chunks(stream: ReadableStream<Uint8Array>) {
   const reader = stream.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
+  function decode(value?: Uint8Array) {
+    try {
+      return decoder.decode(value, { stream: value !== undefined });
+    } catch {
+      throw new ResponseError("Invalid UTF-8 response");
+    }
+  }
   let bytes = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       if ((bytes += value.length) > 1024 * 1024) throw new ResponseError("Response too large");
-      yield decoder.decode(value, { stream: true });
+      yield decode(value);
     }
-    yield decoder.decode();
+    yield decode();
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();
@@ -140,7 +148,8 @@ export async function* complete(
   const stream = responses
     ? await request(server, "/responses", signal, {
         model,
-        ...prompt,
+        input: prompt.input,
+        instructions: prompt.instructions,
         stream: true,
         store: false,
         max_output_tokens: options.maxTokens,

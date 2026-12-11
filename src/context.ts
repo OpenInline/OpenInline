@@ -17,6 +17,12 @@ export function excluded(doc: vs.TextDocument, folder: vs.WorkspaceFolder, extra
   );
 }
 
+// A UTF-16 code unit costs at least one UTF-8 byte. This cheap check avoids
+// materializing oversized unsaved documents before checking their exact bytes.
+function fitsCodeUnits(doc: vs.TextDocument) {
+  return doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end) <= maxFileBytes;
+}
+
 type Target = vs.Location | vs.LocationLink;
 
 async function locate(doc: vs.TextDocument, position: vs.Position, command: string) {
@@ -178,7 +184,13 @@ export class ContextIndex {
       )
         return;
       const target = await vs.workspace.openTextDocument(uri);
-      if (done || !current() || excluded(target, folder, extra) || target.languageId !== "go")
+      if (
+        done ||
+        !current() ||
+        target.languageId !== "go" ||
+        !fitsCodeUnits(target) ||
+        excluded(target, folder, extra)
+      )
         return;
       const source = target.getText();
       if (Buffer.byteLength(source) > maxFileBytes) return;
@@ -200,6 +212,7 @@ export class ContextIndex {
       const names = new Set(offsets.map((i) => source.slice(i).match(/^\w+/)?.[0]));
       for (const other of siblings) {
         if (!pkg || done || !current()) return;
+        if (!fitsCodeUnits(other) || excluded(other, folder, extra)) continue;
         const text = other.getText();
         if (Buffer.byteLength(text) > maxFileBytes || pkg !== /^package\s+(\w+)/m.exec(text)?.[1])
           continue;

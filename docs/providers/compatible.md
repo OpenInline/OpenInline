@@ -41,7 +41,7 @@ To use OpenAI, add these **User Settings** and run **OpenInline: Set or Clear AP
 
 You can also use `gpt-6.1-terra` or set `openInline.markdownModel` to select a different model for writing. Both models share the endpoint and API mode. To return to local FIM, restore your local endpoint and model, set `openInline.apiMode` to `fim`, and turn off remote access.
 
-In Responses mode OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. Source and optional related Go declarations are subject to the provider’s data-handling policy. A compatible local Responses server can use a loopback endpoint. Model discovery still uses `GET /models`.
+In Responses mode OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. If a model echoes the request’s cursor marker, OpenInline discards the suggestion. Source and optional related Go declarations are subject to the provider’s data-handling policy. A compatible local Responses server can use a loopback endpoint. Model discovery still uses `GET /models`.
 
 The FIM template, temperature and model warm-up settings apply only in FIM mode. Luna and Terra use reasoning effort `none` for inline suggestions. Other model IDs use the provider’s default. Set the code and Markdown token limits within the provider’s supported range. See the [Go and Markdown comparison](../performance/results.md#responses-api-results) for quality, latency and cost.
 

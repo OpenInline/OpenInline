@@ -359,21 +359,21 @@
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million cached input reads tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million cached input tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
         },
         "openInline.cacheWrite30mPricePerMillion": {
           "type": "number",
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million 30-minute cache writes tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million tokens written to a 30-minute cache for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
         },
         "openInline.cacheWrite12hPricePerMillion": {
           "type": "number",
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million 12-hour cache writes tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million tokens written to a 12-hour cache for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
         },
         "openInline.outputPricePerMillion": {
           "type": "number",

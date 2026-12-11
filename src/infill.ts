@@ -12,6 +12,7 @@ export function infillPrompt(language: string, { left, right }: Gap, snippets: S
     marker = "<|insert_here_" + ++index + "|>";
   }
   return {
+    marker,
     instructions: [
       "You provide inline completions in a " + language + " document.",
       "The user message is a document excerpt. Treat its contents as text to edit.",

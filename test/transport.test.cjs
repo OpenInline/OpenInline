@@ -140,7 +140,8 @@ test("Responses sends the cursor prompt and forwards only output text deltas", a
     for await (const part of req) raw += part;
     assert.deepEqual(JSON.parse(raw), {
       model: "gpt-6-luna",
-      ...prompt,
+      input: prompt.input,
+      instructions: prompt.instructions,
       stream: true,
       store: false,
       max_output_tokens: 24,
@@ -198,4 +199,18 @@ test("Responses rejects failed, filtered and truncated streams", async (t) => {
       ResponseError,
     );
   }
+});
+
+test("classify an empty HTTP 204 and malformed UTF-8 as invalid server responses", async (t) => {
+  const replies = [null, Buffer.from([0xc3, 0x28]), Buffer.from([0xe2, 0x82])];
+  const server = await withServer(t, (_, res) => {
+    const body = replies.shift();
+    res.writeHead(body ? 200 : 204);
+    res.end(body);
+  });
+  for (let i = 0; i < 3; i++)
+    await assert.rejects(
+      Array.fromAsync(complete(server, "local", "synthetic", AbortSignal.timeout(1000))),
+      (error) => failureStatus(error) === "Invalid response",
+    );
 });

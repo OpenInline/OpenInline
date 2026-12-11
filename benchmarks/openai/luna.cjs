@@ -19,6 +19,7 @@ const { readKey } = require("./key.cjs");
 async function trial(language, row, key, model) {
   const gap = windowFor(row, "responsive");
   const start = performance.now();
+  const { instructions, input } = infillPrompt(language, gap);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     redirect: "error",
@@ -28,7 +29,8 @@ async function trial(language, row, key, model) {
       model,
       store: false,
       reasoning: { effort: "none" },
-      ...infillPrompt(language, gap),
+      instructions,
+      input,
       max_output_tokens: language === "go" ? 128 : 24,
     }),
   });

@@ -28,7 +28,7 @@ OpenInline is MIT licensed. For commercial use, the Apache 2.0 options include Q
 
 ### Can I use Ollama, LM Studio or another existing server?
 
-Check that your setup accepts raw text prompts at `POST /v1/completions`, preserves the model’s fill-in-the-middle markers and returns `choices[0].text`. See the [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/completions) API documentation and try the [Go example](getting-started/index.md#4-fill-a-gap). A successful connection check only confirms model discovery.
+For local FIM, check that your setup accepts raw text prompts at `POST /v1/completions`, preserves the model’s fill-in-the-middle markers and returns `choices[0].text`. See the [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/completions) API documentation and try the [Go example](getting-started/index.md#4-fill-a-gap). A successful connection check confirms model discovery. Servers that implement streaming `POST /responses` can also use [Responses API mode](providers/compatible.md#responses-api-mode).
 
 <a id="why-use-a-base-model"></a>
 
