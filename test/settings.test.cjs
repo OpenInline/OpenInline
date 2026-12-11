@@ -580,6 +580,38 @@ test("one-time instructions bind to the original editor, cursor, version and con
   assert.equal(h.calls.length, 5);
   assert(h.calls.every((a) => a.length === 1 && a[0] === "editor.action.inlineSuggest.trigger"));
 });
+test("an unrelated provider callback does not consume a pending instruction", async () => {
+  const h = guidanceHost();
+  await h.open("Keep this intent");
+  assert.equal(h.actions.take({ ...h.doc }, h.position, h.cfg), undefined);
+  assert.equal(h.actions.take(h.doc, { isEqual: () => false }, h.cfg), undefined);
+  assert.equal(h.take()?.instruction, "Keep this intent");
+  assert.equal(h.take(), undefined);
+});
+
+test("a late failure of an earlier trigger leaves the newer instruction intact", async () => {
+  const h = guidanceHost();
+  let reject, started;
+  const waiting = new Promise((r) => {
+    started = r;
+  });
+  let first = true;
+  h.vs.commands.executeCommand = () => {
+    if (!first) return Promise.resolve();
+    first = false;
+    started();
+    return new Promise((_, fail) => {
+      reject = fail;
+    });
+  };
+  const old = h.open("Earlier");
+  await waiting;
+  await h.open("Later");
+  reject(Error("old trigger failed"));
+  await assert.rejects(old, /old trigger failed/);
+  assert.equal(h.take()?.instruction, "Later");
+});
+
 test("only the active language and folder contribute saved project guidance", async () => {
   const h = guidanceHost();
   h.projects.set("first", {

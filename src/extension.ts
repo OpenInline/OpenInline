@@ -85,6 +85,13 @@ class Provider implements vs.InlineCompletionItemProvider {
     const cfg = this.runtime.config;
     const manual = context.triggerKind === vs.InlineCompletionTriggerKind.Invoke;
     if (!cfg?.enabled || this.runtime.paused || (!manual && !cfg.autoTrigger)) return [];
+    const editor = vs.window.activeTextEditor;
+    if (
+      token.isCancellationRequested ||
+      editor?.document !== doc ||
+      !editor.selection.active.isEqual(pos)
+    )
+      return [];
     const guidance = manual ? this.instructions.take(doc, pos, cfg) : undefined;
     const rules = rulesFor(doc.languageId, cfg);
     const model = modelFor(cfg, rules);

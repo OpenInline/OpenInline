@@ -96,13 +96,13 @@ export class Instructions {
   take(doc: vs.TextDocument, pos: vs.Position, cfg: Config) {
     const p = this.pending;
     if (!p) return;
+    // Other provider callbacks can arrive before the requested invocation.
+    if (p.editor.document !== doc || !pos.isEqual(p.position)) return;
     this.cancel();
     if (
       p.config === cfg &&
       p.editor === vs.window.activeTextEditor &&
-      p.editor.document === doc &&
       doc.version === p.version &&
-      pos.isEqual(p.position) &&
       p.editor.selection.active.isEqual(pos) &&
       p.editor.selection.isEmpty &&
       p.editor.selections.length === 1
@@ -163,18 +163,19 @@ export class Instructions {
     const input = await ask(saved, cfg.base, placeholder, ignored);
     if (!input || !current() || !editor.selection.isEmpty || editor.selections.length !== 1) return;
     reset();
-    this.pending = {
+    const pending = {
       editor,
       position,
       version,
       config: cfg,
       input,
     };
+    this.pending = pending;
     this.timeout = setTimeout(() => this.cancel(), 2000);
     try {
       await vs.commands.executeCommand("editor.action.inlineSuggest.trigger");
     } catch (error) {
-      this.cancel();
+      if (this.pending === pending) this.cancel();
       throw error;
     }
   }
