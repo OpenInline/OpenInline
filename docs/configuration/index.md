@@ -28,6 +28,23 @@ By default, OpenInline requests suggestions while you type. For explicit request
 
 **OpenInline: Trigger Completion** invokes VS Code’s inline providers, so another extension may also respond. **OpenInline: Toggle Autocomplete** changes `openInline.enabled` globally and keeps your `openInline.code` and `openInline.markdown` choices. Disabling suggestions also prevents model warm-up. Manual mode alone still permits optional warm-up.
 
+## Complete with instructions
+
+In a saved Go or Markdown file, place one cursor at the gap. Choose **OpenInline: Complete with Instructions** from the Command Palette or click **OpenInline** in the status bar. Describe the next suggestion in one line and press ++enter++. Use ++tab++ to accept it or ++esc++ to dismiss it.
+
+For example, at `return strings.▏(s, value)`, try `Check whether s ends with value`. A model may suggest `HasSuffix`. The instruction stays out of the file. It applies once, even if you dismiss the suggestion.
+
+For recurring tasks, you can reuse two kinds of guidance.
+
+- **Set Project Convention** sets a rule for the active workspace folder and language. For Go, try `All timestamps use coordinated universal time.`
+- **Set Markdown Example** supplies a pattern, such as `Issue: OPS-179`. In Markdown, set a convention of `Use OPS followed by a hyphen and the ticket number.` Then type `Issue: ` in your document and ask for `Reference ticket 284`. The intended suggestion is `OPS-284`.
+
+Each entry accepts one line of up to 240 characters. When a convention or example is set, press ++enter++ with an empty instruction to use that guidance alone. For an exception, click **Skip saved guidance once** in the input box and enter a new instruction. A conflicting convention can override your request.
+
+To clear a convention or example, reopen its command, delete the text and press ++enter++. Press ++esc++ to keep it. OpenInline keeps these entries in memory for the current workspace folder, language and endpoint. Reloading the window or changing workspace folders clears them.
+
+Only **Complete with Instructions** sends this guidance to the [configured server](../PRIVACY.md#what-the-server-receives). Ordinary suggestions and **Trigger Completion** ignore it. OpenInline never loads instructions from repository files. Guided requests use the usual file exclusions and bypass suggestion reuse. The server may log what you send.
+
 ## When to stop a suggestion
 
 Keep `openInline.multiline` on `auto` for suggestions that can span several statements. If a Go completion often adds an unwanted second statement, try `adaptive`.
@@ -127,12 +144,15 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
+| Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
+| Set Project Convention | `openInline.setConvention` | Set or clear a session rule for this folder and language |
+| Set Markdown Example | `openInline.setMarkdownExample` | Set or clear a Markdown formatting example |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
 
 ## Keyboard shortcuts
 
-In **Preferences: Open Keyboard Shortcuts (JSON)**, add either or both entries to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Change any shortcut that conflicts with an existing binding.
+In **Preferences: Open Keyboard Shortcuts (JSON)**, add the entries you want to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown. Change any shortcut that conflicts with an existing binding.
 
 ```json
 [
@@ -140,6 +160,11 @@ In **Preferences: Open Keyboard Shortcuts (JSON)**, add either or both entries t
     "key": "alt+shift+enter",
     "command": "openInline.trigger",
     "when": "editorTextFocus && editorLangId == go"
+  },
+  {
+    "key": "alt+shift+g",
+    "command": "openInline.completeWithInstructions",
+    "when": "editorTextFocus && (editorLangId == go || editorLangId == markdown)"
   },
   {
     "key": "alt+shift+i",

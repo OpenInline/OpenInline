@@ -1,0 +1,13 @@
+model	lang	arm	matches	pairs	wins	losses	median_ms	errors
+1.5B-8bit	go	hint	12	3	0	0	120.2	0
+1.5B-8bit	go	unrelated	15	6	3	0	120.5	0
+1.5B-8bit	go	opposite	3	0	0	9	120.4	0
+1.5B-8bit	markdown	hint	6	3	0	0	86.2	0
+1.5B-8bit	markdown	unrelated	6	3	0	0	87.3	0
+1.5B-8bit	markdown	opposite	0	0	0	6	87.4	0
+7B-4bit	go	hint	18	6	0	0	42.9	0
+7B-4bit	go	unrelated	18	6	0	0	38.0	0
+7B-4bit	go	opposite	12	0	0	6	38.9	0
+7B-4bit	markdown	hint	6	1	0	0	135.2	0
+7B-4bit	markdown	unrelated	7	3	3	2	139.5	0
+7B-4bit	markdown	opposite	3	0	2	5	139.5	0

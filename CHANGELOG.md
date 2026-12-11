@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Use **Complete with Instructions** for one guided Go or Markdown suggestion. Add a session-only project convention or Markdown example from Quick Settings. Skip both for a single request without clearing them.
+
 ## 0.3.0 (preview)
 
 - Enable `openInline.markdown` for short suggestions in documentation and notes. If you previously added `markdown` to `openInline.genericLanguages`, turn on the new setting to keep receiving suggestions.

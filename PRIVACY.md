@@ -7,10 +7,13 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 | Action | Request |
 |---|---|
 | Automatic or manual suggestion | `POST /completions` with the model ID, prompt, token limit, temperature and streaming flag. |
+| Complete with Instructions | The same completion request, including your one-time instruction and any active convention or Markdown example you choose to use. |
 | Open either model picker or run Check Connection | `GET /models` without source code. |
 | Optional model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode. |
 
 Requests use the configured API base and its saved bearer token, if present. With reuse enabled, a cancelled request can stay open for up to 80 ms so a matching edit can reuse it. Otherwise OpenInline closes the stream. The server may continue processing it.
+
+OpenInline keeps conventions and examples in memory for the current workspace folder, language and endpoint. It reads no project instruction files. Setting an entry does not send it. Only **Complete with Instructions** includes this guidance. The command bypasses suggestion reuse and discards the one-time instruction after use or cancellation. Clear a saved entry by submitting an empty value in its setup command. Reloading the window or changing workspace folders clears all entries. Keep secrets out of instructions and examples.
 
 ## Which files can contribute code
 

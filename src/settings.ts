@@ -87,6 +87,8 @@ export function registerCommands(
   ctx: vs.ExtensionContext,
   stats: () => void,
   connection: (result: RequestResult) => void,
+  guide: (action: import("./instructions").Action) => unknown,
+  cancelGuidance: () => void = () => {},
 ) {
   const command = (name: string, action: () => unknown) =>
     ctx.subscriptions.push(
@@ -107,6 +109,8 @@ export function registerCommands(
     vs.commands.executeCommand("workbench.action.openSettings", "@ext:" + ctx.extension.id),
   );
   command("stats", stats);
+  for (const action of ["completeWithInstructions", "setConvention", "setMarkdownExample"] as const)
+    command(action, () => guide(action));
   const update = (key: string, value: string | boolean | number) =>
     vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
   command("toggle", () => update("enabled", !read<boolean>("enabled")));
@@ -140,6 +144,7 @@ export function registerCommands(
     return vs.commands.executeCommand(section + "." + action);
   });
   command("trigger", async () => {
+    cancelGuidance();
     if (!read<boolean>("enabled")) {
       void vs.window.showInformationMessage(
         "Run OpenInline: Toggle Autocomplete to enable suggestions.",

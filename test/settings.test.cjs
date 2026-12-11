@@ -450,3 +450,208 @@ test("disabled editors keep quick settings available without warming either mode
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(calls, ["coder"]);
 });
+
+function guidanceHost() {
+  const h = host();
+  const position = {
+    isEqual(other) {
+      return other === this;
+    },
+  };
+  const doc = { version: 1, languageId: "go", uri: { scheme: "file", fsPath: "sum.go" } };
+  const editor = {
+    document: doc,
+    selection: { active: position, isEmpty: true },
+    selections: [{}],
+  };
+  h.vs.window.activeTextEditor = editor;
+  let folder = "first";
+  h.vs.workspace.getWorkspaceFolder = () => ({
+    name: folder,
+    uri: { fsPath: folder, toString: () => folder },
+  });
+  let allowed = true;
+  h.vs.ThemeIcon = class {
+    constructor(id) {
+      this.id = id;
+    }
+  };
+  const { Instructions } = load("instructions", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./scope": { permitted: async () => allowed },
+    "./context": { excluded: () => false },
+  });
+  const actions = new Instructions();
+  const cfg = { ...h.settings.settings(), model: "good", markdown: true };
+  const boxes = [];
+  h.vs.window.createInputBox = () => {
+    const box = {
+      value: "",
+      onDidTriggerButton(fn) {
+        this.trigger = fn;
+      },
+      onDidChangeValue(fn) {
+        this.changed = fn;
+      },
+      onDidAccept(fn) {
+        this.accept = fn;
+      },
+      onDidHide(fn) {
+        this.hide = fn;
+      },
+      dispose() {},
+      show() {
+        boxes.push(this);
+        const next = h.inputs.shift();
+        if (next === undefined) return this.hide();
+        if (h.skip) {
+          assert.equal(this.buttons[0].tooltip, "Skip saved guidance once");
+          this.trigger();
+          h.skip = false;
+        }
+        if (h.stale) actions.cancel();
+        this.value = next;
+        this.changed(next);
+        this.accept();
+        this.hide();
+      },
+    };
+    return box;
+  };
+  h.vs.window.showInputBox = async (box) => {
+    boxes.push(box);
+    return h.inputs.shift();
+  };
+  const open = async (action, text) => {
+    h.inputs.push(text);
+    await actions.open(action, cfg, false, () => actions.cancel());
+    h.inputs.length = 0;
+  };
+  return {
+    ...h,
+    editor,
+    doc,
+    position,
+    actions,
+    cfg,
+    boxes,
+    open,
+    skip: () => {
+      h.skip = true;
+    },
+    stale: () => {
+      h.stale = true;
+    },
+    folder: (value) => (folder = value),
+    allow: (value) => (allowed = value),
+    take: () => actions.take(doc, position, cfg),
+  };
+}
+test("one-time instructions bind to the original editor, cursor, version and configuration", async () => {
+  const h = guidanceHost();
+  const ask = () => h.open("completeWithInstructions", "Only once");
+  await ask();
+  assert.equal(h.take().instruction, "Only once");
+  assert.equal(h.take(), undefined);
+  await ask();
+  h.doc.version++;
+  assert.equal(h.take(), undefined);
+  await ask();
+  assert.equal(h.actions.take(h.doc, h.position, { ...h.cfg }), undefined);
+  await ask();
+  h.editor.selection.active = { isEqual: () => false };
+  h.actions.moved(h.editor);
+  h.editor.selection.active = h.position;
+  assert.equal(h.take(), undefined);
+  await ask();
+  h.vs.window.activeTextEditor = { ...h.editor };
+  assert.equal(h.take(), undefined);
+  assert.equal(h.calls.length, 5);
+  assert(h.calls.every((a) => a.length === 1 && a[0] === "editor.action.inlineSuggest.trigger"));
+});
+test("project guidance is explicit, scoped to language, folder and endpoint, and removable", async () => {
+  const h = guidanceHost();
+  await h.open("setConvention", "Go only");
+  h.doc.languageId = "markdown";
+  await h.open("setConvention", "Use issue numbers");
+  await h.open("setMarkdownExample", "Issue: OPS-31");
+  assert.equal(h.calls.length, 0);
+  await h.open("completeWithInstructions", "");
+  assert.deepEqual(h.take(), {
+    instruction: "",
+    convention: "Use issue numbers",
+    example: "Issue: OPS-31",
+  });
+  h.skip();
+  await h.open("completeWithInstructions", "Ignore the issue style");
+  assert.deepEqual(h.take(), { instruction: "Ignore the issue style" });
+  await h.open("completeWithInstructions", "");
+  assert.equal(h.take().example, "Issue: OPS-31");
+  h.folder("other");
+  await h.open("completeWithInstructions", "local");
+  assert.deepEqual(h.take(), { instruction: "local" });
+  h.folder("first");
+  const base = h.cfg.base;
+  h.cfg.base = "http://localhost:8800/v1";
+  await h.open("completeWithInstructions", "another");
+  assert.deepEqual(h.take(), { instruction: "another" });
+  h.cfg.base = base;
+  await h.open("setConvention", undefined);
+  await h.open("setMarkdownExample", "");
+  await h.open("completeWithInstructions", "format");
+  assert.equal(h.take().convention, "Use issue numbers");
+  await h.open("setConvention", "");
+  await h.open("completeWithInstructions", "");
+  assert.equal(h.take(), undefined);
+  h.doc.languageId = "go";
+  await h.open("completeWithInstructions", "");
+  assert.equal(h.take().convention, "Go only");
+  h.actions.clear();
+  await h.open("completeWithInstructions", "");
+  assert.equal(h.take(), undefined);
+});
+test("ineligible files, disabled settings, cancellation and stale input never trigger a request", async () => {
+  const h = guidanceHost();
+  const ask = () => h.open("completeWithInstructions", "Describe this");
+  h.allow(false);
+  await ask();
+  h.allow(true);
+  h.vs.workspace.isTrusted = false;
+  await ask();
+  h.vs.workspace.isTrusted = true;
+  h.cfg.enabled = false;
+  await ask();
+  h.cfg.enabled = true;
+  h.cfg.code = false;
+  await ask();
+  h.cfg.code = true;
+  h.editor.selection.isEmpty = false;
+  await ask();
+  h.editor.selection.isEmpty = true;
+  assert.equal(h.boxes.length, 0);
+  await h.open("completeWithInstructions", undefined);
+  await h.open("completeWithInstructions", "<|fim_suffix|>");
+  h.stale();
+  await ask();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.take(), undefined);
+});
+test("project guidance commands are available through quick settings", async () => {
+  const h = menuHost();
+  let menu = h.open();
+  assert(!menu.items.some((r) => r.action === "setMarkdownExample"));
+  await menu.choose("completeWithInstructions");
+  await menu.done;
+  assert.deepEqual(h.calls.at(-1), ["openInline.completeWithInstructions"]);
+  h.vs.window.activeTextEditor.document.languageId = "markdown";
+  menu = h.open();
+  await menu.choose("setMarkdownExample");
+  await menu.done;
+  assert.deepEqual(h.calls.at(-1), ["openInline.setMarkdownExample"]);
+  h.vs.window.activeTextEditor.document.languageId = "python";
+  menu = h.open();
+  assert(!menu.items.some((r) => r.action === "completeWithInstructions"));
+  menu.hide();
+  await menu.done;
+});

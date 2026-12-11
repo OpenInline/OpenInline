@@ -2,7 +2,8 @@ import * as vs from "vscode";
 import type { settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
-type Action = "model" | "markdownModel" | "timeoutMs" | "stats" | "settings";
+type Action =
+  import("./instructions").Action | "model" | "markdownModel" | "timeoutMs" | "stats" | "settings";
 interface Row extends vs.QuickPickItem {
   toggle?: Switch;
   action?: Action;
@@ -16,6 +17,17 @@ function rows(cfg: ReturnType<typeof settings>): Row[] {
     toggle: key,
     detail,
   });
+  const language = vs.window.activeTextEditor?.document.languageId;
+  const guided: Row[] = [];
+  if (language === "go" || language === "markdown") {
+    guided.push(
+      group("Guided completion"),
+      { label: "$(sparkle) Complete with Instructions", action: "completeWithInstructions" },
+      { label: "$(book) Set Project Convention", action: "setConvention" },
+    );
+    if (language === "markdown")
+      guided.push({ label: "$(markdown) Set Markdown Example", action: "setMarkdownExample" });
+  }
   return [
     group("Suggestions"),
     toggle("enabled", "Autocomplete"),
@@ -33,6 +45,7 @@ function rows(cfg: ReturnType<typeof settings>): Row[] {
       description: cfg.markdownModel || "Use default",
       action: "markdownModel",
     },
+    ...guided,
     group("Tools"),
     { label: "$(watch) Request timeout", description: cfg.timeoutMs + " ms", action: "timeoutMs" },
     { label: "$(graph) Performance dashboard", action: "stats" },

@@ -501,6 +501,76 @@ exports.run = async () => {
     await sample("after.go", "go", goSamples["after.go"], " b", " b");
     assert.equal(requests.at(-1).max_tokens, 73);
     assert.equal(requests.at(-1).model, "smoke");
+    if (
+      extension.packageJSON.contributes.commands.some(
+        (c) => c.command === "openInline.completeWithInstructions",
+      )
+    ) {
+      const guided = async (file, source, convention, instruction, answer, example) => {
+        const uri = vs.Uri.joinPath(folder, file);
+        await writeFile(uri.fsPath, source);
+        const doc = await vs.workspace.openTextDocument(uri);
+        const ed = await vs.window.showTextDocument(doc);
+        const pos = doc.positionAt(source.length);
+        ed.selection = new vs.Selection(pos, pos);
+        await sleep(200);
+        const input = async (command, text, suffix = "") => {
+          await writeFile(
+            vs.Uri.joinPath(folder, "guide-" + file + "-" + command + suffix).fsPath,
+            text,
+          );
+          await cmd("openInline." + command);
+        };
+        const prior = requests.length;
+        await input("setConvention", convention);
+        if (example) await input("setMarkdownExample", example);
+        assert.equal(requests.length, prior);
+        reply = answer;
+        await input("completeWithInstructions", instruction);
+        await until(() => requests.length > prior, "guided request for " + file);
+        const prompt = requests.at(-1).prompt;
+        assert.ok(prompt.includes(convention) && prompt.includes(instruction), prompt);
+        if (example) assert.ok(prompt.includes(example), prompt);
+        await sleep(320);
+        await cmd("editor.action.inlineSuggest.commit");
+        await until(() => doc.getText() === source + answer, "guided acceptance for " + file);
+        await cmd("undo");
+        await until(() => doc.getText() === source, "undo guided completion");
+        await sleep(150);
+        const after = requests.length;
+        await cmd("openInline.trigger");
+        await until(() => requests.length > after, "fresh ordinary request");
+        const ordinary = requests.at(-1).prompt;
+        for (const text of [instruction, convention, example].filter(Boolean))
+          assert.ok(!ordinary.includes(text), ordinary);
+        await cmd("editor.action.inlineSuggest.hide");
+        await sleep(150);
+        const count = requests.length;
+        await input("completeWithInstructions", "Only this instruction", "-skip");
+        await until(() => requests.length > count, "skip guidance for " + file);
+        const skipped = requests.at(-1).prompt;
+        assert.ok(skipped.includes("Only this instruction"), skipped);
+        for (const text of [convention, example].filter(Boolean))
+          assert.ok(!skipped.includes(text), skipped);
+        await cmd("editor.action.inlineSuggest.hide");
+      };
+      await guided(
+        "guided.go",
+        "package demo\nfunc add(a, b int) int {\n\treturn a +",
+        "Use the arguments",
+        "Add the second value",
+        " b",
+      );
+      await change("markdown", true);
+      await guided(
+        "guided.md",
+        "# Release\n\nIssue: ",
+        "Use the OPS key",
+        "Reference ticket 284",
+        "OPS-284",
+        "Issue: OPS-179",
+      );
+    }
     await writeFile(vs.Uri.joinPath(folder, "passed").fsPath, "ok");
     console.log("VSIX passed: activate, suggest, accept, undo, partial accept, move and abort.");
   } finally {

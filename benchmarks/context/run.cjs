@@ -9,7 +9,10 @@ const { corpus, distant, replication, transfer } = require("./cases.cjs");
 const { build, short, outline, extraPrompt, summaryPrompt } = require("./prompts.cjs");
 const { metadataCases, metadataPrompt } = require("./metadata.cjs");
 const { scopeCases, scopePrompt } = require("./scope.cjs");
+const { guidedCases, guidedPrompt, stressCases } = require("./guided.cjs");
 const suites = {
+  stress: ["hint", "unrelated", "opposite"],
+  guided: ["base", "hint", "rule", "both", "example", "style", "illustrated", "all"],
   receiver: ["base", "note"],
   scope: ["base", "note", "source"],
   marker: ["path"],
@@ -82,7 +85,9 @@ async function run() {
     throw Error("Expected loopback URL, model ID and suite: " + Object.keys(suites).join(", "));
   const server = { base: endpoint(url) };
   let rows;
-  if (suite === "intent") rows = require("./intent.json");
+  if (suite === "stress") rows = stressCases();
+  else if (suite === "guided") rows = guidedCases();
+  else if (suite === "intent") rows = require("./intent.json");
   else if (suite === "transfer") rows = transfer();
   else if (suite === "distant") rows = distant();
   else {
@@ -119,6 +124,7 @@ async function run() {
   for (const [i, r] of tests.entries()) {
     if (suite === "marker" && r.split === "sample") continue;
     let arms = variants;
+    if (suite === "guided" && r.lang === "go") arms = variants.slice(0, 4);
     if (suite === "metadata" && r.split !== "sample") arms = ["base", "comment", "plain"];
     // Spot-check the baseline on a deterministic subset during the follow-up.
     if (suite === "marker" && i % 17 === 0) arms = ["base", "path"];
@@ -160,7 +166,8 @@ async function run() {
         { intro: "outline", staleOutline: "outline", stale: "summary", cached: "summary" }[arm] ??
         arm;
       let request;
-      if (scoped) request = scopePrompt(r, arm);
+      if (suite === "guided" || suite === "stress") request = guidedPrompt(r, arm);
+      else if (scoped) request = scopePrompt(r, arm);
       else if (fileLabels) request = metadataPrompt(r, arm);
       else if (suite === "extended") request = extraPrompt(r, arm, summary);
       else request = build(r, variant, summary, opts);

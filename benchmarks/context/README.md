@@ -1,6 +1,35 @@
 # Context experiments for OpenInline 0.4.0
 
-**Keep ordinary completions unchanged.** A one-time Go instruction helped when the user knew what they wanted. Automatically summarizing every file added work on open, sometimes invented facts and made the 1.5B model less accurate. Only the standalone benchmark sent whole files. The extension’s request behavior is unchanged.
+**Keep ordinary completions unchanged.** A one-time Go instruction helped when the user knew what they wanted. Automatically summarizing every file added work on open, sometimes invented facts and made the 1.5B model less accurate. Only the standalone benchmark sent whole files to generate summaries. The extension now offers [guided completion](#guided-completion) on explicit request.
+
+## Guided completion
+
+A follow-up tested the same prompt builder used by **Complete with Instructions**. Each column counts reference matches out of 24. Each language has four tasks with three inputs per task. Every input has two opposing requirements, so a model seeing only the gap cannot satisfy both. These cases measure control over an ambiguous request. They do not estimate everyday acceptance rates.
+
+| Guidance | Go 1.5B | Go 7B | Markdown 1.5B | Markdown 7B |
+| --- | ---: | ---: | ---: | ---: |
+| None | 3 | 4 | 0 | 3 |
+| One-time instruction | 12 | 18 | 6 | 6 |
+| Project convention | 15 | 16 | 7 | 9 |
+| Convention and instruction | 15 | 18 | 9 | 10 |
+| Example | — | — | 7 | 10 |
+| Example and convention | — | — | 13 | 15 |
+| Example and instruction | — | — | 10 | 14 |
+| All three | — | — | 17 | 17 |
+
+The Go cases cover letter case, time zones, Base64 encoding and rounding. Each convention was reused across three functions with different identifiers. Markdown cases cover issue references, dates, release tags and branch names. Each example used a different value from the target. Both models matched 17 Markdown cases with all three inputs, but 1.5B satisfied both sides of only six pairs and 7B satisfied seven. These are formatting tasks. We did not grade long-form prose.
+
+We also paired the same one-time instruction with an unrelated convention or one that required the opposite result. Markdown requests included the corresponding example. Conflicting guidance cut Go matches from 12 to 3 on 1.5B and from 18 to 12 on 7B. Markdown fell from 6 to 0 and from 6 to 3 respectively. That prompted the **Skip saved guidance once** option. Ordinary suggestions never use these inputs.
+
+The [main comparison](guided.tsv) and [conflict check](stress.tsv) cover 864 warm requests on the two local models. The `pairs` column counts inputs where both opposite choices matched. Gains and losses compare against the unmodified prompt in the main comparison and the instruction alone in the conflict check. Median latency excludes time spent entering guidance. See the [cases and prompt variants](guided.cjs).
+
+After building the extension, run the following with the server’s exact model ID. Both suites use synthetic data and need no downloaded Go files.
+
+```sh
+for suite in guided stress; do
+  node benchmarks/context/run.cjs http://127.0.0.1:8000/v1 "$MODEL" "$suite" > "$OUT/$suite.jsonl"
+done
+```
 
 ## Ordinary autocomplete
 
@@ -180,7 +209,7 @@ A summary request sends the entire eligible document even if the user never requ
 
 ## How we tested
 
-These 0.4.0 experiments run outside the extension. The original experiments used 7,402 foreground completion requests across both checkpoints, excluding warm-ups, summary requests and reused results. The [file label follow-up](#file-labels) added 4,470 requests including 54 repeated baselines. We used the OpenInline 0.3.0 prompt builder, streaming client and stopping rules directly. We ran [Qwen2.5-Coder 1.5B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit/tree/3f5e9928d58e9fc4071265862aa220cfd4258ab8) and [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit/tree/cab20e400ce53ba487d9403ad7fddc3db793277b) separately on an M5 Ultra Mac Studio with 256 GB of memory. The local oMLX server used one request slot, no paged cache and ordinary decoding. We used temperature zero, a 3-second completion timeout, the responsive context preset and limits of 128 Go tokens or 24 Markdown tokens. There was no editor, cross-file definition lookup or suggestion cache in the request path.
+These model comparisons run outside the editor. The original experiments used 7,402 foreground completion requests across both checkpoints, excluding warm-ups, summary requests and reused results. The [file label follow-up](#file-labels) added 4,470 requests including 54 repeated baselines. We used the OpenInline 0.3.0 prompt builder, streaming client and stopping rules directly. We ran [Qwen2.5-Coder 1.5B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit/tree/3f5e9928d58e9fc4071265862aa220cfd4258ab8) and [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit/tree/cab20e400ce53ba487d9403ad7fddc3db793277b) separately on an M5 Ultra Mac Studio with 256 GB of memory. The local oMLX server used one request slot, no paged cache and ordinary decoding. We used temperature zero, a 3-second completion timeout, the responsive context preset and limits of 128 Go tokens or 24 Markdown tokens. There was no editor, cross-file definition lookup or suggestion cache in the request path.
 
 We removed the target before constructing any summary, outline or expanded window. For the generated summary, the non-FIM request used the whole remaining file and asked the same model for a one-sentence description. We allowed up to 48 tokens and kept the first sentence or available fragment. A summary was generated once per gap and reused across prompt variants. This simulates a cache hit. The timing tests issued fresh background requests to simulate misses.
 

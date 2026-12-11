@@ -96,6 +96,21 @@
         "command": "openInline.trigger",
         "title": "Trigger Completion",
         "category": "OpenInline"
+      },
+      {
+        "command": "openInline.completeWithInstructions",
+        "title": "Complete with Instructions",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.setConvention",
+        "title": "Set Project Convention",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.setMarkdownExample",
+        "title": "Set Markdown Example",
+        "category": "OpenInline"
       }
     ],
     "configuration": {
