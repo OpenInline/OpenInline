@@ -1,11 +1,5 @@
 name: Retire unused macOS reservation
 on:
-  workflow_dispatch:
-    inputs:
-      parent:
-        required: true
-        type: choice
-        options: ["48861655225", "48861907129"]
   workflow_run:
     workflows: ["Extension checks", "Draft verified preview"]
     types: [completed]
@@ -13,10 +7,9 @@ permissions: {}
 jobs:
   retire:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/macos-queue-handoff') ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      contains(fromJSON('["success","failure","cancelled"]'), github.event.workflow_run.conclusion) &&
       (github.event.workflow_run.path == '.github/workflows/ci.yml' ||
-       github.event.workflow_run.path == '.github/workflows/release.yml'))
+       github.event.workflow_run.path == '.github/workflows/release.yml')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -32,5 +25,5 @@ jobs:
           sparse-checkout-cone-mode: false
       - env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.parent }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
         run: node scripts/macos-capacity.cjs settle
