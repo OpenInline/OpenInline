@@ -140,7 +140,20 @@ test("base model results use the same Go gaps, typing sequences and build target
     assert.equal(model.template, run === "ibm3" ? "starcoder" : "qwen");
     assert.equal(model.metric, run === "cpp15" ? "rss" : "phys_footprint");
     const gb = (bytes) => (bytes / 1e9).toFixed(2) + " GB";
-    checkSiteRow([name, gb(model.weightBytes), gb(model.peakBytes)]);
+    const checkpoint = {
+      q15: "Qwen2.5-Coder 1.5B Base",
+      q3: "Qwen2.5-Coder 3B Base",
+      q7: "Qwen2.5-Coder 7B Base",
+      ibm3: "IBM Granite 3B Code Base",
+      cpp15: "Qwen2.5-Coder 1.5B Base",
+    }[run];
+    const format = run === "cpp15" ? ["llama.cpp", "GGUF Q8_0 (8-bit)"] : ["oMLX", "MLX 8-bit"];
+    const memory = [checkpoint, ...format, gb(model.weightBytes), gb(model.peakBytes)];
+    checkSiteRow(memory);
+    if (["q15", "q7", "cpp15"].includes(run)) {
+      const guide = fs.readFileSync("docs/providers/index.md", "utf8");
+      assert.ok(guide.includes("| " + memory.join(" | ") + " |"));
+    }
     for (const suite of ["heldout", "go-editor", "go-typing"]) {
       const samples = rows.filter((r) => r.run === run && r.suite === suite);
       const previous = require("../benchmarks/" + suite + ".json").samples;
@@ -237,7 +250,7 @@ test("stock server comparisons agree with all 512 gaps and 144 follow-ups per ru
       p95 = time(rows, "total_ms", 0.95);
     const matches = rows.filter((r) => r.matched).length;
     if (run === "off1" || run === "cpp") {
-      const server = run === "cpp" ? "llama.cpp Q8_0 with n-grams" : "oMLX 8-bit";
+      const server = run === "cpp" ? "llama.cpp (GGUF Q8_0) with n-grams" : "oMLX (MLX 8-bit)";
       const cells = [server, median, p95, matches + "/512"];
       checkSiteRow(cells);
     }
@@ -396,9 +409,9 @@ test("Go stopping comparison covers both full suites and the four stress cases",
     .map((line) => line.split("\t"));
   assert.equal(rows.length, 1408);
   for (const [id, name, n, siteLabel] of [
-    ["gguf", "GGUF", 512, "llama.cpp Q8_0"],
-    ["mlx", "MLX", 512, "oMLX 8-bit"],
-    ["stress", "Stress test (GGUF)", 384, "Go standard library, llama.cpp Q8_0"],
+    ["gguf", "GGUF", 512, "llama.cpp (GGUF Q8_0)"],
+    ["mlx", "MLX", 512, "oMLX (MLX 8-bit)"],
+    ["stress", "Stress test (GGUF)", 384, "Go standard library, llama.cpp (GGUF Q8_0)"],
   ]) {
     const suite = rows.filter((row) => row[0] === id);
     assert.equal(suite.length, n);
