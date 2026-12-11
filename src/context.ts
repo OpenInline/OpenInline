@@ -8,7 +8,9 @@ export function excluded(doc: vs.TextDocument, folder: vs.WorkspaceFolder, extra
   const patterns = [...extra];
   for (const key of ["files.exclude", "search.exclude"]) {
     const entries = cfg.get<Record<string, unknown>>(key, {});
-    for (const [pattern, on] of Object.entries(entries)) if (on) patterns.push(pattern);
+    for (const [pattern, on] of Object.entries(entries)) {
+      if (on) patterns.push(pattern);
+    }
   }
   return patterns.some((p) =>
     [p, p + "/**"].some(
@@ -40,6 +42,150 @@ async function locate(doc: vs.TextDocument, position: vs.Position, command: stri
   }
 }
 
+type Source = {
+  document: vs.TextDocument;
+  version: number;
+  text: string;
+};
+
+function fresh({ document, version }: Source) {
+  return !document.isClosed && document.version === version;
+}
+
+type Candidate = { source: Source; snippet: Snippet };
+
+// A request can use only one version of each URI. Even if a document changes
+// without an index notification, discard the old version and its locations.
+class GoContext {
+  private reads = new Map<string, Promise<Source | undefined>>();
+  private definitions = new Map<string, Candidate>();
+  private backup?: Candidate;
+
+  constructor(
+    private doc: vs.TextDocument,
+    private folder: vs.WorkspaceFolder,
+    private extra: string[],
+    private left: string,
+    private active: () => boolean,
+  ) {}
+
+  private async load(uri: vs.Uri, visible?: vs.TextDocument): Promise<Source | undefined> {
+    const root = this.folder.uri.fsPath;
+    const version = visible?.version;
+
+    if (
+      uri.scheme !== "file" ||
+      uri.fsPath === this.doc.uri.fsPath ||
+      vs.workspace.getWorkspaceFolder(uri)?.uri.fsPath !== root ||
+      !(await permitted(root, uri.fsPath)) ||
+      !this.active()
+    ) {
+      return;
+    }
+
+    const document = visible ?? (await vs.workspace.openTextDocument(uri));
+    if (
+      !this.active() ||
+      document.isClosed ||
+      (visible && version !== document.version) ||
+      document.languageId !== "go" ||
+      !fitsCodeUnits(document) ||
+      excluded(document, this.folder, this.extra)
+    ) {
+      return;
+    }
+
+    const snapshot = { document, version: document.version, text: document.getText() };
+    if (Buffer.byteLength(snapshot.text) > maxFileBytes) return;
+    return snapshot;
+  }
+
+  private async read(uri: vs.Uri, visible?: vs.TextDocument) {
+    if (!this.active()) return;
+
+    const key = uri.toString();
+    let pending = this.reads.get(key);
+    if (!pending) {
+      pending = this.load(uri, visible).catch(() => undefined);
+      this.reads.set(key, pending);
+    }
+
+    const source = await pending;
+    if (source && fresh(source) && this.active()) return source;
+  }
+
+  private candidate(source: Source, line: number) {
+    const snippet = relatedSource(source.document.fileName, source.text, line);
+    if (snippet && !this.left.includes(snippet.text)) return { source, snippet };
+  }
+
+  async fromDefinitions(locations: vs.Location[]) {
+    for (const { uri, range } of locations) {
+      if (!this.active() || this.definitions.size >= 2) break;
+      if (this.definitions.has(uri.fsPath)) continue;
+
+      const source = await this.read(uri);
+      if (!source) continue;
+      const candidate = this.candidate(source, range.start.line);
+      if (candidate && this.active()) this.definitions.set(uri.fsPath, candidate);
+    }
+  }
+
+  async fromVisible(offsets: number[], offset: number) {
+    const directory = dirname(this.doc.fileName);
+    let pkg: string | undefined;
+    let names: Set<string | undefined> | undefined;
+
+    for (const { document } of vs.window.visibleTextEditors) {
+      if (!this.active()) return;
+      if (
+        document === this.doc ||
+        document.languageId !== "go" ||
+        dirname(document.fileName) !== directory
+      ) {
+        continue;
+      }
+
+      if (!names) {
+        // Reuse the prefix when it includes both the package and complete
+        // identifiers. A cursor inside a name can hide its final characters.
+        const complete = offset === this.left.length && !/\w$/.test(this.left);
+        const text = complete ? this.left : this.doc.getText();
+        pkg = /^package\s+(\w+)/m.exec(text)?.[1];
+        if (!pkg) return;
+        names = new Set(offsets.map((i) => text.slice(i).match(/^\w+/)?.[0]));
+      }
+
+      const source = await this.read(document.uri, document);
+      if (!source || pkg !== /^package\s+(\w+)/m.exec(source.text)?.[1]) continue;
+
+      for (const decl of source.text.matchAll(/^type\s+(\w+)/gm)) {
+        if (!this.active()) return;
+        if (!names.has(decl[1])) continue;
+
+        const line = source.document.positionAt(decl.index!).line;
+        const candidate = this.candidate(source, line);
+        if (candidate && this.active()) {
+          this.backup = candidate;
+          return;
+        }
+      }
+    }
+  }
+
+  results() {
+    const valid = [...this.definitions.values()].filter(({ source }) => fresh(source));
+    if (valid.length) return valid.map(({ snippet }) => snippet);
+    return this.backup && fresh(this.backup.source) ? [this.backup.snippet] : [];
+  }
+
+  clear() {
+    this.reads.clear();
+    this.definitions.clear();
+    this.backup = undefined;
+  }
+}
+
 // Cache locations, never file contents or permission decisions. Matching a
 // receiver after another keystroke still rechecks the target on disk.
 type Lookup = {
@@ -49,7 +195,9 @@ type Lookup = {
   links: vs.Location[];
   expires: number;
 };
+
 type Counts = { lookupTimeouts: number; lookupHits: number };
+
 export class ContextIndex {
   private cache = new Map<string, Lookup>();
   private pending = new Map<string, Promise<vs.Location[]>>();
@@ -87,6 +235,7 @@ export class ContextIndex {
       }
     }
   }
+
   clear() {
     this.epoch++;
     this.cache.clear();
@@ -105,8 +254,10 @@ export class ContextIndex {
       if (stats) stats.lookupHits++;
       return Promise.resolve(cached.links);
     }
+
     const existing = this.pending.get(key);
     if (existing) return existing;
+
     // VS Code's execute commands accept no cancellation token. When saturated,
     // use visible siblings and allow a single recovery probe after a cooldown.
     const pool = this.pool;
@@ -114,6 +265,7 @@ export class ContextIndex {
     if (probe && Date.now() < this.nextProbe) return Promise.resolve([]);
     if (pool.busy >= 2) this.nextProbe = Date.now() + this.cooldown;
     if (probe) this.cooldown = Math.min(this.cooldown * 2, 60000);
+
     const epoch = this.epoch;
     const commands = ["vscode.executeTypeDefinitionProvider", "vscode.executeDefinitionProvider"];
     pool.busy++;
@@ -156,102 +308,62 @@ export class ContextIndex {
     budget: number,
     stats?: Counts,
   ): Promise<Snippet[]> {
+    const deadline = performance.now() + budget;
     const selector = receiverAtEnd(left);
     const offsets = anchors(left, selector).map((i) => offset - left.length + i);
     if (!offsets.length) return [];
-    const epoch = this.epoch,
-      version = doc.version;
+
+    const epoch = this.epoch;
+    const version = doc.version;
     const current = () => this.epoch === epoch && doc.version === version && !doc.isClosed;
     const key = JSON.stringify([doc.uri.toString(), offsets]);
+
+    let done = false;
+    let timedOut = false;
+    const active = () => !done && !timedOut && current() && performance.now() < deadline;
+    const request = new GoContext(doc, folder, extra, left, active);
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(
+        () => {
+          timedOut = true;
+          resolve();
+        },
+        Math.ceil(deadline - performance.now()),
+      );
+    });
+
     // A lookup on the member itself can change as its spelling changes.
     // Only the receiver and earlier anchors are independent of that spelling.
     const memberEnd = selector && offsets.every((n) => n <= offsets[0]!) ? offset : -1;
     const links = this.resolve(doc, offsets, key, memberEnd, stats);
-    const files = new Map<string, Snippet>();
-    const backup = new Map<string, Snippet>();
-    let done = false;
-    const add = async (uri: vs.Uri, line: number, into = files) => {
-      if (
-        done ||
-        !current() ||
-        uri.scheme !== "file" ||
-        uri.fsPath === doc.uri.fsPath ||
-        into.has(uri.fsPath) ||
-        vs.workspace.getWorkspaceFolder(uri)?.uri.fsPath !== folder.uri.fsPath ||
-        !(await permitted(folder.uri.fsPath, uri.fsPath)) ||
-        done ||
-        !current()
-      )
-        return;
-      const target = await vs.workspace.openTextDocument(uri);
-      if (
-        done ||
-        !current() ||
-        target.languageId !== "go" ||
-        !fitsCodeUnits(target) ||
-        excluded(target, folder, extra)
-      )
-        return;
-      const source = target.getText();
-      if (Buffer.byteLength(source) > maxFileBytes) return;
-      const snippet = relatedSource(uri.fsPath, source, line);
-      if (snippet && !left.includes(snippet.text)) into.set(uri.fsPath, snippet);
-    };
-    const fallback = async () => {
-      const siblings = vs.window.visibleTextEditors
-        .map((e) => e.document)
-        .filter(
-          (other) =>
-            other !== doc &&
-            other.languageId === "go" &&
-            dirname(other.fileName) === dirname(doc.fileName),
-        );
-      if (!siblings.length) return;
-      const source = doc.getText();
-      const pkg = /^package\s+(\w+)/m.exec(source)?.[1];
-      const names = new Set(offsets.map((i) => source.slice(i).match(/^\w+/)?.[0]));
-      for (const other of siblings) {
-        if (!pkg || done || !current()) return;
-        if (!fitsCodeUnits(other) || excluded(other, folder, extra)) continue;
-        const text = other.getText();
-        if (Buffer.byteLength(text) > maxFileBytes || pkg !== /^package\s+(\w+)/m.exec(text)?.[1])
-          continue;
-        for (const decl of text.matchAll(/^type\s+(\w+)/gm)) {
-          if (names.has(decl[1])) {
-            await add(other.uri, other.positionAt(decl.index!).line, backup);
-            if (backup.size) return;
-          }
-        }
-      }
-    };
+
     // Prepare a visible fallback in parallel so a slow provider cannot consume
     // the whole budget. Prefer provider results when they arrive in time.
-    let timer: NodeJS.Timeout | undefined;
-    const visible = fallback().catch(() => {});
-    const lookup = links
-      .then(async (locations) => {
-        for (const loc of locations) {
-          if (done || !current() || files.size >= 2) break;
-          await add(loc.uri, loc.range.start.line);
-        }
-        if (!files.size) await visible;
-      })
-      .catch(() => {});
     try {
-      await Promise.race([
-        lookup,
-        new Promise<void>((resolve) => {
-          timer = setTimeout(() => {
-            if (stats) stats.lookupTimeouts++;
-            if (this.pending.get(key) === links) this.pending.delete(key);
-            resolve();
-          }, budget);
-        }),
-      ]);
-      return current() ? [...(files.size ? files : backup).values()] : [];
+      const visible = request.fromVisible(offsets, offset).catch(() => {});
+
+      // Race the locations themselves. A stranded provider cannot retain the
+      // request's source through a callback that waits for its result.
+      const locations = await Promise.race([links, timeout]);
+      if (locations && active()) {
+        const definitions = request.fromDefinitions(locations).catch(() => {});
+        await Promise.race([definitions, timeout]);
+        if (active() && !request.results().length) {
+          await Promise.race([visible, timeout]);
+        }
+      }
+
+      // Synchronous editor calls can cross the deadline before the timer runs.
+      if (timedOut || performance.now() >= deadline) {
+        if (stats) stats.lookupTimeouts++;
+        if (this.pending.get(key) === links) this.pending.delete(key);
+      }
+      return current() ? request.results() : [];
     } finally {
       done = true;
       clearTimeout(timer);
+      request.clear();
     }
   }
 }

@@ -180,3 +180,92 @@ test("definition and visible fallback skip oversized unsaved buffers before copy
   assert.deepEqual(await ask(), []);
   assert.equal(reads, 0);
 });
+
+test("visible and definition paths share only this request's source, even on location hits", async (t) => {
+  const { doc, target, index, host, counts, vs } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  const folder = vs.workspace.getWorkspaceFolder(doc.uri);
+  const left = doc.getText();
+  const ask = () => index.gather(doc, folder, left, left.length, [], 150, counts);
+  const active = t.mock.method(doc, "getText");
+  const sibling = t.mock.method(target, "getText");
+
+  assert.match((await ask())[0].text, /Field int/);
+  assert.equal(sibling.mock.callCount(), 1);
+
+  target.version++;
+  sibling.mock.mockImplementation(() => "package demo\ntype Row struct { Name string }");
+  assert.match((await ask())[0].text, /Name string/);
+  assert.equal(counts.lookupHits, 1);
+  assert.equal(host.calls, 4);
+  assert.equal(active.mock.callCount(), 0);
+  assert.equal(sibling.mock.callCount(), 2);
+
+  host.permitted = false;
+  assert.deepEqual(await ask(), []);
+  assert.equal(sibling.mock.callCount(), 2);
+});
+
+test("a slow provider leaves time for one read of a large visible sibling", async (t) => {
+  const { vs, host, target, ask, counts } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  host.provide = () => new Promise(() => {});
+  const text = target.getText() + "\n" + "// padding\n".repeat(46000);
+  target.offsetAt = () => text.length;
+  const sibling = t.mock.method(target, "getText", () => text);
+
+  const snippets = await ask("", 100);
+  assert.deepEqual(snippets, [{ name: "types.go", text: "type Row struct { Field int }" }]);
+  assert.equal(sibling.mock.callCount(), 1);
+  assert.equal(counts.lookupTimeouts, 1);
+});
+
+test("the lookup deadline includes synchronous reads and stops the next candidate", async (t) => {
+  const { vs, target, ask, counts } = fixture();
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const first = {
+    ...target,
+    fileName: "/mock/first.go",
+    uri: { scheme: "file", fsPath: "/mock/first.go", toString: () => "/mock/first.go" },
+    getText() {
+      now += 25;
+      return "package other";
+    },
+  };
+  vs.window.visibleTextEditors.push({ document: first }, { document: target });
+  const sibling = t.mock.method(target, "getText");
+
+  assert.deepEqual(await ask("", 20), []);
+  assert.equal(counts.lookupTimeouts, 1);
+  assert.equal(sibling.mock.callCount(), 0);
+});
+
+test("a visible snapshot changed while waiting for the provider is discarded", async () => {
+  const { vs, host, target, ask, location } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  const links = Promise.withResolvers();
+  host.provide = () => links.promise;
+
+  const pending = ask();
+  await new Promise((resolve) => setImmediate(resolve));
+  target.version++;
+  links.resolve([location]);
+  assert.deepEqual(await pending, []);
+});
+
+test("visible files obey exclusions and exact UTF-8 limits before supplying context", async (t) => {
+  const { vs, target, ask } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  const large = target.getText() + "\n//" + "漢".repeat(180000);
+  const sibling = t.mock.method(target, "getText", () => large);
+  target.offsetAt = () => large.length;
+  assert.deepEqual(await ask(), []);
+  assert.equal(sibling.mock.callCount(), 1);
+
+  vs.workspace.getConfiguration = () => ({ get: () => ({ "*.go": true }) });
+  vs.RelativePattern = class {};
+  vs.languages = { match: () => 1 };
+  assert.deepEqual(await ask(), []);
+  assert.equal(sibling.mock.callCount(), 1);
+});
