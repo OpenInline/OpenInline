@@ -1,0 +1,34 @@
+name: Test the packaged extension on macOS
+description: Check the original VSIX and run the editor suite on the assigned Mac.
+inputs:
+  source-run:
+    description: Workflow run that produced verified-vsix
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+        cache: npm
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: verified-vsix
+        github-token: ${{ github.token }}
+        run-id: ${{ inputs.source-run }}
+    - shell: bash
+      run: npm ci --ignore-scripts
+    - shell: bash
+      run: npm test
+    - name: Test the packaged extension on macOS
+      shell: bash
+      env:
+        CODE_VERSION: latest
+      run: |
+        shasum -a 256 -c openinline.vsix.sha256
+        curl -fsSL --retry 3 "https://update.code.visualstudio.com/$CODE_VERSION/darwin-universal/stable" -o "$RUNNER_TEMP/code.zip"
+        ditto -xk "$RUNNER_TEMP/code.zip" "$RUNNER_TEMP/vscode"
+        export CODE_CLI="$RUNNER_TEMP/vscode/Visual Studio Code.app/Contents/Resources/app/bin/code"
+        export CODE_BINARY="$RUNNER_TEMP/vscode/Visual Studio Code.app/Contents/MacOS/Code"
+        if [ ! -x "$CODE_BINARY" ]; then export CODE_BINARY="$(dirname "$CODE_BINARY")/Electron"; fi
+        node test/editor/run.cjs
