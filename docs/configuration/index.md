@@ -36,25 +36,39 @@ For example, at `return strings.▏(s, value)`, try `Check whether s ends with v
 
 ### Project guidance
 
-Save `.openinline.json` at the root of your VS Code workspace folder to reuse a Go convention or a Markdown format. VS Code suggests the available fields as you type. Omit any fields you don’t need.
+Save `.openinline.json` at the root of your VS Code workspace folder to share conventions for **Complete with Instructions**. Ordinary autocomplete and **Trigger Completion** ignore this file. Start with one short rule per language and omit sections you don’t need. VS Code suggests the available fields as you type.
+
+**Command-line tool**
 
 ```json
 {
   "go": {
-    "convention": "Store timestamps in UTC."
+    "convention": "Write command diagnostics to stderr and reserve stdout for results."
   },
   "markdown": {
-    "convention": "Use the OPS project key followed by a hyphen for issue references.",
-    "example": "Issue: OPS-179"
+    "convention": "Document upgrades using the command forge self-update."
   }
 }
 ```
 
-For example, type `Issue: ` in Markdown and run **Complete with Instructions**. Enter `Reference ticket 284`. The intended suggestion is `OPS-284`.
+**Queue worker and its runbooks**
 
-The input box shows when project guidance applies. Press ++enter++ with an empty instruction to use it alone. If your request conflicts with the project convention, click **Skip project guidance once** and type your instruction.
+```json
+{
+  "go": {
+    "convention": "Store event timestamps in UTC."
+  },
+  "markdown": {
+    "convention": "For production incidents, page the on-call operator using the alias queue-primary."
+  }
+}
+```
 
-- OpenInline reads the saved file when you open **Complete with Instructions**. Changes take effect the next time you open it. Ordinary autocomplete and **Trigger Completion** ignore the file.
+The input box shows when project guidance applies. Press ++enter++ without typing to use the convention alone, or add a one-time instruction. Markdown also accepts an optional one-line `example` for a format you want the model to follow.
+
+**When to skip guidance.** Click **Skip project guidance once** when the current task has a different requirement. For example, a successful dry run might post results to `queue-testing` even though production incidents page `queue-primary`. Skip the production rule and type `Use the dry-run channel named in this paragraph`. The next guided request uses the project file again.
+
+- OpenInline reads the saved file when you open **Complete with Instructions**. Changes take effect the next time you open it.
 - In a multi-root workspace, each folder has its own file. OpenInline uses only the section for the active language. It does not search parent folders or nested directories.
 - Use UTF-8 JSON up to 8 KiB. Each value and one-time instruction must fit on one line of up to 240 characters. If the file is invalid, the input box tells you and you can still enter a one-time instruction.
 - Review shared guidance before sending it to your [configured server](../PRIVACY.md#what-the-server-receives). To ignore the file, add `**/.openinline.json` to `openInline.exclude` in User Settings.

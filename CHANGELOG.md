@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (preview)
 
-- Use **Complete with Instructions** for one guided Go or Markdown suggestion. Set optional conventions and a Markdown example in `.openinline.json` at the workspace root. You can skip project guidance for one request.
+- Use **Complete with Instructions** for one guided Go or Markdown suggestion. Set optional conventions and a Markdown example in `.openinline.json` at the workspace root. You can skip project guidance for one request. Ordinary autocomplete is unchanged.
 
 ## 0.3.0 (preview)
 

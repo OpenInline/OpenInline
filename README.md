@@ -27,7 +27,7 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 *Recorded in VS Code with [Qwen2.5-Coder 3B Base](https://docs.openinline.dev/models/#model-licenses) (research license) on oMLX. Playback is paced for readability.* [Still image](assets/completion.png)
 
 - **[Go context across files](https://docs.openinline.dev/configuration/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
-- **[Guided completion](https://docs.openinline.dev/configuration/#complete-with-instructions).** Ask for one Go or Markdown suggestion with **OpenInline: Complete with Instructions**. Put shared conventions and a Markdown example in [`.openinline.json`](https://docs.openinline.dev/configuration/#project-guidance).
+- **[Guided completion](https://docs.openinline.dev/configuration/#complete-with-instructions).** Ask for one Go or Markdown suggestion with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/#project-guidance).
 - **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept or **Esc** to dismiss.
 - **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
 
