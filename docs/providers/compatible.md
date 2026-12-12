@@ -20,7 +20,9 @@ data: [DONE]
 
 ```
 
-Send each JSON event on a single `data:` line. A non-null `finish_reason` can also end the stream. Chat deltas don’t supply the expected text field. Responses must be valid UTF-8 and fit within 1 MiB. If discovery is unavailable, enter the model ID manually and trigger a completion. **Check Connection** still uses discovery.
+Send each JSON event on a single `data:` line. End the stream with `[DONE]` or a finish reason such as `stop` or `length`. OpenInline accepts a complete final event without a trailing newline. It discards partial text if the server reports a failure, cancellation or content filter. Chat deltas don’t supply the expected text field.
+
+Responses must be valid UTF-8 and fit within 1 MiB. If discovery is unavailable, enter the model ID manually and trigger a completion. **Check Connection** still uses discovery.
 
 With metrics enabled and any positive token price, OpenInline adds `stream_options.include_usage: true` to FIM requests. The server can include usage in its finish frame or send a final usage-only frame. Local models with all five prices set to zero use the original FIM request. [Session cost and receipt coverage](../performance/index.md#estimate-session-cost)
 

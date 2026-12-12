@@ -1,33 +1,34 @@
 import { realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, relative, sep } from "node:path";
-
 import { matchesFile } from "./languages";
+
 export const maxFileBytes = 512 * 1024;
+const dependencyDirectories = new Set(["node_modules", "venv", "__pycache__"]);
 
 export function inside(root: string, file: string, language = "go"): boolean {
   const local = relative(root, file);
-  return (
-    !!local &&
-    !isAbsolute(local) &&
-    matchesFile(local, language) &&
-    (language === "go" ||
-      !local
-        .split(sep)
-        .some((p) => ["node_modules", "venv", "__pycache__"].includes(p.toLowerCase()))) &&
-    !local.split(sep).some((part) => part.startsWith(".") || part === "vendor")
-  );
+  if (!local || isAbsolute(local) || !matchesFile(local, language)) return false;
+
+  const parts = local.split(sep);
+  if (parts.some((part) => part.startsWith(".") || part === "vendor")) return false;
+  if (language === "go") return true;
+
+  return !parts.some((part) => dependencyDirectories.has(part.toLowerCase()));
 }
 
 export async function permitted(root: string, file: string, language = "go") {
   if (!inside(root, file, language)) return false;
+
   try {
     const [workspace, target] = await Promise.all([realpath(root), realpath(file)]);
     // Reject aliases to avoid bypassing file exclusions.
     if (
       !inside(workspace, target, language) ||
       relative(root, file) !== relative(workspace, target)
-    )
+    ) {
       return false;
+    }
+
     const info = await stat(target);
     return info.isFile() && info.size <= maxFileBytes;
   } catch {
@@ -41,8 +42,10 @@ export function relatedSource(path: string, source: string, line: number) {
   // Small Go files often contain both the type and its methods.
   if (Buffer.byteLength(source) <= 2048) return { name: basename(path), text: source };
   let start = line;
-  while (start > 0 && line - start < 20 && !/^(?:type|func|var|const)\s/.test(lines[start]!))
+  while (start > 0 && line - start < 20 && !/^(?:type|func|var|const)\s/.test(lines[start]!)) {
     start--;
+  }
+
   let end = line + 1;
   while (end < lines.length && end - start < 80 && !/^\S/.test(lines[end]!)) end++;
   if (lines[end]?.startsWith("}")) end++;
@@ -62,12 +65,21 @@ export function anchors(left: string, selector = receiverAtEnd(left)): number[] 
   const result: number[] = [];
   if (selector) {
     result.push(selector.index);
-    const typed = new RegExp("\\b" + selector[1] + "\\s+\\*?([A-Z]\\w*)", "g");
-    const decl = [...left.matchAll(typed)].at(-1);
-    if (decl) result.push(decl.index! + decl[0].lastIndexOf(decl[1]!));
+    // The receiver is already restricted to identifier characters. Use the
+    // same boundary here so Unicode names cannot match an ASCII suffix.
+    const typed = new RegExp(
+      "(?<![\\p{L}\\p{N}_])" + selector[1] + "\\s+\\*?(\\p{Lu}[\\p{L}\\p{N}_]*)",
+      "gu",
+    );
+    const declaration = [...left.matchAll(typed)].at(-1);
+    if (declaration) {
+      result.push(declaration.index + declaration[0].length - declaration[1]!.length);
+    }
   }
+
   const line = left.slice(left.lastIndexOf("\n") + 1);
-  for (const match of [...line.matchAll(/\b[A-Z]\w*\b/g)].reverse()) {
+  const exported = /(?<![\p{L}\p{N}_])\p{Lu}[\p{L}\p{N}_]*/gu;
+  for (const match of [...line.matchAll(exported)].reverse()) {
     if (result.length === 2) break;
     result.push(left.length - line.length + match.index!);
   }

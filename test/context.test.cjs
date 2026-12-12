@@ -1,12 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { runInThisContext } = require("node:vm");
-const { createRequire } = require("node:module");
+const { load } = require("./load-module.cjs");
 
 function fixture() {
-  const file = require.resolve("../out/context"),
-    local = createRequire(file);
   const folder = { uri: { fsPath: "/mock" } };
   function document(name, source) {
     const fileName = "/mock/" + name;
@@ -40,17 +36,11 @@ function fixture() {
     },
     window: { visibleTextEditors: [] },
   };
-  const exports = {};
-  runInThisContext("(function(exports,require){" + readFileSync(file, "utf8") + "\n})")(
-    exports,
-    (id) =>
-      id === "vscode"
-        ? vs
-        : id === "./scope"
-          ? { ...local(id), permitted: async () => host.permitted }
-          : local(id),
-  );
-  const index = new exports.ContextIndex();
+  const { ContextIndex } = load("context", {
+    vscode: vs,
+    "./scope": { ...require("../out/scope"), permitted: async () => host.permitted },
+  });
+  const index = new ContextIndex();
   const counts = { lookupHits: 0, lookupTimeouts: 0 };
   const ask = (extra = "", budget = 150) =>
     index.gather(
@@ -179,4 +169,120 @@ test("definition and visible fallback skip oversized unsaved buffers before copy
   };
   assert.deepEqual(await ask(), []);
   assert.equal(reads, 0);
+});
+
+test("visible and definition paths share only this request's source, even on location hits", async (t) => {
+  const { doc, target, index, host, counts, vs } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  const folder = vs.workspace.getWorkspaceFolder(doc.uri);
+  const left = doc.getText();
+  const ask = () => index.gather(doc, folder, left, left.length, [], 150, counts);
+  const active = t.mock.method(doc, "getText");
+  const sibling = t.mock.method(target, "getText");
+
+  assert.match((await ask())[0].text, /Field int/);
+  assert.equal(sibling.mock.callCount(), 1);
+
+  target.version++;
+  sibling.mock.mockImplementation(() => "package demo\ntype Row struct { Name string }");
+  assert.match((await ask())[0].text, /Name string/);
+  assert.equal(counts.lookupHits, 1);
+  assert.equal(host.calls, 4);
+  assert.equal(active.mock.callCount(), 0);
+  assert.equal(sibling.mock.callCount(), 2);
+
+  host.permitted = false;
+  assert.deepEqual(await ask(), []);
+  assert.equal(sibling.mock.callCount(), 2);
+});
+
+test("a slow provider leaves time for one read of a large visible sibling", async (t) => {
+  const { vs, host, target, ask, counts } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  host.provide = () => new Promise(() => {});
+  const text = target.getText() + "\n" + "// padding\n".repeat(46000);
+  target.offsetAt = () => text.length;
+  const sibling = t.mock.method(target, "getText", () => text);
+
+  const snippets = await ask("", 100);
+  assert.deepEqual(snippets, [{ name: "types.go", text: "type Row struct { Field int }" }]);
+  assert.equal(sibling.mock.callCount(), 1);
+  assert.equal(counts.lookupTimeouts, 1);
+});
+
+test("the lookup deadline includes synchronous reads and stops the next candidate", async (t) => {
+  const { vs, target, ask, counts } = fixture();
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const first = {
+    ...target,
+    fileName: "/mock/first.go",
+    uri: { scheme: "file", fsPath: "/mock/first.go", toString: () => "/mock/first.go" },
+    getText() {
+      now += 25;
+      return "package other";
+    },
+  };
+  vs.window.visibleTextEditors.push({ document: first }, { document: target });
+  const sibling = t.mock.method(target, "getText");
+
+  assert.deepEqual(await ask("", 20), []);
+  assert.equal(counts.lookupTimeouts, 1);
+  assert.equal(sibling.mock.callCount(), 0);
+});
+
+test("a visible snapshot changed while waiting for the provider is discarded", async () => {
+  const { vs, host, target, ask, location } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  const links = Promise.withResolvers();
+  host.provide = () => links.promise;
+
+  const pending = ask();
+  await new Promise((resolve) => setImmediate(resolve));
+  target.version++;
+  links.resolve([location]);
+  assert.deepEqual(await pending, []);
+});
+
+test("visible Go context compares full Unicode package and type names", async () => {
+  const { host, vs, doc, target, ask } = fixture();
+  host.provide = () => [];
+  vs.window.visibleTextEditors.push({ document: target });
+  doc.getText = () => "package data北\nfunc f(値 *Row東) { 値.";
+
+  target.getText = () => "package data南\ntype Row東 struct{}";
+  assert.deepEqual(await ask(), []);
+  target.getText = () => "package data北\ntype Row西 struct{}";
+  assert.deepEqual(await ask(), []);
+  target.getText = () => "package data北\ntype Row東 struct{}";
+  assert.deepEqual(await ask(), [{ name: "types.go", text: target.getText() }]);
+});
+
+test("definition targets excluded by a glob are never opened, even on a location hit", async (t) => {
+  const { vs, ask, counts } = fixture();
+  const open = t.mock.method(vs.workspace, "openTextDocument");
+  vs.workspace.getConfiguration = () => ({ get: () => ({ "**/types.go": true }) });
+  vs.RelativePattern = class {};
+  vs.languages = { match: (_, file) => Number(file.uri.fsPath.endsWith("/types.go")) };
+
+  assert.deepEqual(await ask(), []);
+  assert.deepEqual(await ask(), []);
+  assert.equal(counts.lookupHits, 1);
+  assert.equal(open.mock.callCount(), 0);
+});
+
+test("visible files obey exclusions and exact UTF-8 limits before supplying context", async (t) => {
+  const { vs, target, ask } = fixture();
+  vs.window.visibleTextEditors.push({ document: target });
+  const large = target.getText() + "\n//" + "漢".repeat(180000);
+  const sibling = t.mock.method(target, "getText", () => large);
+  target.offsetAt = () => large.length;
+  assert.deepEqual(await ask(), []);
+  assert.equal(sibling.mock.callCount(), 1);
+
+  vs.workspace.getConfiguration = () => ({ get: () => ({ "*.go": true }) });
+  vs.RelativePattern = class {};
+  vs.languages = { match: () => 1 };
+  assert.deepEqual(await ask(), []);
+  assert.equal(sibling.mock.callCount(), 1);
 });

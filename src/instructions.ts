@@ -1,17 +1,16 @@
 import * as vs from "vscode";
 import { excluded } from "./context";
 import { validateGuidance, type Guidance } from "./guidance";
-import { rulesFor } from "./languages";
+import { modelFor, rulesFor } from "./languages";
 import { projectFile, readProject } from "./project";
 import { permitted } from "./scope";
-import { modelFor, type settings } from "./settings";
+import type { Settings } from "./settings";
 
-type Config = ReturnType<typeof settings>;
 interface Pending {
   editor: vs.TextEditor;
   position: vs.Position;
   version: number;
-  config: Config;
+  config: Settings;
   input: Guidance;
 }
 
@@ -30,16 +29,16 @@ function ask(
     box.title = "OpenInline: Complete with Instructions";
     box.placeholder = placeholder;
     let use = !!applied;
+
     const update = () => {
-      box.prompt =
-        (use
-          ? "Using " + applied + " from .openinline.json. Leave blank to use it alone."
-          : ignored
-            ? "Ignoring invalid or unreadable .openinline.json. Enter an instruction."
-            : "Describe this one suggestion.") +
-        " Sent to " +
-        host +
-        ".";
+      let message = "Describe this one suggestion.";
+      if (use) {
+        message = "Using " + applied + " from .openinline.json. Leave blank to use it alone.";
+      } else if (ignored) {
+        message = "Ignoring invalid or unreadable .openinline.json. Enter an instruction.";
+      }
+
+      box.prompt = message + " Sent to " + host + ".";
       box.buttons = applied
         ? [
             {
@@ -50,6 +49,7 @@ function ask(
         : [];
       box.validationMessage = validateGuidance(box.value);
     };
+
     box.onDidTriggerButton(() => {
       use = !use;
       update();
@@ -89,27 +89,38 @@ export class Instructions {
     this.timeout = undefined;
     this.pending = undefined;
   }
+
   moved(editor: vs.TextEditor) {
-    if (this.pending?.editor === editor && !editor.selection.active.isEqual(this.pending.position))
-      this.cancel();
-  }
-  take(doc: vs.TextDocument, pos: vs.Position, cfg: Config) {
-    const p = this.pending;
-    if (!p) return;
-    // Other provider callbacks can arrive before the requested invocation.
-    if (p.editor.document !== doc || !pos.isEqual(p.position)) return;
-    this.cancel();
     if (
-      p.config === cfg &&
-      p.editor === vs.window.activeTextEditor &&
-      doc.version === p.version &&
-      p.editor.selection.active.isEqual(pos) &&
-      p.editor.selection.isEmpty &&
-      p.editor.selections.length === 1
-    )
-      return p.input;
+      this.pending?.editor === editor &&
+      !editor.selection.active.isEqual(this.pending.position)
+    ) {
+      this.cancel();
+    }
   }
-  async open(cfg: Config | undefined, paused: boolean, reset: () => void) {
+
+  take(doc: vs.TextDocument, pos: vs.Position, cfg: Settings) {
+    const pending = this.pending;
+    if (!pending) return;
+
+    const { editor, position, version, config, input } = pending;
+    // Other provider callbacks can arrive before the requested invocation.
+    if (editor.document !== doc || !pos.isEqual(position)) return;
+    this.cancel();
+
+    if (
+      config === cfg &&
+      editor === vs.window.activeTextEditor &&
+      doc.version === version &&
+      editor.selection.active.isEqual(pos) &&
+      editor.selection.isEmpty &&
+      editor.selections.length === 1
+    ) {
+      return input;
+    }
+  }
+
+  async open(cfg: Settings | undefined, paused: boolean, reset: () => void) {
     this.cancel();
     const editor = vs.window.activeTextEditor;
     const doc = editor?.document;
@@ -117,21 +128,26 @@ export class Instructions {
     const info = (text: string) => {
       void vs.window.showInformationMessage("OpenInline — " + text);
     };
-    if (!editor || !doc || !folder || doc.uri.scheme !== "file" || !vs.workspace.isTrusted)
+    if (!editor || !doc || !folder || doc.uri.scheme !== "file" || !vs.workspace.isTrusted) {
       return info("Open a saved file in a trusted workspace.");
+    }
     const lang = doc.languageId;
-    if (lang !== "go" && lang !== "markdown")
+    if (lang !== "go" && lang !== "markdown") {
       return info("Instructions are available for Go and Markdown.");
+    }
     if (!cfg) return info("Check your OpenInline settings.");
 
     if (paused) return info("Suggestions are paused by the battery setting.");
-    if (!cfg.enabled || !rulesFor(lang, cfg) || !modelFor(cfg, lang))
+    if (!cfg.enabled || !rulesFor(lang, cfg) || !modelFor(cfg, lang)) {
       return info("Enable suggestions and select a model for this file first.");
-    if (!editor.selection.isEmpty || editor.selections.length !== 1)
+    }
+    if (!editor.selection.isEmpty || editor.selections.length !== 1) {
       return info("Place one cursor where you want the suggestion.");
-    const epoch = this.epoch,
-      version = doc.version,
-      position = editor.selection.active;
+    }
+
+    const epoch = this.epoch;
+    const version = doc.version;
+    const position = editor.selection.active;
     const current = () =>
       this.epoch === epoch &&
       editor === vs.window.activeTextEditor &&
@@ -142,12 +158,14 @@ export class Instructions {
     if (
       excluded(doc, folder, cfg.exclude) ||
       !(await permitted(folder.uri.fsPath, doc.uri.fsPath, lang))
-    )
+    ) {
       return info("This file is excluded or unavailable.");
+    }
     if (!current()) return;
+
     const uri = vs.Uri.joinPath(folder.uri, projectFile);
     // Match exclusion globs without opening an editor or loading a document.
-    const target = { uri, languageId: "json" } as vs.TextDocument;
+    const target = { uri, languageId: "json" };
     let saved: Guidance = {};
     let ignored = false;
     if (!excluded(target, folder, cfg.exclude)) {
@@ -158,10 +176,12 @@ export class Instructions {
       }
     }
     if (!current()) return;
+
     const placeholder =
       lang === "go" ? "Round the value up." : "Use a lowercase, hyphenated branch name.";
     const input = await ask(saved, cfg.base, placeholder, ignored);
     if (!input || !current() || !editor.selection.isEmpty || editor.selections.length !== 1) return;
+
     reset();
     const pending = {
       editor,

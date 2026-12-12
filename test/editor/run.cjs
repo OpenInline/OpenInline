@@ -166,35 +166,63 @@ async function run() {
       flatten: true,
     });
     await send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
-    await send(
-      "Runtime.evaluate",
-      {
-        expression: `document.querySelector('.monaco-editor[data-uri^="file:"] .native-edit-context')?.focus()`,
-      },
-      sessionId,
-    );
-    mark("focused");
     if (responsesPilot) {
+      mark("focused");
       await require("./responses-control.cjs")({ send, sessionId, workspace, wait, mark });
       return;
     }
-    await wait("tab");
-    const { result } = await send(
+    async function waitForEditor(expression, label) {
+      const deadline = performance.now() + 5000;
+      while (performance.now() < deadline) {
+        const { result } = await send("Runtime.evaluate", { expression }, sessionId);
+        if (result.value) return;
+        await sleep(25);
+      }
+      throw Error("Timed out waiting for " + label);
+    }
+
+    // The extension host can have a selection before the workbench has
+    // mounted the input. Only type once the actual Go editor has focus.
+    await waitForEditor(
+      `(() => {
+        const editor = document.querySelector('.monaco-editor[data-uri$="/sum.go"]');
+        const input = editor?.querySelector('.native-edit-context, textarea.inputarea');
+        if (!input || !editor.querySelector('.view-line')) return false;
+        input.focus();
+        return document.hasFocus() && editor.contains(document.activeElement);
+      })()`,
+      "focused sum.go editor",
+    );
+    // VS Code schedules its inline completion controller at renderer idle.
+    // Queue behind that initialization so the first keystroke has a listener.
+    const idle = await send(
       "Runtime.evaluate",
       {
-        expression: `
-      document.activeElement?.closest('.monaco-editor')?.getAttribute('data-uri')?.endsWith('/sum.go') &&
-      [...document.querySelectorAll('.ghost-text-decoration')].some(e=>e.textContent.includes('b'))
-    `,
+        expression: "new Promise(resolve => requestIdleCallback(() => resolve(true)))",
+        awaitPromise: true,
       },
       sessionId,
     );
-    if (!result.value) throw Error("Missing visible inline suggestion in sum.go");
+    if (!idle.result.value) throw Error("The editor did not finish idle initialization");
+    mark("focused");
+    await wait("tab");
+    await waitForEditor(
+      `(() => {
+        const editor = document.activeElement?.closest('.monaco-editor');
+        if (!editor?.getAttribute('data-uri')?.endsWith('/sum.go')) return false;
+        return [...editor.querySelectorAll('.ghost-text-decoration')].some(e=>e.textContent.includes('b'));
+      })()`,
+      "visible inline suggestion in sum.go",
+    );
     if (process.env.OPENINLINE_SCREENSHOT) {
       const { result: box } = await send(
         "Runtime.evaluate",
         {
-          expression: `(()=>{const r=document.querySelector('.monaco-editor[data-uri^="file:"]').getBoundingClientRect();return {x:r.x,y:r.y,width:Math.min(740,r.width),height:Math.min(240,r.height),scale:2}})()`,
+          expression: `(() => {
+            const editor = document.querySelector('.monaco-editor[data-uri^="file:"]');
+            const { x, y, width, height } = editor.getBoundingClientRect();
+            return { x, y, width: Math.min(740, width), height: Math.min(240, height), scale: 2 };
+          })()`,
           returnByValue: true,
         },
         sessionId,
@@ -213,8 +241,9 @@ async function run() {
     };
     await press(tab);
     await wait("dashboard");
-    await sleep(700);
     if (process.env.OPENINLINE_DASHBOARD) {
+      // The panel tab exists before the webview finishes drawing the screenshot.
+      await sleep(700);
       const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
       fs.writeFileSync(process.env.OPENINLINE_DASHBOARD, Buffer.from(data, "base64"));
     }
@@ -262,29 +291,33 @@ async function run() {
             const { result: click } = await send(
               "Runtime.evaluate",
               {
-                expression:
-                  "(()=>{const button=document.querySelector('.quick-input-widget .codicon-circle-slash');if(!button)return false;button.click();return true;})()",
+                expression: `(() => {
+                  const button = document.querySelector('.quick-input-widget .codicon-circle-slash');
+                  if (!button) return false;
+                  button.click();
+                  return true;
+                })()`,
               },
               sessionId,
             );
             if (!click.value) continue;
-            await sleep(150);
+            await waitForEditor(
+              "!!document.querySelector('.quick-input-widget .codicon-link')",
+              "project guidance skipped for " + file,
+            );
           }
           await send("Input.insertText", { text }, sessionId);
+          await waitForEditor(
+            `document.activeElement?.value === ${JSON.stringify(text)}`,
+            "instruction entered for " + file,
+          );
           if (file === "guide-guided.md-completeWithInstructions") {
             // Changing Go context must not cancel a pending Markdown instruction.
             fs.writeFileSync(path.join(workspace, "background.go"), "package demo\n");
             await wait("background-seen");
           }
-          await sleep(150);
-          for (const type of ["rawKeyDown", "keyUp"])
-            await send(
-              "Input.dispatchKeyEvent",
-              { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 },
-              sessionId,
-            );
+          await press({ key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
           handled.add(file);
-          await sleep(150);
         }
       }
       await sleep(100);

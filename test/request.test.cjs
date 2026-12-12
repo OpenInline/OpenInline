@@ -1,0 +1,101 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { planRequest, snapshotFor } = require("../out/request");
+
+const config = {
+  code: true,
+  model: "coder",
+  maxTokens: 128,
+  markdown: true,
+  markdownModel: "writer",
+  markdownMaxTokens: 24,
+  completionCache: true,
+  definitions: true,
+  apiMode: "fim",
+  template: "qwen",
+};
+
+const file = { folder: "file:///src", uri: "file:///src/p.go", language: "go", version: 4 };
+const view = { left: "return ", right: "\n}", generation: 2, whole: true, start: 0 };
+
+test("selected text belongs to the prompt and scopes reuse to that selection", () => {
+  const plan = planRequest(config, "go", "record");
+  const snapshot = snapshotFor(view, file, plan.selectedText);
+
+  assert.equal(snapshot.left, "return record");
+  assert.equal(snapshot.right, view.right);
+  assert.equal(snapshot.historyVersion, undefined);
+  assert.equal(plan.lookup, false);
+  assert.equal(plan.offerGuard, false);
+  assert.match(plan.prompt(snapshot, [], "p.go"), /return record<\|fim_suffix\|>/);
+
+  const plain = snapshotFor(view, file);
+  assert.notEqual(snapshot.scope, plain.scope);
+  assert.notEqual(snapshotFor(view, file, "").scope, plain.scope);
+  assert.equal(planRequest(config, "go", "").lookup, false);
+});
+
+test("only a whole document supports exact revisits across versions and distant edits", () => {
+  const whole = snapshotFor(view, file);
+  const edited = { ...view, generation: view.generation + 1 };
+  assert.equal(whole.historyVersion, 0);
+  assert.equal(whole.scope, snapshotFor(edited, file).scope);
+
+  const partial = { ...view, whole: false, start: 1024 };
+  const bounded = snapshotFor(partial, file);
+  assert.equal(bounded.historyVersion, file.version);
+  assert.notEqual(bounded.scope, snapshotFor({ ...partial, generation: 3 }, file).scope);
+  assert.notEqual(bounded.scope, snapshotFor({ ...partial, start: 2048 }, file).scope);
+  for (const change of [
+    { folder: "file:///" },
+    { uri: "file:///src/b.go" },
+    { language: "rust" },
+  ]) {
+    assert.notEqual(bounded.scope, snapshotFor(partial, { ...file, ...change }).scope);
+  }
+});
+
+test("one-time instructions bypass reuse and leave the real gap unchanged", () => {
+  const plan = planRequest(config, "go", undefined, { instruction: "Use the last entry" });
+  const gap = Object.freeze({ left: "return ", right: "\n}" });
+  assert.equal(plan.reuse, false);
+  assert.equal(plan.lookup, true);
+  assert.equal(plan.offerGuard, true);
+  assert.match(plan.prompt(gap, [], "p.go"), /\/\/ Use the last entry\nreturn /);
+  assert.equal(planRequest(config, "go").reuse, true);
+});
+
+test("Go context lookup requires a prompt that can carry snippets", () => {
+  const cfg = { ...config, template: "custom", customTemplate: "{{prefix}}{{suffix}}" };
+  assert.equal(planRequest(cfg, "go").lookup, false);
+  cfg.customTemplate = "{{context}}{{prefix}}{{suffix}}";
+  assert.equal(planRequest(cfg, "go").lookup, true);
+  assert.equal(planRequest({ ...cfg, definitions: false }, "go").lookup, false);
+
+  cfg.apiMode = "responses";
+  cfg.customTemplate = "";
+  const plan = planRequest(cfg, "go");
+  const prompt = plan.prompt(view, [{ name: "a.go", text: "type Item int" }], "p.go");
+  assert.equal(plan.lookup, true);
+  assert.ok(prompt.input.includes("a.go\ntype Item int"));
+  assert.ok(prompt.input.includes(view.left + prompt.marker + view.right));
+});
+
+test("Markdown overrides stay local to that request and respect language switches", () => {
+  const cfg = Object.freeze({ ...config, apiMode: "responses" });
+  const plan = planRequest(cfg, "markdown", undefined, { example: "A short abstract." });
+  assert.equal(plan.options.model, "writer");
+  assert.equal(plan.options.maxTokens, 24);
+  assert.equal(plan.lookup, false);
+  assert.equal(plan.offerGuard, false);
+  assert.equal(plan.reuse, false);
+  assert.match(plan.prompt(view, [], "p.md").input, /previous\.md\nA short abstract\./);
+
+  const fallback = planRequest({ ...cfg, markdownModel: "" }, "markdown");
+  assert.equal(fallback.options.model, "coder");
+  assert.equal(fallback.options.maxTokens, 24);
+  assert.equal(planRequest(cfg, "go").options.maxTokens, 128);
+  assert.equal(planRequest({ ...cfg, markdown: false }, "markdown"), undefined);
+  assert.equal(planRequest({ ...cfg, model: "" }, "go"), undefined);
+  assert.equal(planRequest(cfg, "unknown"), undefined);
+});

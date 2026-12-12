@@ -1,5 +1,5 @@
 import * as vs from "vscode";
-import type { settings } from "./settings";
+import type { Settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
 type Action =
@@ -15,7 +15,7 @@ interface Row extends vs.QuickPickItem {
   action?: Action;
 }
 
-function rows(cfg: ReturnType<typeof settings>): Row[] {
+function rows(cfg: Settings): Row[] {
   const group = (label: string) => ({ label, kind: vs.QuickPickItemKind.Separator });
   const toggle = (key: Switch, label: string, detail?: string): Row => ({
     label: (cfg[key] ? "$(check) " : "$(circle-large-outline) ") + label,
@@ -59,8 +59,8 @@ function rows(cfg: ReturnType<typeof settings>): Row[] {
 
 // Keep the menu open for switches. Close it before opening another picker.
 export function quickSettings(
-  cfg: ReturnType<typeof settings>,
-  update: (key: Switch, value: boolean) => Promise<ReturnType<typeof settings>>,
+  cfg: Settings,
+  update: (key: Switch, value: boolean) => Promise<Settings>,
 ): Promise<Action | undefined> {
   return new Promise((resolve, reject) => {
     const pick = vs.window.createQuickPick<Row>();

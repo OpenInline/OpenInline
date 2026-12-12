@@ -1,0 +1,183 @@
+const vs = require("vscode");
+const assert = require("node:assert/strict");
+const { setTimeout: sleep } = require("node:timers/promises");
+const { cmd, config, mark, marked, uri } = require("./fixture.cjs");
+
+// A deterministic provider exercises the public gopls boundary offline.
+async function definitions(test) {
+  const { requests, mock, change, offer, until } = test;
+  mock.reply = "Name";
+  const declaration = "package demo\n\ntype Row struct { Name string }\n";
+  const target = uri("types.go");
+  const sibling = await vs.workspace.openTextDocument(target);
+  assert.equal(sibling.getText(), declaration);
+  const { doc, editor } = await test.open("label.go");
+  const pos = doc.lineAt(3).range.end;
+  const stub = vs.languages.registerTypeDefinitionProvider(
+    { language: "go", scheme: "file" },
+    { provideTypeDefinition: () => [new vs.Location(target, new vs.Position(2, 5))] },
+  );
+
+  async function ask() {
+    await cmd("editor.action.inlineSuggest.hide");
+    if (doc.lineAt(3).text.endsWith(".")) {
+      await editor.edit((e) => e.delete(new vs.Range(pos, pos.translate(0, 1))));
+    }
+    await test.focus(editor, pos);
+    const start = requests.length;
+    await offer(() => cmd("type", { text: "." }), "receiver context");
+    const answer = () =>
+      requests.slice(start).find((r) => r.prompt.includes("return v.<|fim_suffix|>"));
+    await until(answer, "receiver prompt");
+    return answer().prompt;
+  }
+
+  try {
+    assert.match(await ask(), /type Row struct \{ Name string \}/);
+    const edit = new vs.WorkspaceEdit();
+    edit.replace(
+      target,
+      new vs.Range(sibling.positionAt(0), sibling.positionAt(declaration.length)),
+      declaration.replace("Name", "Title"),
+    );
+    assert.ok(await vs.workspace.applyEdit(edit));
+    assert.match(await ask(), /type Row struct \{ Title string \}/);
+    await change("exclude", ["**/types.go"]);
+    assert.doesNotMatch(await ask(), /types\.go|type Row struct/);
+  } finally {
+    stub.dispose();
+  }
+}
+
+async function manualCompletion(test) {
+  const { change, until, state, requests, mock } = test;
+  const { doc, editor } = await test.open("label.go");
+  await test.focus(editor, doc.lineAt(3).range.end);
+  await cmd("type", { text: "." });
+  await until(() => state() === "Manual", "manual mode");
+  await cmd("openInline.toggle");
+  await until(() => state() === "Disabled", "disabled");
+  await cmd("type", { text: "N" });
+  // Keep a quiet interval for negative assertions on automatic requests.
+  await sleep(320);
+  assert.equal(requests.length, 0);
+  await cmd("openInline.toggle");
+  await until(() => state() === "Manual", "reenabled");
+  await cmd("type", { text: "a" });
+  await sleep(320);
+  assert.equal(requests.length, 0);
+
+  for (const [key, value] of Object.entries({
+    definitions: false,
+    maxTokens: 47,
+    temperature: 0.35,
+    prefixCharacters: 4,
+    suffixCharacters: 2,
+    debounceMs: 1800,
+    completionCache: false,
+    multiline: "singleLine",
+    customTemplate: "P{{prefix}}S{{suffix}}M",
+    template: "custom",
+  }))
+    await change(key, value);
+
+  mock.reply = "me\nsecond line";
+  const before = test.metrics().offered;
+  const manual = performance.now();
+  await cmd("openInline.trigger");
+  await until(() => requests.length > 0, "manual completion");
+  assert.ok(performance.now() - manual < 1500);
+  const request = requests.at(-1);
+  assert.equal(request.max_tokens, 47);
+  assert.equal(request.temperature, 0.35);
+  assert.equal(request.prompt, "Pv.NaS\n}\nM");
+  await until(() => test.metrics().offered > before && state() === "Manual", "manual offer");
+  await test.commit(doc);
+  assert.ok(doc.getText().includes("return v.Name\n}"));
+  assert.ok(!doc.getText().includes("second line"));
+}
+
+async function warmUp(test) {
+  const { change, until, requests, state } = test;
+  await test.open("sum.go");
+  await change("warmUpModel", true);
+  const warm = () => requests.filter((r) => r.prompt === "// OpenInline warm-up");
+  await until(() => warm().length && state() === "Manual", "synthetic warmup");
+  await change("maxTokens", 24);
+  await until(() => state() === "Manual", "idle after token limit change");
+  assert.equal(warm().length, 1);
+  assert.equal(warm()[0].max_tokens, 1);
+}
+
+async function debounce(test) {
+  const { editor, doc } = await test.open("sum.go");
+  await test.focus(editor, doc.lineAt(3).range.end);
+  for (const text of ["X", "Y"]) {
+    await cmd("type", { text });
+    await sleep(180);
+    assert.equal(test.requests.length, 0);
+  }
+  await test.until(() => test.requests.length > 0, "debounced request");
+  assert.equal(test.requests.length, 1);
+}
+
+async function diagnostics(test) {
+  const { change, until, state, requests, mock } = test;
+  const { editor, doc } = await test.open("sum.go");
+  await test.focus(editor, doc.lineAt(3).range.end);
+  mock.hold = true;
+  mock.reply = " z";
+  await change("timeoutMs", 150);
+  await cmd("openInline.trigger");
+  await until(() => state() === "Timed out", "request timeout");
+  await until(() => mock.closed.has(requests[0]), "timed out request closure");
+  mock.hold = false;
+  await change("timeoutMs", undefined);
+  assert.equal(config().get("timeoutMs"), 3000);
+  await change("model", "busy");
+  await change("warmUpModel", true);
+  await until(() => state() === "HTTP 503", "server busy during warm-up");
+  await change("warmUpModel", false);
+  await change("model", "smoke");
+  await cmd("openInline.check");
+  assert.equal(mock.modelLists, 1);
+  await until(() => state() === "Manual", "connection recovered");
+  await cmd("notifications.clearAll");
+
+  const endpoint = config().get("endpoint");
+  await change("endpoint", "https://example.invalid/v1");
+  await until(() => state() === "Invalid settings", "blocked endpoint");
+  const beforeChecks = requests.length;
+  const issue = await cmd("openInline.diagnostics");
+  assert.match(issue, /openInline.endpoint.*openInline.allowRemoteEndpoint/);
+  assert.doesNotMatch(issue, /example\.invalid/);
+  assert.equal(mock.modelLists, 1);
+  assert.equal(requests.length, beforeChecks);
+  await change("endpoint", endpoint);
+  await until(() => state() === "Manual", "recovered endpoint");
+  const healthy = await cmd("openInline.diagnostics");
+  assert.match(healthy, /GET \/models succeeded/);
+  assert.match(healthy, /openInline.model is listed/);
+  assert.equal(mock.modelLists, 2);
+  assert.equal(requests.length, beforeChecks);
+}
+
+async function dashboard(test) {
+  const { change, metrics, until } = test;
+  await test.open("sum.go");
+  await cmd("workbench.action.closeSidebar");
+  await cmd("openInline.stats");
+  await until(
+    () =>
+      vs.window.tabGroups.all.some((g) => g.tabs.some((t) => t.label === "OpenInline Performance")),
+    "dashboard tab",
+  );
+  await mark("dashboard");
+  await until(() => marked("captured"), "dashboard capture");
+  await change("metrics", false);
+  await until(() => metrics() === undefined, "metrics disabled");
+  await change("metrics", true);
+  await until(() => metrics()?.calls === 0 && metrics().accepted === 0, "metrics reset");
+}
+
+module.exports = { definitions, manualCompletion, warmUp, debounce, diagnostics, dashboard };

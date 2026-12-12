@@ -1,29 +1,17 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { createRequire } = require("node:module");
-const { runInThisContext } = require("node:vm");
+const { load } = require("./load-module.cjs");
 const manifest = require("../package.json");
 
-// Load compiled modules with a deterministic host. No patching the real editor or fetching remote URLs.
-function load(name, stubs) {
-  const path = require.resolve("../out/" + name);
-  const local = createRequire(path),
-    result = {};
-  runInThisContext("(function(exports,require){" + readFileSync(path, "utf8") + "\n})", {
-    filename: path,
-  })(result, (id) => stubs[id] ?? local(id));
-  return result;
-}
 function host() {
-  const commands = {},
-    global = {},
-    workspace = {},
-    keys = new Map(),
-    messages = [],
-    calls = [],
-    inputs = [],
-    subscriptions = [];
+  const commands = {};
+  const global = {};
+  const workspace = {};
+  const keys = new Map();
+  const messages = [];
+  const calls = [];
+  const inputs = [];
+  const subscriptions = [];
   const vs = {
     ConfigurationTarget: { Global: 1 },
     StatusBarAlignment: { Right: 2 },
@@ -68,8 +56,12 @@ function host() {
       delete: async (k) => keys.delete(k),
     },
   };
-  const settings = load("settings", {
+  const settings = load("settings", { vscode: vs });
+  const discovery = load("discovery", { "./settings": settings });
+  const { registerCommands } = load("commands", {
     vscode: vs,
+    "./settings": settings,
+    "./discovery": discovery,
     "./quickSettings": load("quickSettings", { vscode: vs }),
   });
   const invoke = (id) => commands["openInline." + id]();
@@ -79,6 +71,17 @@ function host() {
   };
   return {
     settings,
+    discovery,
+    register(overrides = {}) {
+      registerCommands(ctx, {
+        runtime,
+        stats: () => calls.push("dashboard"),
+        cancelPending() {},
+        guide() {},
+        diagnostics: async () => "OK",
+        ...overrides,
+      });
+    },
     vs,
     ctx,
     global,
@@ -92,6 +95,7 @@ function host() {
     runtime,
   };
 }
+
 test("every contributed option is machine-scoped and uses the schema default", () => {
   const h = host(),
     cfg = h.settings.settings(),
@@ -149,6 +153,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
     delete h.global[Object.keys(bad)[0]];
   }
 });
+
 test("all commands register, keys are scoped, cancel preserves and empty removes, picker and settings use this installation", async (t) => {
   const h = host(),
     sent = [];
@@ -156,7 +161,7 @@ test("all commands register, keys are scoped, cancel preserves and empty removes
     sent.push(o.headers.get("Authorization"));
     return new Response('{"data":[{"id":"a"},{"id":"b"}]}');
   });
-  h.settings.registerCommands(h.ctx, () => h.calls.push("dashboard"), h.runtime);
+  h.register();
   assert.deepEqual(
     Object.keys(h.commands).sort(),
     manifest.contributes.commands.map((c) => c.command).sort(),
@@ -190,6 +195,7 @@ test("all commands register, keys are scoped, cancel preserves and empty removes
     "dashboard",
   ]);
 });
+
 test("model discovery rechecks permission, endpoint and credential lifetime after SecretStorage", async (t) => {
   const sent = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ data: [{ id: "stale" }] }),
@@ -203,7 +209,7 @@ test("model discovery rechecks permission, endpoint and credential lifetime afte
       });
       const controller = new AbortController();
       h.runtime.configurationSignal = controller.signal;
-      h.settings.registerCommands(h.ctx, () => {}, h.runtime);
+      h.register();
       h.ctx.secrets.get = async () => {
         if (change === "disable") h.global.allowRemoteEndpoint = false;
         if (change === "endpoint") h.global.endpoint = "http://localhost:8000";
@@ -224,7 +230,7 @@ test("reloading credentials aborts outstanding discovery and ignores stale resul
   const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
   const rt = new Runtime(h.ctx.secrets, () => {});
   t.after(() => rt.dispose());
-  h.settings.registerCommands(h.ctx, () => {}, rt);
+  h.register({ runtime: rt });
   let request;
   t.mock.method(globalThis, "fetch", async (_, { signal }) => {
     request = signal;
@@ -235,6 +241,25 @@ test("reloading credentials aborts outstanding discovery and ignores stale resul
   assert.equal(request.aborted, true);
   assert.equal(h.global.model, undefined);
   assert.deepEqual(h.messages, []);
+});
+
+test("an invalidated model list cannot open a picker or announce a connection", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [{ id: "old" }] }));
+
+  for (const command of ["selectModel", "check"]) {
+    const h = host();
+    const controller = new AbortController();
+    h.runtime.configurationSignal = controller.signal;
+    h.runtime.connection = () => queueMicrotask(() => controller.abort());
+    const picker = t.mock.method(h.vs.window, "showQuickPick");
+    h.register();
+
+    await h.invoke(command);
+
+    assert.equal(controller.signal.aborted, true);
+    assert.equal(picker.mock.callCount(), 0);
+    assert.deepEqual(h.messages, []);
+  }
 });
 
 test("model errors survive unrelated model activity and successful discovery", async (t) => {
@@ -356,7 +381,8 @@ test("battery transitions block warm-up and invalidate active work, disabled che
 
 test("Markdown selects its own model, falls back on blank and never changes code", () => {
   const h = host();
-  const { settings, modelFor } = h.settings;
+  const { settings } = h.settings;
+  const { modelFor } = require("../out/languages");
   Object.assign(h.global, { model: "coder", markdown: true });
   for (const value of ["", "   ", " writer "]) {
     h.global.markdownModel = value;
@@ -372,7 +398,7 @@ test("Markdown selects its own model, falls back on blank and never changes code
 test("Check Connection validates an active Markdown override only", async (t) => {
   const h = host();
   t.mock.method(globalThis, "fetch", async () => new Response('{"data":[{"id":"a"},{"id":"b"}]}'));
-  h.settings.registerCommands(h.ctx, () => {}, h.runtime);
+  h.register();
   Object.assign(h.global, { model: "a", markdownModel: "missing" });
   await h.invoke("check");
   assert.match(h.messages.pop(), /configured model is listed/);
@@ -447,7 +473,7 @@ function menuHost() {
         return this.accept();
       },
     });
-  h.settings.registerCommands(h.ctx, () => {}, h.runtime);
+  h.register();
   return Object.assign(h, {
     open() {
       const done = h.invoke("quickSettings");
@@ -672,6 +698,7 @@ function guidanceHost() {
     take: () => actions.take(doc, position, cfg),
   };
 }
+
 test("one-time instructions bind to the original editor, cursor, version and configuration", async () => {
   const h = guidanceHost();
   const ask = () => h.open("Only once");
@@ -694,6 +721,7 @@ test("one-time instructions bind to the original editor, cursor, version and con
   assert.equal(h.calls.length, 5);
   assert(h.calls.every((a) => a.length === 1 && a[0] === "editor.action.inlineSuggest.trigger"));
 });
+
 test("an unrelated provider callback does not consume a pending instruction", async () => {
   const h = guidanceHost();
   await h.open("Keep this intent");
@@ -763,6 +791,7 @@ test("only the active language and folder contribute saved project guidance", as
   assert.doesNotMatch(h.boxes.at(-1).prompt, /private text/);
   assert.deepEqual(h.take(), { instruction: "Still works" });
 });
+
 test("ineligible files, disabled settings, cancellation and stale input never trigger a request", async () => {
   const h = guidanceHost();
   const ask = () => h.open("Describe this");
@@ -790,6 +819,7 @@ test("ineligible files, disabled settings, cancellation and stale input never tr
   assert.equal(h.calls.length, 0);
   assert.equal(h.take(), undefined);
 });
+
 test("quick settings offers only the one-time command for Go and Markdown", async () => {
   const h = menuHost();
   let menu = h.open();
@@ -858,6 +888,7 @@ test("diagnostics catch an oversized unsaved buffer even when the file on disk p
   h.vs.workspace.getWorkspaceFolder = () => ({ uri: { fsPath: "/mock" } });
   h.vs.workspace.getConfiguration = () => ({ get: () => true });
   const { diagnosticReport } = load("diagnostics", {
+    "./discovery": h.discovery,
     vscode: h.vs,
     "./settings": h.settings,
     "./context": { excluded: () => false },
@@ -887,6 +918,7 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   h.global.markdownModel = "private-writer";
   const rt = { ...h.runtime, config: h.settings.settings(), state: "Timed out" };
   const { diagnosticReport } = load("diagnostics", {
+    "./discovery": h.discovery,
     vscode: h.vs,
     "./settings": h.settings,
     "./context": {},

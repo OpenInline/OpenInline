@@ -1,0 +1,76 @@
+import type { DocumentReader } from "./document";
+import { promptFor, type Gap, type Snippet } from "./fim";
+import { guidedInput, type Guidance } from "./guidance";
+import { infillPrompt } from "./infill";
+import { modelFor, rulesFor } from "./languages";
+import type { Snapshot } from "./session";
+import type { Settings } from "./settings";
+
+type View = NonNullable<ReturnType<DocumentReader["read"]>>;
+
+export function planRequest(
+  cfg: Settings,
+  language: string,
+  selectedText?: string,
+  guidance?: Guidance,
+) {
+  const rules = rulesFor(language, cfg);
+  if (!rules) return;
+
+  const model = modelFor(cfg, rules);
+  if (!model) return;
+
+  const options = rules === "markdown" ? { ...cfg, model, maxTokens: cfg.markdownMaxTokens } : cfg;
+  const template = cfg.apiMode === "responses" ? "responses" : cfg.template;
+  const supportsContext = template !== "custom" || cfg.customTemplate.includes("{{context}}");
+  const selected = selectedText !== undefined;
+
+  return {
+    rules,
+    options,
+    selectedText,
+    reuse: cfg.completionCache && !guidance,
+    lookup: rules === "go" && cfg.definitions && !selected && supportsContext,
+    offerGuard: rules === "go" && !selected,
+
+    // Guidance changes the prompt only. Keep the real gap for stopping and deduplication.
+    prompt(gap: Gap, snippets: Snippet[], fileName: string) {
+      const input =
+        guidance && (rules === "go" || rules === "markdown")
+          ? guidedInput(gap, snippets, rules, guidance, template)
+          : { gap, snippets };
+
+      if (template === "responses") return infillPrompt(language, input.gap, input.snippets);
+      return promptFor(input.gap, template, input.snippets, fileName, cfg.customTemplate);
+    },
+  };
+}
+
+export type RequestPlan = NonNullable<ReturnType<typeof planRequest>>;
+
+export function snapshotFor(
+  view: View,
+  file: { folder: string; uri: string; language: string; version: number },
+  selectedText?: string,
+): Snapshot {
+  const selected = selectedText !== undefined;
+
+  // The provider clears its session on every configuration or credential change.
+  // Within a session, only a whole-file view can ignore out-of-window edits.
+  const scope = JSON.stringify([
+    file.folder,
+    file.uri,
+    file.language,
+    selectedText,
+    view.whole && !selected ? null : view.generation,
+    view.start,
+  ]);
+
+  const historyVersion = view.whole ? 0 : file.version;
+  return {
+    scope,
+    left: view.left + (selectedText ?? ""),
+    right: view.right,
+    historyVersion: selected ? undefined : historyVersion,
+  };
+}

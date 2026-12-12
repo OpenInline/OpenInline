@@ -140,6 +140,46 @@ test("accept a single JSON completion and reject interrupted SSE", async (t) => 
   );
 });
 
+test("a complete final event needs no trailing newline, but a delta alone is incomplete", async (t) => {
+  const server = { base: "http://localhost/v1" };
+  const prompt = { instructions: "fill", input: "example" };
+  const signal = new AbortController().signal;
+  let body;
+  t.mock.method(globalThis, "fetch", async () => new Response(body));
+
+  const delta = 'data: {"choices":[{"text":"one"}]}';
+  const finished = 'data: {"choices":[{"text":" two","finish_reason":"stop"}]}';
+  const responseDelta = 'data: {"type":"response.output_text.delta","delta":"one"}';
+  for (const separator of ["\n", "\r\n", "\r"]) {
+    body = delta + separator + separator + finished;
+    assert.deepEqual(await Array.fromAsync(complete(server, "local", "fill", signal)), [
+      "one",
+      " two",
+    ]);
+
+    body = responseDelta + separator + separator + 'data: {"type":"response.completed"}';
+    assert.deepEqual(await Array.fromAsync(complete(server, "local", prompt, signal)), ["one"]);
+  }
+
+  body = delta;
+  await assert.rejects(Array.fromAsync(complete(server, "local", "fill", signal)), ResponseError);
+  body = responseDelta;
+  await assert.rejects(Array.fromAsync(complete(server, "local", prompt, signal)), ResponseError);
+});
+
+test("failed or filtered FIM responses never complete an insertion", async (t) => {
+  const server = { base: "http://localhost/v1" };
+  let body;
+  t.mock.method(globalThis, "fetch", async () => new Response(body));
+  for (const reason of ["content_filter", "error", "cancelled", "failed", false]) {
+    const final = JSON.stringify({ choices: [{ text: "partial", finish_reason: reason }] });
+    for (body of [final, 'data: {"choices":[{"text":"start"}]}\n\ndata: ' + final + "\n\n"]) {
+      const stream = complete(server, "local", "fill", new AbortController().signal);
+      await assert.rejects(Array.fromAsync(stream), ResponseError);
+    }
+  }
+});
+
 test("reject malformed response frames without disclosing the body", async (t) => {
   const s = await withServer(t, (_, res) =>
     res.end('data: {"error":{"message":"secret body"}}\n\n'),

@@ -95,6 +95,39 @@ async function* chunks(stream: ReadableStream<Uint8Array>) {
   }
 }
 
+// Providers send one JSON event per data line. A clean EOF may terminate
+// the last line, but the protocol parser still requires a terminal event.
+export async function* completionFrames(stream: ReadableStream<Uint8Array>, allowJson = false) {
+  let pending = "";
+  let format = allowJson ? "unknown" : "events";
+
+  for await (const chunk of chunks(stream)) {
+    // Some FIM servers ignore stream=true and return a single JSON object.
+    if (format === "unknown") {
+      const first = chunk.trimStart();
+      if (!first) continue;
+      format = first.startsWith("{") ? "json" : "events";
+    }
+    if (format === "json") {
+      pending += chunk;
+      continue;
+    }
+
+    const lines = chunk.split(/\r\n?|\n/);
+    lines[0] = pending + lines[0]!;
+    pending = lines.pop()!;
+    for (const line of lines) {
+      if (line.startsWith("data:")) yield { data: line.slice(5).trim(), single: false };
+    }
+  }
+
+  if (format === "json") {
+    yield { data: pending, single: true };
+  } else if (pending.startsWith("data:")) {
+    yield { data: pending.slice(5).trim(), single: false };
+  }
+}
+
 export async function models(server: Server, signal: AbortSignal): Promise<string[]> {
   let json = "";
   for await (const part of chunks(await request(server, "/models", signal))) json += part;
@@ -128,19 +161,34 @@ function responseDelta(data: string, usage?: UsageObserver): { text: string; don
 }
 
 function choice(data: string, usage?: UsageObserver, single = false) {
-  if (data.trim() === "[DONE]") return { text: "", done: true };
+  if (data === "[DONE]") return { text: "", done: true };
   const message = JSON.parse(data);
   const item = message?.choices?.[0];
-  if (!message || message.error || (!item && !message.usage))
+  if (!message || message.error || (!item && !message.usage)) {
     throw new ResponseError("Invalid completion response");
-  if (single || !item || item.finish_reason != null) usage?.(message.usage);
+  }
+
+  const reason = item?.finish_reason;
+  if (single || !item || reason != null) usage?.(message.usage);
   if (!item) return { text: "", done: true };
-  if (typeof item.text !== "string" && (item.text != null || !item.finish_reason))
+
+  if (reason != null) {
+    if (typeof reason !== "string" || !reason.trim()) {
+      throw new ResponseError("Invalid finish reason");
+    }
+    const failureReasons = ["content_filter", "error", "failed", "cancelled", "canceled"];
+    if (failureReasons.includes(reason.trim().toLowerCase())) {
+      throw new ResponseError("Unsuccessful completion");
+    }
+  }
+  if (typeof item.text !== "string" && (item.text != null || !reason)) {
     throw new ResponseError("Expected text completion");
+  }
+
   return {
     text: item.text ?? "",
-    done: item.finish_reason != null,
-    awaitUsage: !!usage && !message.usage,
+    done: single || reason != null,
+    awaitUsage: !single && !!usage && !message.usage,
   };
 }
 
@@ -179,32 +227,21 @@ export async function* complete(
           ...(usage ? { stream_options: { include_usage: true } } : {}),
         },
       );
-  const parse = responses ? responseDelta : choice;
-  let pending = "";
   let receiptTimer: NodeJS.Timeout | undefined;
   try {
-    for await (const part of chunks(stream)) {
-      pending += part;
-      // Some compatible servers ignore stream=true and return one JSON object.
-      if (pending.trimStart().startsWith("{")) continue;
-      let end: number;
-      while ((end = pending.indexOf("\n")) >= 0) {
-        const line = pending.slice(0, end).trimEnd();
-        pending = pending.slice(end + 1);
-        if (!line.startsWith("data:")) continue;
-        const data = line.slice(5).trimStart();
-        const frame = parse(data, usage);
-        if (frame.text && !receiptTimer) {
-          yield frame.text;
-          signal.throwIfAborted();
-        }
-        if (frame.done) {
-          if (!receipt || !("awaitUsage" in frame && frame.awaitUsage)) return;
-          // FIM generation has finished. Allow a short grace period for a
-          // separate usage frame without letting accounting fail the insertion.
-          receiptTimer ??= setTimeout(() => receipt.abort(), 75);
-        }
+    for await (const { data, single } of completionFrames(stream, !responses)) {
+      const frame = responses ? responseDelta(data, usage) : choice(data, usage, single);
+      if (frame.text && !receiptTimer) {
+        yield frame.text;
+        signal.throwIfAborted();
       }
+
+      if (!frame.done) continue;
+      if (!receipt || !("awaitUsage" in frame && frame.awaitUsage)) return;
+
+      // FIM generation has finished. Allow a short grace period for a
+      // separate usage frame without letting accounting fail the insertion.
+      receiptTimer ??= setTimeout(() => receipt.abort(), 75);
     }
   } catch (error) {
     if (!receiptTimer || (signal.aborted && signal.reason?.name !== "TimeoutError")) throw error;
@@ -212,13 +249,7 @@ export async function* complete(
   } finally {
     clearTimeout(receiptTimer);
   }
-  if (receiptTimer) return;
-  if (!responses && pending.trimStart().startsWith("{")) {
-    yield choice(pending, usage, true).text;
-    return;
-  }
-  if (responses || pending.trim() !== "data: [DONE]")
-    throw new ResponseError("Incomplete completion stream");
+  if (!receiptTimer) throw new ResponseError("Incomplete completion stream");
 }
 
 export async function warmUp(

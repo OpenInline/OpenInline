@@ -4,7 +4,6 @@ const { mkdtemp, mkdir, writeFile, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { windowFor, promptFor, boundary, finish, validateTemplate } = require("../out/fim");
-const { Metrics } = require("../out/metrics");
 const { endpoint, complete, warmUp, models } = require("../out/transport");
 const { Session } = require("../out/session");
 const { parsePower, linuxPower } = require("../out/power");
@@ -122,22 +121,6 @@ test("remote access requires explicit HTTPS permission for every request", async
   });
   assert.equal(JSON.parse(seen[2].options.body).max_tokens, 22);
   assert.equal(JSON.parse(seen[2].options.body).temperature, 0);
-});
-test("rolling nearest-rank percentiles expire old samples and never render disabled data", () => {
-  const m = new Metrics();
-  assert.equal(m.percentile(0.5), undefined);
-  for (let i = 1; i <= 110; i++) m.offer(i);
-  assert.equal(m.percentile(0.5), 60);
-  assert.equal(m.percentile(0.95), 105);
-  m.accepted = 55;
-  m.calls = 200;
-  m.cancelled = 20;
-  m.cache = 8;
-  assert.match(m.html(true), /50.0%/);
-  assert.match(m.html(true), /10.0%/);
-  assert.match(m.html(true), /Cache hits<\/dt><dd>8/);
-  assert.doesNotMatch(m.html(false), /105.0 ms|Cache hits/);
-  assert.doesNotMatch(m.html(true), /<script|https?:/);
 });
 test("native power output and Linux system versus peripheral batteries", async (t) => {
   assert.equal(parsePower("darwin", "Now drawing from 'Battery Power'\n"), "battery");

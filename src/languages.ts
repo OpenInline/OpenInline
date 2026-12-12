@@ -33,7 +33,9 @@ export function languageIds(options?: LanguageOptions) {
   if (options?.markdown) ids.add("markdown");
   if (options?.code !== false && options?.additionalLanguages) {
     for (const language of extensions.keys()) ids.add(language);
-    for (const id of options.genericLanguages) if (id !== "markdown") ids.add(id);
+    for (const id of options.genericLanguages) {
+      if (id !== "markdown") ids.add(id);
+    }
   }
   return [...ids];
 }
@@ -71,4 +73,8 @@ export function matchesFile(file: string, language: string) {
   if (allowed) return allowed.includes(suffix);
   // Generic support still requires a named file type. Never reinterpret Go files.
   return !!suffix && ![".go", ".env", ".pem", ".key", ".p12", ".pfx"].includes(suffix);
+}
+
+export function modelFor(cfg: { model: string; markdownModel: string }, rules?: Rules) {
+  return rules === "markdown" && cfg.markdownModel ? cfg.markdownModel : cfg.model;
 }

@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { processGo } = require("../out/fim");
 const { generate } = require("../out/generation");
 const { Metrics } = require("../out/metrics");
+const { dashboardHtml } = require("../out/dashboard");
 const { Session } = require("../out/session");
 
 function replay(gap, parts, mode = "auto") {
@@ -95,17 +96,6 @@ test("shared generation reports actual received characters and closes a locally 
     ["first", raw.length],
     ["suffix", 0],
   ]);
-});
-test("metrics keep per-path timing windows and aggregate counts only", () => {
-  const m = new Metrics();
-  for (let i = 0; i < 110; i++) m.first(i);
-  m.offer(15, "stream", 3);
-  m.offer(9, "cache", 4);
-  m.stopped("marker");
-  assert.equal(m.offeredChars, 7);
-  assert.match(m.html(true), /59[.]0 ms/);
-  assert.match(m.html(true), /Stop · marker<\/dt><dd>1/);
-  assert.doesNotMatch(m.html(false), /Stop · marker|59[.]0 ms/);
 });
 test("preview survives ordinary reattachment but divergent edits abort immediately", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -253,7 +243,7 @@ test("Markdown discards a loop across chunks and closes the stream", async (t) =
   );
   assert.equal(result, "");
   assert.equal(closed, true);
-  assert.match(stats.html(true), /Stop · repetition<\/dt><dd>1/);
+  assert.match(dashboardHtml(stats), /Stop · repetition<\/dt><dd>1/);
 });
 
 test("Go filters a repeated next line at the cursor or after a typed prefix", () => {

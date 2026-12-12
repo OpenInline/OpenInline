@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { Metrics } = require("../out/metrics");
+const { dashboardHtml } = require("../out/dashboard");
 const { runRequest } = require("../out/generation");
 const { complete, warmUp } = require("../out/transport");
 
@@ -55,7 +56,7 @@ test("session dashboard distinguishes missing Responses receipts from zero-price
     );
   events = [{ type: "response.output_text.delta", delta: "items)\n}" }];
   await go();
-  assert.match(m.html(true), /Usage unavailable/);
+  assert.match(dashboardHtml(m), /Usage unavailable/);
   events = [
     {
       type: "response.incomplete",
@@ -66,9 +67,9 @@ test("session dashboard distinguishes missing Responses receipts from zero-price
     },
   ];
   await go();
-  assert.match(m.html(true), /\$0\.000012 \(partial\)/);
-  assert.match(m.html(true), /1 \/ 2/);
-  assert.doesNotMatch(m.html(false), /Session price/);
+  assert.match(dashboardHtml(m), /\$0\.000012 \(partial\)/);
+  assert.match(dashboardHtml(m), /1 \/ 2/);
+  assert.doesNotMatch(dashboardHtml(), /Session price/);
 });
 
 test("a generation deadline during the receipt grace period preserves finished text", async (t) => {
@@ -168,6 +169,7 @@ test("priced FIM accepts a trailing usage-only frame and an ordinary JSON respon
       JSON.stringify({ choices: [], usage }) +
       "\n\ndata: [DONE]\n\n",
     JSON.stringify({ ...final, usage }),
+    "data: " + JSON.stringify(final) + "\n\ndata: " + JSON.stringify({ choices: [], usage }),
   ]) {
     let text = "";
     for await (const part of complete(
@@ -181,8 +183,8 @@ test("priced FIM accepts a trailing usage-only frame and an ordinary JSON respon
       text += part;
     assert.equal(text, "ok");
   }
-  assert.equal(price.receipts, 2);
-  assert.equal(price.usd, 28 / 1e6);
+  assert.equal(price.receipts, 3);
+  assert.equal(price.usd, 42 / 1e6);
 });
 
 test("a priced FIM warm-up reads its trailing receipt and finishes before socket close", async (t) => {

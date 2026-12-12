@@ -1,20 +1,30 @@
-import { boundedOutput } from "./output";
-import { processGo, restoreSpacing, tailOverlap, type Gap, type Multiline } from "./fim";
-import { processMarkdown } from "./markdown";
+import { boundedOutput, outputLimit } from "./output";
+import {
+  codeContext,
+  processGo,
+  restoreSpacing,
+  tailOverlap,
+  type Gap,
+  type Multiline,
+} from "./fim";
+import { markdownContext, processMarkdown } from "./markdown";
 import { guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
 
-const indent = (s: string) => /^[ \t]*/.exec(s)![0];
+const indent = (line: string) => /^[ \t]*/.exec(line)![0];
 
 // Count braces in generated code only. Quoted strings and comments can contain '}'.
 function blockEnd(text: string) {
   let depth = 0;
   const tokens =
     /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\x60(?:\\.|[^\x60\\])*\x60?|[{}]/g;
-  for (const t of text.matchAll(tokens)) {
-    if (t[0] === "{") depth++;
-    if (t[0] === "}" && --depth === 0) {
-      const end = t.index! + 1;
+  for (const token of text.matchAll(tokens)) {
+    if (token[0] === "{") depth++;
+    if (token[0] !== "}") continue;
+    depth--;
+
+    if (depth === 0) {
+      const end = token.index + 1;
       if (/^\s*(?:else|catch|finally)\b/.test(text.slice(end))) continue;
       return end;
     }
@@ -31,8 +41,9 @@ function pythonEnd(lines: string[], base: string) {
     if (
       i === lines.length - 1 &&
       ["else", "elif", "except", "finally"].some((word) => word.startsWith(line.trim()))
-    )
+    ) {
       continue;
+    }
     return i;
   }
 }
@@ -52,21 +63,123 @@ function endsPythonReturn(left: string, before: string, first: string) {
   return depth === 0;
 }
 
-export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
-  if (rules === "go") return processGo(gap, raw, mode);
-  if (rules === "markdown") return processMarkdown(gap, raw);
-  return guardAdjacent(gap, processCode(gap, raw, mode, rules), "code");
+const branchStart = /^(?:}\s*)?(?:else|elif|except|finally|catch)\b/;
+
+// A comment or block header can introduce several different statements.
+// Include its body when deciding whether a later line echoes the suffix.
+function suffixStatement(suffix: string) {
+  const lines = suffix.trimEnd().split("\n");
+  let header = 0;
+  while (header < lines.length - 1 && /^\s*(?:\/\/|#|\/\*|\*|$)/.test(lines[header]!)) {
+    header++;
+  }
+
+  const base = indent(lines[header]!).length;
+  let end = header + 1;
+  while (end < lines.length) {
+    const line = lines[end]!;
+    const depth = indent(line).length;
+    if (!line.trim() || depth > base) {
+      end++;
+      continue;
+    }
+    if (depth < base) break;
+
+    const hasBody = end > header + 1 || lines[header]!.endsWith("{");
+    const trimmed = line.trimStart();
+    if (hasBody && branchStart.test(trimmed)) {
+      end++;
+      continue;
+    }
+    if (hasBody && /^(?:}|end\s*$)/.test(trimmed)) {
+      end++;
+      if (lines[end] && branchStart.test(lines[end]!.trimStart())) continue;
+    }
+    break;
+  }
+  return lines.slice(0, end).map((line) => line.trimEnd());
 }
 
-function processCode(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
+function suffixMatch(lines: string[], start: number, statement: string[]) {
+  for (const [offset, expected] of statement.entries()) {
+    const line = lines[start + offset];
+    if (line === undefined) return "pending";
+    if (line.trimEnd() === expected) continue;
+    if (start + offset === lines.length - 1 && expected.startsWith(line)) return "pending";
+    return;
+  }
+
+  // An indented continuation or a streamed branch can still extend a block.
+  let following = start + statement.length;
+  while (following < lines.length && !lines[following]!.trim()) following++;
+  const line = lines[following];
+  if (!line) return "pending";
+  if (indent(line).length > indent(statement[0]!).length) return;
+
+  const continuation = line.trimStart();
+  if (branchStart.test(continuation)) return;
+  const branches = ["else", "elif", "except", "finally", "catch"];
+  if (branches.some((branch) => branch.startsWith(continuation))) return "pending";
+  return "copy";
+}
+
+function processor(gap: Gap, mode: Multiline, rules: Rules) {
+  if (rules === "markdown") {
+    const context = markdownContext(gap);
+    return (raw: string) => processMarkdown(gap, raw, context);
+  }
+
+  const context = codeContext(gap);
+  if (rules === "go") return (raw: string) => processGo(gap, raw, mode, context);
+
+  const statement = context.next ? suffixStatement(context.adjacent.next) : [];
+  return (raw: string) => {
+    const result = processCode(gap, raw, mode, rules, context, statement);
+    return guardAdjacent(context.adjacent, result, "code");
+  };
+}
+
+export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
+  return processor(gap, mode, rules)(raw);
+}
+
+// Retain one extra character to distinguish exact-limit output from overflow.
+// A benchmark may keep draining the response for usage after a local stop.
+export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker?: string) {
+  const process = processor(gap, mode, rules);
+  let raw = "";
+  let stopped: ReturnType<typeof process> | undefined;
+
+  return (delta: string) => {
+    if (stopped) return stopped;
+
+    raw += delta.slice(0, outputLimit + 1 - raw.length);
+    if (marker && raw.includes(marker)) {
+      stopped = { text: "", stop: true, reason: "marker" };
+      return stopped;
+    }
+
+    const result = process(raw);
+    if (result.stop) stopped = result;
+    return result;
+  };
+}
+
+function processCode(
+  gap: Gap,
+  raw: string,
+  mode: Multiline,
+  rules: Rules,
+  context: ReturnType<typeof codeContext>,
+  statement: string[],
+) {
   if (mode === "adaptive") mode = "auto";
 
   let { text, reason } = boundedOutput(raw);
   text = text.replace(/\r\n?/g, "\n");
-  const before = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
+  const { tail, next, adjacent } = context;
+  const { before } = adjacent;
   const blank = !before.trim();
-  const right = gap.right.replace(/\r\n?/g, "\n");
-  const tail = right.split("\n", 1)[0]!;
   const firstBreak = text.indexOf("\n");
   if (firstBreak >= 0 && (mode === "singleLine" || (mode === "auto" && !blank && tail.trim()))) {
     text = text.slice(0, firstBreak);
@@ -87,8 +200,11 @@ function processCode(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
   if (blank && before.length) {
     // The prefix sent to the model omits the current line's indentation.
     // Some servers strip part of it. Keep the editor's indentation exactly once.
-    if (rules !== "generic") lines[0] = first.trimStart();
-    else if (first.startsWith(before)) lines[0] = first.slice(before.length);
+    if (rules !== "generic") {
+      lines[0] = first.trimStart();
+    } else if (first.startsWith(before)) {
+      lines[0] = first.slice(before.length);
+    }
   }
   if (mode === "auto" && rules === "python" && blank) {
     const end = pythonEnd(lines, before);
@@ -97,15 +213,21 @@ function processCode(gap: Gap, raw: string, mode: Multiline, rules: Rules) {
       reason = "block";
     }
   }
-  const next = right.match(/^(?:[ \t]*\n)+([^\n]+)/)?.[1];
-  if (next?.trim()) {
-    const repeated = lines.findIndex((line, i) => i > 0 && line.trimEnd() === next.trimEnd());
-    if (repeated > 0 && (next.trim().length > 1 || indent(next).length < indent(before).length)) {
-      if (repeated < lines.length - 1) reason = "suffix";
-      lines.length = repeated;
+
+  if (next && (next.trim().length > 1 || indent(next).length < indent(before).length)) {
+    for (let index = 1; index < lines.length; index++) {
+      if (lines[index]!.trimEnd() !== next) continue;
+      const match = suffixMatch(lines, index, statement);
+      if (!match) continue;
+
+      if (match === "copy") reason = "suffix";
+      lines.length = index;
+      break;
     }
   }
+
   text = lines.join("\n").trimEnd();
+
   // Keep arguments the user has already supplied. Empty parentheses can
   // belong to the last call of a chain, so let suffix matching handle those.
   if (rules !== "generic" && /\.$/.test(before) && /^\s*\(\s*[^\s)]/.test(tail)) {

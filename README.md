@@ -49,7 +49,7 @@ code --install-extension nick-rose-gh.openinline --pre-release
 
 ## Performance
 
-We timed eight MLX checkpoints on 512 Go gaps from 119 repositories. On 107 of those gaps, we also checked correctness, accepting alternative implementations that passed the applicable tests. These are warm requests on an M5 Ultra Mac Studio running oMLX.
+We timed eight MLX checkpoints on 512 Go gaps from 119 repositories. We graded 107 gaps, accepting alternative solutions that passed the tests. These warm oMLX requests ran outside VS Code on an M5 Ultra Mac Studio.
 
 | Qwen2.5-Coder | Correct on 107 | Correct within 250 ms | Median completion |
 | --- | ---: | ---: | ---: |
@@ -57,9 +57,9 @@ We timed eight MLX checkpoints on 512 Go gaps from 119 repositories. On 107 of t
 | 7B 4-bit | 56 | 15 | 271 ms |
 | 14B 4-bit | 63 | 2 | 456 ms |
 
-The 1.5B model delivered the most correct suggestions within 250 ms. Timings exclude editor debounce and rendering. [Compare the eight checkpoints](https://docs.openinline.dev/performance/results/#go-correctness-and-latency) or [see how OpenInline, Continue, Twinny and llama.vscode performed in VS Code](https://docs.openinline.dev/performance/extensions/).
+The 1.5B model delivered the most correct suggestions within 250 ms. [Compare all eight checkpoints](https://docs.openinline.dev/performance/results/#go-correctness-and-latency) or [compare OpenInline, Continue, Twinny and llama.vscode](https://docs.openinline.dev/performance/extensions/).
 
-To [measure your setup](https://docs.openinline.dev/performance/), enable `openInline.metrics` and run **OpenInline: Show Performance Dashboard**.
+In a VS Code test, we cancelled 48 completions during Go definition lookup. All 48 reached the server on 0.5.2 and none on 0.6.0. [See latency, CPU and memory results](https://docs.openinline.dev/performance/editor/) or [measure your setup](https://docs.openinline.dev/performance/) by enabling `openInline.metrics` and running **OpenInline: Show Performance Dashboard**.
 
 ## Privacy
 

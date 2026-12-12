@@ -2,7 +2,7 @@
 const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const { windowFor } = require("../../out/fim");
-const { processCompletion } = require("../../out/completion");
+const { completionStream } = require("../../out/completion");
 const { infillPrompt } = require("../../out/infill");
 const frozen = require("../heldout/behavior/correctness-v1.json");
 const markdown = [
@@ -19,7 +19,7 @@ const { readKey } = require("./key.cjs");
 async function trial(language, row, key, model) {
   const gap = windowFor(row, "responsive");
   const start = performance.now();
-  const { instructions, input } = infillPrompt(language, gap);
+  const { instructions, input, marker } = infillPrompt(language, gap);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     redirect: "error",
@@ -82,7 +82,8 @@ async function trial(language, row, key, model) {
     .filter((part) => part.type === "output_text")
     .map((part) => part.text)
     .join("");
-  const { text } = processCompletion(gap, raw, "auto", language);
+  const append = completionStream(gap, "auto", language, marker);
+  const { text } = append(raw);
   return {
     language,
     id: row.id,
@@ -144,7 +145,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+module.exports = { trial };
+
+if (require.main === module)
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });

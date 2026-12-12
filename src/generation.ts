@@ -1,10 +1,8 @@
-import { processCompletion } from "./completion";
+import { completionStream } from "./completion";
 import type { Gap, Multiline, StopReason } from "./fim";
-import { outputLimit } from "./output";
 import type { Rules } from "./languages";
 import type { Metrics } from "./metrics";
 import { complete, HttpError, ResponseError, type Server, type Prompt } from "./transport";
-
 import type { PriceSettings, UsageObserver } from "./pricing";
 
 export interface GenerationOptions extends PriceSettings {
@@ -26,20 +24,18 @@ export async function generate(
   observe?: (event: "first" | "chunk" | StopReason, chars: number) => void,
   usage?: UsageObserver,
 ) {
-  let raw = "",
-    text = "";
-  let reason: StopReason | undefined;
   const marker = typeof prompt === "string" ? undefined : prompt.marker;
+  const append = completionStream(gap, options.multiline, rules, marker);
+  let received = false;
+  let text = "";
+  let reason: StopReason | undefined;
+
   for await (const part of complete(server, options.model, prompt, signal, options, usage)) {
     if (!part) continue;
-    observe?.(raw ? "chunk" : "first", part.length);
-    raw += part.slice(0, outputLimit + 1 - raw.length);
-    if (marker && raw.includes(marker)) {
-      progress("");
-      observe?.("marker", 0);
-      return "";
-    }
-    const result = processCompletion(gap, raw, options.multiline, rules);
+    observe?.(received ? "chunk" : "first", part.length);
+    received = true;
+
+    const result = append(part);
     text = result.text;
     reason = result.reason;
     progress(text);
@@ -69,6 +65,7 @@ export async function runRequest(
     options.timeoutMs,
   );
   let received = false;
+
   try {
     const text = await generate(
       server,
@@ -94,16 +91,22 @@ export async function runRequest(
     return text;
   } catch (error) {
     if (stats) {
-      if (signal.aborted) stats[received ? "abortedAfterText" : "abortedBeforeText"]++;
-      else if (timeout.signal.aborted) stats.timeouts++;
-      else if (error instanceof HttpError)
-        stats[[401, 403].includes(error.status) ? "authErrors" : "httpErrors"]++;
-      else if (error instanceof ResponseError || error instanceof SyntaxError)
+      if (signal.aborted) {
+        stats[received ? "abortedAfterText" : "abortedBeforeText"]++;
+      } else if (timeout.signal.aborted) {
+        stats.timeouts++;
+      } else if (error instanceof HttpError) {
+        const auth = error.status === 401 || error.status === 403;
+        stats[auth ? "authErrors" : "httpErrors"]++;
+      } else if (error instanceof ResponseError || error instanceof SyntaxError) {
         stats.invalidResponses++;
+      }
     }
+
     // A fetch or stream abort can surface as AbortError even on timeout.
-    if (!signal.aborted && timeout.signal.aborted)
+    if (!signal.aborted && timeout.signal.aborted) {
       throw new DOMException("Generation timed out", "TimeoutError");
+    }
     throw error;
   } finally {
     clearTimeout(timer);

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { processCompletion } = require("../out/completion");
+const { completionStream, processCompletion } = require("../out/completion");
 
 // Replay the same response as one event, one character at a time, and at every
 // two-event split. Honor local stops exactly as the streaming client does.
@@ -10,11 +10,14 @@ function check(rule, left, right, raw, want, mode = "auto") {
     const gap = { left: convert(left), right: convert(right) };
     const input = convert(raw);
     function replay(parts) {
-      let received = "",
-        result;
+      const append = completionStream(gap, mode, rule);
+      let received = "";
+      let result;
+
       for (const part of parts) {
         received += part;
-        result = processCompletion(gap, received, mode, rule);
+        result = append(part);
+        assert.deepEqual(result, processCompletion(gap, received, mode, rule));
         if (result.stop) break;
       }
       assert.equal(result.text, want, rule + " " + JSON.stringify(parts));
@@ -47,6 +50,16 @@ test("nested calls keep their own delimiters and discard only echoed closers", (
   }
   check("python", "f(g(", "))", "a // b))", "a // b");
   check("go", "func f() {\n\t", "}", "run()\n\tlog()", "run()\n\tlog()", "multiline");
+});
+
+test("nested expressions keep their own closers without inserting a second semicolon", () => {
+  for (const language of ["typescript", "java", "javascript"]) {
+    for (const text of ["read(x)", "read(x);", "read(x));"]) {
+      check(language, "print(", ");", text, "read(x)");
+    }
+    check(language, "print(", ");", "items[0];", "items[0]");
+    check(language, "print(", ");", 'read(");");', 'read(");")');
+  }
 });
 
 test("Go checks the body before suppressing an adjacent header or comment", () => {
@@ -188,4 +201,69 @@ test("Go compares adjacent statements even when the cursor is partway through on
     check("go", "\tflush(queue)\n\tflu", "\n}", "sh(queue)", "", mode);
     check("go", "\tflush(queue)\n\tflu", "\n}", "sh(queue).wait()", "sh(queue).wait()", mode);
   }
+});
+
+test("a suffix header after a useful statement does not discard a different body", () => {
+  for (const [rule, block] of Object.entries(examples)) {
+    const prefix = "prepare()\n  ";
+    const changed = block.replace("saveDraft", "loadDraft");
+    const comment = rule === "python" ? "# Preview" : "// Preview";
+    for (const heading of ["", comment + "\n  "]) {
+      const suffix = "\n  " + heading + block + "\n  finish()";
+      check(rule, "  ", suffix, prefix + heading + changed, prefix + heading + changed);
+      check(rule, "  ", suffix, prefix + heading + block, "prepare()");
+      check(rule, "  ", suffix, prefix + heading + block + "\n  finish()", "prepare()");
+    }
+  }
+  const suite = "if ready:\n    notify()";
+  const longer = "setup()\n" + suite + "\n    audit()";
+  check("python", "", "\n" + suite, longer, longer);
+});
+
+test("suffix matching compares the final branch before removing a copied block", () => {
+  for (const [language, block] of [
+    ["typescript", "if (ok) {\n  save();\n} else {\n  log();\n}"],
+    ["java", "if (ok) {\n  save();\n}\nelse {\n  log();\n}"],
+    ["python", "if ok:\n  save()\nelse:\n  log()"],
+  ]) {
+    const suffix = "\n" + block + "\nfinish()";
+    const changed = "prepare()\n" + block.replace("log", "notify");
+    check(language, "", suffix, changed, changed);
+    check(language, "", suffix, "prepare()\n" + block, "prepare()");
+    check(language, "", suffix, "prepare()\n" + block + "\nfinish()", "prepare()");
+  }
+});
+
+test("Markdown links preserve balanced and escaped delimiters before the existing closer", () => {
+  for (const path of ["docs_(new)/guide", "v1_(a_(b))", "guide\\)v2"]) {
+    check("markdown", "See [help](", ")", path + ") more", path);
+  }
+  check("markdown", "Status [", "](guide.md)", "Open [beta]](guide.md)", "Open [beta]");
+});
+
+test("Markdown repetition waits for the last word to finish across deltas", () => {
+  check("markdown", "", "", "a row a row a rowboat.", "a row a row a rowboat.");
+  check("markdown", "", "", "a row a row a row", "");
+  check("markdown", "", "", "a row a row a row and more", "");
+});
+test("long Go streams preserve each preview, then freeze at the copied suffix", () => {
+  const gap = {
+    left: ("\ttotal := 0\n".repeat(400) + "\t").slice(-4096),
+    right: ("\n\treturn total\n}" + "\n// Next".repeat(150)).slice(0, 1024),
+  };
+  const append = completionStream(gap, "auto", "go");
+  let raw = "";
+
+  for (let i = 1; i <= 256; i++) {
+    for (const part of ["\ttotal", " +=", " " + i, "\n"]) {
+      raw += part;
+      const preview = append(part);
+      assert.equal(preview.stop, false);
+      assert.equal(preview.text, raw.trim());
+    }
+  }
+
+  const stopped = append("\treturn total\n");
+  assert.deepEqual(stopped, { text: raw.trim(), stop: true, reason: "suffix" });
+  assert.deepEqual(append("ignored"), stopped);
 });

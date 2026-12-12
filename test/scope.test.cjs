@@ -12,6 +12,9 @@ test("resolve receiver and declared type even with a partial member", () => {
     ["x", "Invoice"],
   );
   assert.deepEqual(anchors("return a + "), []);
+  const unicode = "func f(値 *Élément) {\n\treturn 値.N";
+  assert.deepEqual(anchors(unicode), [unicode.lastIndexOf("値"), unicode.indexOf("Élément")]);
+  assert.deepEqual(anchors("return 前Name"), []);
 });
 test("prefer the relevant type over unrelated code in a large file", () => {
   const type = "type Order struct {\n\tID int\n}";
