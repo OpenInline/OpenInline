@@ -43,9 +43,9 @@ OpenInline uses a local model to suggest Go code as you type. It reads both side
 
 -   :material-code-braces: **Choose a model**
 
-    Match your model’s fill-in-the-middle markers to the prompt OpenInline sends.
+    Try OpenInline Go FIM on Apple silicon or match another model to a prompt template.
 
-    [See how prompts work :material-arrow-right:](models/index.md)
+    [Compare models :material-arrow-right:](models/index.md)
 
 -   :material-tune-variant: **Control suggestions**
 

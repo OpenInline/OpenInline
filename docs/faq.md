@@ -16,7 +16,7 @@ No. Your server loads and runs the model. **OpenInline: Select Model** lists the
 
 ### How much memory do I need?
 
-In our 512-gap Go test, oMLX peaked at **3.32 GB** with Qwen2.5-Coder 1.5B Base at 8-bit and **5.95 GB** with 7B Base at 4-bit. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
+In our 512-gap Go test, oMLX peaked at **3.32 GB** with OpenInline Go FIM 1.5B at 8-bit and **5.95 GB** with Qwen2.5-Coder 7B Base at 4-bit. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
 
 [Compare disk space and memory for oMLX and llama.cpp](providers/index.md#how-much-memory-do-i-need) or [see the full Go benchmarks for additional models](performance/results.md#go-correctness-and-latency).
 
@@ -38,11 +38,15 @@ For local FIM, check that your setup accepts raw text prompts at `POST /v1/compl
 
 Fill-in-the-middle (FIM) lets a model use the text before and after your cursor to predict what belongs in the gap. For example, if a closing brace is already in the file, the model can see where to stop.
 
-The default local setup uses native FIM. An instruction-following model can instead use [Responses API mode](providers/compatible.md#responses-api-mode). We recommend Qwen2.5-Coder 1.5B Base for local use because it supports FIM. For other models, check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
+The default local setup uses native FIM. An instruction-following model can instead use [Responses API mode](providers/compatible.md#responses-api-mode). Check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
 
 ### Which model and quantization should I choose?
 
-Start with Qwen2.5-Coder 1.5B Base in Q8_0 for llama.cpp or 8-bit for oMLX. In our [Go tests](performance/results.md#base-model-comparison), 7B matched more references overall, while 1.5B returned more matches within 250 ms. Both use the `qwen` template.
+For Go on Apple silicon, try [OpenInline Go FIM 1.5B in MLX 8-bit](providers/omlx.md). For llama.cpp, start with [Qwen2.5-Coder 1.5B Base in Q8_0](providers/llama-cpp.md). Both use the `qwen` template.
+
+### Do I need both the Go model and the LoRA?
+
+No. The fused model includes the Go tuning. A LoRA is a small set of extra weights you can load with a compatible base model. If you already have the community 8-bit base, [attach the separate LoRA in oMLX](providers/omlx.md#use-the-lora-with-an-existing-base) instead. The two setups had [similar latency and correctness](performance/go-fim.md). In oMLX 0.8.5 the adapter applies to every request for that model.
 
 ### Can I use a different model for Markdown?
 

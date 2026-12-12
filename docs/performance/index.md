@@ -61,6 +61,7 @@ This setting controls reuse in VS Code. The server can also cache previous promp
 
 ## Benchmark results
 
+- [OpenInline Go FIM on oMLX](go-fim.md) compares the v0.1.0 prerelease LoRA and fused 8-bit checkpoint with unadapted bases.
 - [OpenInline 0.6.0 versus 0.5.2](editor.md) covers latency, CPU time, memory, large Go files and rapid typing.
 - [Four extensions in VS Code](extensions.md) compares OpenInline, Continue, Twinny and llama.vscode with the same model.
 - [Model benchmarks](results.md) compare speed and Go correctness across checkpoints.

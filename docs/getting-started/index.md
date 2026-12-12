@@ -17,7 +17,7 @@ For an offline install, [download and verify the VSIX](../releases.md#verify-a-d
 Before downloading a model, [compare server options and memory use](../providers/index.md) and check the [model license](../models/index.md#model-licenses).
 
 - **New to local models?** Follow the [llama.cpp setup](../providers/llama-cpp.md) to download one model and give it the short name `coder`.
-- **Using Apple silicon?** The [oMLX setup](../providers/omlx.md) uses an MLX checkpoint.
+- **Using Apple silicon?** The [oMLX setup](../providers/omlx.md) uses OpenInline Go FIM 1.5B, a single 8-bit download tuned for Go.
 - **Already serving a model?** Check the [FIM template](../models/index.md#match-the-template) and [server API requirements](../providers/compatible.md).
 
 ## 3. Connect VS Code
