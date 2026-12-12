@@ -1,5 +1,7 @@
 # Go completion benchmarks
 
+The [OpenInline Go FIM replay](https://docs.openinline.dev/performance/go-fim/) compares the v0.1.0 prerelease LoRA and fused 8-bit checkpoint with two unadapted Qwen2.5-Coder bases on oMLX 0.8.5. [Per-gap results and methodology](go-fim/README.md)
+
 The [0.6.0 editor benchmarks](preview-0.6/README.md) compare two releases and four extensions. They include Go and Markdown latency, CPU time, memory, typing, cancellation and a standalone stream replay.
 
 The [0.5.0 local experiments](preview-0.5/README.md) compare context windows, alternative-language assertions, editor latency and Qwen3.5 in Responses mode.

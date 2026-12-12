@@ -30,6 +30,7 @@ test("documentation links resolve to local files and headings", () => {
     "benchmarks/README.md",
     "benchmarks/preview-0.5/README.md",
     "benchmarks/preview-0.6/README.md",
+    "benchmarks/go-fim/README.md",
     "benchmarks/go-functional/README.md",
     "benchmarks/go-functional/results.md",
     "benchmarks/heldout/behavior/README.md",

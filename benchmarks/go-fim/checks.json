@@ -1,0 +1,41 @@
+{
+  "community": {
+    "peakBytes": 3314764272,
+    "projectExact": 101,
+    "humanEvalPassed": 131,
+    "humanEvalUnresolved": 1
+  },
+  "community-lora": {
+    "peakBytes": 3312618064,
+    "projectExact": 116,
+    "humanEvalPassed": 130,
+    "humanEvalUnresolved": 1
+  },
+  "fused": {
+    "peakBytes": 3317697032,
+    "projectExact": 117,
+    "humanEvalPassed": 130,
+    "humanEvalUnresolved": 1,
+    "fixed32MedianMs": 111.33,
+    "priorMatches": 1840,
+    "reverseMatches": 107
+  },
+  "reference": {
+    "peakBytes": 3318368728,
+    "projectExact": 100,
+    "humanEvalPassed": 129,
+    "humanEvalUnresolved": 1,
+    "fixed32MedianMs": 111.31,
+    "priorMatches": 1840,
+    "reverseMatches": 107
+  },
+  "reference-lora": {
+    "peakBytes": 3310389792,
+    "projectExact": 118,
+    "humanEvalPassed": 129,
+    "humanEvalUnresolved": 1,
+    "fixed32MedianMs": 116.62,
+    "priorMatches": 1840,
+    "reverseMatches": 107
+  }
+}

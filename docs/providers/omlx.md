@@ -4,17 +4,28 @@ Install [oMLX](https://github.com/jundot/omlx) with its command-line tools and t
 
 ## Choose a checkpoint
 
-Start with **Qwen2.5-Coder 1.5B Base 8-bit** for a small download and fast suggestions. It uses the default `qwen` template. If you can wait longer for a suggestion, try [7B Base 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit). In our [Go comparison](../performance/results.md#base-model-comparison), peak server memory rose from 3.27 to 9.68 GB. Both use [Apache 2.0](../models/index.md#model-licenses).
+For Go, start with [OpenInline Go FIM 1.5B, MLX 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit). This **fused** model already includes the Go tuning. It uses the default `qwen` template and took 83 ms at the median in our [512-gap Go benchmark](../performance/go-fim.md).
+
+Already running the community Qwen2.5-Coder 1.5B 8-bit base? You can [add the 7.5 MB LoRA](#use-the-lora-with-an-existing-base) instead. Choose one approach. **Do not attach the Go adapter to the fused model.**
 
 ## Prepare the model directory
 
-Download the [8-bit model](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit) into its own folder. Pass the parent directory to `--model-dir`.
+Download the standalone model into its own folder. Pass the parent directory to `--model-dir`.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit --revision v0.1.0 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit"
+```
+
+### Optional alternatives
+
+For general code and writing, or to use the separate LoRA, download the [unadapted 1.5B base](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit).
 
 ```sh
 hf download mlx-community/Qwen2.5-Coder-1.5B-8bit --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-8bit"
 ```
 
-If you want a [separate model for Markdown](../configuration/index.md#use-a-different-model-for-writing), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside 1.5B. The same server can serve both folders.
+If you want a [separate model for Markdown](../configuration/index.md#use-a-different-model-for-writing), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside your chosen 1.5B model. The same server can serve both folders.
 
 ```sh
 hf download mlx-community/Qwen2.5-Coder-7B-4bit --local-dir "$HOME/Models/Qwen2.5-Coder-7B-4bit"
@@ -35,7 +46,22 @@ Leave the server running. OpenInline already uses this endpoint and template by 
 }
 ```
 
-If authentication is enabled, [save the server key](index.md#authentication). Run **OpenInline: Select Model**, choose the downloaded model and [try the Go example](../getting-started/index.md#4-fill-a-gap).
+If authentication is enabled, [save the server key](index.md#authentication). Run **OpenInline: Select Model** and choose the ID your server lists. For the standalone download above, look for `Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit`. Run **OpenInline: Check Connection** and [try the Go example](../getting-started/index.md#4-fill-a-gap).
+
+## Use the LoRA with an existing base
+
+A [LoRA adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA) adds the Go tuning when the server loads the base model. Use the unadapted **Qwen2.5-Coder 1.5B Base**. We tested the community 8-bit download above. If your model directory differs, replace `$HOME/Models` in the command.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA --revision v0.1.0 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-LoRA"
+```
+
+1. Place the adapter folder alongside the base model folder. It should contain `adapter_config.json` and `adapter_model.safetensors`.
+2. In oMLX 0.8.5, open **Advanced Settings** for the base model. Under **LoRA Adapter**, select the Go adapter, save and reload the model.
+3. In VS Code, run **OpenInline: Select Model** and select the **base model’s ID**. Try the [Go example](../getting-started/index.md#4-fill-a-gap).
+
+The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. To use a different model for writing, set [Markdown Model](../configuration/index.md#use-a-different-model-for-writing) to a separate model on the same server.
 
 ## Prompt caching
 
@@ -56,7 +82,7 @@ To switch back, stop the test server and restart the original command. If other 
 
 If this server mainly handles autocomplete, try **Burst Decode → Off** in oMLX’s server settings. In the tested build, Balanced lets the server group up to about 100 ms of decoding work for a single request. A shorter burst lets OpenInline see the next chunk and stop generation sooner.
 
-| Qwen2.5-Coder | Median Go insertion, Balanced → Off | Correct within 250 ms, Balanced → Off |
+| Qwen2.5-Coder Base | Median Go insertion, Balanced → Off | Correct within 250 ms, Balanced → Off |
 | --- | ---: | ---: |
 | 1.5B 8-bit | 161 → 106 ms | 44 → 48 of 107 |
 | 7B 4-bit | 287 → 250 ms | 15 → 30 of 107 |

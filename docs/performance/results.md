@@ -1,5 +1,7 @@
 # Model benchmark results
 
+For Go on Apple silicon, see [OpenInline Go FIM 1.5B v0.1.0 prerelease benchmarks on oMLX 0.8.5](go-fim.md). The original [eight-checkpoint comparison](#go-correctness-and-latency) below predates the Go fine-tune.
+
 ## Responses API results
 
 For the OpenInline 0.5.0 preview, each model received the same 107 frozen Go gaps and 60 Markdown gaps. Go scores include reference-equivalent insertions and alternatives that passed the behavioral checks. Markdown scores count usable insertions reviewed in context.

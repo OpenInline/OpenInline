@@ -141,7 +141,7 @@ Only text around the cursor in the current document is sent. [Exclude private no
 
 ### Use a different model for writing
 
-Markdown uses `openInline.model` by default. If you often write notes or reports and your server can keep both models loaded, we recommend Qwen2.5-Coder 1.5B 8-bit for code and 7B 4-bit for Markdown. [Download both models for oMLX](../providers/omlx.md#prepare-the-model-directory), then use the IDs your server reports in User Settings.
+Markdown uses `openInline.model` by default. If you often write notes or reports and your server can keep two models loaded, try Qwen2.5-Coder 7B 4-bit for Markdown. The example uses the unadapted 1.5B base for code. For [OpenInline Go FIM](../providers/omlx.md#choose-a-checkpoint), replace `openInline.model` with the ID of your Go model. [Download the models for oMLX](../providers/omlx.md#optional-alternatives) and use the IDs your server reports.
 
 ```json
 {
