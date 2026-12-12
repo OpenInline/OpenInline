@@ -1,9 +1,10 @@
 # Go completion benchmarks
 
+The [0.6.0 editor benchmarks](preview-0.6/README.md) compare two releases and four extensions. They include Go and Markdown latency, CPU time, memory, typing, cancellation and a standalone stream replay.
+
 The [0.5.0 local experiments](preview-0.5/README.md) compare context windows, alternative-language assertions, editor latency and Qwen3.5 in Responses mode.
 
-
-Use the [Go functional suite](go-functional/README.md) to score alternative implementations with executable tests. For repository gaps, all 512 requests contribute to performance measurements and 107 belong to the [frozen Go correctness suite](heldout/behavior/README.md). The [eight-checkpoint comparison](heldout/behavior/model-comparison.md) reports correct suggestions, latency and peak memory. The [VS Code comparison](https://docs.openinline.dev/performance/extensions/) uses the same gaps with four extensions. See the [per-gap provider records](heldout/editor/per-gap.tsv) and [request totals](heldout/editor/summary.json). Historical reference-match counts below measure reconstruction of the original code.
+Use the [Go functional suite](go-functional/README.md) to score alternative implementations with executable tests. For repository gaps, all 512 requests contribute to performance measurements and 107 belong to the [frozen Go correctness suite](heldout/behavior/README.md). The [eight-checkpoint comparison](heldout/behavior/model-comparison.md) reports correct suggestions, latency and peak memory. The [VS Code comparison](https://docs.openinline.dev/performance/extensions/) uses the same gaps with four extensions. The original 0.4.0 [per-gap records](heldout/editor/per-gap.tsv) and [request totals](heldout/editor/summary.json) remain available. Historical reference-match counts below measure reconstruction of the original code.
 
 See the [0.4.0 context experiments](context/README.md) for one-time hints, file outlines and cached summaries.
 

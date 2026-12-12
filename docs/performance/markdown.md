@@ -46,7 +46,9 @@ Then <mark>the request is not sent a second time</mark>
 
 ## Markdown quality and latency
 
-We compared three MLX Community base checkpoints on the same 120 English examples in VS Code. Each model ran alone with a 24-token output limit. The set included 40 documentation examples, 40 notes and 40 reports.
+See the [0.6.0 editor replay](editor.md#markdown) for results with Burst Decode off, including CPU time and memory.
+
+The original comparison used three MLX Community checkpoints on the same 120 English examples in VS Code. Each model ran alone with a 24-token output limit. The set included 40 documentation examples, 40 notes and 40 reports.
 
 | Qwen2.5-Coder | Usable / 120 | Median | P95 | Peak server memory |
 | --- | ---: | ---: | ---: | ---: |

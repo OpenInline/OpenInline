@@ -4,7 +4,7 @@
 
 - Reduce the work OpenInline does on each streamed chunk, especially for longer suggestions.
 - Read each Go sibling file once per lookup and count visible editor scans toward the configured lookup budget.
-- Cancel pending work when moving the cursor and skip requests cancelled while waiting for Go context or an API key.
+- Cancel pending work when moving the cursor and skip requests cancelled while waiting for Go context or an API key. In a [controlled VS Code replay](https://docs.openinline.dev/performance/editor/#go-context-and-cancellation), 0.6.0 sent none of the 48 requests cancelled during Go definition lookup. 0.5.2 sent all 48.
 - Keep complete final events and usage receipts when the server omits a trailing newline. Discard partial text when a FIM server reports an error or content filter.
 - Preserve distinct blocks with matching headers in additional languages and keep nested calls intact before an existing semicolon.
 - Keep balanced parentheses in Markdown link destinations and wait for word boundaries before stopping on repetition.

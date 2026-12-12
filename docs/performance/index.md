@@ -59,4 +59,9 @@ With `openInline.completionCache` enabled, typing the start of a suggestion can 
 
 This setting controls reuse in VS Code. The server can also cache previous prompts. See the separate controls for [oMLX](../providers/omlx.md#prompt-caching) and [llama.cpp](../providers/llama-cpp.md#optional-server-tuning).
 
-Compare [four extensions in VS Code](extensions.md), see [Go request and editor timings](results.md) or check [Markdown quality and the cost of switching models](markdown.md).
+## Benchmark results
+
+- [OpenInline 0.6.0 versus 0.5.2](editor.md) covers latency, CPU time, memory, large Go files and rapid typing.
+- [Four extensions in VS Code](extensions.md) compares OpenInline, Continue, Twinny and llama.vscode with the same model.
+- [Model benchmarks](results.md) compare speed and Go correctness across checkpoints.
+- [Markdown and model switching](markdown.md) covers writing quality and the cost of keeping two models loaded.

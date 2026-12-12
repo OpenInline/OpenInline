@@ -80,6 +80,7 @@ nav:
       - Security: SECURITY.md
   - Performance:
       - Understand latency: performance/index.md
+      - OpenInline 0.6.0 benchmarks: performance/editor.md
       - VS Code extension comparison: performance/extensions.md
       - Model benchmark results: performance/results.md
       - Markdown and model switching: performance/markdown.md

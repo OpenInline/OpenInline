@@ -1,15 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { records, checkRow, checkSiteRow } = require("./benchmark-data.cjs");
-
-const passingVerdicts = new Set([
-  "referenceMatch",
-  "sameGoTokens",
-  "testsPassed",
-  "regionTestsPassed",
-  "packageTestsPassed",
-]);
+const { records, checkRow, checkSiteRow, passingVerdicts } = require("./benchmark-data.cjs");
 
 test("Go workload summaries match all recorded samples", () => {
   for (const file of ["heldout.json", "go-editor.json", "go-typing.json"]) {

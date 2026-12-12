@@ -1,6 +1,14 @@
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 
+const passingVerdicts = new Set([
+  "referenceMatch",
+  "sameGoTokens",
+  "testsPassed",
+  "regionTestsPassed",
+  "packageTestsPassed",
+]);
+
 function records(file, convert = (value) => value) {
   const [header, ...lines] = readFileSync(file, "utf8")
     .replace(/\r?\n$/, "")
@@ -44,4 +52,4 @@ function checkSiteRow(cells) {
   checkRow(readFileSync("docs/performance/results.md", "utf8"), cells);
 }
 
-module.exports = { records, tableRows, checkRow, checkSiteRow };
+module.exports = { passingVerdicts, records, tableRows, checkRow, checkSiteRow };

@@ -30,6 +30,8 @@ Enable `openInline.additionalLanguages` to try these languages. Results cover sm
 
 ## Go correctness and latency
 
+For measurements inside VS Code, see [OpenInline 0.6.0 versus 0.5.2](editor.md) and the [four-extension comparison](extensions.md). The checkpoint replay below runs outside the editor.
+
 For the OpenInline 0.4.0 preview, we timed eight MLX checkpoints on the same 512 Go gaps using oMLX 0.8.5 on an M5 Ultra Mac Studio. The frozen correctness suite grades 107 of those gaps. It accepts reference matches and alternative implementations that pass the applicable checks.
 
 | Checkpoint | Confirmed correct / 107 | Inconclusive | Correct within 250 ms / 107 | Median / p95 on 512 requests | Peak server memory |
