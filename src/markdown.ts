@@ -102,19 +102,34 @@ function closingOverlap(text: string, closer: string) {
 
 function sentenceBoundary(text: string, before: string) {
   const line = before + text;
-  for (const match of text.matchAll(/[.!?。！？](?=\s|$)/gu)) {
+  // The opening delimiter may be in the editor or in a previous delta.
+  // Only a matching run closes an inline span. Backslashes are literal inside.
+  let ticks = 0;
+  for (const match of line.matchAll(/`+|[.!?。！？](?=\s|$)/gu)) {
+    if (match[0].startsWith("`")) {
+      if (ticks) {
+        if (match[0].length === ticks) ticks = 0;
+      } else {
+        let start = match.index;
+        while (start > 0 && line[start - 1] === "\\") start--;
+        const escaped = (match.index - start) % 2;
+        ticks = match[0].length - escaped;
+      }
+      continue;
+    }
+    if (ticks || match.index < before.length) continue;
     if (match[0] === ".") {
-      const end = before.length + match.index + 1;
+      const end = match.index + 1;
       const prefix = line.slice(0, end);
       if (/^\s*\d{1,9}\.$/.test(prefix)) continue;
-      if (/(?:^|\s)(?:Dr|Mr|Mrs|Ms|Prof|e\.g|i\.e)\.$/i.test(prefix)) continue;
+      if (/(?:^|[\s(])(?:Dr|Mr|Mrs|Ms|Prof|e\.g|i\.e)\.$/i.test(prefix)) continue;
       if (/\b[ap]\.m\.$/i.test(prefix)) {
         // A chunk can end between the abbreviation and its following word.
         const next = line.slice(end).trimStart();
         if (!next || /^[a-z]/.test(next)) continue;
       }
     }
-    return match.index;
+    return match.index - before.length;
   }
 }
 
@@ -165,7 +180,16 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
 
   if (tail.trim()) {
     let overlap = -1;
-    if (/^[\x60\])}]/.test(tail)) {
+    if (tail.startsWith("`")) {
+      // A single backtick can be literal inside a double-backtick span.
+      const delimiter = /^`+/.exec(tail)![0];
+      for (const run of text.matchAll(/`+/g)) {
+        if (run[0] === delimiter) {
+          overlap = run.index;
+          break;
+        }
+      }
+    } else if (/^[\])}]/.test(tail)) {
       overlap = closingOverlap(text, tail[0]!);
     } else if (tail.length > 1) {
       overlap = text.indexOf(tail);

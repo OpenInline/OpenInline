@@ -1,5 +1,6 @@
 import { boundedOutput } from "./output";
 import { adjacentContext, guardAdjacent } from "./adjacent";
+import type { Rules } from "./languages";
 export { special } from "./output";
 
 export type Template = "qwen" | "starcoder" | "custom";
@@ -9,6 +10,8 @@ export type Preset = "compact" | "responsive" | "balanced" | "extended";
 export interface Gap {
   left: string;
   right: string;
+  // Local stopping state only. Never carry discarded source into the prompt.
+  goMultiline?: boolean;
 }
 
 export interface Snippet {
@@ -29,16 +32,27 @@ export function windowFor(
   prefixCharacters = 0,
   suffixCharacters = 0,
   currentLine?: string,
+  rules: Rules = "go",
 ): Gap {
   // At a new statement the model must infer intent from surrounding code.
   // Inside an expression the local syntax already constrains the next token.
   const line = currentLine ?? gap.left.slice(gap.left.lastIndexOf("\n") + 1);
   const starting = /^[ \t]*[\p{L}_\p{N}]*$/u.test(line);
   const [prefix, suffix] = limits[preset === "responsive" && starting ? "balanced" : preset];
-  return {
+  const window: Gap = {
     left: gap.left.slice(-(prefixCharacters || prefix)).replace(/^[\uDC00-\uDFFF]/, ""),
     right: gap.right.slice(0, suffixCharacters || suffix).replace(/[\uD800-\uDBFF]$/, ""),
   };
+  // A window can start inside a struct tag. Its closing backtick would then
+  // look like an opening delimiter if we scanned only the transmitted text.
+  if (
+    rules === "go" &&
+    window.left.length < gap.left.length &&
+    (gap.left.includes("`") || gap.left.includes("/*"))
+  ) {
+    window.goMultiline = inGoMultilineToken(gap.left);
+  }
+  return window;
 }
 
 // On an otherwise empty line let the model predict indentation, then consume
@@ -304,7 +318,9 @@ export function codeContext(gap: Gap, go = true) {
   const right = gap.right.replace(/\r\n?/g, "\n");
   const tail = right.split("\n", 1)[0]!;
   const next = right.match(/^(?:[ \t]*\n)+([^\n]+)/)?.[1]?.trimEnd();
-  const inMultiline = go ? inGoMultilineToken(gap.left) : gap.left.includes("`");
+  const inMultiline = go
+    ? (gap.goMultiline ?? inGoMultilineToken(gap.left))
+    : gap.left.includes("`");
   return {
     right,
     tail,
@@ -419,7 +435,11 @@ export function boundary(gap: Gap, raw: string, mode?: Multiline) {
   return processGo(gap, raw, mode).stop;
 }
 
-export function restoreSpacing(gap: Gap, text: string, inMultiline = inGoMultilineToken(gap.left)) {
+export function restoreSpacing(
+  gap: Gap,
+  text: string,
+  inMultiline = gap.goMultiline ?? inGoMultilineToken(gap.left),
+) {
   // Some text-completion servers strip the first space. Restore only a
   // missing separator before a word in a simple expression.
   if (!inMultiline && /^[\p{L}\p{N}_]/u.test(text)) {
