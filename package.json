@@ -68,6 +68,11 @@
         "category": "OpenInline"
       },
       {
+        "command": "openInline.switchToPreviousModel",
+        "title": "Switch to Previous Model",
+        "category": "OpenInline"
+      },
+      {
         "command": "openInline.setKey",
         "title": "Set or Clear API Key",
         "category": "OpenInline"

@@ -9,7 +9,7 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 - **Autocomplete** pauses or resumes all suggestions without changing your language choices.
 - **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
 - **Suggest while typing** switches between automatic and manual requests.
-- **Default model** applies to languages without an override. Choose **Model for go** in a Go file or **Markdown model** for writing. See [how overrides work](#choose-a-model-by-language).
+- **Default model** applies to languages without an override. Use **Markdown model** for writing. A third entry, such as **Model for go**, follows the active code file. See [how overrides work](#choose-a-model-by-language).
 - **Request timeout** sets the generation limit for all models. The default is 3,000 ms. Faster suggestions appear as soon as they finish. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
 
 Opening the menu does not query the server. Choose a model entry to request the server’s model list. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
@@ -40,11 +40,22 @@ Use the exact model IDs from your server. If it has no `/models` endpoint, enter
 - **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned.
 - **Reset** a language by choosing **Use default model** in its picker or removing its entry from `openInline.languageModels`.
 
+### Compare two models
+
+Open a Go file and choose **Model for go** in Quick Settings. Select one model, then another. Run **OpenInline: Switch to Previous Model** to go back. Run it again to switch between the two. You can also use **Switch to Previous Model** under **Tools** in Quick Settings. It shows the target language or **Default** and the model you’ll switch to.
+
+- **Recently used** lists up to five models from your recent selections that the server still offers. The current model is marked **Current**. The three pickers share this list.
+- **Language changes** apply only to that language. If you started with the default, switching back restores that link while the default is unchanged.
+- **Default changes** affect all languages that use the default. To switch the default back, use the command with no editor open or in a language that followed the default change.
+- **Availability** is checked before switching. If the server no longer lists the previous ID, your settings stay unchanged.
+
+History follows the endpoint and API mode in your VS Code profile. OpenInline records changes made through its pickers and switch command. Editing JSON directly does not add history. You can [assign a keyboard shortcut](#keyboard-shortcuts) for repeated comparisons.
+
 ### Migrating a Markdown selection
 
 `openInline.markdownModel` is deprecated in 0.7.0. Existing selections still work. To migrate, copy the model ID into the `markdown` entry of `openInline.languageModels`, then remove the old setting. [See a complete example](#use-a-different-model-for-writing).
 
-If both settings exist, OpenInline uses the `markdown` entry in the map. Removing its `markdown` entry restores the saved model. Quick Settings labels this choice **Use previous Markdown model**. To use the default instead, remove both selections.
+If both settings exist, OpenInline uses the `markdown` entry in the map. Removing its `markdown` entry restores the saved model. Quick Settings labels this choice **Use saved Markdown model**. To use the default instead, remove both selections.
 
 ## Automatic or manual
 
@@ -212,6 +223,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
 | Open Settings | `openInline.settings` | Inspect user preferences |
 | Select Model | `openInline.selectModel` | Choose the default for languages without an override |
+| Switch to Previous Model | `openInline.switchToPreviousModel` | [Switch between your last two models](#compare-two-models) |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Run Diagnostics | `openInline.diagnostics` | Explain settings, active-file eligibility and model discovery in the Output panel |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
@@ -222,7 +234,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 
 ## Keyboard shortcuts
 
-In **Preferences: Open Keyboard Shortcuts (JSON)**, add the entries you want to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown. Change any shortcut that conflicts with an existing binding.
+In **Preferences: Open Keyboard Shortcuts (JSON)**, add the entries you want to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown and ++alt+shift+m++ to switch models. Change any shortcut that conflicts with an existing binding.
 
 ```json
 [
@@ -235,6 +247,11 @@ In **Preferences: Open Keyboard Shortcuts (JSON)**, add the entries you want to 
     "key": "alt+shift+g",
     "command": "openInline.completeWithInstructions",
     "when": "editorTextFocus && (editorLangId == go || editorLangId == markdown)"
+  },
+  {
+    "key": "alt+shift+m",
+    "command": "openInline.switchToPreviousModel",
+    "when": "editorTextFocus"
   },
   {
     "key": "alt+shift+i",

@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { load } = require("./load-module.cjs");
 const manifest = require("../package.json");
 
-function host() {
+function host(storage = new Map()) {
   const commands = {};
   const global = {};
   const workspace = {};
@@ -37,6 +37,7 @@ function host() {
     window: {
       activeTextEditor: { document: { languageId: "go" } },
       createStatusBarItem: () => ({ show() {}, hide() {}, dispose() {} }),
+      setStatusBarMessage: (m) => messages.push(m),
       showInformationMessage: (m) => messages.push(m),
       showWarningMessage: (m) => messages.push(m),
       showErrorMessage: (m) => messages.push(m),
@@ -50,6 +51,10 @@ function host() {
   const ctx = {
     extension: { id: "test.openinline" },
     subscriptions,
+    globalState: {
+      get: (key, fallback) => storage.get(key) ?? fallback,
+      update: async (key, value) => storage.set(key, structuredClone(value)),
+    },
     secrets: {
       get: async (k) => keys.get(k),
       store: async (k, v) => keys.set(k, v),

@@ -33,6 +33,8 @@ To test the default, remove that language’s entry. If Markdown still uses a pr
 
 Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/index.md) to confirm.
 
+If **Switch to Previous Model** reports no previous model, select two different models with the same picker on the current server. [Model history](../configuration/index.md#compare-two-models) is separate for each endpoint and API mode. If a model disappears from the server’s list, select an available model in Quick Settings.
+
 ## Connection and authentication
 
 - **Cannot connect.** Check the server’s host and port from the workspace extension host. Include the API base path once. Verify remote HTTPS permission, certificate trust and the final URL. Redirects are blocked.

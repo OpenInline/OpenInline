@@ -92,6 +92,14 @@ export function modelRoute(cfg: Models, language?: string) {
   return { setting: "model", model: cfg.model };
 }
 
+// Removing a Markdown override reveals the saved legacy choice, if any.
+export function modelFallback(cfg: Models, language: string) {
+  if (language === "markdown" && Object.hasOwn(cfg.languageModels, language) && cfg.markdownModel) {
+    return { setting: "markdownModel", model: cfg.markdownModel };
+  }
+  return { setting: "model", model: cfg.model };
+}
+
 export function modelFor(cfg: Models, language?: string) {
   return modelRoute(cfg, language).model;
 }
