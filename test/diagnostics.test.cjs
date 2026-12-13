@@ -8,9 +8,12 @@ test("diagnostics catch an oversized unsaved buffer even when the file on disk p
   h.ctx.extension.packageJSON = { version: "test" };
   const cfg = h.settings.settings();
   h.vs.workspace.getWorkspaceFolder = () => ({ uri: { fsPath: "/mock" } });
-  h.vs.workspace.getConfiguration = () => ({ get: () => true });
+  const original = h.vs.workspace.getConfiguration;
+  h.vs.workspace.getConfiguration = (name) =>
+    name === "editor" ? { get: () => true } : original(name);
   const { diagnosticReport } = load("diagnostics", {
     "./discovery": h.discovery,
+    "./migrations": h.migrations,
     vscode: h.vs,
     "./settings": h.settings,
     "./context": { excluded: () => false },
@@ -41,6 +44,7 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   const rt = { ...h.runtime, config: h.settings.settings(), state: "Timed out" };
   const { diagnosticReport } = load("diagnostics", {
     "./discovery": h.discovery,
+    "./migrations": h.migrations,
     vscode: h.vs,
     "./settings": h.settings,
     "./context": {},
@@ -71,4 +75,35 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   };
   assert.match(await diagnosticReport(h.ctx, rt), /Settings changed/);
   assert.equal(sent.mock.callCount(), 3);
+});
+
+test("diagnostics show migration guidance even when disabled, dismissed or otherwise invalid", async () => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  h.global.markdownModel = "private-writer";
+  h.vs.window.showInformationMessage = async () => "Don't Show Again";
+  await h.migrations.offerMigration(h.ctx.globalState);
+  const report = () =>
+    diagnosticReport(h.ctx, {
+      ...h.runtime,
+      state: "Invalid settings",
+      settingsIssue: "Invalid endpoint",
+    });
+  const hint = await report();
+  assert.match(hint, /Deprecated setting: openInline.markdownModel/);
+  assert.match(hint, /OpenInline: Migrate Deprecated Settings/);
+  assert.match(hint, /Invalid endpoint/);
+  assert.doesNotMatch(hint, /private-/);
+  h.global.languageModels = { markdown: "private-conflict" };
+  const conflict = await report();
+  assert.match(conflict, /differ.*Review/);
+  assert.doesNotMatch(conflict, /private-|Migrate Deprecated Settings/);
+  assert.equal(h.global.markdownModel, "private-writer");
+  assert.equal(h.global.languageModels.markdown, "private-conflict");
 });

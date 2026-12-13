@@ -9,6 +9,7 @@ const {
   warmUp,
   debounce,
   diagnostics,
+  migration,
   dashboard,
 } = require("./controls.cjs");
 const {
@@ -48,6 +49,7 @@ exports.run = async () => {
     await run(warmUp, manual);
     await run(debounce, { debounceMs: 450 });
     await run(diagnostics, manual);
+    if (!replay) await run(migration, manual);
     await run(dashboard, manual);
 
     if (process.env.OPENINLINE_EDITOR_BENCH === "1") {

@@ -3,6 +3,7 @@ import { basename } from "node:path";
 import { registerCommands } from "./commands";
 import { diagnosticReport } from "./diagnostics";
 import { languageIds } from "./languages";
+import { offerMigration } from "./migrations";
 import { Provider } from "./provider";
 
 export function activate(ctx: vs.ExtensionContext) {
@@ -114,6 +115,8 @@ export function activate(ctx: vs.ExtensionContext) {
     watcher.onDidChange(definitionsChanged),
     { dispose: reset },
   );
+
+  void offerMigration(ctx.globalState);
 
   return Object.freeze({
     metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),

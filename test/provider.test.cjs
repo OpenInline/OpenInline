@@ -99,6 +99,7 @@ function fixture(t, settings = {}) {
     vscode: vs,
     "./commands": { registerCommands: h.registerCommands },
     "./diagnostics": {},
+    "./migrations": h.migrations,
     "./provider": { Provider },
   });
   const requests = [];

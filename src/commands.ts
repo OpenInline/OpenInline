@@ -1,6 +1,7 @@
 import * as vs from "vscode";
 import { discoverModels } from "./discovery";
 import { activeRoutes, modelFallback } from "./languages";
+import { migrateDeprecatedSettings } from "./migrations";
 import { ModelHistory } from "./modelHistory";
 import { pickModel, quickSettings } from "./quickSettings";
 import type { Runtime } from "./runtime";
@@ -70,6 +71,7 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   );
   command("stats", stats);
   command("diagnostics", diagnostics);
+  command("migrateDeprecatedSettings", migrateDeprecatedSettings);
   command("completeWithInstructions", guide);
   command("toggle", () => update("enabled", !read<boolean>("enabled")));
 

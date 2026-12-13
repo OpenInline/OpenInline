@@ -93,9 +93,13 @@ These clips use sample model IDs. Choose the IDs your server lists.
 
 ### Migrating a Markdown selection
 
-`openInline.markdownModel` is deprecated in 0.7.0. Existing selections still work. To migrate, copy the model ID into the `markdown` entry of `openInline.languageModels`, then remove the old setting. [See a complete example](#use-a-different-model-for-writing).
+`openInline.markdownModel` is deprecated in 0.7.0. Your existing selection still works. Choose **Migrate Settings** in the startup notification or run **OpenInline: Migrate Deprecated Settings** from the Command Palette.
 
-If both settings exist, OpenInline uses the `markdown` entry in the map. Removing its `markdown` entry restores the saved model. Quick Settings labels this choice **Use saved Markdown model**. To use the default instead, remove both selections.
+OpenInline copies the model ID into the `markdown` entry of `openInline.languageModels`, verifies the saved map, then removes the old setting. Other language selections stay in place. An empty or matching legacy setting only needs removal. The command changes User Settings and leaves workspace settings alone.
+
+If the two IDs differ, OpenInline uses the map and preserves both values. Review them in User Settings, keep the desired ID in the `markdown` entry and remove `openInline.markdownModel`. [See the two-model example](#use-a-different-model-for-writing).
+
+**Remind Me Later** and closing the notification defer the next prompt for seven days the first time and 30 days thereafter. **Don't Show Again** hides only this migration in the current profile. [Run Diagnostics](../troubleshooting/index.md) still flags the old setting and explains what to do.
 
 ## Automatic or manual
 
@@ -265,6 +269,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Select Model | `openInline.selectModel` | Choose the default for languages without an override |
 | Switch to Previous Model | `openInline.switchToPreviousModel` | [Switch between your last two models](#compare-two-models) |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
+| Migrate Deprecated Settings | `openInline.migrateDeprecatedSettings` | [Move a legacy Markdown selection](#migrating-a-markdown-selection) into the language map |
 | Run Diagnostics | `openInline.diagnostics` | Explain settings, active-file eligibility and model discovery in the Output panel |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |

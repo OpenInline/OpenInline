@@ -67,6 +67,17 @@ export function destination() {
   }
 }
 
+export function isLanguageMap(value: unknown): value is Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return Object.entries(value).every(
+    ([language, model]) =>
+      /^[a-zA-Z0-9_+.-]+$/.test(language) &&
+      language !== "__proto__" &&
+      typeof model === "string" &&
+      model.trim().length > 0,
+  );
+}
+
 export function settings() {
   const template = read<Template>("template");
   const customTemplate = read<string>("customTemplate");
@@ -101,20 +112,12 @@ export function settings() {
     );
   }
 
-  const overrides = read<Record<string, unknown>>("languageModels");
-  if (!overrides || Array.isArray(overrides)) {
-    throw new SettingError("languageModels", "use an object mapping language IDs to model IDs.");
+  const overrides = read<unknown>("languageModels");
+  if (!isLanguageMap(overrides)) {
+    throw new SettingError("languageModels", "use literal language IDs and nonempty model IDs.");
   }
   const languageModels: Record<string, string> = {};
   for (const [language, model] of Object.entries(overrides)) {
-    if (
-      !/^[a-zA-Z0-9_+.-]+$/.test(language) ||
-      language === "__proto__" ||
-      typeof model !== "string" ||
-      !model.trim()
-    ) {
-      throw new SettingError("languageModels", "use literal language IDs and nonempty model IDs.");
-    }
     languageModels[language] = model.trim();
   }
 

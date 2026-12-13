@@ -83,6 +83,11 @@
         "category": "OpenInline"
       },
       {
+        "command": "openInline.migrateDeprecatedSettings",
+        "title": "Migrate Deprecated Settings",
+        "category": "OpenInline"
+      },
+      {
         "command": "openInline.check",
         "title": "Check Connection",
         "category": "OpenInline"
@@ -139,7 +144,7 @@
           "default": "",
           "scope": "machine",
           "description": "Fallback for existing Markdown configurations when Language Models has no markdown entry.",
-          "deprecationMessage": "Move this model ID to the markdown entry in openInline.languageModels, then remove openInline.markdownModel."
+          "deprecationMessage": "Run OpenInline: Migrate Deprecated Settings to move this model ID to the markdown entry in openInline.languageModels."
         },
         "openInline.markdownMaxTokens": {
           "type": "integer",

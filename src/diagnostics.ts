@@ -2,6 +2,7 @@ import * as vs from "vscode";
 import { excluded } from "./context";
 import { bufferFits } from "./document";
 import { activeRoutes, rulesFor } from "./languages";
+import { migrationHint } from "./migrations";
 import type { Runtime } from "./runtime";
 import { permitted } from "./scope";
 import { discoverModels } from "./discovery";
@@ -58,6 +59,8 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
     "OpenInline " + ctx.extension.packageJSON.version + " · VS Code " + vs.version,
     "Status: " + status + (hint ? ". " + hint : ""),
   ];
+  const migration = migrationHint();
+  if (migration) lines.push(migration);
   if (!cfg) {
     return [
       ...lines,
