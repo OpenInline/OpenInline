@@ -1,8 +1,15 @@
 import * as vs from "vscode";
 import { readPower, type Power } from "./power";
-import { settings, type Settings, secretName, section, SettingError } from "./settings";
+import { settings, type Settings, readCredential, section, SettingError } from "./settings";
 import { failureStatus, type RequestResult, warmUp } from "./transport";
-import { activeRoutes, modelFor, rulesFor, supportedRules } from "./languages";
+import {
+  activeRoutes,
+  canSelectModel,
+  languageSupportIssue,
+  modelFor,
+  rulesFor,
+  supportedRules,
+} from "./languages";
 import { dashboardHtml } from "./dashboard";
 import { Metrics } from "./metrics";
 
@@ -70,11 +77,12 @@ export class Runtime {
     if (!this.config) return "Invalid settings";
     if (!this.config.enabled) return "Disabled";
 
-    const language = this.supportedEditor();
-    if (language === "markdown" && !this.config.markdown) return "Markdown off";
-    if (language !== "markdown" && !this.config.code) return "Code off";
-    if (language && !supportedRules(language, this.config)) {
-      return this.config.additionalLanguages ? "Language not enabled" : "Additional languages off";
+    // Diagnostics can run in files where the status item is hidden.
+    const language = vs.window.activeTextEditor?.document.languageId;
+    if (language) {
+      if (!canSelectModel(language, this.config)) return "Language not enabled";
+      const issue = languageSupportIssue(language, this.config);
+      if (issue) return issue.status;
     }
     if (!modelFor(this.config, language)) {
       return activeRoutes(this.config).size ? "No model assigned" : "Select model";
@@ -308,7 +316,7 @@ export class Runtime {
     this.render();
 
     try {
-      const key = await this.secrets.get(secretName(cfg.base));
+      const key = await readCredential(this.secrets, cfg.base);
       controller.signal.throwIfAborted();
 
       await warmUp(

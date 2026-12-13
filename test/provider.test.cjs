@@ -159,6 +159,20 @@ test("the provider rechecks cancellation and document freshness after reading a 
   }
 });
 
+test("a credential read failure skips dispatch and retries on the next completion", async (t) => {
+  const { h, suggest, api, requests } = fixture(t);
+  const get = t.mock.method(h.ctx.secrets, "get");
+  get.mock.mockImplementationOnce(async () => {
+    throw Error("private storage failure");
+  });
+  assert.deepEqual(await suggest(), []);
+  assert.equal(requests.length, 0);
+  assert.equal(api.status(), "Credential unavailable");
+  assert.equal((await suggest())[0].insertText, "value");
+  assert.equal(api.status(), "Enabled");
+  assert.equal(get.mock.callCount(), 2);
+});
+
 test("rotating a credential clears both the cached suggestion and the authorization header", async (t) => {
   const { h, events, requests, suggest } = fixture(t);
   const key = h.settings.secretName(h.settings.settings().base);

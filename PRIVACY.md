@@ -10,7 +10,7 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 | Responses API suggestion (opt-in) | `POST /responses` with the model ID, cursor-marker instructions, surrounding text, output limit, streaming flag and `store: false`. |
 | Complete with Instructions | The same completion request, including your one-time instruction and any active convention or Markdown example you choose to use. |
 | List server models, switch to the previous model, run Check Connection or run Diagnostics with valid settings | `GET /models` without source code. **Reset language model…** uses saved settings and skips this request. |
-| Optional FIM model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode. |
+| Optional FIM model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode or after a reset changes the active model. |
 
 Requests use the configured API base and its saved bearer token, if present. With reuse enabled, a cancelled request can stay open for up to 80 ms so a matching edit can reuse it. Otherwise OpenInline closes the stream. The server may continue processing it.
 

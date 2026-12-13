@@ -8,6 +8,7 @@ import {
   languageSupportIssue,
   modelLanguages,
   modelRoute,
+  redundantGenericLanguages,
 } from "./languages";
 import { migrationHint } from "./migrations";
 import type { Runtime } from "./runtime";
@@ -22,6 +23,8 @@ function advice(status: string) {
       return "Turn on Autocomplete in OpenInline: Quick Settings.";
     case "No model assigned":
       return "Only languages with a model selection receive suggestions.";
+    case "Credential unavailable":
+      return "VS Code could not read SecretStorage. Check OS credential storage for this profile.";
     case "HTTP 401":
     case "HTTP 403":
       return "Check access and run OpenInline: Set or Clear API Key for this endpoint.";
@@ -86,6 +89,17 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   }
 
   lines.push("Settings validated. API mode: " + cfg.apiMode + ".");
+  const redundant = redundantGenericLanguages(cfg);
+  if (redundant.length) {
+    lines.push(
+      "Remove built-in IDs from openInline.genericLanguages (" +
+        redundant.join(", ") +
+        ")." +
+        (redundant.includes("markdown")
+          ? " Use openInline.markdown to control Markdown suggestions."
+          : ""),
+    );
+  }
   for (const language of modelLanguages(cfg)) {
     const issue = languageSupportIssue(language, cfg);
     if (issue) {
@@ -108,10 +122,8 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   if (!result || signal.aborted || !current()) return changed;
 
   if (result.kind === "storage") {
-    return [
-      ...lines,
-      "VS Code could not read SecretStorage. Check OS credential storage for this profile.",
-    ].join("\n");
+    if (status !== "Credential unavailable") lines.push(advice("Credential unavailable"));
+    return lines.join("\n");
   }
 
   lines.push(

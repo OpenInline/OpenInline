@@ -33,6 +33,23 @@ test("model errors survive unrelated model activity and successful discovery", a
   assert.equal(rt.state, "Enabled");
 });
 
+test("a failed warm-up credential read is distinct from a network error", async (t) => {
+  const h = host();
+  Object.assign(h.global, { model: "local", warmUpModel: true });
+  h.ctx.secrets.get = async () => {
+    throw Error("private keychain message");
+  };
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw Error("unexpected");
+  });
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(rt.state, "Credential unavailable");
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test("late warm-up results cannot overwrite a newer generation outcome", async (t) => {
   const h = host();
   Object.assign(h.global, { model: "coder", warmUpModel: true });

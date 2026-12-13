@@ -1,9 +1,18 @@
 import * as vs from "vscode";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
-import { endpoint, EndpointError } from "./transport";
+import { CredentialError, endpoint, EndpointError, validModelId } from "./transport";
 
 export const section = "openInline";
 export const secretName = (base: string) => section + ".token." + base;
+
+export async function readCredential(secrets: vs.SecretStorage, base: string) {
+  try {
+    return await secrets.get(secretName(base));
+  } catch {
+    // Keep platform-specific errors and storage details out of the UI.
+    throw new CredentialError();
+  }
+}
 
 // The packaged manifest is the source of truth for numeric bounds and presets.
 const properties: Record<
@@ -71,11 +80,16 @@ export function isLanguageMap(value: unknown): value is Record<string, string> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   return Object.entries(value).every(
     ([language, model]) =>
-      /^[a-zA-Z0-9_+.-]+$/.test(language) &&
-      language !== "__proto__" &&
-      typeof model === "string" &&
-      model.trim().length > 0,
+      /^[a-zA-Z0-9_+.-]+$/.test(language) && language !== "__proto__" && validModelId(model),
   );
+}
+
+function optionalModel(name: "model" | "markdownModel") {
+  const value = read<string>(name);
+  if (!validModelId(value, true)) {
+    throw new SettingError(name, "use a single-line model ID without control characters.");
+  }
+  return value.trim();
 }
 
 export function settings() {
@@ -114,7 +128,10 @@ export function settings() {
 
   const overrides = read<unknown>("languageModels");
   if (!isLanguageMap(overrides)) {
-    throw new SettingError("languageModels", "use literal language IDs and nonempty model IDs.");
+    throw new SettingError(
+      "languageModels",
+      "use literal language IDs and nonempty model IDs without control characters or line breaks.",
+    );
   }
   const languageModels: Record<string, string> = {};
   for (const [language, model] of Object.entries(overrides)) {
@@ -127,7 +144,7 @@ export function settings() {
     apiMode,
     code: read<boolean>("code"),
     markdown: read<boolean>("markdown"),
-    markdownModel: read<string>("markdownModel").trim(),
+    markdownModel: optionalModel("markdownModel"),
     markdownMaxTokens: read<number>("markdownMaxTokens"),
     additionalLanguages: read<boolean>("additionalLanguages"),
     genericLanguages,
@@ -136,7 +153,7 @@ export function settings() {
     multiline,
     context,
     exclude,
-    model: read<string>("model").trim(),
+    model: optionalModel("model"),
     enabled: read<boolean>("enabled"),
     definitions: read<boolean>("definitions"),
     inputPricePerMillion: read<number>("inputPricePerMillion"),

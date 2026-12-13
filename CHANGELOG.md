@@ -2,11 +2,12 @@
 
 ## 0.7.1 (preview)
 
-- Go completions restore missing spaces and respect adaptive line stops after struct tags and other closed raw strings.
+- Go completions restore missing spaces and respect adaptive line stops even when the prompt starts inside a struct tag.
+- Markdown suggestions keep inline commands such as `go test ./... -count=1` intact and handle abbreviations in parentheses.
 - Leave the default model blank to use only language-specific models. Check Connection and Run Diagnostics now check just the assigned models.
-- Remove a saved selection with **Reset language model…** in Quick Settings, even when the server is offline. Model pickers skip blank and malformed IDs.
+- Remove a saved selection with **Reset language model…** in Quick Settings, even when the server is offline. Model pickers and User Settings reject malformed IDs.
 - Choose a model in Quick Settings before enabling a language. OpenInline explains why the selection is inactive and offers to turn on the missing switch or open Settings.
-- Run **OpenInline: Run Diagnostics** to find inactive model selections and the [language settings](https://docs.openinline.dev/configuration/#languages-and-file-types) they need, even when the server is offline.
+- **Run Diagnostics** identifies inactive model selections and redundant entries in `openInline.genericLanguages`. The status bar shows **Credential unavailable** when VS Code cannot read the saved key.
 
 ## 0.7.0 (preview)
 

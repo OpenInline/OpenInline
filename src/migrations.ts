@@ -1,6 +1,7 @@
 import * as vs from "vscode";
 import { isDeepStrictEqual } from "node:util";
 import { isLanguageMap, section } from "./settings";
+import { validModelId } from "./transport";
 
 const reminderKey = "migration.markdownModel.v1";
 const day = 24 * 60 * 60 * 1000;
@@ -18,7 +19,7 @@ function inspectMigration() {
 
   const entry = config.inspect<unknown>("languageModels");
   const models = entry?.globalValue === undefined ? {} : entry.globalValue;
-  if (!entry || typeof old !== "string" || !isLanguageMap(models)) {
+  if (!entry || !validModelId(old, true) || !isLanguageMap(models)) {
     return { issue: invalid };
   }
 

@@ -146,6 +146,62 @@ test("diagnostics allow a blank default only when an enabled language has a mode
   assert.match(await report(), /openInline.model is absent/);
 });
 
+test("status and diagnostics agree for disabled and unsupported editors without overrides", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.global.model = "base";
+  const shared = { vscode: h.vs, "./settings": h.settings };
+  const { Runtime } = load("runtime", shared);
+  const { diagnosticReport } = load("diagnostics", {
+    ...shared,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [{ id: "base" }] }));
+  for (const [language, status] of [
+    ["python", "Additional languages off"],
+    ["markdown", "Markdown off"],
+    ["plaintext", "Language not enabled"],
+  ]) {
+    h.vs.window.activeTextEditor.document.languageId = language;
+    rt.focus();
+    const report = await diagnosticReport(h.ctx, rt);
+    assert.equal(rt.state, status);
+    assert.ok(report.includes("Status: " + status));
+    assert.doesNotMatch(report, /Status: Enabled/);
+  }
+});
+
+test("diagnostics flag only redundant generic entries even offline, without changing settings", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.vs.window.activeTextEditor = undefined;
+  h.global.genericLanguages = ["go", "markdown", "python", "typescriptreact", "rust"];
+  const before = structuredClone(h.global);
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    throw Error("offline");
+  });
+  const report = await diagnosticReport(h.ctx, {
+    ...h.runtime,
+    config: h.settings.settings(),
+    state: "Select model",
+  });
+  assert.match(report, /genericLanguages.*markdown.*openInline.markdown/i);
+  assert.match(report, /genericLanguages.*go.*python.*typescriptreact/);
+  assert.doesNotMatch(report, /rust/);
+  assert.match(report, /GET \/models failed/);
+  assert.deepEqual(h.global, before);
+});
+
 test("diagnostics show migration guidance even when disabled, dismissed or otherwise invalid", async () => {
   const h = host();
   h.ctx.extension.packageJSON = { version: "test" };

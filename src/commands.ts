@@ -204,10 +204,10 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     if (!result || !isCurrent()) return;
 
     if (result.kind !== "success") {
-      if (result.kind === "failure") runtime.connection(failureStatus(result.error));
+      const reason =
+        result.kind === "storage" ? "Credential unavailable" : failureStatus(result.error);
+      runtime.connection(reason);
       if (allowReset) {
-        const reason =
-          result.kind === "storage" ? "SecretStorage unavailable" : failureStatus(result.error);
         return { ids: [], isCurrent, issue: reason + ". You can still reset this selection." };
       }
       if (result.kind === "failure") throw result.error;

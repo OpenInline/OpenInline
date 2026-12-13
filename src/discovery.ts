@@ -1,5 +1,5 @@
 import type * as vs from "vscode";
-import { secretName, type Settings } from "./settings";
+import { readCredential, type Settings } from "./settings";
 import { models } from "./transport";
 
 type Discovery =
@@ -21,7 +21,7 @@ export async function discoverModels(
   const { base, allowRemote } = server;
   let key;
   try {
-    key = await secrets.get(secretName(base));
+    key = await readCredential(secrets, base);
   } catch {
     if (!stale()) return { kind: "storage" };
     return;

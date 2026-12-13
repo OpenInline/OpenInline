@@ -20,7 +20,7 @@ Generation errors follow the active model. If you use separate models for code a
 | Invalid settings | Click the status item for the setting name and expected value. Correct it in User Settings, then run diagnostics again. |
 | Disabled | Click **OpenInline** and turn on **Autocomplete**. |
 | Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
-| Additional languages off | The file has a saved model. Turn on `openInline.additionalLanguages` to enable the group. |
+| Additional languages off | Turn on `openInline.additionalLanguages` to enable the group. |
 | Language not enabled | Check the VS Code language ID. To use generic rules for that language, add the ID to `openInline.genericLanguages`. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
 | Select model | Choose a default model or [assign a model to an enabled language](../configuration/index.md#choose-a-model-by-language). |
@@ -30,6 +30,7 @@ Generation errors follow the active model. If you use separate models for code a
 | Timed out | The request exceeded its time limit. For a [larger model](#no-suggestions-after-switching-models), check the generation timeout. |
 | HTTP error code | The server replied with an error. Check the code and server logs. |
 | Invalid response | Check the [API format](../providers/compatible.md#api-contract) and whether the stream ended early. |
+| Credential unavailable | VS Code could not read SecretStorage. Check that your OS credential store is unlocked and accessible to VS Code, then retry. |
 | Disconnected | Check that the server is reachable from the extension host. |
 
 ## No suggestions after switching models

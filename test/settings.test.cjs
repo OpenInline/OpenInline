@@ -125,6 +125,34 @@ test("upgrade with missing contributions uses packaged defaults and validates ex
   assert.throws(() => h.settings.settings(), /openInline.markdownMaxTokens/);
 });
 
+test("model settings reject embedded controls without exposing IDs, while preserving user padding", () => {
+  const h = host();
+  for (const key of ["model", "markdownModel", "languageModels"]) {
+    const spec = manifest.contributes.configuration.properties["openInline." + key];
+    const rule = key === "languageModels" ? Object.values(spec.patternProperties)[0] : spec;
+    const pattern = new RegExp(rule.pattern);
+    assert.equal(pattern.test(""), key !== "languageModels");
+    assert.ok(pattern.test("  local model  "));
+    for (const bad of [
+      "private\nid",
+      "private\tid",
+      "private\u0085id",
+      "private\u2028id",
+      "private\u2029id",
+    ]) {
+      assert.ok(!pattern.test(bad));
+      h.global[key] = key === "languageModels" ? { go: bad } : bad;
+      assert.throws(
+        () => h.settings.settings(),
+        (err) => err.message.includes("openInline." + key) && !err.message.includes("private"),
+      );
+    }
+    h.global[key] = key === "languageModels" ? { go: "  local model  " } : "  local model  ";
+    const cfg = h.settings.settings();
+    assert.equal(key === "languageModels" ? cfg.languageModels.go : cfg[key], "local model");
+  }
+});
+
 test("language maps are user-only, trim model IDs and reject invalid entries", () => {
   const h = host();
   const { modelFor } = require("../out/languages");

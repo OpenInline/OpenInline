@@ -7,7 +7,7 @@ import { planRequest, snapshotFor, type RequestPlan } from "./request";
 import { DocumentReader } from "./document";
 import { permitted } from "./scope";
 import { Session, type Reuse, type Snapshot } from "./session";
-import { secretName } from "./settings";
+import { readCredential } from "./settings";
 import { failureStatus, type RequestResult } from "./transport";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -71,7 +71,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
   private apiKey(base: string) {
     if (!this.credential) {
-      const pending = this.secrets.get(secretName(base));
+      const pending = readCredential(this.secrets, base);
       this.credential = pending;
       pending.then(undefined, () => {
         if (this.credential === pending) this.credential = undefined;
@@ -219,6 +219,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       cfg.prefixCharacters,
       cfg.suffixCharacters,
       currentLine,
+      plan.rules,
     );
 
     const [snippets, key] = await Promise.all([

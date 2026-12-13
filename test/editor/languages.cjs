@@ -69,7 +69,12 @@ async function go(test) {
     await change("multiline", "adaptive");
     await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
     if (extension.packageJSON.version === require("../../package.json").version) {
-      await sample("tagged.go", "go", goSamples["tagged.go"], "b\n\textra()", " b");
+      const tagged = goSamples["tagged.go"];
+      // Start the transmitted prefix inside the tag, after its opening backtick.
+      await change("prefixCharacters", tagged.indexOf("|") - tagged.indexOf("json:"));
+      await sample("tagged.go", "go", tagged, "b\n\textra()", " b");
+      assert.ok(requests.at(-1).prompt.startsWith("<|fim_prefix|>json:"));
+      await change("prefixCharacters", 0);
     }
     await change("multiline", "auto");
   }
@@ -106,6 +111,15 @@ async function markdown(test) {
   await sample("intro.md", "markdown", "Read the |", "guide. Next sentence.", "guide.");
   assert.equal(requests.at(-1).max_tokens, 24);
   assert.equal(requests.at(-1).model, "smoke");
+  if (test.extension.packageJSON.version === require("../../package.json").version) {
+    await sample(
+      "command.md",
+      "markdown",
+      "Run `go |`",
+      "test ./... -count=1",
+      "test ./... -count=1",
+    );
+  }
   await sample("outline.md", "markdown", "## Field notes\n\n## |", "Field notes", null);
   await sample("recap.md", "markdown", "Bring |\n\nBring a compass.", "a compass.", null);
   await sample(
@@ -193,6 +207,12 @@ async function languageModels(test) {
   assert.equal(requests.at(-1).model, "styles");
   if (test.extension.packageJSON.version === require("../../package.json").version) {
     await change("additionalLanguages", false);
+    await sample("off.py", "python", "x = |", "1");
+    assert.equal(test.state(), "Additional languages off");
+    const inactive = await cmd("openInline.diagnostics");
+    assert.match(inactive, /Status: Additional languages off/);
+    assert.doesNotMatch(inactive, /Status: Enabled/);
+    await cmd("workbench.action.closePanel");
     await sample("paused.tsx", "typescriptreact", "const x = user.|;", "key");
     assert.equal(test.state(), "Additional languages off");
     const report = await cmd("openInline.diagnostics");

@@ -14,7 +14,7 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 
 [Watch the Quick Settings demos](#quick-settings-demos) or [check the active model](#check-the-active-model) from the status bar.
 
-Opening the menu and listing saved selections under **Reset language model…** work offline. Choose a model entry to request the server’s model list. OpenInline skips duplicate IDs, blank IDs and IDs with leading or trailing whitespace or control characters. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
+Opening the menu and listing saved selections under **Reset language model…** work offline. Choose a model entry to request the server’s model list. OpenInline skips duplicate IDs, blank IDs and IDs with leading or trailing whitespace or control characters. IDs in User Settings must fit on one line without control characters. OpenInline trims surrounding spaces. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
 
 ## Choose a model by language
 
@@ -42,7 +42,7 @@ Use the exact model IDs from your server. If it has no `/models` endpoint, enter
 
 - **Language IDs** come from VS Code. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never [enables a language](#languages-and-file-types).
 - **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. Check Connection validates the assigned models and skips the blank default.
-- **Reset** a language by choosing **Use default model** in its picker. To remove a selection without querying the server, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first.
+- **Reset** a language by choosing **Use default model** in its picker. To skip model discovery, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first. With `openInline.warmUpModel` on, switching the active file to a different FIM model can trigger a one-token warm-up.
 
 ### Check the active model
 
@@ -206,6 +206,8 @@ Set `openInline.additionalLanguages` to `true` to enable the [additional program
   "openInline.genericLanguages": ["rust", "ruby"]
 }
 ```
+
+**Run Diagnostics** flags built-in IDs in `openInline.genericLanguages`. You can remove those entries without changing which languages are enabled. The check leaves your settings untouched.
 
 A file’s language mode must match its type. JSX and TSX use `javascriptreact` and `typescriptreact`. Generic mode rejects extensionless files and the extensions `.go`, `.env`, `.pem`, `.key`, `.p12` and `.pfx`. Review [file exclusions](../PRIVACY.md#which-files-can-contribute-code) before broadening coverage.
 

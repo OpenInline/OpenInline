@@ -26,6 +26,22 @@ test("only explicit legacy User Settings qualify for migration", async () => {
   assert.deepEqual(h.global.languageModels, { go: " go-model ", rust: "other" });
 });
 
+test("migration never copies a malformed model ID or overwrites an invalid map", async () => {
+  for (const values of [
+    { markdownModel: "invalid\nid" },
+    { languageModels: { go: "invalid\tid" } },
+  ]) {
+    const h = profile();
+    Object.assign(h.global, values);
+    const original = structuredClone(h.global);
+    await h.offer();
+    assert.deepEqual(h.messages, []);
+    await h.run();
+    assert.deepEqual(h.global, original);
+    assert.match(h.messages.pop(), /Check openInline/);
+  }
+});
+
 test("the prompt migrates only after approval and preserves other user entries", async () => {
   const h = profile();
   const answer = Promise.withResolvers();
