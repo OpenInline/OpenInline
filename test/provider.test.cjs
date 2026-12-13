@@ -132,6 +132,24 @@ function fixture(t, settings = {}) {
   return { h, api, doc, cursor, edits, events, access, controller, requests, suggest };
 }
 
+test("accepted suggestions keep the original route and cached offers do not start a request", async (t) => {
+  const { h, suggest, requests, api } = fixture(t, {
+    metrics: true,
+    languageModels: { go: "private-model" },
+  });
+  const [first] = await suggest();
+  const [second] = await suggest();
+  assert.equal(requests.length, 1);
+  assert.equal(first.command.arguments[1], second.command.arguments[1]);
+  assert.equal(typeof first.command.arguments[1], "number");
+  h.vs.window.activeTextEditor = undefined;
+  await h.commands[first.command.command](...first.command.arguments);
+  const stats = api.metricsSnapshot();
+  assert.equal(stats.cache, 1);
+  assert.equal(stats.acceptedChars, first.insertText.length);
+  assert.doesNotMatch(JSON.stringify(stats) + JSON.stringify(first.command), /private-model/);
+});
+
 test("the provider rechecks cancellation and document freshness after reading a key", async (t) => {
   for (const change of ["none", "cancel", "edit", "close"]) {
     const { h, doc, controller, requests, suggest } = fixture(t);

@@ -2,6 +2,7 @@
 
 ## 0.8.0 (preview)
 
+- Compare latency, acceptance, reuse and estimated costs by model and language in the optional [performance dashboard](https://docs.openinline.dev/performance/#compare-models-and-languages).
 - Tune context size, token limits, typing delay, FIM temperature and code stopping rules [by language](https://docs.openinline.dev/configuration/#tune-generation-by-language). Existing settings still apply to any option you leave out.
 
 ## 0.7.1 (preview)

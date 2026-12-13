@@ -76,11 +76,17 @@ export class SessionPrice {
   pricedRequests = 0;
   receipts = 0;
 
-  start(model: string, responses: boolean, settings: PriceSettings): UsageObserver | undefined {
+  start(
+    model: string,
+    responses: boolean,
+    settings: PriceSettings,
+    subtotal?: SessionPrice,
+  ): UsageObserver | undefined {
     const rates = ratesFor(settings, responses ? responseRates.get(model) : undefined);
     if (!Object.values(rates).some((rate) => rate > 0)) return;
 
     this.pricedRequests++;
+    if (subtotal) subtotal.pricedRequests++;
     let recorded = false;
     return (usage) => {
       if (recorded) return;
@@ -90,6 +96,10 @@ export class SessionPrice {
 
       this.usd += cost;
       this.receipts++;
+      if (subtotal) {
+        subtotal.usd += cost;
+        subtotal.receipts++;
+      }
       recorded = true;
     };
   }

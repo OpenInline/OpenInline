@@ -7,44 +7,20 @@ function push(samples: number[], ms: number) {
   if (samples.length > 100) samples.shift();
 }
 
-export class Metrics {
+class SuggestionStats {
   readonly price = new SessionPrice();
   calls = 0;
   fresh = 0;
   stream = 0;
   cache = 0;
   cancelled = 0;
-  debounced = 0;
-  errors = 0;
-  contextMs = 0;
-  networkMs = 0;
-  bytes = 0;
+  timeouts = 0;
   offered = 0;
   accepted = 0;
   acceptedChars = 0;
-  withDefinitions = 0;
-  generatedChars = 0;
   offeredChars = 0;
-  lookupHits = 0;
-  lookupTimeouts = 0;
-  abortedBeforeText = 0;
-  abortedAfterText = 0;
-  timeouts = 0;
-  httpErrors = 0;
-  authErrors = 0;
-  invalidResponses = 0;
 
   private readonly samples: number[] = [];
-  private readonly stops: Record<StopReason, number> = {
-    marker: 0,
-    line: 0,
-    suffix: 0,
-    block: 0,
-    sentence: 0,
-    repetition: 0,
-    limit: 0,
-    server: 0,
-  };
   private readonly timings = {
     fresh: [] as number[],
     cache: [] as number[],
@@ -54,10 +30,6 @@ export class Metrics {
 
   first(ms: number) {
     push(this.timings.first, ms);
-  }
-
-  stopped(reason: StopReason) {
-    this.stops[reason]++;
   }
 
   offer(ms: number, kind: Reuse = "fresh", chars = 0) {
@@ -71,6 +43,93 @@ export class Metrics {
     const values = kind ? this.timings[kind] : this.samples;
     const ordered = [...values].sort((a, b) => a - b);
     return ordered[Math.ceil(ordered.length * fraction) - 1];
+  }
+
+  accept(chars: number) {
+    this.accepted++;
+    this.acceptedChars += chars;
+  }
+}
+
+// A delayed acceptance must still identify the original offer, even after
+// switching models. Never put a model ID or source text in the command.
+let nextRouteId = 0;
+const maxRoutes = 32;
+
+export class RouteMetrics extends SuggestionStats {
+  readonly id = ++nextRouteId;
+  readonly deadlines = new Map([
+    [150, 0],
+    [250, 0],
+    [500, 0],
+  ]);
+
+  constructor(
+    readonly model: string,
+    readonly language: string,
+  ) {
+    super();
+  }
+
+  override offer(ms: number, kind: Reuse = "fresh", chars = 0) {
+    super.offer(ms, kind, chars);
+    for (const [limit, count] of this.deadlines) {
+      if (ms <= limit) this.deadlines.set(limit, count + 1);
+    }
+  }
+}
+
+export class Metrics extends SuggestionStats {
+  debounced = 0;
+  errors = 0;
+  contextMs = 0;
+  networkMs = 0;
+  bytes = 0;
+  withDefinitions = 0;
+  generatedChars = 0;
+  lookupHits = 0;
+  lookupTimeouts = 0;
+  abortedBeforeText = 0;
+  abortedAfterText = 0;
+  httpErrors = 0;
+  authErrors = 0;
+  invalidResponses = 0;
+
+  readonly routes: RouteMetrics[] = [];
+  private readonly stops: Record<StopReason, number> = {
+    marker: 0,
+    line: 0,
+    suffix: 0,
+    block: 0,
+    sentence: 0,
+    repetition: 0,
+    limit: 0,
+    server: 0,
+  };
+
+  route(model: string, language: string) {
+    const found = this.routes.find((r) => r.model === model && r.language === language);
+    if (found) return found;
+    // Bound memory even when cycling through many different model IDs.
+    if (this.routes[maxRoutes]) return this.routes[maxRoutes];
+    const route =
+      this.routes.length === maxRoutes
+        ? new RouteMetrics("Other models and languages", "")
+        : new RouteMetrics(model, language);
+    this.routes.push(route);
+    return route;
+  }
+
+  acceptOffer(length: number, routeId: number | undefined) {
+    if (!Number.isSafeInteger(length) || length <= 0) return;
+    const route = this.routes.find((r) => r.id === routeId);
+    if (routeId !== undefined && !route) return;
+    this.accept(length);
+    route?.accept(length);
+  }
+
+  stopped(reason: StopReason) {
+    this.stops[reason]++;
   }
 
   stopCounts() {

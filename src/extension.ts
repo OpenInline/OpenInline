@@ -62,8 +62,8 @@ export function activate(ctx: vs.ExtensionContext) {
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   const definitionsChanged = () => provider.definitionsChanged();
   ctx.subscriptions.push(
-    vs.commands.registerCommand("openInline.recordAcceptance", (length: number) =>
-      provider.accepted(length),
+    vs.commands.registerCommand("openInline.recordAcceptance", (length: number, routeId?: number) =>
+      provider.accepted(length, routeId),
     ),
     { dispose: () => registration?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {

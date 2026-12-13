@@ -12,7 +12,7 @@ import { failureStatus, type RequestResult } from "./transport";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Instructions } from "./instructions";
-import type { Metrics } from "./metrics";
+import type { Metrics, RouteMetrics } from "./metrics";
 
 interface EditorRequest {
   doc: vs.TextDocument;
@@ -20,6 +20,7 @@ interface EditorRequest {
   range: vs.Range;
   plan: RequestPlan;
   stats?: Metrics;
+  route?: RouteMetrics;
 }
 
 function completionItems(request: EditorRequest, snapshot: Snapshot, suggestion: string) {
@@ -33,7 +34,7 @@ function completionItems(request: EditorRequest, snapshot: Snapshot, suggestion:
       item.command = {
         command: "openInline.recordAcceptance",
         title: "Count accepted completion",
-        arguments: [text.length],
+        arguments: [text.length, request.route?.id],
       };
     }
     return item;
@@ -103,11 +104,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
     }
   }
 
-  accepted(length: number) {
-    if (this.runtime.config?.metrics && Number.isSafeInteger(length) && length > 0) {
-      this.runtime.stats.accepted++;
-      this.runtime.stats.acceptedChars += length;
-    }
+  accepted(length: number, routeId?: number) {
+    if (this.runtime.config?.metrics) this.runtime.stats.acceptOffer(length, routeId);
   }
 
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
@@ -242,7 +240,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const server = { base: cfg.base, key, allowRemote: cfg.allowRemote };
     markDispatched();
-    return runRequest(server, cfg, prompt, signal, gap, plan.rules, progress, stats);
+    return runRequest(server, cfg, prompt, signal, gap, plan.rules, progress, stats, request.route);
   }
 
   async provideInlineCompletionItems(
@@ -291,7 +289,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
-    const request = { doc, folder, range, plan, stats };
+    const request: EditorRequest = { doc, folder, range, plan, stats };
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
 
@@ -307,6 +305,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
       this.activeUri = uri;
       this.cursor = { version, pos };
       if (stats) stats.calls++;
+      request.route = stats?.route(plan.options.model, doc.languageId);
+      if (request.route) request.route.calls++;
       finishRequest = this.runtime.start(plan.options.model);
 
       let reuse: Reuse | undefined;
@@ -319,6 +319,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
         (kind) => {
           reuse = kind;
           if (stats) stats[kind]++;
+          if (request.route) request.route[kind]++;
         },
         plan.reuse,
       );
@@ -327,7 +328,11 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (reuse !== "cache") result = true;
       if (!suggestion.trim()) return [];
 
-      stats?.offer(performance.now() - started, reuse, suggestion.length);
+      if (stats) {
+        const elapsed = performance.now() - started;
+        stats.offer(elapsed, reuse, suggestion.length);
+        request.route?.offer(elapsed, reuse, suggestion.length);
+      }
       const items = completionItems(request, snapshot, suggestion);
       if (!manual && items.length > 1) this.guardChoices = items;
       return items;
@@ -339,7 +344,10 @@ export class Provider implements vs.InlineCompletionItemProvider {
       return [];
     } finally {
       finishRequest?.(result);
-      if (finishRequest && token.isCancellationRequested && stats) stats.cancelled++;
+      if (finishRequest && token.isCancellationRequested && stats) {
+        stats.cancelled++;
+        if (request.route) request.route.cancelled++;
+      }
       listener.dispose();
     }
   }

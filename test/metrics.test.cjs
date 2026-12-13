@@ -3,6 +3,41 @@ const assert = require("node:assert/strict");
 const { Metrics } = require("../out/metrics");
 const { dashboardHtml } = require("../out/dashboard");
 
+test("the dashboard groups offers by exact model and language and keeps labels out of snapshots", () => {
+  const m = new Metrics();
+  const model = "small<&><script>alert(1)</script>";
+  const go = m.route(model, "go");
+  const md = m.route(model, "markdown");
+  const other = m.route("large", "go");
+  assert.equal(m.route(model, "go"), go);
+  for (const elapsed of [150, 250, 500, 501]) go.offer(elapsed);
+  md.offer(12, "cache");
+  m.acceptOffer(6, go.id);
+  assert.equal(m.acceptedChars, 6);
+  assert.equal(go.accepted, 1);
+  assert.equal(md.accepted + other.accepted, 0);
+  assert.deepEqual([...go.deadlines.values()], [1, 2, 3]);
+  assert.equal(go.percentile(0.95), 501);
+  assert.equal(md.percentile(0.5, "fresh"), undefined);
+  const html = dashboardHtml(m);
+  assert.match(html, /small&lt;&amp;&gt;&lt;script&gt;/);
+  assert.match(html, /25\.0%[\s\S]*50\.0%[\s\S]*75\.0%/);
+  assert.doesNotMatch(html, /<script/);
+  assert.doesNotMatch(JSON.stringify(m.snapshot()) + m.summary(), /small|large|markdown/);
+  const next = new Metrics();
+  next.route(model, "go");
+  next.acceptOffer(6, go.id);
+  assert.equal(next.accepted, 0);
+});
+
+test("model comparisons bound the number of rows and retain previous entries", () => {
+  const m = new Metrics();
+  for (let i = 0; i < 50; i++) m.route("test" + i, "go").offer(1);
+  assert.equal(m.routes.length, 33);
+  assert.equal(m.route("test0", "go").offered, 1);
+  assert.equal(m.routes.at(-1).offered, 18);
+});
+
 test("numeric snapshots preserve precision and cannot change session totals", () => {
   const metrics = new Metrics();
   metrics.networkMs = 6.75;

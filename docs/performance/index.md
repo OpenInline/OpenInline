@@ -4,6 +4,16 @@ Enable `openInline.metrics` in User Settings and run **OpenInline: Show Performa
 
 ![OpenInline dashboard showing a $0.000014 estimate and usage receipts for three local Qwen requests priced at Luna’s rates.](../assets/dashboard.png)
 
+## Compare models and languages
+
+Use [Switch to Previous Model](../configuration/index.md#compare-two-models) to try two models on similar edits. The dashboard groups suggestions by model ID and VS Code language ID. It keeps the first 32 combinations separate and groups the rest under **Other models and languages**.
+
+- **Median** and **P95** include reused suggestions. Compare **New** for the median wait on fresh offers. **First text** measures median time to the first chunk from the server.
+- **≤150 ms**, **≤250 ms** and **≤500 ms** show the share of offers returned within each deadline. Empty results and cancelled requests are excluded. These percentages measure speed, not correctness.
+- **Accepted** shows the share of offers accepted in full. An acceptance counts toward the model that produced the offer. Each card also shows reuse, cancellations, timeouts and estimated cost for priced completion requests. Warm-ups count only toward the session estimate.
+
+If two servers use the same model ID, their results for the same language share a card. Turn metrics off and on to start a separate comparison.
+
 ## Read the dashboard
 
 | Measure | What it includes |

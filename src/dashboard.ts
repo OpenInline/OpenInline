@@ -14,6 +14,54 @@ function estimate({ pricedRequests, receipts, usd }: SessionPrice) {
   return "$" + usd.toFixed(6) + (receipts < pricedRequests ? " (partial)" : "");
 }
 
+function label(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function comparisons(stats: Metrics) {
+  if (!stats.routes.length) return "";
+
+  const cards = stats.routes.map((route) => {
+    const deadlines = Array.from(
+      route.deadlines,
+      ([ms, count]) => `<span>≤${ms} ms <strong>${percent(count, route.offered)}</strong></span>`,
+    );
+    const rows = [
+      ["Offers", route.offered],
+      ["Accepted", percent(route.accepted, route.offered)],
+      ["Median", latency(route.percentile(0.5))],
+      ["P95", latency(route.percentile(0.95))],
+      ["New", latency(route.percentile(0.5, "fresh"))],
+      ["First text", latency(route.percentile(0.5, "first"))],
+    ];
+    const details = [
+      route.acceptedChars + " chars accepted",
+      route.calls + " calls",
+      route.cache + " cache hits",
+      route.stream + " streams reused",
+      route.cancelled + " cancelled",
+      route.timeouts + " timed out",
+    ];
+    if (route.price.pricedRequests) details.push(estimate(route.price));
+    return `<section>
+      <h3><bdi>${label(route.model)}</bdi><small>${label(route.language)}</small></h3>
+      ${measures(rows)}
+      <div class="deadlines">${deadlines.join("")}</div>
+      <p>${details.join(" · ")}</p>
+    </section>`;
+  });
+
+  return `<h2>By model and language</h2>
+    <p>Median, P95 and deadline percentages include reused offers. New and first text show medians.
+    Costs exclude warm-ups.</p>
+    ${cards.join("")}`;
+}
+
+function measures(rows: (string | number)[][]) {
+  const cards = rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`);
+  return `<dl>${cards.join("")}</dl>`;
+}
+
 function report(stats: Metrics) {
   const rows = [
     ["First text from server (median)", latency(stats.percentile(0.5, "first"))],
@@ -54,10 +102,10 @@ function report(stats: Metrics) {
     ["Total request time", Math.round(stats.networkMs) + " ms"],
   ];
 
-  const cards = rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`);
-  return `<p>Suggestion latency includes typing delay. First text starts at the server request.
+  return `${comparisons(stats)}<h2>Session</h2>
+    <p>Suggestion latency includes typing delay. First text starts at the server request.
     Each timing uses up to 100 recent samples. Session totals include suggestions VS Code may hide.</p>
-    <dl>${cards.join("")}</dl>
+    ${measures(rows)}
     <p>Turn off <code>openInline.metrics</code> to clear session data.</p>`;
 }
 
@@ -73,6 +121,19 @@ export function dashboardHtml(stats?: Metrics) {
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
   <style>
     body { padding: 1rem 2rem; max-width: 64rem; margin: auto }
+    section { padding: 1em; border: 1px solid var(--vscode-panel-border);
+      border-radius: 6px; margin-bottom: 1em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+    h3 { margin: 0 }
+    small { margin-left: 1em; font-weight: normal }
+    section dl { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8em }
+    section dl div { padding: 0; border: none }
+    section dd { font-size: 1.1em }
+    .deadlines { display: flex; flex-wrap: wrap; gap: .5em 1.5em }
+    section p, small { color: var(--vscode-descriptionForeground) }
+    section p { margin: .6em 0 0 }
+    @media(max-width: 660px) { section dl { grid-template-columns: repeat(3, 1fr) }
+      body { padding: 1em } }
+    @media(max-width: 330px) { section dl { grid-template-columns: repeat(2, 1fr) } }
     dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1em }
     dl div { padding: 1em; border: 1px solid var(--vscode-panel-border); border-radius: 6px }
     dd { font-size: 1.55em; margin: .4em 0 0; font-weight: 600 }
