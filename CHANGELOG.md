@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 (preview)
+
+- Tune context size, token limits, typing delay, FIM temperature and code stopping rules [by language](https://docs.openinline.dev/configuration/#tune-generation-by-language). Existing settings still apply to any option you leave out.
+
 ## 0.7.1 (preview)
 
 - Go completions restore missing spaces and respect adaptive line stops even when the prompt starts inside a struct tag.

@@ -44,6 +44,24 @@ Use the exact model IDs from your server. If it has no `/models` endpoint, enter
 - **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. Check Connection validates the assigned models and skips the blank default.
 - **Reset** a language by choosing **Use default model** in its picker. To skip model discovery, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first. With `openInline.warmUpModel` on, switching the active file to a different FIM model can trigger a one-token warm-up.
 
+### Tune generation by language
+
+Use `openInline.languageSettings` to adjust suggestions for a language without changing its model. For example, keep Go completions deterministic, allow longer Markdown suggestions and delay automatic Python requests while typing.
+
+```json
+{
+  "openInline.languageSettings": {
+    "go": { "temperature": 0, "context": "compact" },
+    "markdown": { "maxTokens": 48 },
+    "python": { "debounceMs": 100, "multiline": "singleLine" }
+  }
+}
+```
+
+Use exact VS Code IDs in User Settings. Each entry can override `context`, `maxTokens`, `debounceMs`, `temperature` (FIM only) and `multiline` (code only). Explicit prefix and suffix lengths still take precedence over context presets. Manual requests skip the typing delay.
+
+Omitted options inherit your usual settings. Markdown inherits `openInline.markdownMaxTokens` (24 by default). Remove an override to restore that behavior. These settings never enable a language or change the server.
+
 ### Check the active model
 
 Hover over **OpenInline** in the status bar to see the full model ID for the active language. The ID reflects your settings, even if the server hasn’t loaded the model yet.
@@ -226,7 +244,7 @@ Open a saved `.md` file in a trusted workspace. Type `To prevent duplicate submi
 
 Markdown suggestions stay on one line and normally stop after one sentence. OpenInline recognizes numbered list markers and common abbreviations such as `Dr.` and `e.g.`. It ignores sentence punctuation in inline code and fenced code blocks, so commands such as `go test ./... -count=1` stay intact. OpenInline can withhold a suggestion if the model repeats a phrase or command flags.
 
-The default limit is 24 tokens per suggestion. If longer examples get cut off, try 48. You can set `openInline.markdownMaxTokens` from 1 to 1,024. Increasing the limit does not turn off sentence or line stops. Code settings `openInline.maxTokens` and `openInline.multiline` are independent.
+The default limit is 24 tokens per suggestion. If longer examples get cut off, try 48. You can set `openInline.markdownMaxTokens` from 1 to 1,024 or [override the limit by language](#tune-generation-by-language). Increasing the limit does not turn off sentence or line stops. Code settings `openInline.maxTokens` and `openInline.multiline` are independent.
 
 Only text around the cursor in the current document is sent. [Exclude private notes](../PRIVACY.md#which-files-can-contribute-code) before enabling it. OpenInline filters some new URLs, mentions and data rows. Check names, numbers and links before accepting a suggestion.
 
@@ -245,7 +263,7 @@ For frequent writing, try Qwen2.5-Coder 7B 4-bit for Markdown and 1.5B 8-bit for
 }
 ```
 
-If you already use a [Go override](#choose-a-model-by-language), add `markdown` alongside `go` in the same object. The Markdown limit stays at 24 tokens unless you change `openInline.markdownMaxTokens`.
+If you already use a [Go override](#choose-a-model-by-language), add `markdown` alongside `go` in the same object. Changing the model leaves the token limit unchanged.
 
 Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 

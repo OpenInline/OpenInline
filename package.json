@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -197,6 +197,54 @@
           },
           "additionalProperties": false,
           "description": "Choose a model for each language using its exact VS Code ID (for example, go or markdown). Use model IDs from the same server. Other languages keep the default model. Enable each language separately."
+        },
+        "openInline.languageSettings": {
+          "type": "object",
+          "scope": "machine",
+          "default": {},
+          "patternProperties": {
+            "^(?!__proto__$)[a-zA-Z0-9_+.-]+$": {
+              "type": "object",
+              "properties": {
+                "context": {
+                  "type": "string",
+                  "enum": [
+                    "compact",
+                    "responsive",
+                    "balanced",
+                    "extended"
+                  ]
+                },
+                "maxTokens": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1024
+                },
+                "temperature": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "debounceMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2000
+                },
+                "multiline": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "adaptive",
+                    "singleLine",
+                    "multiline"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Override context, maxTokens, temperature (FIM only), debounceMs or multiline (code only) by VS Code language ID. Markdown uses markdownMaxTokens unless you set markdown.maxTokens here. Enable each language separately."
         },
         "openInline.apiMode": {
           "type": "string",

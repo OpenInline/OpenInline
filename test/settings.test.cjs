@@ -29,6 +29,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
     markdown: true,
     markdownModel: "workspace-model",
     markdownMaxTokens: 900,
+    languageSettings: { go: { context: "extended", maxTokens: 900 } },
     additionalLanguages: true,
     genericLanguages: ["rust"],
     allowRemoteEndpoint: true,
@@ -57,6 +58,54 @@ test("every contributed option is machine-scoped and uses the schema default", (
     Object.assign(h.global, bad);
     assert.throws(() => h.settings.settings());
     delete h.global[Object.keys(bad)[0]];
+  }
+});
+
+test("language settings use the global limits and reject unknown keys without disclosing values", () => {
+  const h = host();
+  const props = manifest.contributes.configuration.properties;
+  const overrides = Object.values(props["openInline.languageSettings"].patternProperties)[0];
+  for (const [key, spec] of Object.entries(overrides.properties)) {
+    const global = props["openInline." + key];
+    for (const field of ["type", "enum", "minimum", "maximum"]) {
+      assert.deepEqual(spec[field], global[field], key);
+    }
+    const valid = spec.enum ?? [spec.minimum, spec.maximum];
+    for (const value of valid) {
+      h.global.languageSettings = { go: { [key]: value } };
+      assert.equal(h.settings.settings().languageSettings.go[key], value);
+    }
+    for (const value of [
+      null,
+      true,
+      NaN,
+      "private-value",
+      ...(spec.enum ? [] : [spec.maximum + 1]),
+    ]) {
+      h.global.languageSettings = { go: { [key]: value } };
+      assert.throws(
+        () => h.settings.settings(),
+        (error) =>
+          error.message.includes("languageSettings.go." + key) &&
+          !error.message.includes("private-value"),
+      );
+    }
+  }
+  for (const invalid of [
+    null,
+    [],
+    { go: null },
+    { go: [] },
+    { "*": {} },
+    { go: { maxTokens: 0.5 } },
+    { go: { model: "x" } },
+    { go: { endpoint: "private" } },
+    { go: { definitions: true } },
+    { go: { constructor: 3 } },
+    JSON.parse('{"__proto__":{}}'),
+  ]) {
+    h.global.languageSettings = invalid;
+    assert.throws(() => h.settings.settings(), /openInline.languageSettings/);
   }
 });
 

@@ -84,6 +84,7 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   Object.assign(h.global, {
     markdownModel: "private-writer",
     languageModels: { go: "base", python: "private-python", rust: "private-rust" },
+    languageSettings: { java: { maxTokens: 40 }, go: { temperature: 0 } },
   });
   const { diagnosticReport } = load("diagnostics", {
     vscode: h.vs,
@@ -102,6 +103,8 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   );
   const result = await report();
   assert.match(result, /languageModels.python is inactive.*openInline.additionalLanguages/);
+  assert.match(result, /languageSettings.java is inactive.*openInline.additionalLanguages/);
+  assert.doesNotMatch(result, /languageSettings.go is inactive/);
   assert.match(result, /languageModels.rust is inactive.*additionalLanguages.*genericLanguages/);
   assert.match(result, /openInline.markdownModel is inactive.*openInline.markdown/);
   assert.match(result, /languageModels.go is listed/);

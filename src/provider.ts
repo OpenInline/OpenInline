@@ -299,7 +299,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     let result: RequestResult | undefined;
 
     try {
-      const delay = manual ? 0 : cfg.debounceMs;
+      const delay = manual ? 0 : plan.options.debounceMs;
       const prepared = await this.prepare(request, delay, cancel.signal, current);
       if (!prepared || !current()) return [];
       if (choices) return choices;

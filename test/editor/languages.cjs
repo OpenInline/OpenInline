@@ -205,6 +205,24 @@ async function languageModels(test) {
   assert.equal(requests.at(-1).model, "smoke");
   await sample("route.css", "css", "a { color: |; }", "red", "red");
   assert.equal(requests.at(-1).model, "styles");
+  if (
+    test.extension.packageJSON.contributes.configuration.properties["openInline.languageSettings"]
+  ) {
+    await change("languageSettings", {
+      go: { temperature: 0, maxTokens: 80 },
+      markdown: { maxTokens: 48 },
+      python: { context: "compact" },
+    });
+    await sample("tune.md", "markdown", "Read the |", "notes.", "notes.");
+    assert.equal(requests.at(-1).max_tokens, 48);
+    assert.equal(requests.at(-1).model, "local:md");
+    await sample("after.go", "go", goSamples["after.go"], " b", " b");
+    assert.equal(requests.at(-1).temperature, 0);
+    assert.equal(requests.at(-1).max_tokens, 80);
+    await change("languageSettings", {});
+    await sample("defaults.md", "markdown", "Read the |", "notes.", "notes.");
+    assert.equal(requests.at(-1).max_tokens, 24);
+  }
   if (test.extension.packageJSON.version === require("../../package.json").version) {
     await change("additionalLanguages", false);
     await sample("off.py", "python", "x = |", "1");

@@ -104,6 +104,35 @@ test("Markdown overrides stay local to that request and respect language switche
   assert.equal(planRequest(cfg, "unknown"), undefined);
 });
 
+test("per-language options follow the file, including guided requests, without affecting other routes", () => {
+  const cfg = Object.freeze({
+    ...config,
+    additionalLanguages: true,
+    languageModels: { markdown: "prose" },
+    languageSettings: {
+      go: { temperature: 0, debounceMs: 0, context: "compact", multiline: "singleLine" },
+      markdown: { maxTokens: 48 },
+      typescriptreact: { maxTokens: 64 },
+    },
+    temperature: 0.2,
+    debounceMs: 80,
+  });
+  const go = planRequest(cfg, "go", undefined, { instruction: "Use the last entry" }).options;
+  assert.equal(go.temperature, 0);
+  assert.equal(go.debounceMs, 0);
+  assert.equal(go.context, "compact");
+  assert.equal(go.multiline, "singleLine");
+  assert.equal(go.maxTokens, 128);
+  const md = planRequest(cfg, "markdown").options;
+  assert.equal(md.model, "prose");
+  assert.equal(md.maxTokens, 48);
+  assert.equal(md.temperature, 0.2);
+  assert.equal(md.debounceMs, 80);
+  assert.equal(planRequest(cfg, "typescriptreact").options.maxTokens, 64);
+  assert.equal(planRequest(cfg, "typescript").options.maxTokens, 128);
+  assert.equal(planRequest({ ...cfg, markdown: false }, "markdown"), undefined);
+});
+
 test("model selection uses the exact editor ID before sharing language rules", () => {
   const languageModels = {
     go: "q:go",

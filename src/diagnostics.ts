@@ -107,6 +107,11 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
       lines.push("openInline." + setting + " is inactive. " + issue.hint);
     }
   }
+  for (const language of Object.keys(cfg.languageSettings)) {
+    const issue = languageSupportIssue(language, cfg);
+    if (issue)
+      lines.push("openInline.languageSettings." + language + " is inactive. " + issue.hint);
+  }
 
   if (!vs.workspace.isTrusted) {
     return [...lines, "Restricted Mode. OpenInline requires a trusted workspace."].join("\n");
