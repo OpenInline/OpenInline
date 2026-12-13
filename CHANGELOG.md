@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 (preview)
+
+- Choose a model for the active programming language in Quick Settings or map VS Code language IDs to model IDs in `openInline.languageModels`. Existing Markdown selections still work.
+- Check Connection and Run Diagnostics now check the models used by enabled languages. Warm-up follows the active file.
+
 ## 0.6.0 (preview)
 
 - Reduce the work OpenInline does on each streamed chunk, especially for longer suggestions.

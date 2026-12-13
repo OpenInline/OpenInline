@@ -11,7 +11,13 @@ const {
   diagnostics,
   dashboard,
 } = require("./controls.cjs");
-const { go, markdown, additionalLanguages, toggleLanguages } = require("./languages.cjs");
+const {
+  go,
+  markdown,
+  additionalLanguages,
+  languageModels,
+  toggleLanguages,
+} = require("./languages.cjs");
 const { projectSchema, instructions } = require("./instructions.cjs");
 const typing = require("./typing.cjs");
 
@@ -51,6 +57,16 @@ exports.run = async () => {
     await run(go, manual);
     await run(markdown, manual);
     await run(additionalLanguages, { ...manual, code: false, markdownModel: "writer" });
+    if (extension.packageJSON.contributes.configuration.properties["openInline.languageModels"]) {
+      await run(languageModels, {
+        ...manual,
+        markdown: true,
+        markdownModel: "writer",
+        additionalLanguages: true,
+        genericLanguages: ["css"],
+        definitions: false,
+      });
+    }
     await run(toggleLanguages, {
       ...manual,
       additionalLanguages: true,

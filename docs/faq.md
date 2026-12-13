@@ -50,7 +50,7 @@ No. The fused model includes the Go tuning. A LoRA is a small set of extra weigh
 
 ### Can I use a different model for Markdown?
 
-Yes. Enable Markdown and set `openInline.markdownModel` to a second model on the same server. Leave it blank to use the code model. See the [dual-model example](configuration/index.md#use-a-different-model-for-writing) and [memory and latency results](performance/markdown.md).
+Yes. Enable Markdown and set `openInline.markdownModel` to a second model on the same server. A `markdown` entry in `openInline.languageModels` takes precedence. See the [dual-model example](configuration/index.md#use-a-different-model-for-writing) and [memory and latency results](performance/markdown.md).
 
 ### Does OpenInline support speculative decoding?
 
@@ -72,7 +72,7 @@ Yes. Enable [Markdown](configuration/index.md#markdown) separately for documenta
 
 ### Can I use a different model for each language?
 
-All programming languages use `openInline.model`. Markdown follows that selection unless you set `openInline.markdownModel`. Both models must use the [same server and prompt format](providers/index.md).
+Yes. [Map language IDs to models](configuration/index.md#choose-a-model-by-language) with `openInline.languageModels`. Set `openInline.model` for the remaining languages. The models must use the [same server and prompt format](providers/index.md).
 
 ## Privacy and remote work
 

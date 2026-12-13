@@ -104,7 +104,7 @@ With both models loaded, median oMLX memory use was **6.76 GB** during repeated 
 
 With warm-up off, the first request for each unloaded model took 0.77–0.98 seconds. Optional `openInline.warmUpModel` starts loading when you open a supported file. It helps if you read before typing. Typing immediately still incurred the load time.
 
-These figures cover the oMLX process alone. Leave room for macOS, VS Code and other applications. A server that evicts one model to load the other may incur that delay on every switch. If memory is tight, clear `openInline.markdownModel` to share one model.
+These figures cover the oMLX process alone. Leave room for macOS, VS Code and other applications. A server that evicts one model to load the other may incur that delay on every switch. If memory is tight, clear `openInline.markdownModel` and any [language overrides](../configuration/index.md#choose-a-model-by-language) to share one model.
 
 ## Test setup
 

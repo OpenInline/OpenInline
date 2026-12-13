@@ -5,6 +5,7 @@ const { planRequest, snapshotFor } = require("../out/request");
 const config = {
   code: true,
   model: "coder",
+  languageModels: {},
   maxTokens: 128,
   markdown: true,
   markdownModel: "writer",
@@ -98,4 +99,48 @@ test("Markdown overrides stay local to that request and respect language switche
   assert.equal(planRequest({ ...cfg, markdown: false }, "markdown"), undefined);
   assert.equal(planRequest({ ...cfg, model: "" }, "go"), undefined);
   assert.equal(planRequest(cfg, "unknown"), undefined);
+});
+
+test("model selection uses the exact editor ID before sharing language rules", () => {
+  const languageModels = {
+    go: "q:go",
+    markdown: "q:md",
+    typescript: "ts",
+    typescriptreact: "tsx",
+    rust: "q:rs",
+  };
+  for (const apiMode of ["fim", "responses"]) {
+    const cfg = Object.freeze({
+      ...config,
+      apiMode,
+      additionalLanguages: true,
+      genericLanguages: ["rust", "ruby"],
+      languageModels,
+    });
+    for (const [language, model] of Object.entries({
+      ...languageModels,
+      ruby: "coder",
+      java: "coder",
+    })) {
+      const plan = planRequest(cfg, language);
+      assert.equal(plan.options.model, model);
+      assert.equal(plan.options.maxTokens, language === "markdown" ? 24 : 128);
+    }
+    assert.equal(
+      planRequest(cfg, "go", undefined, { instruction: "Use a guard" }).options.model,
+      "q:go",
+    );
+    assert.equal(planRequest(cfg, "rust").rules, "generic");
+    assert.equal(planRequest(cfg, "typescriptreact").rules, "typescript");
+    assert.equal(planRequest({ ...cfg, code: false }, "go"), undefined);
+    assert.equal(planRequest({ ...cfg, markdown: false }, "markdown"), undefined);
+    assert.equal(planRequest({ ...cfg, additionalLanguages: false }, "rust"), undefined);
+    assert.equal(planRequest({ ...cfg, model: "" }, "go").options.model, "q:go");
+    assert.equal(planRequest({ ...cfg, model: "" }, "java"), undefined);
+    assert.equal(
+      planRequest({ ...cfg, languageModels: { typescript: "ts" } }, "typescriptreact").options
+        .model,
+      "coder",
+    );
+  }
 });

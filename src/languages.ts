@@ -75,6 +75,32 @@ export function matchesFile(file: string, language: string) {
   return !!suffix && ![".go", ".env", ".pem", ".key", ".p12", ".pfx"].includes(suffix);
 }
 
-export function modelFor(cfg: { model: string; markdownModel: string }, rules?: Rules) {
-  return rules === "markdown" && cfg.markdownModel ? cfg.markdownModel : cfg.model;
+interface Models {
+  model: string;
+  markdownModel: string;
+  languageModels: Record<string, string>;
+}
+
+// Match the editor ID before rules fold JSX, TSX and generic languages together.
+export function modelRoute(cfg: Models, language?: string) {
+  if (language && Object.hasOwn(cfg.languageModels, language)) {
+    return { setting: "languageModels." + language, model: cfg.languageModels[language]! };
+  }
+  if (language === "markdown" && cfg.markdownModel) {
+    return { setting: "markdownModel", model: cfg.markdownModel };
+  }
+  return { setting: "model", model: cfg.model };
+}
+
+export function modelFor(cfg: Models, language?: string) {
+  return modelRoute(cfg, language).model;
+}
+
+export function activeRoutes(cfg: Models & LanguageOptions) {
+  const routes = new Map<string, string>();
+  for (const language of languageIds(cfg)) {
+    const { setting, model } = modelRoute(cfg, language);
+    routes.set(setting, model);
+  }
+  return routes;
 }

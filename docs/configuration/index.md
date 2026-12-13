@@ -9,10 +9,33 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 - **Autocomplete** pauses or resumes all suggestions without changing your language choices.
 - **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
 - **Suggest while typing** switches between automatic and manual requests.
-- **Default model** applies to code and, by default, Markdown. Choose **Markdown model** for a separate writing model or select **Use default model** to clear the override.
-- **Request timeout** sets the generation limit for both models. The default is 3,000 ms. Faster suggestions appear as soon as they finish. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
+- **Default model** applies to languages without an override. Choose **Model for go** in a Go file or **Markdown model** for writing. See [how overrides work](#choose-a-model-by-language).
+- **Request timeout** sets the generation limit for all models. The default is 3,000 ms. Faster suggestions appear as soon as they finish. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
 
-Opening the menu does not query the server. Choose either model entry to request the server’s model list. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
+Opening the menu does not query the server. Choose a model entry to request the server’s model list. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
+
+## Choose a model by language
+
+Open a supported code file and choose **Model for** followed by its VS Code language ID in Quick Settings. Select **Use default model** to remove that override. You can also edit the map directly in User Settings.
+
+For example, if your server lists these IDs, use a Go adapter for Go, a writing adapter for Markdown and the base model for other enabled languages.
+
+```json
+{
+  "openInline.model": "coder",
+  "openInline.markdown": true,
+  "openInline.languageModels": {
+    "go": "coder:go",
+    "markdown": "coder:md"
+  }
+}
+```
+
+Replace the example IDs with IDs from your server. OpenInline sends the selected ID unchanged. Your server handles loading models and any adapters. All selections share the endpoint, API mode, credentials and FIM template.
+
+OpenInline looks up the exact language ID. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never enables a [disabled language](#languages-and-file-types). If an entry is missing, Markdown uses `openInline.markdownModel` when set. Otherwise OpenInline uses `openInline.model`. You can leave the default blank to limit suggestions to languages with a selection.
+
+**Markdown model** edits the map entry if present. Removing that entry restores your previous Markdown setting. If an ID is unavailable, OpenInline reports the error without retrying on another model.
 
 ## Automatic or manual
 
@@ -153,7 +176,7 @@ Markdown uses `openInline.model` by default. If you often write notes or reports
 }
 ```
 
-Both models share the endpoint, credentials, context settings and API mode. In FIM mode they also share a template. Run **OpenInline: Check Connection** to verify that the server lists both IDs. Clear `openInline.markdownModel` to use the code model again.
+Both models share the endpoint, credentials, context settings and API mode. In FIM mode they also share a template. Run **OpenInline: Check Connection** to verify that the server lists both IDs. To restore the default for Markdown, clear `openInline.markdownModel` and remove any `markdown` entry in `openInline.languageModels`.
 
 Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 

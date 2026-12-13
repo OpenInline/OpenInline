@@ -49,6 +49,7 @@ function fixture() {
           autoTrigger: true,
           code: true,
           model: "local",
+          languageModels: {},
           template: "qwen",
           context: "compact",
           completionCache: true,

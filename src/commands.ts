@@ -1,5 +1,6 @@
 import * as vs from "vscode";
 import { discoverModels } from "./discovery";
+import { activeRoutes } from "./languages";
 import { quickSettings } from "./quickSettings";
 import type { Runtime } from "./runtime";
 import {
@@ -21,7 +22,7 @@ interface CommandActions {
   diagnostics: () => Promise<string>;
 }
 
-function update(key: string, value: string | boolean | number) {
+function update(key: string, value: string | boolean | number | Record<string, string>) {
   return vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
 }
 
@@ -73,13 +74,16 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
       return vs.commands.executeCommand("openInline.settings");
     }
 
-    const action = await quickSettings(cfg, async (key, value) => {
+    const language = vs.window.activeTextEditor?.document.languageId;
+    const action = await quickSettings(cfg, language, async (key, value) => {
       await update(key, value);
       return settings();
     });
 
     if (!action) return;
-    if (action === "model" || action === "markdownModel") return selectModel(action);
+    if (action === "model") return selectModel();
+    if (action === "markdownModel") return selectModel("markdown");
+    if (action === "languageModel" && language) return selectModel(language);
     if (action === "timeoutMs") return editTimeout();
     return vs.commands.executeCommand(section + "." + action);
   });
@@ -130,65 +134,86 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     return { ids: result.ids, isCurrent };
   }
 
-  async function selectModel(key: "model" | "markdownModel") {
+  async function selectModel(language?: string) {
     const result = await availableModels();
     if (!result?.isCurrent()) return;
     const { ids, isCurrent } = result;
-    const markdown = key === "markdownModel";
-    if (!ids.length && !markdown) {
+    if (!ids.length && !language) {
       void vs.window.showWarningMessage("No models reported by the server.");
       return;
     }
 
-    const selectedId = read<string>(key).trim();
+    // Keep the existing Markdown picker unless a map entry takes precedence.
+    const cfg = settings();
+    const markdown = language === "markdown";
+    const editMap =
+      language !== undefined && (!markdown || Object.hasOwn(cfg.languageModels, language));
+    const selectedId = editMap
+      ? cfg.languageModels[language]
+      : markdown
+        ? cfg.markdownModel
+        : cfg.model;
     const choices = ids.map((id) => ({
       label: id,
       id,
       description: id === selectedId ? "Current" : "",
     }));
-    if (markdown) {
+    if (language) {
+      const fallback = markdown && editMap && cfg.markdownModel;
       choices.unshift({
-        label: "Use default model",
+        label: fallback ? "Use Markdown Model setting" : "Use default model",
         id: "",
-        description: read<string>("model").trim(),
+        description: fallback || cfg.model,
       });
     }
 
     const choice = await vs.window.showQuickPick(choices, {
-      title: markdown ? "Select a Markdown model" : "Select a completion model",
+      title: language
+        ? "Select a model for " + (markdown ? "Markdown" : language)
+        : "Select a completion model",
     });
-    if (choice && isCurrent()) await update(key, choice.id);
+    if (!choice || !isCurrent()) return;
+    if (editMap) {
+      const models = { ...cfg.languageModels };
+      if (choice.id) models[language] = choice.id;
+      else delete models[language];
+      await update("languageModels", models);
+    } else {
+      await update(markdown ? "markdownModel" : "model", choice.id);
+    }
   }
 
-  command("selectModel", () => selectModel("model"));
+  command("selectModel", () => selectModel());
   command("check", async () => {
     const result = await availableModels();
     if (!result?.isCurrent()) return;
 
     const { ids } = result;
-    const model = read<string>("model").trim();
-    const override = read<boolean>("markdown") && read<string>("markdownModel").trim();
-
-    if (override && !ids.includes(override)) {
-      void vs.window.showWarningMessage(
-        "Connected. The Markdown model is not listed. Check openInline.markdownModel.",
-      );
-    } else if (override && !read<boolean>("code")) {
-      void vs.window.showInformationMessage("OpenInline connected. The Markdown model is listed.");
-    } else if (override && !model) {
-      void vs.window.showInformationMessage(
-        "OpenInline connected. The Markdown model is listed. Select a model for code to enable code suggestions.",
-      );
-    } else if (!model || !ids.includes(model)) {
-      void vs.window.showWarningMessage(
-        "Connected. Run OpenInline: Select Model to choose a listed model.",
-      );
-    } else {
-      void vs.window.showInformationMessage(
-        override && override !== model
-          ? "OpenInline connected. Both configured models are listed."
-          : "OpenInline connected. The configured model is listed.",
-      );
+    const routes = activeRoutes(settings());
+    for (const [key, model] of routes) {
+      if (key !== "model" && !ids.includes(model)) {
+        void vs.window.showWarningMessage(
+          "Connected. A model is not listed. Check openInline." + key + ".",
+        );
+        return;
+      }
     }
+
+    const fallback = routes.get("model");
+    if (fallback !== undefined && (!fallback || !ids.includes(fallback))) {
+      void vs.window.showWarningMessage(
+        "Connected. Run OpenInline: Select Model to choose a listed default model.",
+      );
+      return;
+    }
+
+    const count = new Set(routes.values()).size;
+    const message =
+      [
+        "No languages are enabled.",
+        "The configured model is listed.",
+        "Both configured models are listed.",
+      ][count] ?? "All configured models are listed.";
+    void vs.window.showInformationMessage("OpenInline connected. " + message);
   });
 }

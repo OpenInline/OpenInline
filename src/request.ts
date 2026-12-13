@@ -17,10 +17,12 @@ export function planRequest(
   const rules = rulesFor(language, cfg);
   if (!rules) return;
 
-  const model = modelFor(cfg, rules);
+  const model = modelFor(cfg, language);
   if (!model) return;
 
-  const options = rules === "markdown" ? { ...cfg, model, maxTokens: cfg.markdownMaxTokens } : cfg;
+  const maxTokens = rules === "markdown" ? cfg.markdownMaxTokens : cfg.maxTokens;
+  const options =
+    model === cfg.model && maxTokens === cfg.maxTokens ? cfg : { ...cfg, model, maxTokens };
   const template = cfg.apiMode === "responses" ? "responses" : cfg.template;
   const supportsContext = template !== "custom" || cfg.customTemplate.includes("{{context}}");
   const selected = selectedText !== undefined;

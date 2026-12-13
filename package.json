@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -133,7 +133,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Optional model ID for Markdown suggestions. Leave blank to use OpenInline: Model. Both models must use the same server and fill-in-the-middle template."
+          "description": "Markdown model ID when Language Models has no Markdown entry. Leave blank to use the default model."
         },
         "openInline.markdownMaxTokens": {
           "type": "integer",
@@ -169,8 +169,21 @@
         "openInline.model": {
           "type": "string",
           "default": "",
-          "description": "Model ID for completions. Run OpenInline: Select Model to list available models.",
+          "description": "Default model ID for completions. Run OpenInline: Select Model to list available models.",
           "scope": "machine"
+        },
+        "openInline.languageModels": {
+          "type": "object",
+          "default": {},
+          "scope": "machine",
+          "patternProperties": {
+            "^(?!__proto__$)[a-zA-Z0-9_+.-]+$": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Map exact VS Code language IDs to model IDs on the same server. Entries override Model and Markdown Model without enabling languages. Remove an entry to restore the previous selection."
         },
         "openInline.apiMode": {
           "type": "string",

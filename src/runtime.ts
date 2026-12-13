@@ -2,7 +2,7 @@ import * as vs from "vscode";
 import { readPower, type Power } from "./power";
 import { settings, type Settings, secretName, section, SettingError } from "./settings";
 import { failureStatus, type RequestResult, warmUp } from "./transport";
-import { modelFor, rulesFor, supportedRules } from "./languages";
+import { activeRoutes, modelFor, rulesFor, supportedRules } from "./languages";
 import { dashboardHtml } from "./dashboard";
 import { Metrics } from "./metrics";
 
@@ -59,10 +59,10 @@ export class Runtime {
     if (!this.config) return "Invalid settings";
     if (!this.config.enabled) return "Disabled";
 
-    const rules = this.supportedEditor();
-    if (rules === "markdown" && !this.config.markdown) return "Markdown off";
-    if (rules !== "markdown" && !this.config.code) return "Code off";
-    if (!modelFor(this.config, rules)) return "Select model";
+    const language = this.supportedEditor();
+    if (language === "markdown" && !this.config.markdown) return "Markdown off";
+    if (language !== "markdown" && !this.config.code) return "Code off";
+    if (!modelFor(this.config, language)) return "Select model";
     if (this.paused) {
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
     }
@@ -73,8 +73,8 @@ export class Runtime {
   }
 
   private supportedEditor() {
-    const doc = vs.window.activeTextEditor?.document;
-    return doc && supportedRules(doc.languageId, this.config);
+    const language = vs.window.activeTextEditor?.document.languageId;
+    return language && supportedRules(language, this.config) ? language : undefined;
   }
 
   private render() {
@@ -202,8 +202,9 @@ export class Runtime {
       return;
     }
 
+    const active = new Set(activeRoutes(this.config).values());
     for (const model of this.warmed) {
-      if (model !== this.config.model && model !== this.config.markdownModel) {
+      if (!active.has(model)) {
         this.warmed.delete(model);
       }
     }
@@ -231,8 +232,7 @@ export class Runtime {
   focus(allowWarmUp = true) {
     const cfg = this.config;
     const doc = vs.window.activeTextEditor?.document;
-    const rules = doc && rulesFor(doc.languageId, cfg);
-    const model = cfg && rules && modelFor(cfg, rules);
+    const model = cfg && doc && rulesFor(doc.languageId, cfg) && modelFor(cfg, doc.languageId);
 
     if (this.warm && this.warm.model !== model) {
       this.warm.controller.abort();

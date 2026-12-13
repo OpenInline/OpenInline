@@ -100,7 +100,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
   const h = host(),
     cfg = h.settings.settings(),
     props = manifest.contributes.configuration.properties;
-  assert.equal(Object.keys(props).length, 34);
+  assert.equal(Object.keys(props).length, 35);
   for (const [name, s] of Object.entries(props)) {
     assert.equal(s.scope, "machine");
     assert.ok(s.description.length > 15);
@@ -410,7 +410,7 @@ test("Check Connection validates an active Markdown override only", async (t) =>
   assert.match(h.messages.pop(), /Both configured models/);
   h.global.model = " ";
   await h.invoke("check");
-  assert.match(h.messages.pop(), /Markdown model is listed/);
+  assert.match(h.messages.pop(), /Select Model/);
 });
 
 test("warm-up follows the active editor and skips already warmed models", async (t) => {
@@ -847,6 +847,7 @@ test("upgrade with missing contributions uses packaged defaults and validates ex
     "markdown",
     "markdownMaxTokens",
     "markdownModel",
+    "languageModels",
     "inputPricePerMillion",
     "cachedInputPricePerMillion",
     "cacheWrite30mPricePerMillion",
@@ -949,4 +950,122 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   };
   assert.match(await diagnosticReport(h.ctx, rt), /Settings changed/);
   assert.equal(sent.mock.callCount(), 3);
+});
+
+test("language maps are user-only, trim model IDs and reject invalid entries", () => {
+  const h = host();
+  const { modelFor } = require("../out/languages");
+  h.workspace.languageModels = { go: "untrusted" };
+  h.global.model = "default";
+  assert.equal(modelFor(h.settings.settings(), "go"), "default");
+  h.global.languageModels = { go: "  local:go ", markdown: "local:write", "c++": "native" };
+  const cfg = h.settings.settings();
+  assert.equal(modelFor(cfg, "go"), "local:go");
+  assert.equal(modelFor(cfg, "c++"), "native");
+  assert.equal(modelFor(cfg, "toString"), "default");
+  for (const invalid of [
+    null,
+    [],
+    "x",
+    { go: "  " },
+    { go: 42 },
+    { "*": "private" },
+    { "x y": "private" },
+    JSON.parse('{"__proto__":"private"}'),
+  ]) {
+    h.global.languageModels = invalid;
+    assert.throws(
+      h.settings.settings,
+      (e) =>
+        e instanceof h.settings.SettingError &&
+        e.message.includes("languageModels") &&
+        !e.message.includes("private"),
+    );
+  }
+});
+
+test("connection checks ignore shadowed and disabled routes", async (t) => {
+  const h = host();
+  h.register();
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "q:go" }, { id: "q:md" }] }),
+  );
+  Object.assign(h.global, {
+    model: "missing",
+    markdown: true,
+    markdownModel: "missing",
+    languageModels: { go: "q:go", markdown: "q:md", python: "missing" },
+  });
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /Both configured/);
+  h.global.additionalLanguages = true;
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /languageModels.python/);
+  h.global.languageModels.python = "q:go";
+  await h.invoke("check");
+  assert.match(h.messages.pop(), /Select Model/);
+});
+
+test("quick settings edits just the selected language and restores Markdown fallback", async (t) => {
+  const h = menuHost();
+  Object.assign(h.global, {
+    model: "q",
+    markdownModel: "writer",
+    languageModels: { markdown: "q:md", rust: "other" },
+  });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "q:go" }, { id: "q:md" }] }),
+  );
+  async function choose(action, id) {
+    const menu = h.open();
+    h.vs.window.showQuickPick = async (choices) => choices.find((x) => x.id === id);
+    await menu.choose(action);
+    await menu.done;
+  }
+  await choose("languageModel", "q:go");
+  assert.deepEqual(h.global.languageModels, { markdown: "q:md", rust: "other", go: "q:go" });
+  await choose("languageModel", "");
+  await choose("markdownModel", "");
+  assert.deepEqual(h.global.languageModels, { rust: "other" });
+  assert.equal(h.global.markdownModel, "writer");
+  assert.equal(h.global.model, "q");
+});
+
+test("warm-up and errors follow exact IDs across languages with shared rules", async (t) => {
+  const h = host(),
+    calls = [];
+  Object.assign(h.global, {
+    warmUpModel: true,
+    additionalLanguages: true,
+    model: "base",
+    languageModels: { go: "q:go", typescriptreact: "q:tsx" },
+  });
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": {
+      warmUp: async (_, model) => {
+        calls.push(model);
+      },
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  rt.start("q:tsx")("HTTP 404");
+  const doc = h.vs.window.activeTextEditor.document;
+  for (const lang of ["typescript", "typescriptreact", "go"]) {
+    doc.languageId = lang;
+    rt.focus();
+    await tick();
+    assert.equal(rt.state, lang === "typescriptreact" ? "HTTP 404" : "Enabled");
+  }
+  rt.reload();
+  await tick();
+  assert.deepEqual(calls, ["q:go", "base", "q:tsx"]);
+  h.global.languageModels.go = "q:new";
+  rt.reload();
+  await tick();
+  assert.equal(calls.at(-1), "q:new");
 });

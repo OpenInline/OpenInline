@@ -1,7 +1,7 @@
 import * as vs from "vscode";
 import { excluded } from "./context";
 import { bufferFits } from "./document";
-import { rulesFor } from "./languages";
+import { activeRoutes, rulesFor } from "./languages";
 import type { Runtime } from "./runtime";
 import { permitted } from "./scope";
 import { discoverModels } from "./discovery";
@@ -108,8 +108,9 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
         );
       }
     };
-    if (cfg.code || (cfg.markdown && !cfg.markdownModel)) check("openInline.model", cfg.model);
-    if (cfg.markdown && cfg.markdownModel) check("openInline.markdownModel", cfg.markdownModel);
+    for (const [setting, model] of activeRoutes(cfg)) {
+      check("openInline." + setting, model);
+    }
     lines.push("To test generation, run OpenInline: Trigger Completion in a supported file.");
   } else {
     const status = failureStatus(result.error);

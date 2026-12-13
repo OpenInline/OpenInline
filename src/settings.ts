@@ -101,8 +101,26 @@ export function settings() {
     );
   }
 
+  const overrides = read<Record<string, unknown>>("languageModels");
+  if (!overrides || Array.isArray(overrides)) {
+    throw new SettingError("languageModels", "use an object mapping language IDs to model IDs.");
+  }
+  const languageModels: Record<string, string> = {};
+  for (const [language, model] of Object.entries(overrides)) {
+    if (
+      !/^[a-zA-Z0-9_+.-]+$/.test(language) ||
+      language === "__proto__" ||
+      typeof model !== "string" ||
+      !model.trim()
+    ) {
+      throw new SettingError("languageModels", "use literal language IDs and nonempty model IDs.");
+    }
+    languageModels[language] = model.trim();
+  }
+
   return {
     ...destination(),
+    languageModels,
     apiMode,
     code: read<boolean>("code"),
     markdown: read<boolean>("markdown"),
