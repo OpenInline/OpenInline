@@ -42,8 +42,24 @@ async function definitions(test) {
     );
     assert.ok(await vs.workspace.applyEdit(edit));
     assert.match(await ask(), /type Row struct \{ Title string \}/);
+    if (test.extension.packageJSON.version === require("../../package.json").version) {
+      const append = new vs.WorkspaceEdit();
+      append.insert(
+        target,
+        sibling.lineAt(sibling.lineCount - 1).range.end,
+        "\n" +
+          "// padding\n".repeat(240) +
+          '\nfunc (r Row) Label() string { return "body-marker" }\n',
+      );
+      assert.ok(await vs.workspace.applyEdit(append));
+      assert.doesNotMatch(await ask(), /Label\(\)|body-marker/);
+      await change("goMethodSignatures", true);
+      const prompt = await ask();
+      assert.match(prompt, /func \(r Row\) Label\(\) string/);
+      assert.doesNotMatch(prompt, /body-marker/);
+    }
     await change("exclude", ["**/types.go"]);
-    assert.doesNotMatch(await ask(), /types\.go|type Row struct/);
+    assert.doesNotMatch(await ask(), /types\.go|type Row struct|Label\(\)/);
   } finally {
     stub.dispose();
   }

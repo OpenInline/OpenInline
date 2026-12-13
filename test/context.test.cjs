@@ -42,14 +42,13 @@ function fixture() {
   });
   const index = new ContextIndex();
   const counts = { lookupHits: 0, lookupTimeouts: 0 };
-  const ask = (extra = "", budget = 150) =>
+  const ask = (extra = "", budget = 150, goMethodSignatures = false) =>
     index.gather(
       doc,
       folder,
       doc.getText() + extra,
       doc.getText().length + extra.length,
-      [],
-      budget,
+      { exclude: [], lookupMs: budget, goMethodSignatures },
       counts,
     );
   return { host, doc, target, index, ask, counts, vs, location };
@@ -176,7 +175,15 @@ test("visible and definition paths share only this request's source, even on loc
   vs.window.visibleTextEditors.push({ document: target });
   const folder = vs.workspace.getWorkspaceFolder(doc.uri);
   const left = doc.getText();
-  const ask = () => index.gather(doc, folder, left, left.length, [], 150, counts);
+  const ask = () =>
+    index.gather(
+      doc,
+      folder,
+      left,
+      left.length,
+      { exclude: [], lookupMs: 150, goMethodSignatures: false },
+      counts,
+    );
   const active = t.mock.method(doc, "getText");
   const sibling = t.mock.method(target, "getText");
 
@@ -297,4 +304,27 @@ test("expired locations are looked up again even when the document has not chang
   assert.equal((await ask()).length, 1);
   now++;
   assert.deepEqual(await ask(), []);
+});
+
+test("Go getter context follows selector, opt-in and permission checks on the same sibling", async (t) => {
+  const { ask, host, target, vs, index } = fixture();
+  const type = "type Row struct { Field int }";
+  const signature = "func (r *Row) Count() int";
+  const source = [
+    "package demo",
+    type,
+    "// filler\n".repeat(240),
+    signature + " { return r.Field }",
+  ].join("\n");
+  t.mock.method(target, "getText", () => source);
+  assert.equal((await ask())[0].text, type);
+  assert.equal((await ask("Co", 150, true))[0].text, type + "\n" + signature);
+  assert.equal((await ask("Count() + Row", 150, true))[0].text, type);
+  host.permitted = false;
+  assert.deepEqual(await ask("", 150, true), []);
+  host.permitted = true;
+  host.provide = () => [];
+  index.clear();
+  vs.window.visibleTextEditors.push({ document: target });
+  assert.equal((await ask("Sum", 150, true))[0].text, type + "\n" + signature);
 });

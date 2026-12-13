@@ -265,9 +265,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     );
 
     const [snippets, key] = await Promise.all([
-      plan.lookup
-        ? this.index.gather(doc, folder, gap.left, offset, cfg.exclude, cfg.lookupMs, stats)
-        : [],
+      plan.lookup ? this.index.gather(doc, folder, gap.left, offset, cfg, stats) : [],
       this.apiKey(cfg.base),
     ]);
     signal.throwIfAborted();

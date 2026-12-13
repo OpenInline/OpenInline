@@ -2,6 +2,7 @@
 
 ## 0.8.0 (preview)
 
+- Enable [Go Method Signatures](https://docs.openinline.dev/configuration/#go-context-across-files) to include exported getters when completing a selector such as `order.`. The option uses the same related files and stays off by default.
 - [Opt in to Rust](https://docs.openinline.dev/configuration/#languages-and-file-types) for smarter stopping after blocks and cleaner insertions before `)?`. Existing Rust users get these rules automatically. OpenInline skips Rust files in `target` directories.
 - Try two optional [reuse settings](https://docs.openinline.dev/performance/#context-and-reuse) for returning to an unchanged file or typing just ahead of a stream. Both are off by default.
 - Sort dashboard comparisons, reset the session or save aggregate statistics without model and language names. The dashboard also shows accepted characters per minute and the ratio of accepted to generated characters.

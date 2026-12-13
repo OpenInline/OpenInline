@@ -212,6 +212,7 @@ export function settings() {
     model: optionalModel("model"),
     enabled: read<boolean>("enabled"),
     definitions: read<boolean>("definitions"),
+    goMethodSignatures: read<boolean>("goMethodSignatures"),
     inputPricePerMillion: read<number>("inputPricePerMillion"),
     cachedInputPricePerMillion: read<number>("cachedInputPricePerMillion"),
     cacheWrite30mPricePerMillion: read<number>("cacheWrite30mPricePerMillion"),

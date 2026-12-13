@@ -281,6 +281,10 @@ Warm-up is optional and off by default. This example enables it so the server ca
 
 When you type `user.`, OpenInline can ask a Go language provider such as `gopls` for the receiver or type definition. A visible sibling declaration can help if lookup fails. It considers up to two related files in the same workspace folder. While you type or correct a member name, OpenInline can reuse the definition location for up to 15 seconds. It reads the declaration again before sending it. Selecting an item in VS Code’s suggestion list skips the lookup.
 
+If the model suggests fields but misses methods such as `user.DisplayName()`, try `"openInline.goMethodSignatures": true` in User Settings. Leave **Definitions** on. OpenInline can add up to four exported methods with no arguments and a simple return type to a struct excerpt. Only the signatures are added. Smaller files already fit in the prompt in full.
+
+The option defaults to off. It scans the first 65,536 UTF-16 units of the same related file for single-line, gofmt-style declarations. Methods in other files, generic receivers and methods returning multiple values fall outside this check. The signatures use at most 512 bytes within the existing 3072-byte excerpt limit.
+
 To keep requests to the current file and skip generated and private directories entirely, use workspace-relative globs.
 
 ```json

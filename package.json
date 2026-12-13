@@ -325,6 +325,12 @@
           "description": "Include related code from up to two other Go files in the same workspace folder.",
           "scope": "machine"
         },
+        "openInline.goMethodSignatures": {
+          "type": "boolean",
+          "default": false,
+          "description": "When completing a Go selector, include up to four exported getter signatures from each related type's file. Requires Definitions. The same file and excerpt limits apply.",
+          "scope": "machine"
+        },
         "openInline.lookupMs": {
           "type": "integer",
           "default": 20,

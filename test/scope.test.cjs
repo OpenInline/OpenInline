@@ -66,3 +66,38 @@ test("the on-disk size limit includes the boundary and rejects the next byte", a
   await writeFile(path, Buffer.alloc(maxFileBytes + 1));
   assert.equal(await permitted(root, path), false);
 });
+
+test("Go getter excerpts exclude bodies, comments, literals and other receivers", () => {
+  const type = "type User struct { ID int }";
+  const source = [
+    type,
+    "// padding\n".repeat(240),
+    "/*",
+    "func (User) Comment() int {",
+    "*/",
+    "var demo = `",
+    "func (User) Example() int {",
+    "`",
+    "func (u User) private() int { return 1 }",
+    "func (u User) Send(v int) int { return v }",
+    "func (u UserID) Value() int { return 1 }",
+    'func (u *User) Label() string { return "sensitive" }',
+    "func (User) Groups() []Group { return nil }",
+    "func (u User) Updated() time.Time { return time.Time{} }",
+    "func (u User) Owner() *User { return nil }",
+    'func (u User) Fifth() string { return "" }',
+  ].join("\n");
+  const expected = [
+    type,
+    "func (u *User) Label() string",
+    "func (User) Groups() []Group",
+    "func (u User) Updated() time.Time",
+    "func (u User) Owner() *User",
+  ].join("\n");
+  assert.equal(relatedSource("u.go", source, 0, true).text, expected);
+  assert.equal(relatedSource("u.go", source, 0).text, type);
+  const large = "type User struct {\n\t// " + "ä".repeat(1516) + "\n}";
+  assert.equal(relatedSource("u.go", large + "\nfunc (u User) Size() int {", 0, true).text, large);
+  const small = type + "\nfunc (u User) Size() int { return u.ID }";
+  assert.equal(relatedSource("u.go", small, 0, true).text, small);
+});

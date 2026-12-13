@@ -89,6 +89,16 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   }
 
   lines.push("Settings validated. API mode: " + cfg.apiMode + ".");
+  for (const [option, required] of [
+    ["crossEditorCache", "completionCache"],
+    ["streamHandoff", "completionCache"],
+    ["goMethodSignatures", "definitions"],
+  ] as const) {
+    if (cfg[option] && !cfg[required]) {
+      lines.push(`openInline.${option} is inactive because openInline.${required} is off.`);
+    }
+  }
+
   const redundant = redundantGenericLanguages(cfg);
   if (redundant.length) {
     lines.push(
