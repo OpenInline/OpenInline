@@ -59,7 +59,9 @@ test("every contributed option is machine-scoped and uses the schema default", (
   }
 });
 
-test("Markdown selects its own model, falls back on blank and never changes code", () => {
+test("the deprecated Markdown setting is a fallback only when the map has no entry", () => {
+  const spec = manifest.contributes.configuration.properties["openInline.markdownModel"];
+  assert.match(spec.deprecationMessage, /openInline\.languageModels/);
   const h = host();
   const { settings } = h.settings;
   const { modelFor } = require("../out/languages");
@@ -70,6 +72,9 @@ test("Markdown selects its own model, falls back on blank and never changes code
     assert.equal(modelFor(cfg, "markdown"), value.trim() || "coder");
     for (const rules of ["go", "python", "generic"]) assert.equal(modelFor(cfg, rules), "coder");
   }
+  h.global.languageModels = { markdown: "new-writer" };
+  assert.equal(modelFor(settings(), "markdown"), "new-writer");
+  h.global.languageModels = {};
   h.global.model = "";
   assert.equal(modelFor(settings(), "markdown"), "writer");
   assert.equal(modelFor(settings(), "go"), "");

@@ -1,6 +1,6 @@
 import * as vs from "vscode";
 import { discoverModels } from "./discovery";
-import { activeRoutes } from "./languages";
+import { activeRoutes, modelFor } from "./languages";
 import { quickSettings } from "./quickSettings";
 import type { Runtime } from "./runtime";
 import {
@@ -22,7 +22,10 @@ interface CommandActions {
   diagnostics: () => Promise<string>;
 }
 
-function update(key: string, value: string | boolean | number | Record<string, string>) {
+function update(
+  key: string,
+  value: string | boolean | number | Record<string, string> | undefined,
+) {
   return vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
 }
 
@@ -143,25 +146,20 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
       return;
     }
 
-    // Keep the existing Markdown picker unless a map entry takes precedence.
     const cfg = settings();
     const markdown = language === "markdown";
-    const editMap =
-      language !== undefined && (!markdown || Object.hasOwn(cfg.languageModels, language));
-    const selectedId = editMap
-      ? cfg.languageModels[language]
-      : markdown
-        ? cfg.markdownModel
-        : cfg.model;
+    const legacyModel = markdown ? cfg.markdownModel : "";
+    const mapped = language !== undefined && Object.hasOwn(cfg.languageModels, language);
+    const selectedId = modelFor(cfg, language);
     const choices = ids.map((id) => ({
       label: id,
       id,
       description: id === selectedId ? "Current" : "",
     }));
     if (language) {
-      const fallback = markdown && editMap && cfg.markdownModel;
+      const fallback = mapped && legacyModel;
       choices.unshift({
-        label: fallback ? "Use Markdown Model setting" : "Use default model",
+        label: fallback ? "Use previous Markdown model" : "Use default model",
         id: "",
         description: fallback || cfg.model,
       });
@@ -173,14 +171,23 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
         : "Select a completion model",
     });
     if (!choice || !isCurrent()) return;
-    if (editMap) {
-      const models = { ...cfg.languageModels };
-      if (choice.id) models[language] = choice.id;
-      else delete models[language];
-      await update("languageModels", models);
-    } else {
-      await update(markdown ? "markdownModel" : "model", choice.id);
+
+    if (!language) {
+      await update("model", choice.id);
+      return;
     }
+
+    // Never create a legacy setting. Only clear it when the user explicitly
+    // resets a Markdown selection that still comes from the old setting.
+    if (!choice.id && !mapped) {
+      if (legacyModel) await update("markdownModel", undefined);
+      return;
+    }
+
+    const models = { ...cfg.languageModels };
+    if (choice.id) models[language] = choice.id;
+    else delete models[language];
+    await update("languageModels", models);
   }
 
   command("selectModel", () => selectModel());

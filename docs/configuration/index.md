@@ -16,26 +16,35 @@ Opening the menu does not query the server. Choose a model entry to request the 
 
 ## Choose a model by language
 
-Open a supported code file and choose **Model for** followed by its VS Code language ID in Quick Settings. Select **Use default model** to remove that override. You can also edit the map directly in User Settings.
+Set a default model and override it for individual languages. OpenInline sends one model ID with each request. Any compatible server that offers multiple models can handle this.
 
-For example, if your server lists these IDs, use a Go adapter for Go, a writing adapter for Markdown and the base model for other enabled languages.
+1. Run **OpenInline: Select Model** to choose the default.
+2. Open a Go file, click **OpenInline** in the status bar and choose **Model for go**. For writing, turn on **Markdown** and choose **Markdown model**.
+3. Select a model from the list. Run **OpenInline: Check Connection** to check the IDs, then **OpenInline: Trigger Completion** in each file to try them.
+
+In **User Settings (JSON)**, put the default ID in `openInline.model` and any overrides in `openInline.languageModels`. This example uses [two standalone models on oMLX](../providers/omlx.md#optional-alternatives). OpenInline Go FIM handles Go files. Qwen2.5-Coder handles Markdown and other enabled languages. Both use the default `qwen` template.
 
 ```json
 {
-  "openInline.model": "coder",
+  "openInline.model": "Qwen2.5-Coder-1.5B-8bit",
   "openInline.markdown": true,
   "openInline.languageModels": {
-    "go": "coder:go",
-    "markdown": "coder:md"
+    "go": "Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit"
   }
 }
 ```
 
-Replace the example IDs with IDs from your server. OpenInline sends the selected ID unchanged. Your server handles loading models and any adapters. All selections share the endpoint, API mode, credentials and FIM template.
+Use the exact model IDs from your server. If it has no `/models` endpoint, enter the IDs manually and skip the connection check. All models share the endpoint, credentials and API mode. In FIM mode they also share a template. If a selected model is unavailable, OpenInline reports the error without retrying on another model.
 
-OpenInline looks up the exact language ID. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never enables a [disabled language](#languages-and-file-types). If an entry is missing, Markdown uses `openInline.markdownModel` when set. Otherwise OpenInline uses `openInline.model`. You can leave the default blank to limit suggestions to languages with a selection.
+- **Language IDs** come from VS Code. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never [enables a language](#languages-and-file-types).
+- **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned.
+- **Reset** a language by choosing **Use default model** in its picker or removing its entry from `openInline.languageModels`.
 
-**Markdown model** edits the map entry if present. Removing that entry restores your previous Markdown setting. If an ID is unavailable, OpenInline reports the error without retrying on another model.
+### Migrating a Markdown selection
+
+`openInline.markdownModel` is deprecated in 0.7.0. Existing selections still work. To migrate, copy the model ID into the `markdown` entry of `openInline.languageModels`, then remove the old setting. [See a complete example](#use-a-different-model-for-writing).
+
+If both settings exist, OpenInline uses the `markdown` entry in the map. Removing its `markdown` entry restores the saved model. Quick Settings labels this choice **Use previous Markdown model**. To use the default instead, remove both selections.
 
 ## Automatic or manual
 
@@ -164,19 +173,20 @@ Only text around the cursor in the current document is sent. [Exclude private no
 
 ### Use a different model for writing
 
-Markdown uses `openInline.model` by default. If you often write notes or reports and your server can keep two models loaded, try Qwen2.5-Coder 7B 4-bit for Markdown. The example uses the unadapted 1.5B base for code. For [OpenInline Go FIM](../providers/omlx.md#choose-a-checkpoint), replace `openInline.model` with the ID of your Go model. [Download the models for oMLX](../providers/omlx.md#optional-alternatives) and use the IDs your server reports.
+For frequent writing, try Qwen2.5-Coder 7B 4-bit for Markdown and 1.5B 8-bit for code. [Download both models for oMLX](../providers/omlx.md#optional-alternatives) and use the IDs your server lists.
 
 ```json
 {
   "openInline.model": "Qwen2.5-Coder-1.5B-8bit",
   "openInline.markdown": true,
-  "openInline.markdownModel": "Qwen2.5-Coder-7B-4bit",
-  "openInline.markdownMaxTokens": 24,
+  "openInline.languageModels": {
+    "markdown": "Qwen2.5-Coder-7B-4bit"
+  },
   "openInline.warmUpModel": true
 }
 ```
 
-Both models share the endpoint, credentials, context settings and API mode. In FIM mode they also share a template. Run **OpenInline: Check Connection** to verify that the server lists both IDs. To restore the default for Markdown, clear `openInline.markdownModel` and remove any `markdown` entry in `openInline.languageModels`.
+If you already use a [Go override](#choose-a-model-by-language), add `markdown` alongside `go` in the same object. The Markdown limit stays at 24 tokens unless you change `openInline.markdownMaxTokens`.
 
 Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 
@@ -201,7 +211,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | --- | --- | --- |
 | Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
 | Open Settings | `openInline.settings` | Inspect user preferences |
-| Select Model | `openInline.selectModel` | Choose the default model for code and Markdown |
+| Select Model | `openInline.selectModel` | Choose the default for languages without an override |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Run Diagnostics | `openInline.diagnostics` | Explain settings, active-file eligibility and model discovery in the Output panel |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |

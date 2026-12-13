@@ -64,6 +64,10 @@ def check_examples(pages):
         description = heading.parent.find_next_sibling("p")
         require(description and description.get_text() == properties[heading.text]["description"],
                 f"Rendered description differs from the manifest: {heading.text}")
+        if message := properties[heading.text].get("deprecationMessage"):
+            notice = description.find_next_sibling("p")
+            require(notice and notice.get_text() == "Deprecated. " + message,
+                    f"Missing deprecation notice for {heading.text}")
     commands = pages[BASE + "configuration/"].article.get_text()
     for command in data["commands"]:
         require(command["command"] in commands and command["title"] in commands,
@@ -85,6 +89,10 @@ def check_examples(pages):
             validator = bindings if isinstance(example, list) else schema
             if isinstance(example, dict) and example.keys() & {"go", "markdown"}:
                 validator = project
+            if validator is schema and isinstance(example, dict):
+                for key in example:
+                    require("deprecationMessage" not in properties.get(key, {}),
+                            f"{url} recommends deprecated setting {key}")
             for error in validator.iter_errors(example):
                 raise SystemExit(f"{url}: {error.message}")
             examples += 1

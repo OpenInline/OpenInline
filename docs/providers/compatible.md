@@ -41,7 +41,7 @@ To use OpenAI, add these **User Settings** and run **OpenInline: Set or Clear AP
 }
 ```
 
-You can also use `gpt-6.1-terra` or set `openInline.markdownModel` to select a different model for writing. Both models share the endpoint and API mode. To return to local FIM, restore your local endpoint and model, set `openInline.apiMode` to `fim`, and turn off remote access.
+To use `gpt-6.1-terra` for writing, add a `markdown` entry to [`openInline.languageModels`](../configuration/index.md#use-a-different-model-for-writing). Both models must support Responses on the same endpoint. When returning to local FIM, restore your local endpoint and model IDs, including any language overrides, set `openInline.apiMode` to `fim`, and turn off remote access.
 
 In Responses mode OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. If a model echoes the request’s cursor marker, OpenInline discards the suggestion. Source and optional related Go declarations are subject to the provider’s data-handling policy. A compatible local Responses server can use a loopback endpoint. Model discovery still uses `GET /models`.
 

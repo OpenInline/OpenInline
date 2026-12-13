@@ -25,6 +25,10 @@ Generation errors follow the active model. If you use separate models for code a
 
 ## No suggestions after switching models
 
+If only one language fails, check its exact VS Code language ID and the corresponding entry in [`openInline.languageModels`](../configuration/index.md#choose-a-model-by-language). The model must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
+
+To test the default, remove that language’s entry. If Markdown still uses a previous selection, [check the deprecated Markdown setting](../configuration/index.md#migrating-a-markdown-selection).
+
 **Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 3,000 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
 
 Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/index.md) to confirm.
@@ -39,8 +43,6 @@ Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigge
 ## Markdown suggestions
 
 Enable `openInline.markdown` in User Settings and check the [file type and language mode](../configuration/index.md#languages-and-file-types). Additional Languages alone does not enable Markdown. OpenInline may withhold new URLs, mentions, CSV rows or repetitive suggestions. With metrics enabled, **Stop · repetition** in the performance dashboard counts detected loops. Increase `openInline.markdownMaxTokens` if a suggestion ends mid-word. Markdown always stops at the first line break.
-
-If only one language fails, check its entry in `openInline.languageModels`. To try the default model, remove that entry and, for Markdown, clear `openInline.markdownModel`. A configured override must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
 
 ## Enabled but no suggestion
 

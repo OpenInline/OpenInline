@@ -29,7 +29,8 @@ function host() {
         }),
         update: async (key, value, target) => {
           assert.equal(target, 1);
-          global[key] = value;
+          if (value === undefined) delete global[key];
+          else global[key] = value;
         },
       }),
     },

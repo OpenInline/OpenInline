@@ -31,7 +31,7 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 - **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept the full suggestion, [choose just the first Go guard](https://docs.openinline.dev/configuration/#accept-the-first-go-guard), or press **Esc** to dismiss.
 - **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
 
-Go is enabled by default. Click **OpenInline** in the status bar to [choose a model by language](https://docs.openinline.dev/configuration/#choose-a-model-by-language) or turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) for [short suggestions in documentation, notes and reports](https://docs.openinline.dev/performance/markdown/#completion-examples). [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) include TypeScript, JavaScript, Python and Java.
+Go is enabled by default. Use one model throughout or [choose a model by language](https://docs.openinline.dev/configuration/#choose-a-model-by-language) with Quick Settings or `openInline.languageModels`. Enable [Markdown](https://docs.openinline.dev/configuration/#markdown) for [short suggestions in documentation, notes and reports](https://docs.openinline.dev/performance/markdown/#completion-examples). [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) include TypeScript, JavaScript, Python and Java.
 
 ## Get started
 

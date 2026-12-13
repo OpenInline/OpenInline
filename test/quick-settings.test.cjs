@@ -68,11 +68,11 @@ test("model pickers preserve the other model, support fallback and reject a stal
   }
   await choose("model", "coder");
   await choose("markdownModel", "writer");
-  assert.deepEqual(h.global, { model: "coder", markdownModel: "writer" });
+  assert.deepEqual(h.global, { model: "coder", languageModels: { markdown: "writer" } });
   await choose("markdownModel", undefined);
-  assert.equal(h.global.markdownModel, "writer");
+  assert.equal(h.global.languageModels.markdown, "writer");
   await choose("markdownModel", "");
-  assert.deepEqual(h.global, { model: "coder", markdownModel: "" });
+  assert.deepEqual(h.global, { model: "coder", languageModels: {} });
   const menu = h.open();
   h.vs.window.showQuickPick = async (items) => {
     h.global.endpoint = "http://localhost:8081/v1";
@@ -126,7 +126,7 @@ test("quick settings offers only the one-time command for Go and Markdown", asyn
   await menu.done;
 });
 
-test("quick settings edits just the selected language and restores Markdown fallback", async (t) => {
+test("removing the Markdown mapping restores the previous model without changing other languages", async (t) => {
   const h = menuHost();
   Object.assign(h.global, {
     model: "q",
@@ -138,15 +138,28 @@ test("quick settings edits just the selected language and restores Markdown fall
   );
   async function choose(action, id) {
     const menu = h.open();
-    h.vs.window.showQuickPick = async (choices) => choices.find((x) => x.id === id);
+    let selected;
+    h.vs.window.showQuickPick = async (choices) => {
+      selected = choices.find((x) => x.id === id);
+      return selected;
+    };
     await menu.choose(action);
     await menu.done;
+    return selected;
   }
   await choose("languageModel", "q:go");
   assert.deepEqual(h.global.languageModels, { markdown: "q:md", rust: "other", go: "q:go" });
   await choose("languageModel", "");
-  await choose("markdownModel", "");
+  const restore = await choose("markdownModel", "");
+  assert.equal(restore.label, "Use previous Markdown model");
+  assert.equal(restore.description, "writer");
   assert.deepEqual(h.global.languageModels, { rust: "other" });
   assert.equal(h.global.markdownModel, "writer");
   assert.equal(h.global.model, "q");
+
+  const reset = await choose("markdownModel", "");
+  assert.equal(reset.label, "Use default model");
+  assert.equal(reset.description, "q");
+  assert.ok(!Object.hasOwn(h.global, "markdownModel"));
+  assert.deepEqual(h.global.languageModels, { rust: "other" });
 });

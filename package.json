@@ -133,7 +133,8 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Markdown model ID when Language Models has no Markdown entry. Leave blank to use the default model."
+          "description": "Fallback for existing Markdown configurations when Language Models has no markdown entry.",
+          "deprecationMessage": "Move this model ID to the markdown entry in openInline.languageModels, then remove openInline.markdownModel."
         },
         "openInline.markdownMaxTokens": {
           "type": "integer",
@@ -183,7 +184,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Map exact VS Code language IDs to model IDs on the same server. Entries override Model and Markdown Model without enabling languages. Remove an entry to restore the previous selection."
+          "description": "Choose a model for each language using its exact VS Code ID (for example, go or markdown). Use model IDs from the same server. Other languages keep the default model. Enable each language separately."
         },
         "openInline.apiMode": {
           "type": "string",

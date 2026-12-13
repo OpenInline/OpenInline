@@ -1,6 +1,6 @@
 # Choose a server
 
-Choose one server and set its API base URL in VS Code. All languages share the endpoint, API key and prompt format. Markdown can use a [different model on the same server](../configuration/index.md#use-a-different-model-for-writing).
+Choose one server and set its API base URL in VS Code. You can [select a different model for each language](../configuration/index.md#choose-a-model-by-language) on that server. All selections share the endpoint, API key and prompt format.
 
 | Setup | Model format in the example | API base |
 | --- | --- | --- |

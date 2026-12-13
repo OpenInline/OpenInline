@@ -45,6 +45,8 @@ For general code and writing, or to use the separate LoRA, download the [unadapt
 hf download mlx-community/Qwen2.5-Coder-1.5B-8bit --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-8bit"
 ```
 
+To use the fused model for Go only, download the unadapted base alongside it. In [User Settings](../configuration/index.md#choose-a-model-by-language), set the base as the default and assign the fused model to `go`. This works with the standard oMLX 0.8.5 release and two model folders.
+
 If you want a [separate model for Markdown](../configuration/index.md#use-a-different-model-for-writing), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside your chosen 1.5B model. The same server can serve both folders.
 
 ```sh
@@ -90,7 +92,7 @@ hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA --revision v0.1.0-rc1 \
 2. In oMLX 0.8.5, open **Advanced Settings** for the base model. Under **LoRA Adapter**, select the Go adapter, save and reload the model.
 3. In VS Code, run **OpenInline: Select Model** and select the **base model’s ID**. Try the [Go example](../getting-started/index.md#4-fill-a-gap).
 
-The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. To use a different model for writing, set [Markdown Model](../configuration/index.md#use-a-different-model-for-writing) to a separate model on the same server.
+The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. To keep the Go tuning out of writing suggestions, [choose a separate model for Markdown](../configuration/index.md#use-a-different-model-for-writing).
 
 ## Prompt caching
 

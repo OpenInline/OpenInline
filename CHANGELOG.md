@@ -2,7 +2,8 @@
 
 ## 0.7.0 (preview)
 
-- Choose a model for the active programming language in Quick Settings or map VS Code language IDs to model IDs in `openInline.languageModels`. Existing Markdown selections still work.
+- Choose a model for each language in Quick Settings or map VS Code language IDs to model IDs on the same server with `openInline.languageModels`.
+- Deprecated `openInline.markdownModel`. Existing selections still work. New Markdown selections use the `markdown` entry in `openInline.languageModels`.
 - Check Connection and Run Diagnostics now check the models used by enabled languages. Warm-up follows the active file.
 
 ## 0.6.0 (preview)
