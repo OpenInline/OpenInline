@@ -1,6 +1,6 @@
 # Model benchmark results
 
-For Go on Apple silicon, see [OpenInline Go FIM 1.5B v0.1.0 prerelease benchmarks on oMLX 0.8.5](go-fim.md). The original [eight-checkpoint comparison](#go-correctness-and-latency) below predates the Go fine-tune.
+For Go on Apple silicon, see [OpenInline Go FIM 1.5B and 7B prerelease benchmarks on oMLX 0.8.5](go-fim.md). The original [eight-checkpoint comparison](#go-correctness-and-latency) below predates the Go fine-tune.
 
 ## Responses API results
 

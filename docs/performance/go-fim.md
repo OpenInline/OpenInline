@@ -1,52 +1,94 @@
 # OpenInline Go FIM on oMLX
 
-We tested the [Go LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.1.0) and [fused MLX 8-bit checkpoint](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0) from the **OpenInline Go FIM 1.5B v0.1.0 prerelease** using the OpenInline 0.6.0 extension and oMLX 0.8.5.
+**Start with 1.5B 8-bit for fast suggestions.** If you can wait about 300–400 ms, try 7B 4-bit. It returned more correct suggestions in that time and peaked at 5.97 GB of server memory. The 7B 8-bit model passed the most cases among the fused checkpoints.
 
-For a new Go setup on Apple silicon, [download the fused 8-bit model](../providers/omlx.md#prepare-the-model-directory). It includes the Go tuning in one checkpoint. If you already use the community Qwen2.5-Coder 1.5B 8-bit base, [attach the Go LoRA](../providers/omlx.md#use-the-lora-with-an-existing-base) to get similar results with a 7.5 MB download.
+We compared the **1.5B v0.1.0** and **7B v0.1.0-rc1** model prereleases in separate runs on the same Mac. Both used OpenInline 0.6.0 and official oMLX 0.8.5. [Set up a fused checkpoint](../providers/omlx.md#prepare-the-model-directory) or [attach a LoRA to a matching base](../providers/omlx.md#use-the-lora-with-an-existing-base).
+
+## How long can you wait?
+
+Each column counts correct suggestions ready by that deadline on the same 107 Go gaps. The fused checkpoints include the Go tuning in the download.
+
+| Fused model | 150 ms | 250 ms | 300 ms | 400 ms | 500 ms | Correct overall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.5B 8-bit | 51 | 54 | 54 | 54 | 54 | 54 |
+| 7B 4-bit | 9 | 42 | 57 | 65 | 65 | 65 |
+| 7B 8-bit | 7 | 34 | 41 | 60 | 68 | 69 |
+
+At 250 ms, 1.5B delivered 12 more correct answers than 7B 4-bit. At 400 ms, 7B 4-bit delivered 11 more than 1.5B. These deadlines are measurement points. OpenInline’s request timeout stayed at three seconds.
 
 ## What changed for Go?
 
-The fused model finished in **83 ms** at the median, down from **159 ms** for the community base. It returned **54 correct completions within 250 ms**, up from **44**. Both models used about 3.3 GB of server memory at peak.
+We timed **512 gaps from 119 Go repositories**, including requests with no suggestion. Median and p95 use that full set. The [107-case correctness suite](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior) accepts equivalent code and alternatives that pass the applicable checks. Inconclusive cases stay in the denominator. A timely pass requires a stable insertion across three runs and a median time within the deadline.
+
+### 7B v0.1.0-rc1
+
+We tested the [7B LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA/tree/v0.1.0-rc1) on the unadapted MLX Community 4-bit and 8-bit bases. The fused [4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.1.0-rc1), [8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit/tree/v0.1.0-rc1) and [BF16](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-BF16/tree/v0.1.0-rc1) checkpoints ran on their own.
+
+| 7B model | Median | P95 | Correct / 107 | Correct ≤250 ms | Inconclusive | Peak memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7B community 4-bit | 271.2 ms | 743.6 ms | 56 | 15 | 0 | 5.97 GB |
+| 7B community 4-bit + LoRA | 218.1 ms | 362.6 ms | 64 | 40 | 0 | 5.99 GB |
+| 7B fused 4-bit | 214.8 ms | 352.6 ms | 65 | 42 | 0 | 5.97 GB |
+| 7B community 8-bit | 308.4 ms | 1056.2 ms | 63 | 12 | 3 | 9.66 GB |
+| 7B community 8-bit + LoRA | 250.8 ms | 467.1 ms | 67 | 32 | 0 | 9.69 GB |
+| 7B fused 8-bit | 247.5 ms | 445.2 ms | 69 | 34 | 0 | 9.67 GB |
+| 7B fused BF16 | 376.5 ms | 851.3 ms | 68 | 7 | 1 | 17.02 GB |
+
+If you already have the 7B 4-bit base, the 17.3 MB adapter is a practical alternative. It agreed with the fused 4-bit model on 482 of 512 insertions. They differed by one confirmed pass.
+
+BF16 had four timeouts across all workloads, including one graded repository gap. All four finished on a separate retry with a ten-second limit. The original scores stand. No quantized 7B configuration timed out.
+
+### 1.5B v0.1.0
+
+The [1.5B Go LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.1.0) and [fused 8-bit checkpoint](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0) agreed on 478 of 512 insertions. Both used about 3.3 GB at peak.
 
 | Public 1.5B checkpoint | Median | P95 | Correct / 107 | Correct ≤250 ms | Inconclusive |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Community base | 158.5 ms | 463.7 ms | 48 | 44 | 0 |
-| Community base + Go LoRA | 84.7 ms | 179.8 ms | 55 | 55 | 2 |
-| Go FIM (fused) | 82.9 ms | 180.2 ms | 54 | 54 | 3 |
-
-We counted a correct completion as timely if its median time over three runs was at most 250 ms. All 107 insertions per model were stable across runs. The latency columns cover **all 512 gaps** from 119 Go repositories, including requests with no suggestion.
-
-The [107-case correctness suite](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior) accepts equivalent code and alternatives that pass the applicable checks. Inconclusive cases stay in the denominator. The two tuned setups agreed on 478 of 512 insertions. With only one confirmed pass separating them and several inconclusive cases, choose the format that fits your setup.
+| 1.5B community 8-bit | 158.5 ms | 463.7 ms | 48 | 44 | 0 |
+| 1.5B community 8-bit + LoRA | 84.7 ms | 179.8 ms | 55 | 55 | 2 |
+| 1.5B fused 8-bit | 82.9 ms | 180.2 ms | 54 | 54 | 3 |
 
 ## Why did completions finish sooner?
 
-Median time to first text was 51–53 ms across the three setups. The community base returned 85 characters on average, while the tuned models returned 45–46. Shorter suggestions let OpenInline finish earlier.
+The Go fine-tunes tended to stop earlier than their bases. At 1.5B, median time to first text was 51–53 ms across the three public setups. The community base returned 85 characters on average, while the tuned models returned 45–46. At 7B 4-bit the corresponding averages were 69 and 42–43 characters.
 
-To compare equal-length responses, we required each model to generate 32 tokens. The fused model and the reference base used in the model cards each took **111 ms** at the median. Adding the LoRA to that base took the median to **117 ms**.
+In a separate test with exactly 32 generated tokens per request, the 7B community and fused 4-bit checkpoints both delivered about 174 tokens/s. The corresponding 8-bit models delivered about 107 tokens/s. At 1.5B the fused model and the reference base each took 111 ms at the median for 32 tokens. The reference base with the LoRA took 117 ms.
 
 ## Why do the model cards show different numbers?
 
-The v0.1.0 model cards use a separate 8-bit conversion of Qwen2.5-Coder 1.5B Base as the reference. That conversion and the [MLX Community download](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit) differed on 61 of 512 insertions before tuning.
+The model cards use separate 8-bit conversions of Qwen2.5-Coder Base as controls. The 1.5B reference and [community download](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit) differed on 61 of 512 insertions before tuning. The 7B release report also used a single timing pass. Here we use the median of three runs per graded gap for both sizes.
 
-| Model-card comparison | Median | P95 | Correct / 107 | Correct ≤250 ms | Inconclusive |
+| Reference comparison | Median | P95 | Correct / 107 | Correct ≤250 ms | Inconclusive |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Reference base | 158.8 ms | 467.8 ms | 48 | 45 | 1 |
-| Reference base + Go LoRA | 85.2 ms | 185.6 ms | 53 | 53 | 4 |
-| Go FIM (fused) | 82.9 ms | 180.2 ms | 54 | 54 | 3 |
+| 1.5B reference 8-bit | 158.8 ms | 467.8 ms | 48 | 45 | 1 |
+| 1.5B reference 8-bit + LoRA | 85.2 ms | 185.6 ms | 53 | 53 | 4 |
+| 1.5B fused 8-bit | 82.9 ms | 180.2 ms | 54 | 54 | 3 |
+| 7B reference 8-bit | 306.2 ms | 1038.1 ms | 61 | 10 | 2 |
+| 7B reference 8-bit + LoRA | 249.6 ms | 451.6 ms | 69 | 34 | 0 |
 
-On the official oMLX 0.8.5 release, each of these three configurations reproduced all 1,840 insertions from its earlier development-build run. This includes repeated requests. The replay used one client and a fixed adapter selection per server.
+The 7B reference with the LoRA and the fused 8-bit model each passed 69 cases and matched each other on 496 of 512 insertions.
+ The reference base, that base with the LoRA and the two quantized fused models each reproduced all 1,458 outputs shared with their respective 7B release runs. The three 1.5B configurations each reproduced all 1,840 outputs, including repeats.
 
 ## Other Go checks
 
 | Configuration | Exact matches on 200 project gaps | HumanEval-X passes / 146 |
 | --- | ---: | ---: |
-| Community base | 101 | 131 |
-| Community base + Go LoRA | 116 | 130 |
-| Go FIM (fused) | 117 | 130 |
-| Reference base | 100 | 129 |
-| Reference base + Go LoRA | 118 | 129 |
+| 1.5B community 8-bit | 101 | 131 |
+| 1.5B community 8-bit + LoRA | 116 | 130 |
+| 1.5B fused 8-bit | 117 | 130 |
+| 1.5B reference 8-bit | 100 | 129 |
+| 1.5B reference 8-bit + LoRA | 118 | 129 |
+| 7B community 4-bit | 111 | 139 |
+| 7B community 4-bit + LoRA | 125 | 139 |
+| 7B fused 4-bit | 126 | 138 |
+| 7B community 8-bit | 115 | 138 |
+| 7B community 8-bit + LoRA | 130 | 139 |
+| 7B fused 8-bit | 129 | 139 |
+| 7B fused BF16 | 130 | 139 |
+| 7B reference 8-bit | 115 | 138 |
+| 7B reference 8-bit + LoRA | 130 | 139 |
 
-We sampled two gaps from each of 100 projects. The tuned models matched the original text more often. Exact matching can miss valid alternatives. On the separate [HumanEval-X Go tests](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/go-functional), scores stayed close and one case per configuration was inconclusive.
+We sampled two gaps from each of 100 projects. The tuned models matched the original text more often. Exact matching can miss valid alternatives. On the separate [HumanEval-X Go tests](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/go-functional), all 7B configurations passed 138 or 139 cases. One case per 1.5B configuration was inconclusive.
 
 ## Test setup
 
