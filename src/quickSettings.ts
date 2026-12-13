@@ -1,5 +1,11 @@
 import * as vs from "vscode";
-import { canSelectModel, languageSupportIssue, modelFor, modelFallback } from "./languages";
+import {
+  canSelectModel,
+  languageSupportIssue,
+  modelFor,
+  modelFallback,
+  modelLanguages,
+} from "./languages";
 import type { Settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
@@ -8,6 +14,7 @@ type Action =
   | "model"
   | "markdownModel"
   | "languageModel"
+  | "resetModel"
   | "switchToPreviousModel"
   | "timeoutMs"
   | "diagnostics"
@@ -43,12 +50,16 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     });
   }
   const tools: Row[] = [];
+  const hasOverrides = modelLanguages(cfg).length > 0;
   if (previous) {
     tools.push({
       label: "$(arrow-swap) Switch to Previous Model",
       description: (previous.language ?? "Default") + " → " + previous.from,
       action: "switchToPreviousModel",
     });
+  }
+  if (hasOverrides) {
+    tools.push({ label: "$(discard) Reset language model…", action: "resetModel" });
   }
   if (language === "go" || language === "markdown") {
     tools.push({
@@ -65,7 +76,7 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     group("Models"),
     {
       label: "$(server) Default model",
-      description: cfg.model || "Select a model",
+      description: cfg.model || (hasOverrides ? "Not set" : "Select a model"),
       action: "model",
     },
     {
@@ -136,22 +147,44 @@ interface ModelChoice extends vs.QuickPickItem {
   id?: string;
 }
 
+function resetChoice(cfg: Settings, language: string) {
+  const fallback = modelFallback(cfg, language);
+  return {
+    label: fallback.setting === "markdownModel" ? "Use saved Markdown model" : "Use default model",
+    description: fallback.model || "No default set",
+  };
+}
+
+export async function pickModelReset(cfg: Settings) {
+  const choices = modelLanguages(cfg)
+    .sort()
+    .map((language) => {
+      const fallback = resetChoice(cfg, language);
+      return {
+        id: language,
+        label: language,
+        description: modelFor(cfg, language),
+        detail: fallback.label + " · " + fallback.description,
+      };
+    });
+  const choice = await vs.window.showQuickPick(choices, {
+    title: "Reset language model",
+    placeHolder: "Choose the language whose saved selection you want to remove",
+  });
+  return choice?.id;
+}
+
 export async function pickModel(
   cfg: Settings,
   language: string | undefined,
   available: Set<string>,
   recent: string[],
+  issue?: string,
 ) {
   const selected = modelFor(cfg, language);
   const choices: ModelChoice[] = [];
   if (language) {
-    const fallback = modelFallback(cfg, language);
-    choices.push({
-      label:
-        fallback.setting === "markdownModel" ? "Use saved Markdown model" : "Use default model",
-      id: "",
-      description: fallback.model,
-    });
+    choices.push({ ...resetChoice(cfg, language), id: "" });
   }
 
   const add = (id: string) =>
@@ -168,6 +201,7 @@ export async function pickModel(
   }
 
   const choice = await vs.window.showQuickPick(choices, {
+    placeHolder: issue,
     title: language
       ? "Select a model for " + (language === "markdown" ? "Markdown" : language)
       : "Select a completion model",

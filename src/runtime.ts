@@ -76,7 +76,9 @@ export class Runtime {
     if (language && !supportedRules(language, this.config)) {
       return this.config.additionalLanguages ? "Language not enabled" : "Additional languages off";
     }
-    if (!modelFor(this.config, language)) return "Select model";
+    if (!modelFor(this.config, language)) {
+      return activeRoutes(this.config).size ? "No model assigned" : "Select model";
+    }
     if (this.paused) {
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
     }

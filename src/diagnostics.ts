@@ -1,7 +1,14 @@
 import * as vs from "vscode";
 import { excluded } from "./context";
 import { bufferFits } from "./document";
-import { activeRoutes, canSelectModel, languageSupportIssue, modelRoute } from "./languages";
+import {
+  activeRoutes,
+  canSelectModel,
+  languageIds,
+  languageSupportIssue,
+  modelLanguages,
+  modelRoute,
+} from "./languages";
 import { migrationHint } from "./migrations";
 import type { Runtime } from "./runtime";
 import { permitted } from "./scope";
@@ -13,6 +20,8 @@ function advice(status: string) {
   switch (status) {
     case "Disabled":
       return "Turn on Autocomplete in OpenInline: Quick Settings.";
+    case "No model assigned":
+      return "Only languages with a model selection receive suggestions.";
     case "HTTP 401":
     case "HTTP 403":
       return "Check access and run OpenInline: Set or Clear API Key for this endpoint.";
@@ -77,9 +86,7 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   }
 
   lines.push("Settings validated. API mode: " + cfg.apiMode + ".");
-  const selections = new Set(Object.keys(cfg.languageModels));
-  if (cfg.markdownModel) selections.add("markdown");
-  for (const language of selections) {
+  for (const language of modelLanguages(cfg)) {
     const issue = languageSupportIssue(language, cfg);
     if (issue) {
       const { setting } = modelRoute(cfg, language);
@@ -116,22 +123,21 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   if (result.kind === "success") {
     const { ids } = result;
     lines.push("GET /models succeeded. Listed models: " + ids.length + ".");
-    const check = (setting: string, id: string) => {
-      if (!id) {
-        lines.push(setting + " is empty. Select a model in Quick Settings.");
-      } else {
-        lines.push(
-          setting +
-            (ids.includes(id)
-              ? " is listed."
-              : " is absent from the list. Verify the configured ID with the server."),
-        );
-      }
-    };
-    for (const [setting, model] of activeRoutes(cfg)) {
-      check("openInline." + setting, model);
+    const routes = activeRoutes(cfg);
+    if (!routes.size && languageIds(cfg).length) {
+      lines.push("Select a model for an enabled language or choose a default in Quick Settings.");
     }
-    lines.push("To test generation, run OpenInline: Trigger Completion in a supported file.");
+    for (const [setting, model] of routes) {
+      lines.push(
+        "openInline." +
+          setting +
+          (ids.includes(model)
+            ? " is listed."
+            : " is absent from the list. Verify the configured ID with the server."),
+      );
+    }
+    if (routes.size)
+      lines.push("To test generation, run OpenInline: Trigger Completion in a configured file.");
   } else {
     const status = failureStatus(result.error);
     const hint =

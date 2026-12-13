@@ -185,6 +185,89 @@ test("an old notification cannot enable suggestions for a changed server, route 
   }
 });
 
+test("model discovery drops blank and malformed IDs before selection, comparison and history", async (t) => {
+  const { h, choose } = modelPicker(t, [
+    "",
+    "  ",
+    null,
+    13,
+    " \t ",
+    " padded ",
+    "bad\nmodel",
+    "bad\u2028id",
+    "real model",
+    "real model",
+  ]);
+  const rows = await choose("languageModel", "  ");
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["", "real model"],
+  );
+  assert.equal(h.global.languageModels, undefined);
+  await choose("languageModel", "real model");
+  assert.equal(h.settings.settings().languageModels.go, "real model");
+  assert.deepEqual(
+    (await choose("model")).filter((item) => item.id).map((item) => item.id),
+    ["real model"],
+  );
+});
+
+test("quick settings can reset overrides offline without reading credentials or listing models", async (t) => {
+  const { h, choose, fetch } = modelPicker(t, []);
+  const read = t.mock.method(h.ctx.secrets, "get");
+  h.global.languageModels = { python: "other", markdown: "writer" };
+  h.global.markdownModel = "old-writer";
+  const options = await choose("resetModel", undefined);
+  assert.ok(options.some((row) => row.id === "python"));
+  assert.equal(h.global.languageModels.python, "other");
+  await choose("resetModel", "python");
+  assert.deepEqual(h.global.languageModels, { markdown: "writer" });
+  await choose("resetModel", "markdown");
+  assert.deepEqual(h.global.languageModels, {});
+  assert.equal(h.global.markdownModel, "old-writer");
+  await choose("resetModel", "markdown");
+  assert.equal(h.global.markdownModel, undefined);
+  assert.equal(h.global.model, "base");
+  assert.equal(read.mock.callCount(), 0);
+  assert.equal(fetch.mock.callCount(), 0);
+  const menu = h.open();
+  assert.ok(!menu.items.some((row) => row.action === "resetModel"));
+  menu.hide();
+  await menu.done;
+});
+
+test("a stale local reset cannot erase newer selections", async () => {
+  const h = menuHost();
+  h.global.languageModels = { go: "a" };
+  const controller = new AbortController();
+  h.runtime.configurationSignal = controller.signal;
+  h.vs.window.showQuickPick = async (rows) => {
+    h.global.languageModels = { go: "b", python: "c" };
+    controller.abort();
+    return rows[0];
+  };
+  const menu = h.open();
+  await menu.choose("resetModel");
+  await menu.done;
+  assert.deepEqual(h.global.languageModels, { go: "b", python: "c" });
+});
+
+test("a failed model list still offers an explicit reset for the selected language", async (t) => {
+  const { h, choose, fetch } = modelPicker(t, []);
+  h.global.languageModels = { go: "retired", python: "other" };
+  fetch.mock.mockImplementation(async () => new Response("", { status: 404 }));
+  const options = await choose("languageModel", undefined);
+  assert.deepEqual(
+    options.map((row) => row.label),
+    ["Use default model"],
+  );
+  assert.equal(h.global.languageModels.go, "retired");
+  await choose("languageModel", "");
+  assert.deepEqual(h.global.languageModels, { python: "other" });
+  await h.invoke("selectModel");
+  assert.match(h.messages.pop(), /HTTP 404/);
+});
+
 test("quick timeout uses the manifest bounds and leaves cancelled changes alone", async () => {
   const h = menuHost();
   assert.equal(h.settings.settings().timeoutMs, 3000);

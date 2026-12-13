@@ -119,6 +119,33 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   assert.doesNotMatch(offline, /private-|openInline.markdownModel is inactive/);
 });
 
+test("diagnostics allow a blank default only when an enabled language has a model", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.vs.window.activeTextEditor = undefined;
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [{ id: "py" }] }));
+  const report = () =>
+    diagnosticReport(h.ctx, {
+      ...h.runtime,
+      config: h.settings.settings(),
+      state: "Enabled",
+    });
+  h.global.languageModels = { python: "py" };
+  assert.match(await report(), /Select a model/);
+  h.global.additionalLanguages = true;
+  const listed = await report();
+  assert.match(listed, /languageModels.python is listed/);
+  assert.doesNotMatch(listed, /is empty|Select a model|is absent/);
+  h.global.model = "missing";
+  assert.match(await report(), /openInline.model is absent/);
+});
+
 test("diagnostics show migration guidance even when disabled, dismissed or otherwise invalid", async () => {
   const h = host();
   h.ctx.extension.packageJSON = { version: "test" };

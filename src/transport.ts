@@ -133,7 +133,16 @@ export async function models(server: Server, signal: AbortSignal): Promise<strin
   for await (const part of chunks(await request(server, "/models", signal))) json += part;
   const data: unknown = JSON.parse(json)?.data;
   if (!Array.isArray(data)) throw new ResponseError("Invalid models response");
-  return data.map((m) => m?.id).filter((id) => typeof id === "string" && id.length > 0);
+  // Settings trim model IDs. Reject IDs that would change on save instead of
+  // silently routing requests to a different model or clearing a selection.
+  const ids = new Set<string>();
+  for (const entry of data) {
+    const id = entry?.id;
+    if (typeof id === "string" && id && id === id.trim() && !/[\p{Cc}\u2028\u2029]/u.test(id)) {
+      ids.add(id);
+    }
+  }
+  return [...ids];
 }
 
 function responseDelta(data: string, usage?: UsageObserver): { text: string; done: boolean } {

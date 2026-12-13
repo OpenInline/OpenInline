@@ -14,7 +14,7 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 
 [Watch the Quick Settings demos](#quick-settings-demos) or [check the active model](#check-the-active-model) from the status bar.
 
-Opening the menu does not query the server. Choose a model entry to request the server’s model list. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
+Opening the menu and listing saved selections under **Reset language model…** work offline. Choose a model entry to request the server’s model list. OpenInline skips duplicate IDs, blank IDs and IDs with leading or trailing whitespace or control characters. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
 
 ## Choose a model by language
 
@@ -41,8 +41,8 @@ In **User Settings (JSON)**, put the default ID in `openInline.model` and any ov
 Use the exact model IDs from your server. If it has no `/models` endpoint, enter the IDs manually and skip the connection check. All models share the endpoint, credentials and API mode. In FIM mode they also share a template. If a selected model is unavailable, OpenInline reports the error without retrying on another model.
 
 - **Language IDs** come from VS Code. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never [enables a language](#languages-and-file-types).
-- **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned.
-- **Reset** a language by choosing **Use default model** in its picker or removing its entry from `openInline.languageModels`.
+- **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. Check Connection validates the assigned models and skips the blank default.
+- **Reset** a language by choosing **Use default model** in its picker. To remove a selection without querying the server, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first.
 
 ### Check the active model
 

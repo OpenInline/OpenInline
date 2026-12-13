@@ -138,11 +138,17 @@ export function modelFor(cfg: Models, language?: string) {
   return modelRoute(cfg, language).model;
 }
 
+export function modelLanguages(cfg: Models) {
+  const languages = new Set(Object.keys(cfg.languageModels));
+  if (cfg.markdownModel) languages.add("markdown");
+  return [...languages];
+}
+
 export function activeRoutes(cfg: Models & LanguageOptions) {
   const routes = new Map<string, string>();
   for (const language of languageIds(cfg)) {
     const { setting, model } = modelRoute(cfg, language);
-    routes.set(setting, model);
+    if (model) routes.set(setting, model);
   }
   return routes;
 }

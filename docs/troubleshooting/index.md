@@ -23,7 +23,8 @@ Generation errors follow the active model. If you use separate models for code a
 | Additional languages off | The file has a saved model. Turn on `openInline.additionalLanguages` to enable the group. |
 | Language not enabled | Check the VS Code language ID. To use generic rules for that language, add the ID to `openInline.genericLanguages`. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
-| Select model | Choose an ID or enter `openInline.model` manually. Check [language overrides](../configuration/index.md#choose-a-model-by-language) if the default is blank. |
+| Select model | Choose a default model or [assign a model to an enabled language](../configuration/index.md#choose-a-model-by-language). |
+| No model assigned | The default is blank and this language has no model. Other languages with a model can still receive suggestions. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
 | Warming up or Generating | Wait for the model to load or the request to finish. Check server activity if this repeats. |
 | Timed out | The request exceeded its time limit. For a [larger model](#no-suggestions-after-switching-models), check the generation timeout. |
@@ -37,7 +38,7 @@ Run **OpenInline: Run Diagnostics**. An **inactive** selection is saved, but a l
 
 If only one language fails, check its exact VS Code language ID and the corresponding entry in [`openInline.languageModels`](../configuration/index.md#choose-a-model-by-language). The model must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
 
-To test the default, remove that language’s entry. If Markdown still uses a previous selection, [check the deprecated Markdown setting](../configuration/index.md#migrating-a-markdown-selection).
+To test the default, choose **Reset language model…** in Quick Settings and select the language. This works even when the server is offline or lacks a model list. If Markdown still uses a previous selection, [check the deprecated Markdown setting](../configuration/index.md#migrating-a-markdown-selection).
 
 **Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 3,000 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
 

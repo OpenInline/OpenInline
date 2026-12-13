@@ -1,9 +1,15 @@
 import * as vs from "vscode";
 import { discoverModels } from "./discovery";
-import { activeRoutes, languageSupportIssue, modelFallback } from "./languages";
+import {
+  activeRoutes,
+  languageIds,
+  languageSupportIssue,
+  modelFallback,
+  modelRoute,
+} from "./languages";
 import { migrateDeprecatedSettings } from "./migrations";
 import { ModelHistory } from "./modelHistory";
-import { pickModel, quickSettings } from "./quickSettings";
+import { pickModel, pickModelReset, quickSettings } from "./quickSettings";
 import type { Runtime } from "./runtime";
 import {
   destination,
@@ -16,6 +22,12 @@ import {
   timeoutBounds,
 } from "./settings";
 import { failureStatus, HttpError } from "./transport";
+
+interface ModelList {
+  ids: string[];
+  isCurrent: () => boolean;
+  issue?: string;
+}
 
 interface CommandActions {
   runtime: Pick<Runtime, "configurationSignal" | "connection">;
@@ -147,6 +159,13 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     if (action === "model") return selectModel();
     if (action === "markdownModel") return selectModel("markdown");
     if (action === "languageModel" && language) return selectModel(language);
+    if (action === "resetModel") {
+      const signal = runtime.configurationSignal;
+      const current = settings();
+      const target = await pickModelReset(current);
+      if (target && !signal.aborted) await saveModel(current, target, "");
+      return;
+    }
     if (action === "timeoutMs") return editTimeout();
     return vs.commands.executeCommand(section + "." + action);
   });
@@ -177,20 +196,23 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     }
   });
 
-  async function availableModels() {
+  async function availableModels(allowReset = false): Promise<ModelList | undefined> {
     const server = destination();
     const signal = runtime.configurationSignal;
     const isCurrent = () => !signal.aborted && server.base === destination().base;
     const result = await discoverModels(ctx.secrets, server, signal, isCurrent);
     if (!result || !isCurrent()) return;
 
-    if (result.kind === "storage") {
+    if (result.kind !== "success") {
+      if (result.kind === "failure") runtime.connection(failureStatus(result.error));
+      if (allowReset) {
+        const reason =
+          result.kind === "storage" ? "SecretStorage unavailable" : failureStatus(result.error);
+        return { ids: [], isCurrent, issue: reason + ". You can still reset this selection." };
+      }
+      if (result.kind === "failure") throw result.error;
       void vs.window.showErrorMessage("OpenInline — VS Code could not read SecretStorage.");
       return;
-    }
-    if (result.kind === "failure") {
-      runtime.connection(failureStatus(result.error));
-      throw result.error;
     }
 
     runtime.connection(true);
@@ -198,17 +220,24 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   }
 
   async function selectModel(language?: string) {
-    const result = await availableModels();
+    const cfg = settings();
+    const canReset = modelRoute(cfg, language).setting !== "model";
+    const result = await availableModels(canReset);
     if (!result?.isCurrent()) return;
     const { ids, isCurrent } = result;
-    if (!ids.length && !language) {
+    if (!ids.length && !canReset) {
       void vs.window.showWarningMessage("No models reported by the server.");
       return;
     }
 
-    const cfg = settings();
     const available = new Set(ids);
-    const choice = await pickModel(cfg, language, available, history.recent(cfg, available));
+    const choice = await pickModel(
+      cfg,
+      language,
+      available,
+      history.recent(cfg, available),
+      result.issue,
+    );
     if (choice === undefined || !isCurrent()) return;
     await saveModel(cfg, language, choice);
     if (language && choice) await offerLanguageSupport(cfg, language, choice);
@@ -269,7 +298,14 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     if (!result?.isCurrent()) return;
 
     const { ids } = result;
-    const routes = activeRoutes(settings());
+    const cfg = settings();
+    const routes = activeRoutes(cfg);
+    if (!routes.size && languageIds(cfg).length) {
+      void vs.window.showWarningMessage(
+        "Connected. Choose a model for an enabled language or run OpenInline: Select Model to set a default.",
+      );
+      return;
+    }
     for (const [key, model] of routes) {
       if (key !== "model" && !ids.includes(model)) {
         void vs.window.showWarningMessage(
@@ -280,7 +316,7 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     }
 
     const fallback = routes.get("model");
-    if (fallback !== undefined && (!fallback || !ids.includes(fallback))) {
+    if (fallback !== undefined && !ids.includes(fallback)) {
       void vs.window.showWarningMessage(
         "Connected. Run OpenInline: Select Model to choose a listed default model.",
       );

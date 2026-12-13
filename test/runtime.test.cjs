@@ -154,6 +154,9 @@ test("warm-up follows the active editor and skips already warmed models", async 
   assert.equal(rt.state, "Enabled");
   doc.languageId = "go";
   rt.focus();
+  assert.equal(rt.state, "No model assigned");
+  h.global.markdown = false;
+  rt.reload();
   assert.equal(rt.state, "Select model");
 });
 
