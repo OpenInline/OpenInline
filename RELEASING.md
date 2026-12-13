@@ -12,6 +12,7 @@ Use a unique, increasing numeric version for every Marketplace upload. The [Mark
 - Update `package.json`, `package-lock.json` and the changelog together. Review the diff, packaged files and Git history for secrets and personal information.
 - Run the [build and editor tests](CONTRIBUTING.md#build-and-test). Check a live completion, including whitespace, Tab acceptance and Undo.
 - Confirm that CI passes on Linux, macOS and Windows, including the minimum supported VS Code version on Linux. Verify that private vulnerability reporting is available.
+- Run `node scripts/marketplace-stats.cjs` once before tagging. It records the UTC time, proposed tag, currently listed version, installs, updates and downloads in `~/.local/state/openinline/marketplace/stats.jsonl`. Keep this history local. These aggregate counts can include our own checks and cannot identify individual users.
 
 ## Prepare the release
 
@@ -27,4 +28,26 @@ The [Marketplace workflow](.github/workflows/publish.yml) runs manually on `main
 1. In **Actions → Publish Marketplace preview → Run workflow**, select `main`. Enter the published tag and the reviewed VSIX’s 64-character lowercase SHA-256 digest.
 2. The read-only `validate` job checks the GitHub prerelease, checksum, publisher, extension name, version and preview flag. It uses no Marketplace credentials. A failed check stops the run before approval.
 3. Compare the tag and digest in the job summary with the reviewed package. Approve the `marketplace` deployment once. The `publish` job checks the approval record, downloads the VSIX again and repeats the checks before authenticating and uploading the preview.
-4. After Marketplace validation, verify installation in a clean profile and keep the previous package for rollback.
+4. Wait for the [Marketplace listing](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline) to show the released version. [Verify the update](#verify-the-marketplace-update) and keep the previous package for rollback.
+
+## Verify the Marketplace update
+
+Use the [editor tests](CONTRIBUTING.md#editor-tests) for clean installs from the local VSIX. For Marketplace checks, reuse the same dedicated VS Code profile and extension directory across releases. Keep automatic extension updates off in this profile.
+
+Run this from the released checkout on macOS or Linux. It skips the download if the expected version is already installed.
+
+```sh
+state="$HOME/.local/state/openinline/marketplace"
+marketplace_code() {
+  code --user-data-dir="$state/profile" --extensions-dir="$state/extensions" \
+    --disable-telemetry --use-inmemory-secretstorage --password-store=basic "$@"
+}
+version=$(node -p 'require("./package.json").version') &&
+installed=$(marketplace_code --list-extensions --show-versions) &&
+if ! printf '%s\n' "$installed" | grep -Fxi "nick-rose-gh.openinline@$version"; then
+  marketplace_code --install-extension nick-rose-gh.openinline --pre-release --force &&
+    marketplace_code --list-extensions --show-versions | grep -Fxi "nick-rose-gh.openinline@$version"
+fi
+```
+
+The final line should show `nick-rose-gh.openinline@` followed by the released version. If the version check fails, check the listing and CLI output before retrying. Keep the profile for the next release.
