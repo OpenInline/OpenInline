@@ -93,6 +93,26 @@
         "category": "OpenInline"
       },
       {
+        "command": "openInline.tuneLanguage",
+        "title": "Tune Language Settings…",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.resetStats",
+        "title": "Reset Session Statistics…",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.exportStats",
+        "title": "Export Anonymous Statistics…",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.sortStats",
+        "title": "Sort Performance Dashboard…",
+        "category": "OpenInline"
+      },
+      {
         "command": "openInline.stats",
         "title": "Show Performance Dashboard",
         "category": "OpenInline"
@@ -376,7 +396,19 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Reuse a matching stream or up to four suggestions in the active file for up to 15 seconds."
+          "description": "Reuse a matching stream or up to four suggestions for up to 15 seconds."
+        },
+        "openInline.crossEditorCache": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Experimental. Keep finished current-file suggestions when switching editors. Requires Completion Cache. Excludes requests that used related definitions."
+        },
+        "openInline.streamHandoff": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Experimental. When typing one character ahead of a pending suggestion, wait up to 8 ms for matching text before restarting. Requires Completion Cache."
         },
         "openInline.prefixCharacters": {
           "type": "integer",

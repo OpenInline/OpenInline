@@ -11,6 +11,7 @@ const {
   diagnostics,
   migration,
   dashboard,
+  editorRevisit,
 } = require("./controls.cjs");
 const {
   go,
@@ -51,6 +52,8 @@ exports.run = async () => {
     await run(diagnostics, manual);
     if (!replay) await run(migration, manual);
     await run(dashboard, manual);
+    if (!replay)
+      await run(editorRevisit, { ...manual, definitions: false, crossEditorCache: true });
 
     if (process.env.OPENINLINE_EDITOR_BENCH === "1") {
       await run(typing, { ...manual, definitions: false });

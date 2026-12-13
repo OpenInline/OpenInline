@@ -240,3 +240,99 @@ test("an ordinary request cannot reuse an in-flight guided completion at the sam
   assert.equal(await guided, "");
   s.clear();
 });
+
+test("cross-editor history requires the same version, caret and both sides and never extends expiry", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = new Session();
+  const a = { ...gap, historyVersion: 4, revisitKey: "a-v4-at-7" };
+  await s.suggest(a, fresh().signal, async () => "cached");
+  t.mock.timers.tick(14000);
+  s.switchEditor();
+  for (const patch of [
+    { revisitKey: "a-v5-at-7" },
+    { revisitKey: "b-v4-at-7" },
+    { revisitKey: undefined },
+    { left: "return c" },
+    { right: "different" },
+  ]) {
+    assert.equal(s.matches({ ...a, ...patch }), false);
+  }
+  const back = { ...a, scope: "new-generation" };
+  assert.equal(
+    await s.suggest(back, fresh().signal, () => assert.fail("unnecessary restart")),
+    "cached",
+  );
+  assert.equal(
+    await s.suggest({ ...back, left: "return c" }, fresh().signal, () => assert.fail()),
+    "ached",
+  );
+  s.switchEditor();
+  t.mock.timers.tick(1000);
+  assert.equal(s.available, false);
+});
+
+test("editor switches abort unfinished work and discard non-transferable results", async () => {
+  const s = new Session();
+  await s.suggest(
+    { ...gap, historyVersion: 1 },
+    fresh().signal,
+    async () => "depends on another file",
+  );
+  s.move();
+  const pending = s.suggest({ ...gap, left: "other" }, fresh().signal, () => new Promise(() => {}));
+  s.switchEditor();
+  assert.equal(await pending, "");
+  assert.equal(s.available, false);
+});
+
+test("brief handoff waits only for a dispatched matching edit and releases on cancel, expiry or movement", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const next = { ...gap, left: gap.left + "c" };
+  for (const action of ["hit", "miss", "move", "cancel", "expire", "clear", "settle", "error"]) {
+    const s = new Session(),
+      first = fresh(),
+      second = fresh();
+    const worker = Promise.withResolvers();
+    let step;
+    const original = s.suggest(gap, first.signal, (_signal, progress, dispatch) => {
+      step = progress;
+      dispatch();
+      return worker.promise;
+    });
+    assert.equal(s.waitForPrefix(next, second.signal), undefined);
+    first.abort();
+    assert.equal(await original, "");
+    for (const patch of [
+      { scope: "wrong" },
+      { right: "wrong" },
+      { left: "another" },
+      { left: "return ca" },
+    ]) {
+      assert.equal(s.waitForPrefix({ ...next, ...patch }, second.signal), undefined);
+    }
+    const wait = s.waitForPrefix(next, second.signal);
+    assert.ok(wait);
+    if (action === "move") s.move();
+    if (action === "clear") s.clear();
+    if (action === "cancel") second.abort();
+    if (action === "hit") step("ca");
+    if (action === "miss") step("b");
+    if (action === "expire") t.mock.timers.tick(8);
+    if (action === "settle") worker.resolve("cat");
+    if (action === "error") worker.reject(new Error("offline"));
+    await wait;
+    assert.equal(s.matches(next), action === "hit" || action === "settle", action);
+    if (action === "hit") {
+      const reused = s.suggest(next, second.signal, () => assert.fail("unexpected dispatch"));
+      worker.resolve("cat");
+      assert.equal(await reused, "at");
+    }
+    if (action === "expire" || action === "cancel") {
+      assert.equal(s.waitForPrefix(next, fresh().signal), undefined);
+      t.mock.timers.tick(12);
+      assert.equal(s.available, false);
+    }
+    s.clear();
+    worker.resolve("");
+  }
+});

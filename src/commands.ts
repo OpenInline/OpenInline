@@ -2,6 +2,7 @@ import * as vs from "vscode";
 import { migrateDeprecatedSettings } from "./migrations";
 import { activeLanguage, createModelCommands, type ModelRuntime } from "./modelCommands";
 import { quickSettings } from "./quickSettings";
+import { canSelectModel } from "./languages";
 import {
   destination,
   read,
@@ -10,6 +11,8 @@ import {
   SettingError,
   settings,
   timeoutBounds,
+  tunable,
+  optionSpec,
   updateUserSetting,
 } from "./settings";
 import { HttpError } from "./transport";
@@ -17,6 +20,7 @@ import { HttpError } from "./transport";
 interface CommandActions {
   runtime: ModelRuntime;
   stats: () => void;
+  manageStats: (action: "sort" | "reset" | "export") => unknown;
   completeOnce: (chooseModel?: (current: string) => Promise<string | undefined>) => unknown;
   cancelPending: () => void;
   diagnostics: () => Promise<string>;
@@ -34,6 +38,88 @@ async function editTimeout() {
         : `Enter a whole number from ${minimum} to ${maximum}.`,
   });
   if (value !== undefined) await updateUserSetting("timeoutMs", Number(value));
+}
+
+async function tuneLanguage(runtime: ModelRuntime) {
+  const language = activeLanguage();
+  const cfg = settings();
+  if (!language || !canSelectModel(language, cfg) || language === "__proto__") {
+    void vs.window.showInformationMessage("Open a supported file to tune its language settings.");
+    return;
+  }
+  const signal = runtime.configurationSignal;
+  const current = () => !signal.aborted && activeLanguage() === language;
+  const markdown = language === "markdown";
+  const overrides = { ...cfg.languageSettings[language] };
+  const choices = [...tunable]
+    .filter(
+      (key) =>
+        !(key === "multiline" && markdown) &&
+        !(key === "temperature" && cfg.apiMode === "responses"),
+    )
+    .map((key) => {
+      const inherited = markdown && key === "maxTokens" ? cfg.markdownMaxTokens : cfg[key];
+      return {
+        label: key,
+        key,
+        inherited,
+        description: overrides[key]?.toString() ?? "Inherited · " + inherited,
+      };
+    });
+  const choice = await vs.window.showQuickPick(choices, {
+    title: "Tune suggestions for " + language,
+  });
+  if (!choice || !current()) return;
+  const { key, inherited } = choice;
+  const spec = optionSpec(key);
+  const title = language + " · " + key;
+  let value: number | string | undefined;
+  if (spec.enum) {
+    const pick = await vs.window.showQuickPick(
+      [
+        { label: "Use inherited value", description: String(inherited), value: undefined },
+        ...spec.enum.map((value) => ({ label: value, value })),
+      ],
+      { title },
+    );
+    if (!pick) return;
+    value = pick.value;
+  } else {
+    const prompt =
+      "Enter " +
+      spec.minimum +
+      " to " +
+      spec.maximum +
+      " or leave blank to inherit " +
+      inherited +
+      ".";
+    const validateInput = (text: string) => {
+      if (!text.trim()) return;
+      const n = Number(text);
+      if (
+        !Number.isFinite(n) ||
+        n < spec.minimum! ||
+        n > spec.maximum! ||
+        (spec.type === "integer" && !Number.isInteger(n))
+      )
+        return prompt;
+    };
+    const input = await vs.window.showInputBox({
+      title,
+      prompt,
+      value: overrides[key]?.toString() ?? "",
+      validateInput,
+    });
+    if (input === undefined || validateInput(input)) return;
+    if (input.trim()) value = Number(input);
+  }
+  if (!current()) return;
+  const next = { ...settings().languageSettings };
+  const updated = { ...next[language], [key]: value };
+  if (value === undefined) delete updated[key];
+  if (Object.keys(updated).length) next[language] = updated;
+  else delete next[language];
+  await updateUserSetting("languageSettings", Object.keys(next).length ? next : undefined);
 }
 
 async function openQuickSettings(models: ReturnType<typeof createModelCommands>) {
@@ -64,6 +150,10 @@ async function openQuickSettings(models: ReturnType<typeof createModelCommands>)
       return models.selectModel("markdown");
     case "languageModel":
       if (language) await models.selectModel(language);
+      return;
+    case "tuneLanguage":
+      if (language === activeLanguage())
+        await vs.commands.executeCommand(section + ".tuneLanguage");
       return;
     case "resetModel":
       return models.resetModel();
@@ -100,6 +190,10 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     vs.commands.executeCommand("workbench.action.openSettings", "@ext:" + ctx.extension.id),
   );
   command("stats", stats);
+  command("tuneLanguage", () => tuneLanguage(runtime));
+  command("sortStats", () => actions.manageStats("sort"));
+  command("resetStats", () => actions.manageStats("reset"));
+  command("exportStats", () => actions.manageStats("export"));
   command("diagnostics", diagnostics);
   command("migrateDeprecatedSettings", migrateDeprecatedSettings);
   command("completeWithInstructions", () => completeOnce());

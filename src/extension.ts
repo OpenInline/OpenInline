@@ -18,6 +18,7 @@ export function activate(ctx: vs.ExtensionContext) {
   registerCommands(ctx, {
     runtime,
     stats: () => runtime.dashboard(),
+    manageStats: (action) => runtime.manageStats(action),
     completeOnce: (chooseModel) =>
       provider.instructions.open(runtime.config, runtime.paused === true, reset, chooseModel),
     cancelPending: () => provider.cancelPending(),
@@ -82,13 +83,7 @@ export function activate(ctx: vs.ExtensionContext) {
     vs.workspace.onDidOpenTextDocument((doc) => {
       if (doc === vs.window.activeTextEditor?.document) runtime.focus();
     }),
-    vs.workspace.onDidCloseTextDocument((doc) => {
-      if (doc === vs.window.activeTextEditor?.document) {
-        reset();
-      } else if (doc.languageId === "go") {
-        definitionsChanged();
-      }
-    }),
+    vs.workspace.onDidCloseTextDocument((doc) => provider.closed(doc)),
     vs.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("openInline")) {
         runtime.reload();
@@ -103,7 +98,7 @@ export function activate(ctx: vs.ExtensionContext) {
     vs.workspace.onDidChangeWorkspaceFolders(reset),
     vs.window.onDidChangeTextEditorSelection((e) => provider.moved(e.textEditor)),
     vs.window.onDidChangeActiveTextEditor(() => {
-      reset();
+      provider.switchEditor();
       runtime.focus();
     }),
     ctx.secrets.onDidChange(() => {

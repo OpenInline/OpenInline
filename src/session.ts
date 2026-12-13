@@ -5,6 +5,8 @@ export interface Snapshot extends Gap {
   // Exact revisits require an unchanged document version unless we have
   // both sides of the entire file. Omit this key to disable history.
   historyVersion?: number;
+  // Only exact visits to the same version and cursor may cross editor changes.
+  revisitKey?: string;
 }
 
 type Generate = (
@@ -23,6 +25,8 @@ interface Job {
   settled: boolean;
   expiry?: NodeJS.Timeout;
   handoffTimer?: NodeJS.Timeout;
+  wakePrefixWait?: () => void;
+  detached?: boolean;
 }
 
 export type Reuse = "fresh" | "stream" | "cache";
@@ -33,12 +37,14 @@ export class Session {
   private job?: Job;
   private lease = 0;
   private recent: Job[] = [];
+  private lastHandoffWait = -Infinity;
 
   get available() {
     return !!this.job?.reusable || this.recent.length > 0;
   }
 
   private remove(job: Job) {
+    job.wakePrefixWait?.();
     const index = this.recent.indexOf(job);
     if (index !== -1) this.recent.splice(index, 1);
     clearTimeout(job.handoffTimer);
@@ -53,6 +59,7 @@ export class Session {
     if (!this.job) return;
     const job = this.job;
     this.job = undefined;
+    job.wakePrefixWait?.();
     clearTimeout(job.handoffTimer);
     if (!job.reusable || !job.settled || !job.preview || job.origin.historyVersion === undefined) {
       clearTimeout(job.expiry);
@@ -62,11 +69,27 @@ export class Session {
     this.recent.unshift(job);
   }
 
+  switchEditor() {
+    this.move();
+    for (const job of [...this.recent]) {
+      if (job.origin.revisitKey) job.detached = true;
+      else this.remove(job);
+    }
+  }
+
+  discardDetached() {
+    for (const job of [...this.recent]) {
+      if (job.detached) this.remove(job);
+    }
+  }
+
   clear() {
+    this.lastHandoffWait = -Infinity;
     for (const job of this.recent) clearTimeout(job.expiry);
     this.recent = [];
     this.lease++;
     if (!this.job) return;
+    this.job.wakePrefixWait?.();
     clearTimeout(this.job.handoffTimer);
     clearTimeout(this.job.expiry);
     this.job.controller.abort();
@@ -98,6 +121,7 @@ export class Session {
         (text) => {
           job.dispatched = true;
           job.preview = text;
+          if (text) job.wakePrefixWait?.();
         },
         () => {
           job.dispatched = true;
@@ -117,7 +141,40 @@ export class Session {
       if (this.job === job) this.remove(job);
       if (!signal.aborted) throw error;
       return "";
+    } finally {
+      job.wakePrefixWait?.();
     }
+  }
+
+  // The previous caller has already cancelled. Never prolong its orphan timer,
+  // delay a known mismatch or start new work while waiting for the first chunk.
+  waitForPrefix(now: Snapshot, caller: AbortSignal, time = performance.now()) {
+    const job = this.job;
+    if (!job?.handoffTimer || job.wakePrefixWait || job.preview || job.settled || caller.aborted)
+      return;
+    const old = job.origin;
+    if (
+      old.scope !== now.scope ||
+      old.right !== now.right ||
+      now.left.length !== old.left.length + 1 ||
+      !now.left.startsWith(old.left)
+    ) {
+      return;
+    }
+
+    if (time - this.lastHandoffWait < 300) return;
+    this.lastHandoffWait = time;
+    return new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        caller.removeEventListener("abort", finish);
+        job.wakePrefixWait = undefined;
+        resolve();
+      };
+      const timer = setTimeout(finish, 8);
+      job.wakePrefixWait = finish;
+      caller.addEventListener("abort", finish, { once: true });
+    });
   }
 
   matches(now: Snapshot) {
@@ -126,9 +183,10 @@ export class Session {
 
   private previous(now: Snapshot) {
     return this.recent.find(
-      ({ origin }) =>
-        origin.historyVersion === now.historyVersion &&
-        origin.scope === now.scope &&
+      ({ origin, detached }) =>
+        (detached
+          ? !!now.revisitKey && origin.revisitKey === now.revisitKey
+          : origin.historyVersion === now.historyVersion && origin.scope === now.scope) &&
         origin.left === now.left &&
         origin.right === now.right,
     );
@@ -162,6 +220,8 @@ export class Session {
       const hit = this.previous(now);
       if (hit) {
         this.recent.splice(this.recent.indexOf(hit), 1);
+        if (hit.detached) hit.origin = now;
+        hit.detached = false;
         this.job = hit;
       }
     }
@@ -173,6 +233,7 @@ export class Session {
 
     const active = job ?? this.start(now, generate, reuse);
     clearTimeout(active.handoffTimer);
+    active.handoffTimer = undefined;
     const lease = ++this.lease;
 
     // An editor cancellation allows a brief handoff. Moving or clearing the

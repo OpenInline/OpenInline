@@ -80,6 +80,57 @@ export class RouteMetrics extends SuggestionStats {
 }
 
 export class Metrics extends SuggestionStats {
+  readonly #started = performance.now();
+
+  get elapsedMs() {
+    return performance.now() - this.#started;
+  }
+
+  get acceptedPerMinute() {
+    const elapsed = this.elapsedMs;
+    return elapsed < 60000 ? undefined : (this.acceptedChars * 60000) / elapsed;
+  }
+
+  // Only aggregate values leave the extension. Row numbers are local to this
+  // export and reveal neither the language nor the model chosen for it.
+  anonymized() {
+    function summary(stats: SuggestionStats) {
+      return {
+        calls: stats.calls,
+        fresh: stats.fresh,
+        stream: stats.stream,
+        cache: stats.cache,
+        cancelled: stats.cancelled,
+        timeouts: stats.timeouts,
+        offers: stats.offered,
+        accepted: stats.accepted,
+        acceptedChars: stats.acceptedChars,
+        medianMs: stats.percentile(0.5),
+        p95Ms: stats.percentile(0.95),
+        firstTextMedianMs: stats.percentile(0.5, "first"),
+        newMedianMs: stats.percentile(0.5, "fresh"),
+        estimatedUsd: stats.price.usd,
+        pricedRequests: stats.price.pricedRequests,
+        receipts: stats.price.receipts,
+      };
+    }
+    return {
+      version: 1,
+      elapsedSeconds: Math.floor(this.elapsedMs / 1000),
+      totals: {
+        ...summary(this),
+        generatedChars: this.generatedChars,
+        errors: this.errors,
+        debounced: this.debounced,
+      },
+      stops: Object.fromEntries(this.stopCounts()),
+      groups: this.routes.map((route) => ({
+        ...summary(route),
+        withinMs: Object.fromEntries(route.deadlines),
+      })),
+    };
+  }
+
   debounced = 0;
   errors = 0;
   contextMs = 0;

@@ -16,6 +16,7 @@ type Action =
   | "model"
   | "markdownModel"
   | "languageModel"
+  | "tuneLanguage"
   | "resetModel"
   | "switchToPreviousModel"
   | "timeoutMs"
@@ -52,6 +53,13 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     });
   }
   const tools: Row[] = [];
+  if (language && canSelectModel(language, cfg)) {
+    tools.push({
+      label: "$(settings-gear) Tune language settings…",
+      description: language,
+      action: "tuneLanguage",
+    });
+  }
   const hasOverrides = modelLanguages(cfg).length > 0;
   if (previous) {
     tools.push({

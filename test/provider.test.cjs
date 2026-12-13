@@ -45,9 +45,9 @@ function fixture(t, settings = {}) {
     }),
     onDidChangeTextDocument: listen("edit"),
     onDidChangeWorkspaceFolders: ignore,
-    onDidChangeConfiguration: ignore,
+    onDidChangeConfiguration: listen("config"),
     onDidOpenTextDocument: listen("open"),
-    onDidCloseTextDocument: ignore,
+    onDidCloseTextDocument: listen("closed"),
   });
   Object.assign(vs.window, {
     activeTextEditor: { document: doc, selection: { active: cursor } },
@@ -82,6 +82,9 @@ function fixture(t, settings = {}) {
     "./context": {
       ContextIndex: class {
         clear() {}
+        gather() {
+          return access.snippets ?? [];
+        }
         changed(document, changes) {
           edits.push([document, changes]);
         }
@@ -121,9 +124,9 @@ function fixture(t, settings = {}) {
       return { dispose: () => controller.signal.removeEventListener("abort", listener) };
     },
   };
-  function suggest(selectedCompletionInfo) {
+  function suggest(selectedCompletionInfo, target = doc) {
     return provider.provideInlineCompletionItems(
-      doc,
+      target,
       cursor,
       { triggerKind: 0, selectedCompletionInfo },
       token,
@@ -291,4 +294,50 @@ test("changing language in place refreshes the active model and ignores backgrou
     requests.map((r) => r.model),
     ["local", "writer"],
   );
+});
+
+test("file revisits skip requests only when opted in and still authorized", async (t) => {
+  for (const variant of [
+    "off",
+    "hit",
+    "closed",
+    "edit",
+    "secret",
+    "model",
+    "excluded",
+    "revoked",
+    "sibling",
+    "definition",
+  ]) {
+    const { h, doc, cursor, events, requests, suggest, access } = fixture(t, {
+      crossEditorCache: variant !== "off",
+      definitions: true,
+    });
+    const other = { ...doc, uri: { ...doc.uri, toString: () => "file:///mock/other.go" } };
+    const focus = (document) => {
+      h.vs.window.activeTextEditor = { document, selection: { active: cursor } };
+      events.focus();
+    };
+    if (variant === "definition")
+      access.snippets = [{ name: "other.go", text: "type Other struct {}" }];
+    await suggest();
+    focus(other);
+    await suggest(undefined, other);
+    if (variant === "closed") events.closed(doc);
+    if (variant === "edit") doc.version++;
+    if (variant === "secret") events.secret({});
+    if (variant === "model") {
+      h.global.model = "other";
+      events.config({ affectsConfiguration: () => true });
+    }
+    if (variant === "sibling") events.edit({ document: doc, contentChanges: [{}] });
+    focus(doc);
+    if (variant === "excluded") access.excluded = true;
+    if (variant === "revoked") access.allowed = false;
+    const items = await suggest();
+    const blocked = ["excluded", "revoked"].includes(variant);
+    assert.equal(items.length, blocked ? 0 : 1, variant);
+    assert.equal(requests.length, blocked || variant === "hit" ? 2 : 3, variant);
+    if (variant === "model") assert.equal(requests.at(-1).model, "other");
+  }
 });

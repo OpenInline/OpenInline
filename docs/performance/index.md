@@ -12,7 +12,13 @@ Use [Switch to Previous Model](../configuration/index.md#compare-two-models) to 
 - **≤150 ms**, **≤250 ms** and **≤500 ms** show the share of offers returned within each deadline. Empty results and cancelled requests are excluded. These percentages measure speed, not correctness.
 - **Accepted** shows the share of offers accepted in full. An acceptance counts toward the model that produced the offer. Each card also shows reuse, cancellations, timeouts and estimated cost for priced completion requests. Warm-ups count only toward the session estimate.
 
-If two servers use the same model ID, their results for the same language share a card. Turn metrics off and on to start a separate comparison.
+If two servers use the same model ID, their results for the same language share a card. Reset the session to start a separate comparison.
+
+## Manage session statistics
+
+Choose **Sort** to order cards by first use, model name, offer count, median latency or acceptance rate. **Reset session** clears the counters after confirmation and leaves metrics on. Reset before each trial if you change checkpoints under the same model ID.
+
+**Export anonymous JSON** opens a save dialog. The file contains session totals, elapsed seconds, stop counts and a group for each comparison card in first-use order. It omits model and language IDs, document paths, prompts, completions and endpoint details. Review the numbers before sharing them. Small samples and request costs can still reveal usage patterns.
 
 ## Read the dashboard
 
@@ -22,6 +28,8 @@ If two servers use the same model ID, their results for the same language share 
 | New suggestion | From provider invocation to an offer, including applicable typing delay, file checks, context and generation |
 | Reused stream or cached suggestion | Time to return a matching insertion using work already started or finished |
 | P95 latency | The 95th percentile of recent offers. A high value can reveal occasional stalls hidden by the median. |
+| Accepted chars / minute | Accepted characters divided by elapsed session minutes, including idle time. Appears after one minute. |
+| Accepted / generated chars | Accepted characters divided by characters received from the server. Reusing cached text can push this above 100%. |
 
 Timings use up to 100 samples per category. The acceptance rate counts accepted offers as a share of offers returned to VS Code, including any it hides. A Go completion with two guard choices counts as one offer. Accepting either choice records the number of characters inserted. The provider waits for generation to finish or a stopping rule to fire before returning the suggestion. First text alone doesn’t measure what you see on screen.
 
@@ -65,7 +73,12 @@ The [context presets](../configuration/reference.md#openinlinecontext) cap text 
 
 A shorter prefix can drop a declaration. A shorter suffix can hide the next statement. If Go definitions are missing, check `gopls` and look for definition timeouts in the dashboard. Try increasing `openInline.lookupMs` before expanding both windows.
 
-With `openInline.completionCache` enabled, typing the start of a suggestion can reuse the rest of the stream. OpenInline also keeps up to four recent suggestions in memory for up to 15 seconds each. Returning to the same code can skip a server request. Switching editors clears the cache.
+With `openInline.completionCache` enabled, typing the start of a suggestion can reuse the rest of the stream. OpenInline also keeps up to four recent suggestions in memory for up to 15 seconds each. Switching editors clears them by default.
+
+Two experimental options require this cache. Both default to off.
+
+- `openInline.crossEditorCache` lets you return to the same cursor in an unchanged file without starting another request. Only completed suggestions without related definitions qualify. Switching editors still cancels active generation. Closing documents or changing Go dependencies can discard saved results.
+- `openInline.streamHandoff` gives a pending stream up to 8 ms to catch up when you type one character before its first visible text arrives. It can save a request if that character matches. A wrong guess can delay a fresh request. The extra wait applies at most once every 300 ms and never delays a manual request.
 
 This setting controls reuse in VS Code. The server can also cache previous prompts. See the separate controls for [oMLX](../providers/omlx.md#prompt-caching) and [llama.cpp](../providers/llama-cpp.md#optional-server-tuning).
 

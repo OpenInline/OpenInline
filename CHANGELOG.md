@@ -2,6 +2,9 @@
 
 ## 0.8.0 (preview)
 
+- Try two optional [reuse settings](https://docs.openinline.dev/performance/#context-and-reuse) for returning to an unchanged file or typing just ahead of a stream. Both are off by default.
+- Sort dashboard comparisons, reset the session or save aggregate statistics without model and language names. The dashboard also shows accepted characters per minute and the ratio of accepted to generated characters.
+- Choose **Tune Language Settings…** in Quick Settings to edit a language override or restore the inherited value.
 - Run **Complete with Another Model…** to request one suggestion from a different model on the same server. Your saved selections and switching history stay unchanged.
 - Compare latency, acceptance, reuse and estimated costs by model and language in the optional [performance dashboard](https://docs.openinline.dev/performance/#compare-models-and-languages).
 - Tune context size, token limits, typing delay, FIM temperature and code stopping rules [by language](https://docs.openinline.dev/configuration/#tune-generation-by-language). Existing settings still apply to any option you leave out.

@@ -18,10 +18,38 @@ function label(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-function comparisons(stats: Metrics) {
+export const sortModes = [
+  "First used",
+  "Model name",
+  "Most offers",
+  "Lowest median latency",
+  "Highest acceptance",
+] as const;
+export type SortMode = (typeof sortModes)[number];
+
+function comparisons(stats: Metrics, sort: SortMode) {
   if (!stats.routes.length) return "";
 
-  const cards = stats.routes.map((route) => {
+  const routes = [...stats.routes];
+  switch (sort) {
+    case "Model name":
+      routes.sort((a, b) => a.model.localeCompare(b.model) || a.language.localeCompare(b.language));
+      break;
+    case "Most offers":
+      routes.sort((a, b) => b.offered - a.offered);
+      break;
+    case "Lowest median latency":
+      routes.sort((a, b) => (a.percentile(0.5) ?? Infinity) - (b.percentile(0.5) ?? Infinity));
+      break;
+    case "Highest acceptance":
+      routes.sort(
+        (a, b) =>
+          (b.offered ? b.accepted / b.offered : -1) - (a.offered ? a.accepted / a.offered : -1),
+      );
+      break;
+  }
+
+  const cards = routes.map((route) => {
     const deadlines = Array.from(
       route.deadlines,
       ([ms, count]) => `<span>≤${ms} ms <strong>${percent(count, route.offered)}</strong></span>`,
@@ -62,7 +90,7 @@ function measures(rows: (string | number)[][]) {
   return `<dl>${cards.join("")}</dl>`;
 }
 
-function report(stats: Metrics) {
+function report(stats: Metrics, sort: SortMode) {
   const rows = [
     ["First text from server (median)", latency(stats.percentile(0.5, "first"))],
     ["New suggestion (median)", latency(stats.percentile(0.5, "fresh"))],
@@ -76,6 +104,8 @@ function report(stats: Metrics) {
     ["Accepted in full", stats.accepted],
     ["Acceptance rate", percent(stats.accepted, stats.offered)],
     ["Accepted characters", stats.acceptedChars],
+    ["Accepted chars / minute", stats.acceptedPerMinute?.toFixed(1) ?? "—"],
+    ["Accepted / generated chars", percent(stats.acceptedChars, stats.generatedChars)],
     ["Eligible requests", stats.calls],
     ["New requests", stats.fresh],
     ["Cache hits", stats.cache],
@@ -102,16 +132,20 @@ function report(stats: Metrics) {
     ["Total request time", Math.round(stats.networkMs) + " ms"],
   ];
 
-  return `${comparisons(stats)}<h2>Session</h2>
+  return `<nav>
+      <a href="command:openInline.sortStats">Sort · ${sort}</a>
+      <a href="command:openInline.exportStats">Export anonymous JSON</a>
+      <a href="command:openInline.resetStats">Reset session</a>
+    </nav>
+    ${comparisons(stats, sort)}<h2>Session</h2>
     <p>Suggestion latency includes typing delay. First text starts at the server request.
     Each timing uses up to 100 recent samples. Session totals include suggestions VS Code may hide.</p>
-    ${measures(rows)}
-    <p>Turn off <code>openInline.metrics</code> to clear session data.</p>`;
+    ${measures(rows)}`;
 }
 
-export function dashboardHtml(stats?: Metrics) {
+export function dashboardHtml(stats?: Metrics, sort: SortMode = "First used") {
   const content = stats
-    ? report(stats)
+    ? report(stats, sort)
     : "<p>Enable <code>openInline.metrics</code> in User Settings to collect session statistics.</p>";
 
   return `<!doctype html>
@@ -121,6 +155,7 @@ export function dashboardHtml(stats?: Metrics) {
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
   <style>
     body { padding: 1rem 2rem; max-width: 64rem; margin: auto }
+    nav { display: flex; flex-wrap: wrap; gap: .6em 1.5em }
     section { padding: 1em; border: 1px solid var(--vscode-panel-border);
       border-radius: 6px; margin-bottom: 1em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
     h3 { margin: 0 }

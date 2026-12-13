@@ -9,8 +9,8 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 | Activate | `extension.ts`, `runtime.ts`, `power.ts` | Register providers and event handlers. Manage the status bar, power checks and warm-up. |
 | Configure | `settings.ts`, `commands.ts`, `quickSettings.ts`, `discovery.ts`, `diagnostics.ts` | Validate machine settings, handle commands and discard model lists when the endpoint or credentials change. |
 | Check eligibility | `provider.ts`, `languages.ts`, `scope.ts`, `document.ts`, `context.ts` | Check file type, workspace boundaries, exclusions and size. Read the text near the cursor. |
-| Guide one request | `instructions.ts`, `project.ts`, `guidance.ts` | For explicit guided requests, validate optional workspace guidance and bind the instruction to one editor position. Skip suggestion reuse. |
-| Plan the request | `request.ts`, `session.ts` | Choose the model, token limit and context policy. Check for a matching stream or a recent suggestion in the active editor. |
+| Customize one request | `instructions.ts`, `project.ts`, `guidance.ts`, `modelCommands.ts` | Bind an instruction or alternate model to one editor position. Only the instruction command reads project guidance. Both skip reuse. |
+| Plan the request | `request.ts`, `session.ts` | Resolve the language's model and generation settings. Check for a matching stream or a recent suggestion, including optional [editor revisits](../performance/index.md#context-and-reuse). |
 | Build a prompt | `fim.ts`, `infill.ts`, `context.ts` | Trim the context window, look up optional Go declarations and build the FIM or Responses prompt. |
 | Generate | `transport.ts`, `generation.ts` | Validate the destination, send the request with its endpoint key, parse responses and enforce timeouts. |
 | Offer text | `completion.ts`, `adjacent.ts`, `fim.ts`, `markdown.ts`, `provider.ts` | Apply language rules, suppress copies of adjacent text and offer the insertion if the cursor and document still match. |

@@ -99,3 +99,16 @@ test("a long identifier does not hide the operator used for responsive sizing", 
     windowFor({ left, right: "" }, "responsive"),
   );
 });
+
+test("typing in a large file reuses the measured byte length and bounds every window", () => {
+  const { read, edit, scans } = fixture("a".repeat(480 * 1024));
+  const start = 300000;
+  read(start);
+  for (let i = 0; i < 512; i++) {
+    edit(start + i, 0, "x");
+    const view = read(start + i + 1);
+    assert.ok(view.left.length <= 8192 + i + 1);
+    assert.equal(view.right.length, 2049);
+  }
+  assert.equal(scans(), 1);
+});

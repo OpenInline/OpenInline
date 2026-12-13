@@ -104,13 +104,17 @@ interface LanguageSettings {
   multiline?: Multiline;
 }
 
-const tunable = new Set<keyof LanguageSettings>([
+export const tunable = new Set<keyof LanguageSettings>([
   "context",
   "maxTokens",
   "temperature",
   "debounceMs",
   "multiline",
 ]);
+
+export function optionSpec(key: keyof LanguageSettings) {
+  return properties[section + "." + key]!;
+}
 
 function readLanguageSettings(): Record<string, LanguageSettings> {
   const overrides = read<unknown>("languageSettings");
@@ -217,6 +221,8 @@ export function settings() {
     metrics: read<boolean>("metrics"),
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),
+    crossEditorCache: read<boolean>("crossEditorCache"),
+    streamHandoff: read<boolean>("streamHandoff"),
     pauseOnBattery: read<boolean>("pauseOnBattery"),
     warmUpModel: read<boolean>("warmUpModel"),
     lookupMs: read<number>("lookupMs"),

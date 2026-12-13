@@ -19,6 +19,7 @@ interface EditorRequest {
   folder: vs.WorkspaceFolder;
   range: vs.Range;
   plan: RequestPlan;
+  manual: boolean;
   stats?: Metrics;
   route?: RouteMetrics;
 }
@@ -108,10 +109,40 @@ export class Provider implements vs.InlineCompletionItemProvider {
     if (this.runtime.config?.metrics) this.runtime.stats.acceptOffer(length, routeId);
   }
 
+  switchEditor() {
+    if (!this.runtime.config?.crossEditorCache) return this.invalidate();
+    this.cancelPending();
+    this.reader.reset();
+    this.index.clear();
+    this.revision++;
+    this.cursor = undefined;
+    this.activeUri = vs.window.activeTextEditor?.document.uri?.toString();
+    this.session.switchEditor();
+  }
+
+  closed(doc: vs.TextDocument) {
+    // Closing can arrive before the focus event. A reopened document can
+    // have the same URI and version, but it is a different document.
+    if (
+      doc === vs.window.activeTextEditor?.document ||
+      (this.runtime.config?.crossEditorCache && this.activeUri === doc.uri.toString())
+    ) {
+      this.invalidate();
+    } else {
+      this.discardEditorHistory();
+      if (doc.languageId === "go") this.definitionsChanged();
+    }
+  }
+
+  private discardEditorHistory() {
+    if (this.runtime.config?.crossEditorCache) this.session.discardDetached();
+  }
+
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
     this.cancelPending();
 
     if (doc && changes) {
+      if (doc.languageId === "go" && this.runtime.config?.definitions) this.discardEditorHistory();
       this.reader.changed(doc, changes);
     } else {
       this.reader.reset();
@@ -131,12 +162,9 @@ export class Provider implements vs.InlineCompletionItemProvider {
   // A sibling save can invalidate Go context without changing the editor,
   // cursor or instruction being entered. Rebuild context on the next request.
   definitionsChanged() {
-    if (
-      !this.runtime.config?.definitions ||
-      vs.window.activeTextEditor?.document.languageId !== "go"
-    ) {
-      return;
-    }
+    if (!this.runtime.config?.definitions) return;
+    this.discardEditorHistory();
+    if (vs.window.activeTextEditor?.document.languageId !== "go") return;
     this.index.clear();
     this.guardChoices = undefined;
     this.revision++;
@@ -175,7 +203,23 @@ export class Provider implements vs.InlineCompletionItemProvider {
       plan.selectedText,
     );
 
+    if (cfg.crossEditorCache && plan.reuse && plan.selectedText === undefined) {
+      snapshot.revisitKey = JSON.stringify([
+        folder.uri.toString(),
+        doc.uri.toString(),
+        doc.version,
+        doc.languageId,
+        cfg.model,
+        view.cursor,
+      ]);
+    }
+
     if (mayReuse) {
+      if (!request.manual && cfg.streamHandoff && !this.session.matches(snapshot)) {
+        const pending = this.session.waitForPrefix(snapshot, signal);
+        if (pending) await pending;
+        if (!current()) return;
+      }
       if (!this.session.matches(snapshot)) {
         this.session.move();
         if (delay) await debounce(delay, signal, stats);
@@ -228,6 +272,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     ]);
     signal.throwIfAborted();
     if (doc.isClosed || doc.version !== version) return "";
+    if (snippets.length) snapshot.revisitKey = undefined;
 
     const prompt = plan.prompt(gap, snippets, basename(doc.fileName));
     if (stats) {
@@ -288,7 +333,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
-    const request: EditorRequest = { doc, folder, range, plan, stats };
+    const request: EditorRequest = { doc, folder, range, plan, stats, manual };
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
 

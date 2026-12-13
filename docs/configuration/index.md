@@ -10,6 +10,7 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 - **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
 - **Suggest while typing** switches between automatic and manual requests.
 - **Default model** applies to languages without an override. Use **Markdown model** for writing. A third entry, such as **Model for go**, follows the active code file. See [how overrides work](#choose-a-model-by-language).
+- **Tune language settings…** adjusts [generation for the active language](#tune-generation-by-language). **Complete with Another Model…** lets you [try one suggestion](#compare-two-models) without changing saved settings.
 - **Request timeout** sets the generation limit for all models. The default is 3,000 ms. Faster suggestions appear as soon as they finish. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
 
 [Watch the Quick Settings demos](#quick-settings-demos) or [check the active model](#check-the-active-model) from the status bar.
@@ -45,6 +46,8 @@ Use the exact model IDs from your server. If it has no `/models` endpoint, enter
 - **Reset** a language by choosing **Use default model** in its picker. To skip model discovery, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first. With `openInline.warmUpModel` on, switching the active file to a different FIM model can trigger a one-token warm-up.
 
 ### Tune generation by language
+
+Open a file and choose **Tune Language Settings…** in Quick Settings or the Command Palette. Pick an option and enter a value. Clear a numeric field or select **Use inherited value** for a preset to remove just that override. You can also edit the map directly in User Settings.
 
 Use `openInline.languageSettings` to adjust suggestions for a language without changing its model. For example, keep Go completions deterministic, allow longer Markdown suggestions and delay automatic Python requests while typing.
 
@@ -291,6 +294,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Command | ID | Use it to |
 | --- | --- | --- |
 | Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
+| Tune Language Settings… | `openInline.tuneLanguage` | [Adjust generation for the active language](#tune-generation-by-language) |
 | Open Settings | `openInline.settings` | Inspect user preferences |
 | Select Model | `openInline.selectModel` | Choose the default for languages without an override |
 | Complete with Another Model… | `openInline.completeWithAnotherModel` | [Try a different model once](#compare-two-models) |
@@ -303,6 +307,9 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
+| Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |
+| Reset Session Statistics… | `openInline.resetStats` | Clear the counters without disabling metrics |
+| Export Anonymous Statistics… | `openInline.exportStats` | Save a [JSON report](../performance/index.md#manage-session-statistics) without model or language names |
 
 ## Keyboard shortcuts
 
