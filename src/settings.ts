@@ -67,6 +67,17 @@ export function destination() {
   }
 }
 
+export function isLanguageMap(value: unknown): value is Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return Object.entries(value).every(
+    ([language, model]) =>
+      /^[a-zA-Z0-9_+.-]+$/.test(language) &&
+      language !== "__proto__" &&
+      typeof model === "string" &&
+      model.trim().length > 0,
+  );
+}
+
 export function settings() {
   const template = read<Template>("template");
   const customTemplate = read<string>("customTemplate");
@@ -101,8 +112,18 @@ export function settings() {
     );
   }
 
+  const overrides = read<unknown>("languageModels");
+  if (!isLanguageMap(overrides)) {
+    throw new SettingError("languageModels", "use literal language IDs and nonempty model IDs.");
+  }
+  const languageModels: Record<string, string> = {};
+  for (const [language, model] of Object.entries(overrides)) {
+    languageModels[language] = model.trim();
+  }
+
   return {
     ...destination(),
+    languageModels,
     apiMode,
     code: read<boolean>("code"),
     markdown: read<boolean>("markdown"),
@@ -123,6 +144,7 @@ export function settings() {
     cacheWrite30mPricePerMillion: read<number>("cacheWrite30mPricePerMillion"),
     cacheWrite12hPricePerMillion: read<number>("cacheWrite12hPricePerMillion"),
     outputPricePerMillion: read<number>("outputPricePerMillion"),
+    showModelInStatusBar: read<boolean>("showModelInStatusBar"),
     metrics: read<boolean>("metrics"),
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),

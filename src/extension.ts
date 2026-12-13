@@ -3,6 +3,7 @@ import { basename } from "node:path";
 import { registerCommands } from "./commands";
 import { diagnosticReport } from "./diagnostics";
 import { languageIds } from "./languages";
+import { offerMigration } from "./migrations";
 import { Provider } from "./provider";
 
 export function activate(ctx: vs.ExtensionContext) {
@@ -76,6 +77,10 @@ export function activate(ctx: vs.ExtensionContext) {
         definitionsChanged();
       }
     }),
+    // Changing language mode reopens the document in the same editor.
+    vs.workspace.onDidOpenTextDocument((doc) => {
+      if (doc === vs.window.activeTextEditor?.document) runtime.focus();
+    }),
     vs.workspace.onDidCloseTextDocument((doc) => {
       if (doc === vs.window.activeTextEditor?.document) {
         reset();
@@ -110,6 +115,8 @@ export function activate(ctx: vs.ExtensionContext) {
     watcher.onDidChange(definitionsChanged),
     { dispose: reset },
   );
+
+  void offerMigration(ctx.globalState);
 
   return Object.freeze({
     metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),

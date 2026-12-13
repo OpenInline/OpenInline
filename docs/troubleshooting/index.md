@@ -4,7 +4,13 @@ Run **OpenInline: Run Diagnostics** from the Command Palette with the affected f
 
 With valid settings, the report checks whether the active file can receive suggestions, whether VS Code can read the endpoint’s saved key, and whether the configured models appear in `GET /models`. The report omits credentials, endpoint URLs, model IDs, file paths and document text. To test generation itself, use **OpenInline: Trigger Completion** in a [saved Go sample](../getting-started/index.md#4-fill-a-gap).
 
+## Deprecated settings
+
+**OpenInline: Run Diagnostics** checks for legacy User Settings even if you dismissed the startup notification or the server is offline. It never migrates settings itself. Run **OpenInline: Migrate Deprecated Settings** to [migrate the old Markdown selection](../configuration/index.md#migrating-a-markdown-selection). If the report flags conflicting IDs, compare them in User Settings before removing the old one.
+
 ## Read the status bar
+
+Hover over **OpenInline** to check the active model. The [persistent model indicator](../configuration/index.md#check-the-active-model) is optional. The separate confirmation after **Switch to Previous Model** disappears after three seconds with either setting.
 
 Generation errors follow the active model. If you use separate models for code and Markdown, switch back to the affected file to check its status. **Check Connection** tests model discovery. A successful generation clears the model’s error.
 
@@ -15,7 +21,7 @@ Generation errors follow the active model. If you use separate models for code a
 | Disabled | Click **OpenInline** and turn on **Autocomplete**. |
 | Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
-| Select model | Choose an ID or enter `openInline.model` manually. Markdown can also use its own `openInline.markdownModel`. |
+| Select model | Choose an ID or enter `openInline.model` manually. Check [language overrides](../configuration/index.md#choose-a-model-by-language) if the default is blank. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
 | Warming up or Generating | Wait for the model to load or the request to finish. Check server activity if this repeats. |
 | Timed out | The request exceeded its time limit. For a [larger model](#no-suggestions-after-switching-models), check the generation timeout. |
@@ -25,9 +31,15 @@ Generation errors follow the active model. If you use separate models for code a
 
 ## No suggestions after switching models
 
+If only one language fails, check its exact VS Code language ID and the corresponding entry in [`openInline.languageModels`](../configuration/index.md#choose-a-model-by-language). The model must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
+
+To test the default, remove that language’s entry. If Markdown still uses a previous selection, [check the deprecated Markdown setting](../configuration/index.md#migrating-a-markdown-selection).
+
 **Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 3,000 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
 
 Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/index.md) to confirm.
+
+If **Switch to Previous Model** reports no previous model, select two different models with the same picker on the current server. [Model history](../configuration/index.md#compare-two-models) is separate for each endpoint and API mode. If a model disappears from the server’s list, select an available model in Quick Settings.
 
 ## Connection and authentication
 
@@ -39,8 +51,6 @@ Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigge
 ## Markdown suggestions
 
 Enable `openInline.markdown` in User Settings and check the [file type and language mode](../configuration/index.md#languages-and-file-types). Additional Languages alone does not enable Markdown. OpenInline may withhold new URLs, mentions, CSV rows or repetitive suggestions. With metrics enabled, **Stop · repetition** in the performance dashboard counts detected loops. Increase `openInline.markdownMaxTokens` if a suggestion ends mid-word. Markdown always stops at the first line break.
-
-If code works but Markdown does not, clear `openInline.markdownModel` to try the code model. A configured override must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
 
 ## Enabled but no suggestion
 

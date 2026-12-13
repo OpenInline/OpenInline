@@ -162,6 +162,25 @@ async function diagnostics(test) {
   assert.equal(requests.length, beforeChecks);
 }
 
+async function migration(test) {
+  const models = { go: "smoke", python: "other" };
+  await test.change("languageModels", models);
+  await test.change("markdownModel", "writer");
+  const before = await cmd("openInline.diagnostics");
+  assert.match(before, /Deprecated setting: openInline.markdownModel/);
+  assert.match(before, /OpenInline: Migrate Deprecated Settings/);
+  assert.equal(config().inspect("markdownModel").globalValue, "writer");
+  await cmd("openInline.migrateDeprecatedSettings");
+  assert.equal(config().inspect("markdownModel").globalValue, undefined);
+  assert.deepEqual(
+    { ...config().inspect("languageModels").globalValue },
+    { ...models, markdown: "writer" },
+  );
+  const after = await cmd("openInline.diagnostics");
+  assert.doesNotMatch(after, /Deprecated setting/);
+  await cmd("workbench.action.closePanel");
+}
+
 async function dashboard(test) {
   const { change, metrics, until } = test;
   await test.open("sum.go");
@@ -180,4 +199,12 @@ async function dashboard(test) {
   await until(() => metrics()?.calls === 0 && metrics().accepted === 0, "metrics reset");
 }
 
-module.exports = { definitions, manualCompletion, warmUp, debounce, diagnostics, dashboard };
+module.exports = {
+  definitions,
+  manualCompletion,
+  warmUp,
+  debounce,
+  diagnostics,
+  migration,
+  dashboard,
+};

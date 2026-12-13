@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const manifest = require("../package.json");
+
 test("README installation, commands and settings match the extension manifest", () => {
   const readme = fs.readFileSync("README.md", "utf8");
   const id = manifest.publisher + "." + manifest.name;
@@ -20,28 +21,14 @@ test("README installation, commands and settings match the extension manifest", 
 test("documentation links resolve to local files and headings", () => {
   const repo = new URL(manifest.repository.url).pathname.replace(/\.git$/, "");
   const raw = "https://raw.githubusercontent.com" + repo + "/main/";
-  for (const file of [
-    "README.md",
-    "CHANGELOG.md",
-    "SECURITY.md",
-    "PRIVACY.md",
-    "CONTRIBUTING.md",
-    "RELEASING.md",
-    "benchmarks/README.md",
-    "benchmarks/preview-0.5/README.md",
-    "benchmarks/preview-0.6/README.md",
-    "benchmarks/go-fim/README.md",
-    "benchmarks/go-functional/README.md",
-    "benchmarks/go-functional/results.md",
-    "benchmarks/heldout/behavior/README.md",
-    "benchmarks/heldout/behavior/model-comparison.md",
-    "benchmarks/languages/README.md",
-    "benchmarks/markdown/README.md",
-    "benchmarks/markdown/round2.md",
-    "benchmarks/markdown/qwen7.md",
-    "benchmarks/markdown/switching.md",
-    "benchmarks/markdown/stopping.md",
-  ]) {
+  // MkDocs validates the site. These documents render directly on GitHub.
+  const files = [
+    ...fs.readdirSync("."),
+    ...fs
+      .readdirSync("benchmarks", { recursive: true })
+      .map((name) => path.join("benchmarks", name)),
+  ];
+  for (const file of files.filter((name) => name.endsWith(".md"))) {
     const source = fs.readFileSync(file, "utf8");
     const targets = [
       ...Array.from(source.matchAll(/\]\(([^)]+)\)/g), (m) => m[1]),

@@ -2,9 +2,18 @@ import * as vs from "vscode";
 import { readPower, type Power } from "./power";
 import { settings, type Settings, secretName, section, SettingError } from "./settings";
 import { failureStatus, type RequestResult, warmUp } from "./transport";
-import { modelFor, rulesFor, supportedRules } from "./languages";
+import { activeRoutes, modelFor, rulesFor, supportedRules } from "./languages";
 import { dashboardHtml } from "./dashboard";
 import { Metrics } from "./metrics";
+
+function modelLabel(model: string) {
+  // Keep both the family and the suffix that distinguishes variants.
+  const chars = Array.from(model);
+  const label =
+    chars.length > 36 ? chars.slice(0, 16).join("") + "…" + chars.slice(-19).join("") : model;
+  // VS Code interprets $(name) in status bar text as an icon.
+  return label.replaceAll("$(", "$\u200b(");
+}
 
 export class Runtime {
   stats = new Metrics();
@@ -17,6 +26,8 @@ export class Runtime {
     vs.StatusBarAlignment.Right,
     50,
   );
+  private modelBar?: vs.StatusBarItem;
+  private modelDetail = "";
   private panel?: vs.WebviewPanel;
   private refresh?: NodeJS.Timeout;
 
@@ -59,10 +70,10 @@ export class Runtime {
     if (!this.config) return "Invalid settings";
     if (!this.config.enabled) return "Disabled";
 
-    const rules = this.supportedEditor();
-    if (rules === "markdown" && !this.config.markdown) return "Markdown off";
-    if (rules !== "markdown" && !this.config.code) return "Code off";
-    if (!modelFor(this.config, rules)) return "Select model";
+    const language = this.supportedEditor();
+    if (language === "markdown" && !this.config.markdown) return "Markdown off";
+    if (language !== "markdown" && !this.config.code) return "Code off";
+    if (!modelFor(this.config, language)) return "Select model";
     if (this.paused) {
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
     }
@@ -73,8 +84,8 @@ export class Runtime {
   }
 
   private supportedEditor() {
-    const doc = vs.window.activeTextEditor?.document;
-    return doc && supportedRules(doc.languageId, this.config);
+    const language = vs.window.activeTextEditor?.document.languageId;
+    return language && supportedRules(language, this.config) ? language : undefined;
   }
 
   private render() {
@@ -92,7 +103,8 @@ export class Runtime {
       ? this.settingsIssue + " Click to run diagnostics."
       : "OpenInline — " +
         state +
-        ". Click for quick settings." +
+        this.modelDetail +
+        "\nClick for quick settings." +
         (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
 
     if (this.supportedEditor()) {
@@ -100,6 +112,28 @@ export class Runtime {
     } else {
       this.bar.hide();
     }
+  }
+
+  private updateModelIndicator(language?: string, model?: string) {
+    const id = model?.replace(/[\r\n\t]/g, " ");
+    this.modelDetail = id ? "\nModel for " + language + " · " + id : "";
+    if (!id || !this.config?.showModelInStatusBar) {
+      this.modelBar?.hide();
+      return;
+    }
+
+    if (!this.modelBar) {
+      this.modelBar = vs.window.createStatusBarItem(
+        "openInline.activeModel",
+        vs.StatusBarAlignment.Right,
+        49,
+      );
+      this.modelBar.name = "OpenInline Active Model";
+      this.modelBar.command = "openInline.quickSettings";
+    }
+    this.modelBar.text = "$(server) " + modelLabel(id);
+    this.modelBar.tooltip = "OpenInline" + this.modelDetail + "\nClick for quick settings.";
+    this.modelBar.show();
   }
 
   dashboard() {
@@ -202,8 +236,9 @@ export class Runtime {
       return;
     }
 
+    const active = new Set(activeRoutes(this.config).values());
     for (const model of this.warmed) {
-      if (model !== this.config.model && model !== this.config.markdownModel) {
+      if (!active.has(model)) {
         this.warmed.delete(model);
       }
     }
@@ -230,9 +265,11 @@ export class Runtime {
 
   focus(allowWarmUp = true) {
     const cfg = this.config;
-    const doc = vs.window.activeTextEditor?.document;
-    const rules = doc && rulesFor(doc.languageId, cfg);
-    const model = cfg && rules && modelFor(cfg, rules);
+    const language = vs.window.activeTextEditor?.document.languageId;
+    const model =
+      cfg?.enabled && language && rulesFor(language, cfg) ? modelFor(cfg, language) : undefined;
+
+    this.updateModelIndicator(language, model);
 
     if (this.warm && this.warm.model !== model) {
       this.warm.controller.abort();
@@ -295,6 +332,7 @@ export class Runtime {
     clearInterval(this.refresh);
     this.warm?.controller.abort();
     this.panel?.dispose();
+    this.modelBar?.dispose();
     this.bar.dispose();
   }
 }

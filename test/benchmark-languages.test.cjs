@@ -1,7 +1,14 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { records, checkRow, checkSiteRow } = require("./benchmark-data.cjs");
+const {
+  records,
+  checkRow,
+  checkSiteRow,
+  nearestRank,
+  markdownIds,
+  tableRows,
+} = require("./benchmark-data.cjs");
 
 test("optional language scores include every checked-in example once per model", () => {
   const base = "benchmarks/languages/";
@@ -46,18 +53,26 @@ test("Markdown benchmark tables match the recorded model and switching runs", ()
   const read = (name) => records("benchmarks/markdown/" + name + ".tsv");
 
   function timing(rows) {
-    const ms = rows.map((r) => Number(r.ms)).sort((a, b) => a - b);
-    const percentile = (p) => Math.round(ms[Math.ceil(ms.length * p) - 1]);
+    const latency = nearestRank(rows.map((r) => r.ms));
+    const percentile = (p) => Math.round(latency(p));
     return [percentile(0.5) + " ms", percentile(0.95) + " ms"];
   }
 
   const scores = read("qwen7");
+  // Peak footprint was recorded per server run in the original benchmark report.
+  const report = tableRows(fs.readFileSync("benchmarks/markdown/qwen7.md", "utf8"));
   assert.equal(scores.length, 360);
   for (const model of ["1.5B 8-bit", "7B 4-bit", "7B 8-bit"]) {
     const rows = scores.filter((r) => r.run === model.replace(" ", "-"));
-    assert.equal(new Set(rows.map((r) => r.id)).size, 120);
+    assert.equal(rows.length, markdownIds.length);
+    assert.deepEqual(new Set(rows.map((r) => r.id)), new Set(markdownIds), model);
+    assert.ok(rows.every((r) => ["exact", "alternate", "none", "reject"].includes(r.grade)));
+    const recorded = report.filter((row) => row[0].startsWith("[" + model + "]("));
+    assert.equal(recorded.length, 1, model);
+    const peak = recorded[0].at(-1);
+    assert.match(peak, /^\d+\.\d{2} GB$/);
     const usable = rows.filter((r) => ["exact", "alternate"].includes(r.grade)).length;
-    checkRow(page, [model, usable, ...timing(rows), /^\d+\.\d{2} GB$/]);
+    checkRow(page, [model, usable, ...timing(rows), peak]);
   }
   const trials = read("switching");
   assert.equal(trials.length, 344);

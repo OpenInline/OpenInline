@@ -14,7 +14,7 @@ Each column counts correct suggestions ready by that deadline on the same 107 Go
 | 7B 4-bit | 9 | 42 | 57 | 65 | 65 | 65 |
 | 7B 8-bit | 7 | 34 | 41 | 60 | 68 | 69 |
 
-At 250 ms, 1.5B delivered 12 more correct answers than 7B 4-bit. At 400 ms, 7B 4-bit delivered 11 more than 1.5B. These deadlines are measurement points. OpenInline’s request timeout stayed at three seconds.
+The 1.5B model led at 250 ms. By 300 ms, 7B 4-bit had pulled ahead. OpenInline’s request timeout stayed at three seconds throughout the comparison.
 
 ## What changed for Go?
 

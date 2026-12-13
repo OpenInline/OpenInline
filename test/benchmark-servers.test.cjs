@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { records, tableRows, checkRow, checkSiteRow } = require("./benchmark-data.cjs");
+const { records, tableRows, checkRow, checkSiteRow, nearestRank } = require("./benchmark-data.cjs");
 
 test("stock server comparisons agree with all 512 gaps and 144 follow-ups per run", () => {
   const memory = require("../benchmarks/heldout/server-memory.json");
@@ -13,11 +13,8 @@ test("stock server comparisons agree with all 512 gaps and 144 follow-ups per ru
   }
 
   function time(rows, key, fraction = 0.5) {
-    const times = rows
-      .map((r) => r[key])
-      .filter(Number.isFinite)
-      .sort((a, b) => a - b);
-    return times[Math.ceil(times.length * fraction) - 1].toFixed(1) + " ms";
+    const values = rows.map((r) => r[key]).filter(Number.isFinite);
+    return nearestRank(values)(fraction).toFixed(1) + " ms";
   }
   const samples = load("servers");
   const revisits = load("revisits");
@@ -104,11 +101,8 @@ test("public MLX benchmark tables agree with the matched Go cases", () => {
       assert.deepEqual(ids(rows), ids(samples));
       const count = (key) => rows.filter((row) => row[key]).length;
       const time = (p, key = "ms") => {
-        const values = rows
-          .map((row) => row[key])
-          .filter(Number.isFinite)
-          .sort((a, b) => a - b);
-        return values[Math.ceil(p * values.length) - 1].toFixed(1) + " ms";
+        const values = rows.map((row) => row[key]).filter(Number.isFinite);
+        return nearestRank(values)(p).toFixed(1) + " ms";
       };
       const cells = [label];
       if (suite === "heldout")

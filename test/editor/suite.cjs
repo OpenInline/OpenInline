@@ -9,9 +9,16 @@ const {
   warmUp,
   debounce,
   diagnostics,
+  migration,
   dashboard,
 } = require("./controls.cjs");
-const { go, markdown, additionalLanguages, toggleLanguages } = require("./languages.cjs");
+const {
+  go,
+  markdown,
+  additionalLanguages,
+  languageModels,
+  toggleLanguages,
+} = require("./languages.cjs");
 const { projectSchema, instructions } = require("./instructions.cjs");
 const typing = require("./typing.cjs");
 
@@ -20,7 +27,7 @@ exports.run = async () => {
   const endpoint = config().inspect("endpoint").globalValue;
   try {
     await config().update("endpoint", server.endpoint, vs.ConfigurationTarget.Global);
-    const { publisher, name } = require("../../package.json");
+    const { publisher, name, version } = require("../../package.json");
     const id = publisher + "." + name;
     const extension = vs.extensions.getExtension(id);
     assert.ok(extension, "Missing installed extension " + id);
@@ -28,6 +35,10 @@ exports.run = async () => {
     assert.ok(extension.isActive);
     assert.ok(extension.extensionPath.includes(id.toLowerCase() + "-"));
 
+    // Only an explicit replay against an older VSIX may skip newer features.
+    const replay =
+      process.env.OPENINLINE_EDITOR_BENCH === "1" && extension.packageJSON.version !== version;
+    if (!replay) assert.equal(extension.packageJSON.version, version);
     const run = (scenario, settings) => runScenario(extension, server, scenario, settings);
     const manual = { autoTrigger: false };
     await run(acceptTab);
@@ -38,6 +49,7 @@ exports.run = async () => {
     await run(warmUp, manual);
     await run(debounce, { debounceMs: 450 });
     await run(diagnostics, manual);
+    if (!replay) await run(migration, manual);
     await run(dashboard, manual);
 
     if (process.env.OPENINLINE_EDITOR_BENCH === "1") {
@@ -51,6 +63,19 @@ exports.run = async () => {
     await run(go, manual);
     await run(markdown, manual);
     await run(additionalLanguages, { ...manual, code: false, markdownModel: "writer" });
+    if (
+      !replay ||
+      extension.packageJSON.contributes.configuration.properties["openInline.languageModels"]
+    ) {
+      await run(languageModels, {
+        ...manual,
+        markdown: true,
+        markdownModel: "writer",
+        additionalLanguages: true,
+        genericLanguages: ["css"],
+        definitions: false,
+      });
+    }
     await run(toggleLanguages, {
       ...manual,
       additionalLanguages: true,
@@ -58,7 +83,7 @@ exports.run = async () => {
       maxTokens: 73,
     });
     const commands = extension.packageJSON.contributes.commands;
-    if (commands.some((c) => c.command === "openInline.completeWithInstructions")) {
+    if (!replay || commands.some((c) => c.command === "openInline.completeWithInstructions")) {
       await run(projectSchema, manual);
       await run(instructions, manual);
     }

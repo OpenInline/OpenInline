@@ -1,7 +1,15 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
-const { records, checkRow, passingVerdicts } = require("./benchmark-data.cjs");
+const {
+  records,
+  checkRow,
+  passingVerdicts,
+  gradedGoRows,
+  markdownIds,
+  nearestRank,
+  tableContaining,
+} = require("./benchmark-data.cjs");
 
 const directory = "benchmarks/preview-0.6/";
 const samples = records(directory + "callbacks.tsv");
@@ -9,16 +17,11 @@ const processes = records(directory + "processes.tsv");
 const editor = readFileSync("docs/performance/editor.md", "utf8");
 const comparison = readFileSync("docs/performance/extensions.md", "utf8");
 
-const frozen = require("../benchmarks/heldout/behavior/correctness-v1.json").map((row) => row.id);
-const markdown = ["cases", "passages", "holdout"].flatMap((name) =>
-  require("../benchmarks/markdown/" + name + ".json").map((row) => row.id),
-);
 const sum = (rows, key) => rows.reduce((total, row) => total + Number(row[key]), 0);
 
 function times(rows) {
-  const sorted = rows.map((row) => Number(row.callback_ms)).sort((a, b) => a - b);
-  assert.ok(sorted.every((n) => n > 0 && Number.isFinite(n)));
-  const percentile = (p) => Math.round(sorted[Math.ceil(sorted.length * p) - 1]);
+  const latency = nearestRank(rows.map((row) => row.callback_ms));
+  const percentile = (p) => Math.round(latency(p));
   return percentile(0.5) + " / " + percentile(0.95) + " ms";
 }
 
@@ -43,30 +46,12 @@ function select(suite, model, provider, version) {
     assert.match(row.offered, /^[01]$/);
   }
   if (suite !== "md") {
-    const verdicts = new Set([
-      ...passingVerdicts,
-      "testsFailed",
-      "regionTestsFailed",
-      "packageTestsFailed",
-      "invalidSyntax",
-      "buildFailed",
-      "noSuggestion",
-      "unverified",
-      "",
-    ]);
-    for (const row of rows) assert.ok(verdicts.has(row.verdict), row.verdict);
-    assert.deepEqual(
-      rows.map((row) => +row.gap),
-      Array.from({ length: 512 }, (_, i) => i),
-    );
-    assert.deepEqual(
-      rows.filter((row) => row.verdict).map((row) => +row.gap),
-      frozen,
-    );
+    const graded = gradedGoRows(rows);
+    assert.ok(graded.every((r) => r.verdict !== "requestError"));
   } else {
     assert.deepEqual(
       rows.map((row) => row.gap),
-      markdown,
+      markdownIds,
     );
     for (const row of rows)
       assert.match(row.verdict, /^(exact|usableAlternative|rejected|noSuggestion)$/);
@@ -113,6 +98,7 @@ test("0.6.0 editor comparisons use every gap and the correct process windows", (
 });
 
 test("the current four-provider table uses the same Go checks and timing boundary", () => {
+  const current = tableContaining(comparison, "OpenInline 0.6.0 preview");
   for (const [key, name, version] of [
     ["openinline", "OpenInline", "0.6.0"],
     ["twinny", "Twinny", "4.3.28"],
@@ -122,7 +108,7 @@ test("the current four-provider table uses the same Go checks and timing boundar
     const { rows, blocks } = select("comparison", "1.5B", key, version);
     const confirmed = rows.filter((row) => passingVerdicts.has(row.verdict));
     const label = name + " " + version + (key === "openinline" ? " preview" : "");
-    checkRow(comparison, [
+    checkRow(current, [
       label,
       confirmed.length,
       rows.filter((row) => row.verdict === "unverified").length,

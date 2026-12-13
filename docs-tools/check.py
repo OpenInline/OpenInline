@@ -39,10 +39,11 @@ def check_links(pages):
                         f"{url} links to missing anchor: {link}")
             count += 1
     # The README also ships in the Marketplace, where relative site links would break.
-    for source in ("README.md", "benchmarks/README.md"):
-        text = Path(source).read_text(encoding="utf-8")
+    for source in [Path("README.md"), *Path("benchmarks").rglob("*.md")]:
+        text = source.read_text(encoding="utf-8")
         urls = re.findall(re.escape(BASE) + r'[^)"\s]*', text)
-        require(urls, f"{source} has no documentation links")
+        if source in (Path("README.md"), Path("benchmarks/README.md")):
+            require(urls, f"{source} has no documentation links")
         for url in urls:
             page, _, fragment = url.partition("#")
             require(page in pages, f"{source} links to missing page: {url}")
@@ -63,6 +64,10 @@ def check_examples(pages):
         description = heading.parent.find_next_sibling("p")
         require(description and description.get_text() == properties[heading.text]["description"],
                 f"Rendered description differs from the manifest: {heading.text}")
+        if message := properties[heading.text].get("deprecationMessage"):
+            notice = description.find_next_sibling("p")
+            require(notice and notice.get_text() == "Deprecated. " + message,
+                    f"Missing deprecation notice for {heading.text}")
     commands = pages[BASE + "configuration/"].article.get_text()
     for command in data["commands"]:
         require(command["command"] in commands and command["title"] in commands,
@@ -84,6 +89,10 @@ def check_examples(pages):
             validator = bindings if isinstance(example, list) else schema
             if isinstance(example, dict) and example.keys() & {"go", "markdown"}:
                 validator = project
+            if validator is schema and isinstance(example, dict):
+                for key in example:
+                    require("deprecationMessage" not in properties.get(key, {}),
+                            f"{url} recommends deprecated setting {key}")
             for error in validator.iter_errors(example):
                 raise SystemExit(f"{url}: {error.message}")
             examples += 1

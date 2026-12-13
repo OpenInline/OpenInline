@@ -1,6 +1,9 @@
 import * as vs from "vscode";
 import { discoverModels } from "./discovery";
-import { quickSettings } from "./quickSettings";
+import { activeRoutes, modelFallback } from "./languages";
+import { migrateDeprecatedSettings } from "./migrations";
+import { ModelHistory } from "./modelHistory";
+import { pickModel, quickSettings } from "./quickSettings";
 import type { Runtime } from "./runtime";
 import {
   destination,
@@ -8,6 +11,7 @@ import {
   section,
   secretName,
   SettingError,
+  type Settings,
   settings,
   timeoutBounds,
 } from "./settings";
@@ -21,7 +25,10 @@ interface CommandActions {
   diagnostics: () => Promise<string>;
 }
 
-function update(key: string, value: string | boolean | number) {
+function update(
+  key: string,
+  value: string | boolean | number | Record<string, string> | undefined,
+) {
   return vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
 }
 
@@ -41,6 +48,8 @@ async function editTimeout() {
 
 export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActions) {
   const { runtime, stats, guide, cancelPending, diagnostics } = actions;
+  const history = new ModelHistory(ctx.globalState);
+  const activeLanguage = () => vs.window.activeTextEditor?.document.languageId;
   const command = (name: string, action: () => unknown) =>
     ctx.subscriptions.push(
       vs.commands.registerCommand(section + "." + name, async () => {
@@ -62,6 +71,7 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   );
   command("stats", stats);
   command("diagnostics", diagnostics);
+  command("migrateDeprecatedSettings", migrateDeprecatedSettings);
   command("completeWithInstructions", guide);
   command("toggle", () => update("enabled", !read<boolean>("enabled")));
 
@@ -73,13 +83,25 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
       return vs.commands.executeCommand("openInline.settings");
     }
 
-    const action = await quickSettings(cfg, async (key, value) => {
-      await update(key, value);
-      return settings();
-    });
+    const language = activeLanguage();
+    const action = await quickSettings(
+      cfg,
+      language,
+      async (key, value) => {
+        await update(key, value);
+        return settings();
+      },
+      history.previous(cfg, language),
+    );
 
     if (!action) return;
-    if (action === "model" || action === "markdownModel") return selectModel(action);
+    if (action === "switchToPreviousModel") {
+      if (activeLanguage() === language) await switchToPreviousModel();
+      return;
+    }
+    if (action === "model") return selectModel();
+    if (action === "markdownModel") return selectModel("markdown");
+    if (action === "languageModel" && language) return selectModel(language);
     if (action === "timeoutMs") return editTimeout();
     return vs.commands.executeCommand(section + "." + action);
   });
@@ -130,65 +152,102 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     return { ids: result.ids, isCurrent };
   }
 
-  async function selectModel(key: "model" | "markdownModel") {
+  async function selectModel(language?: string) {
     const result = await availableModels();
     if (!result?.isCurrent()) return;
     const { ids, isCurrent } = result;
-    const markdown = key === "markdownModel";
-    if (!ids.length && !markdown) {
+    if (!ids.length && !language) {
       void vs.window.showWarningMessage("No models reported by the server.");
       return;
     }
 
-    const selectedId = read<string>(key).trim();
-    const choices = ids.map((id) => ({
-      label: id,
-      id,
-      description: id === selectedId ? "Current" : "",
-    }));
-    if (markdown) {
-      choices.unshift({
-        label: "Use default model",
-        id: "",
-        description: read<string>("model").trim(),
-      });
-    }
-
-    const choice = await vs.window.showQuickPick(choices, {
-      title: markdown ? "Select a Markdown model" : "Select a completion model",
-    });
-    if (choice && isCurrent()) await update(key, choice.id);
+    const cfg = settings();
+    const available = new Set(ids);
+    const choice = await pickModel(cfg, language, available, history.recent(cfg, available));
+    if (choice === undefined || !isCurrent()) return;
+    await saveModel(cfg, language, choice);
   }
 
-  command("selectModel", () => selectModel("model"));
+  async function saveModel(cfg: Settings, language: string | undefined, id: string) {
+    if (!language) {
+      await update("model", id);
+    } else if (!id && !Object.hasOwn(cfg.languageModels, language)) {
+      // Only an explicit reset of a legacy selection clears the old setting.
+      if (language !== "markdown" || !cfg.markdownModel) return;
+      await update("markdownModel", undefined);
+    } else {
+      const models = { ...cfg.languageModels };
+      if (id) models[language] = id;
+      else delete models[language];
+      await update("languageModels", models);
+    }
+    const next = language && !id ? modelFallback(cfg, language).model : id;
+    await history.record(cfg, language, next);
+  }
+
+  async function switchToPreviousModel() {
+    const cfg = settings();
+    const language = activeLanguage();
+    const previous = history.previous(cfg, language);
+    if (!previous) {
+      void vs.window.showInformationMessage(
+        "No previous model. Choose another model in OpenInline Quick Settings first.",
+      );
+      return;
+    }
+
+    const result = await availableModels();
+    if (!result?.isCurrent() || language !== activeLanguage()) return;
+    if (!result.ids.includes(previous.from)) {
+      void vs.window.showWarningMessage(
+        "The previous model is no longer listed. Choose another in OpenInline Quick Settings.",
+      );
+      return;
+    }
+
+    // Restore inheritance when the fallback still points to the previous ID.
+    const target = previous.language;
+    const reset =
+      target && previous.inherited && modelFallback(cfg, target).model === previous.from;
+    await saveModel(cfg, target, reset ? "" : previous.from);
+    vs.window.setStatusBarMessage(
+      "OpenInline · " + (target ?? "Default") + " → " + previous.from,
+      3000,
+    );
+  }
+
+  command("switchToPreviousModel", switchToPreviousModel);
+  command("selectModel", () => selectModel());
   command("check", async () => {
     const result = await availableModels();
     if (!result?.isCurrent()) return;
 
     const { ids } = result;
-    const model = read<string>("model").trim();
-    const override = read<boolean>("markdown") && read<string>("markdownModel").trim();
-
-    if (override && !ids.includes(override)) {
-      void vs.window.showWarningMessage(
-        "Connected. The Markdown model is not listed. Check openInline.markdownModel.",
-      );
-    } else if (override && !read<boolean>("code")) {
-      void vs.window.showInformationMessage("OpenInline connected. The Markdown model is listed.");
-    } else if (override && !model) {
-      void vs.window.showInformationMessage(
-        "OpenInline connected. The Markdown model is listed. Select a model for code to enable code suggestions.",
-      );
-    } else if (!model || !ids.includes(model)) {
-      void vs.window.showWarningMessage(
-        "Connected. Run OpenInline: Select Model to choose a listed model.",
-      );
-    } else {
-      void vs.window.showInformationMessage(
-        override && override !== model
-          ? "OpenInline connected. Both configured models are listed."
-          : "OpenInline connected. The configured model is listed.",
-      );
+    const routes = activeRoutes(settings());
+    for (const [key, model] of routes) {
+      if (key !== "model" && !ids.includes(model)) {
+        void vs.window.showWarningMessage(
+          "Connected. A model is not listed. Check openInline." + key + ".",
+        );
+        return;
+      }
     }
+
+    const fallback = routes.get("model");
+    if (fallback !== undefined && (!fallback || !ids.includes(fallback))) {
+      void vs.window.showWarningMessage(
+        "Connected. Run OpenInline: Select Model to choose a listed default model.",
+      );
+      return;
+    }
+
+    const count = new Set(routes.values()).size;
+    const message =
+      [
+        "No languages are enabled.",
+        "The configured model is listed.",
+        "Both configured models are listed.",
+      ][count] ?? "All configured models are listed.";
+    void vs.window.showInformationMessage("OpenInline connected. " + message);
   });
 }

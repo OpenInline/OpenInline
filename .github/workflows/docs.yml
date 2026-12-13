@@ -10,7 +10,7 @@ on:
       - ".github/workflows/docs.yml"
       - "package.json"
       - "README.md"
-      - "benchmarks/README.md"
+      - "benchmarks/**/*.md"
       - "PRIVACY.md"
       - "SECURITY.md"
       - "CHANGELOG.md"

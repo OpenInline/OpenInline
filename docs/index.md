@@ -49,7 +49,7 @@ OpenInline uses a local model to suggest Go code as you type. It reads both side
 
 -   :material-tune-variant: **Control suggestions**
 
-    Start with Go, enable other languages or request completions only on demand.
+    Choose models by language, enable Markdown or request completions only on demand.
 
     [Configure VS Code :material-arrow-right:](configuration/index.md)
 

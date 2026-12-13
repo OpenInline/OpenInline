@@ -1,0 +1,362 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { host } = require("./host.cjs");
+const { load } = require("./load-module.cjs");
+
+test("model errors survive unrelated model activity and successful discovery", async (t) => {
+  const h = host();
+  Object.assign(h.global, {
+    model: "coder",
+    markdown: true,
+    markdownModel: "writer",
+    warmUpModel: false,
+  });
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const focus = (lang) => {
+    h.vs.window.activeTextEditor.document.languageId = lang;
+    rt.focus();
+  };
+  rt.start("coder")("HTTP 404");
+  assert.equal(rt.state, "HTTP 404");
+  rt.connection(true);
+  assert.equal(rt.state, "HTTP 404");
+  focus("markdown");
+  assert.equal(rt.state, "Enabled");
+  rt.start("writer")(true);
+  focus("go");
+  assert.equal(rt.state, "HTTP 404");
+  rt.start("coder")();
+  assert.equal(rt.state, "HTTP 404");
+  rt.start("coder")(true);
+  assert.equal(rt.state, "Enabled");
+});
+
+test("late warm-up results cannot overwrite a newer generation outcome", async (t) => {
+  const h = host();
+  Object.assign(h.global, { model: "coder", warmUpModel: true });
+  let finish;
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": {
+      warmUp: () =>
+        new Promise((resolve, reject) => {
+          finish = { resolve, reject };
+        }),
+      failureStatus: () => "Timed out",
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  rt.start("coder")("HTTP 404");
+  finish.resolve();
+  await tick();
+  assert.equal(rt.state, "HTTP 404");
+  rt.reload(true);
+  await tick();
+  rt.start("coder")(true);
+  finish.reject(Error());
+  await tick();
+  assert.equal(rt.state, "Enabled");
+});
+
+test("battery transitions block warm-up and invalidate active work, disabled checks do not poll", async (t) => {
+  const h = host();
+  let pending,
+    checks = 0,
+    warm = 0,
+    resets = 0;
+  Object.assign(h.global, { model: "test", warmUpModel: true, pauseOnBattery: true });
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./power": {
+      readPower: () => {
+        checks++;
+        return new Promise((resolve) => (pending = resolve));
+      },
+    },
+    "./transport": {
+      warmUp: async () => {
+        warm++;
+      },
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => resets++);
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((r) => setImmediate(r));
+  assert.ok(rt.paused);
+  pending("battery");
+  await tick();
+  assert.equal(rt.state, "Paused on battery");
+  assert.equal(warm, 0);
+  rt.reload();
+  pending("ac");
+  await tick();
+  assert.equal(rt.state, "Enabled");
+  assert.equal(warm, 1);
+  rt.focus();
+  assert.equal(warm, 1);
+  const end = rt.start("test");
+  assert.equal(rt.state, "Generating");
+  rt.reload();
+  pending("unknown");
+  await tick();
+  end(false);
+  assert.ok(rt.paused);
+  assert.ok(resets >= 5);
+  h.global.pauseOnBattery = false;
+  rt.reload();
+  await tick();
+  assert.equal(checks, 3);
+  assert.equal(warm, 2);
+  h.vs.workspace.isTrusted = false;
+  rt.reload(true);
+  await tick();
+  assert.equal(warm, 2);
+});
+
+test("warm-up follows the active editor and skips already warmed models", async (t) => {
+  const h = host(),
+    calls = [];
+  Object.assign(h.global, {
+    model: "coder",
+    markdown: true,
+    markdownModel: "writer",
+    warmUpModel: true,
+  });
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": {
+      warmUp: async (_, model) => {
+        calls.push(model);
+      },
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  const doc = h.vs.window.activeTextEditor.document;
+  for (const language of ["markdown", "go", "markdown"]) {
+    doc.languageId = language;
+    rt.focus();
+    await tick();
+  }
+  assert.deepEqual(calls, ["coder", "writer"]);
+  h.global.model = "";
+  rt.reload();
+  assert.equal(rt.state, "Enabled");
+  doc.languageId = "go";
+  rt.focus();
+  assert.equal(rt.state, "Select model");
+});
+
+function statusHost(t, overrides = {}) {
+  const h = host();
+  Object.assign(h.global, { model: "base", warmUpModel: false }, overrides);
+  const items = new Map();
+  h.vs.window.createStatusBarItem = (id) => {
+    const item = {
+      show() {
+        this.visible = true;
+      },
+      hide() {
+        this.visible = false;
+      },
+      dispose() {
+        this.disposed = true;
+      },
+    };
+    assert.ok(!items.has(id), "duplicate status item " + id);
+    items.set(id, item);
+    return item;
+  };
+  const calls = [];
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": { warmUp: async (_, model) => calls.push(model) },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  function focus(languageId) {
+    h.vs.window.activeTextEditor = languageId ? { document: { languageId } } : undefined;
+    rt.focus();
+  }
+  return { rt, calls, focus, bar: items.get("openInline"), items, global: h.global };
+}
+
+test("disabled editors keep quick settings available without warming either model", async (t) => {
+  const { rt, bar, focus, global, calls } = statusHost(t, {
+    model: "coder",
+    code: false,
+    markdown: false,
+    warmUpModel: true,
+  });
+  assert.equal(bar.command, "openInline.quickSettings");
+  assert.equal(rt.state, "Code off");
+  assert.ok(bar.visible);
+  focus("markdown");
+  assert.equal(rt.state, "Markdown off");
+  assert.ok(bar.visible);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, []);
+  global.markdown = true;
+  rt.reload();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["coder"]);
+});
+
+test("warm-up and errors follow exact IDs across languages with shared rules", async (t) => {
+  const h = host(),
+    calls = [];
+  Object.assign(h.global, {
+    warmUpModel: true,
+    additionalLanguages: true,
+    model: "base",
+    languageModels: { go: "q:go", typescriptreact: "q:tsx" },
+  });
+  const { Runtime } = load("runtime", {
+    vscode: h.vs,
+    "./settings": h.settings,
+    "./transport": {
+      warmUp: async (_, model) => {
+        calls.push(model);
+      },
+    },
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  await tick();
+  rt.start("q:tsx")("HTTP 404");
+  const doc = h.vs.window.activeTextEditor.document;
+  for (const lang of ["typescript", "typescriptreact", "go"]) {
+    doc.languageId = lang;
+    rt.focus();
+    await tick();
+    assert.equal(rt.state, lang === "typescriptreact" ? "HTTP 404" : "Enabled");
+  }
+  rt.reload();
+  await tick();
+  assert.deepEqual(calls, ["q:go", "base", "q:tsx"]);
+  h.global.languageModels.go = "q:new";
+  rt.reload();
+  await tick();
+  assert.equal(calls.at(-1), "q:new");
+});
+
+test("the performance panel renders session totals, refreshes and clears disabled metrics", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const h = host();
+  h.global.metrics = true;
+  h.vs.ViewColumn = { Beside: 2 };
+  const webview = {};
+  h.vs.window.createWebviewPanel = () => ({ webview, onDidDispose() {}, dispose() {} });
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+
+  rt.stats.cache = 2;
+  rt.dashboard();
+  assert.match(webview.html, /Cache hits<\/dt><dd>2</);
+  rt.stats.cache++;
+  t.mock.timers.tick(1000);
+  assert.match(webview.html, /Cache hits<\/dt><dd>3</);
+  h.global.metrics = false;
+  rt.reload();
+  assert.doesNotMatch(webview.html, /Cache hits/);
+  assert.match(webview.html, /openInline.metrics/);
+});
+
+test("the tooltip follows the active route without a second item by default", (t) => {
+  const { rt, focus, bar, items } = statusHost(t, {
+    additionalLanguages: true,
+    allowRemoteEndpoint: true,
+    languageModels: { go: "go-small", typescriptreact: "tsx-special" },
+  });
+  assert.equal(items.size, 1);
+  assert.match(bar.tooltip, /go-small/);
+  assert.match(bar.tooltip, /Remote HTTPS/);
+  const finish = rt.start("go-small");
+  assert.match(bar.tooltip, /Generating.*go-small/s);
+  focus("typescriptreact");
+  finish("HTTP 404");
+  assert.match(bar.tooltip, /tsx-special/);
+  assert.doesNotMatch(bar.tooltip, /go-small|404/);
+  focus("typescript");
+  assert.match(bar.tooltip, /base/);
+  assert.doesNotMatch(bar.tooltip, /tsx-special/);
+  assert.equal(items.size, 1);
+});
+
+test("the optional model item follows overrides, resets and disabled languages", (t) => {
+  const { rt, focus, bar, items, global } = statusHost(t, {
+    markdown: true,
+    markdownModel: "legacy-writer",
+    languageModels: { markdown: "new-writer" },
+  });
+  global.showModelInStatusBar = true;
+  rt.reload();
+  const indicator = items.get("openInline.activeModel");
+  assert.equal(indicator.command, "openInline.quickSettings");
+  assert.ok(indicator.visible);
+  assert.match(indicator.text, /base/);
+  focus("markdown");
+  assert.match(indicator.text, /new-writer/);
+  global.languageModels = {};
+  rt.reload();
+  assert.match(indicator.text, /legacy-writer/);
+  global.markdown = false;
+  rt.reload();
+  assert.ok(!indicator.visible);
+  assert.ok(bar.visible);
+  assert.doesNotMatch(bar.tooltip, /writer/);
+  focus("plaintext");
+  assert.ok(!indicator.visible && !bar.visible);
+  focus("go");
+  assert.ok(indicator.visible);
+  focus(undefined);
+  assert.ok(!indicator.visible && !bar.visible);
+
+  focus("go");
+  global.showModelInStatusBar = false;
+  rt.reload();
+  assert.ok(!indicator.visible);
+  assert.match(bar.tooltip, /base/);
+  global.showModelInStatusBar = true;
+  rt.reload();
+  assert.ok(indicator.visible);
+  t.after(() => assert.ok(indicator.disposed));
+});
+
+test("model display keeps full IDs in tooltips and clears stale choices on settings errors", (t) => {
+  const name = "team/$(warning)-code-" + "a".repeat(48) + "-7B-Q8";
+  const { rt, items, global, bar } = statusHost(t, { model: name, showModelInStatusBar: true });
+  const indicator = items.get("openInline.activeModel");
+  assert.ok(bar.tooltip.includes(name) && indicator.tooltip.includes(name));
+  assert.match(indicator.text, /team.*….*-7B-Q8$/);
+  assert.ok(!indicator.text.includes("$(warning)"));
+  global.enabled = false;
+  rt.reload();
+  assert.ok(!indicator.visible && !bar.tooltip.includes(name));
+  global.enabled = true;
+  global.model = "";
+  rt.reload();
+  assert.ok(!indicator.visible);
+  assert.match(bar.tooltip, /Select model/);
+  global.model = "other";
+  rt.reload();
+  assert.ok(indicator.visible);
+  global.showModelInStatusBar = "yes";
+  rt.reload();
+  assert.ok(!indicator.visible);
+  assert.equal(bar.command, "openInline.diagnostics");
+  assert.doesNotMatch(bar.tooltip, /other/);
+});

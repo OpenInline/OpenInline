@@ -35,6 +35,8 @@ def reference(properties):
         yield f"## `{name}`"
         # Render manifest examples literally. Markdown treats **/generated/** as bold.
         yield re.sub(r"\*\*/\S+?/\*\*|\{\{\w+\}\}", r"`\g<0>`", spec["description"])
+        if message := spec.get("deprecationMessage"):
+            yield f"**Deprecated.** {message}"
         kind = spec["type"]
         if kind == "array":
             kind += " of " + spec["items"]["type"] + "s"

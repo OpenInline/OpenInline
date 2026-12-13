@@ -49,9 +49,13 @@ function legacy(extension) {
 
 async function go(test) {
   const sample = samples(test);
-  const { change, extension } = test;
+  const { change, extension, requests } = test;
   if (extension.packageJSON.version !== "0.1.0") {
     await sample("length.go", "go", goSamples["length.go"], "items)\n}", "items");
+    assert.equal(
+      requests.at(-1).prompt,
+      "<|fim_prefix|>package demo\nfunc F(items []int) int {\n\treturn len(<|fim_suffix|>)\n}\n\n<|fim_middle|>",
+    );
     await sample(
       "block.go",
       "go",
@@ -168,6 +172,29 @@ async function additionalLanguages(test) {
   await sample("skip.py", "python", "x = |", "1");
 }
 
+async function languageModels(test) {
+  const sample = samples(test);
+  const { change, requests } = test;
+  const routes = { go: "local:go", markdown: "local:md", typescriptreact: "tsx", css: "styles" };
+  await change("languageModels", routes);
+  await sample("after.go", "go", goSamples["after.go"], " b", " b");
+  assert.equal(requests.at(-1).model, "local:go");
+  await sample("route.md", "markdown", "Read the |", "guide.", "guide.");
+  assert.equal(requests.at(-1).model, "local:md");
+  assert.equal(requests.at(-1).max_tokens, 24);
+  await sample("route.tsx", "typescriptreact", "const x = user.|;", "key", "key");
+  assert.equal(requests.at(-1).model, "tsx");
+  await sample("route.ts", "typescript", "const x = user.|;", "key", "key");
+  assert.equal(requests.at(-1).model, "smoke");
+  await sample("route.css", "css", "a { color: |; }", "red", "red");
+  assert.equal(requests.at(-1).model, "styles");
+  await change("languageModels", {});
+  await sample("after.go", "go", goSamples["after.go"], " c", " c");
+  assert.equal(requests.at(-1).model, "smoke");
+  await sample("restored.md", "markdown", "Save the |", "draft.", "draft.");
+  assert.equal(requests.at(-1).model, "writer");
+}
+
 async function toggleLanguages(test) {
   const sample = samples(test);
   const { change, mock, requests, until } = test;
@@ -190,4 +217,4 @@ async function toggleLanguages(test) {
   assert.equal(requests.at(-1).model, "smoke");
 }
 
-module.exports = { go, markdown, additionalLanguages, toggleLanguages };
+module.exports = { go, markdown, additionalLanguages, languageModels, toggleLanguages };

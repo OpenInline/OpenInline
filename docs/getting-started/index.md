@@ -26,7 +26,7 @@ Open a trusted folder. Use ++ctrl+shift+p++ (macOS ++cmd+shift+p++) to open the 
 
 1. Run **OpenInline: Open Settings**. In **User** settings, set the endpoint from your server guide. Include `/v1` and leave off `/completions`.
 2. If your server requires a key, run **OpenInline: Set or Clear API Key** for this address.
-3. Run **OpenInline: Select Model**. Pick the ID for your code model. Use the `qwen` template for both examples.
+3. Run **OpenInline: Select Model**. Choose your default model. You can [override it by language](../configuration/index.md#choose-a-model-by-language) later. Use the `qwen` template for both examples.
 4. Run **OpenInline: Check Connection**. A listed model confirms discovery works. The next step tests generation.
 
 If your server has no `/models` route, skip model selection and the connection check. Enter the exact ID in `openInline.model` instead.

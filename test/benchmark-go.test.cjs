@@ -1,7 +1,16 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { records, checkRow, checkSiteRow, passingVerdicts } = require("./benchmark-data.cjs");
+const {
+  records,
+  checkRow,
+  checkSiteRow,
+  passingVerdicts,
+  inconclusive,
+  gradedGoRows,
+  nearestRank,
+  tableContaining,
+} = require("./benchmark-data.cjs");
 
 test("Go workload summaries match all recorded samples", () => {
   for (const file of ["heldout.json", "go-editor.json", "go-typing.json"]) {
@@ -94,8 +103,8 @@ test("base model results use the same Go gaps, typing sequences and build target
       const builds = (list) => list.filter((r) => r.build);
       assert.deepEqual(ids(builds(samples)), ids(builds(previous)));
       for (const r of builds(samples)) assert.match(r.build, /^(pass|fail|missing)$/);
-      const times = samples.map((r) => r.ms).sort((a, b) => a - b);
-      const time = (p) => times[Math.ceil(times.length * p) - 1].toFixed(1) + " ms";
+      const latency = nearestRank(samples.map((r) => r.ms));
+      const time = (p) => latency(p).toFixed(1) + " ms";
       const fraction = (key) => samples.filter((r) => r[key]).length + "/" + samples.length;
       const hits = samples.filter((r) => r.matched && r.ms <= 250).length;
       const built = samples.filter((r) => r.build === "pass").length + "/" + builds(samples).length;
@@ -112,48 +121,19 @@ test("base model results use the same Go gaps, typing sequences and build target
 
 test("published correctness and speed use the frozen gaps and all 512 timings", () => {
   const dir = "benchmarks/heldout/behavior/";
-  const ids = require("../benchmarks/heldout/behavior/correctness-v1.json").map((r) => r.id);
   const report = fs.readFileSync(dir + "model-comparison.md", "utf8");
   const groups = new Map();
   for (const row of records(dir + "model-comparison.tsv")) {
     if (!groups.has(row.model)) groups.set(row.model, []);
-    groups.get(row.model).push({
-      id: Number(row.gap),
-      ms: Number(row.completion_ms),
-      verdict: row.v1_verdict,
-    });
+    groups.get(row.model).push(row);
   }
   assert.equal(groups.size, 8);
-  const inconclusive = new Set(["unverified", "requestError"]);
-  const miss = new Set([
-    "testsFailed",
-    "regionTestsFailed",
-    "packageTestsFailed",
-    "buildFailed",
-    "invalidSyntax",
-    "noSuggestion",
-  ]);
   for (const [model, rows] of groups) {
-    assert.deepEqual(
-      rows.map((r) => r.id),
-      Array.from({ length: 512 }, (_, i) => i),
-    );
-    const graded = rows.filter((r) => r.verdict);
-    assert.deepEqual(
-      graded.map((r) => r.id),
-      ids,
-    );
-    for (const { verdict } of graded)
-      assert.ok(
-        passingVerdicts.has(verdict) || miss.has(verdict) || inconclusive.has(verdict),
-        verdict,
-      );
-    assert.ok(rows.every((r) => Number.isFinite(r.ms) && r.ms > 0));
-    const correct = graded.filter((r) => passingVerdicts.has(r.verdict));
-    const unknown = graded.filter((r) => inconclusive.has(r.verdict)).length;
-    const fast = correct.filter((r) => r.ms <= 250).length;
-    const times = rows.map((r) => r.ms).sort((a, b) => a - b);
-    const latency = (p) => times[Math.ceil(times.length * p) - 1];
+    const graded = gradedGoRows(rows, "v1_verdict");
+    const correct = graded.filter((r) => passingVerdicts.has(r.v1_verdict));
+    const unknown = graded.filter((r) => inconclusive.has(r.v1_verdict)).length;
+    const fast = correct.filter((r) => Number(r.completion_ms) <= 250).length;
+    const latency = nearestRank(rows.map((r) => r.completion_ms));
     const pair = latency(0.5).toFixed(1) + " / " + latency(0.95).toFixed(1);
     const counts = [model, correct.length, unknown, fast];
     // The full report also lists first-token time, offers, errors and peak memory.
@@ -165,8 +145,10 @@ test("published correctness and speed use the frozen gaps and all 512 timings", 
 test("editor comparison reports the same frozen gaps for all four providers", () => {
   const dir = "benchmarks/heldout/editor/";
   const totals = JSON.parse(fs.readFileSync(dir + "summary.json", "utf8"));
-  const page = fs.readFileSync("docs/performance/extensions.md", "utf8");
-  const ids = require("../benchmarks/heldout/behavior/correctness-v1.json").map((r) => r.id);
+  const page = tableContaining(
+    fs.readFileSync("docs/performance/extensions.md", "utf8"),
+    "OpenInline 0.4.0 preview",
+  );
   const data = records(dir + "per-gap.tsv");
   const names = {
     openinline: "OpenInline",
@@ -177,20 +159,13 @@ test("editor comparison reports the same frozen gaps for all four providers", ()
   assert.equal(data.length, 4 * 512);
   for (const [id, label] of Object.entries(names)) {
     const rows = data.filter((r) => r.provider === id);
-    assert.deepEqual(
-      rows.map((r) => +r.gap),
-      Array.from({ length: 512 }, (_, i) => i),
-    );
-    assert.deepEqual(
-      rows.filter((r) => r.v1_verdict).map((r) => +r.gap),
-      ids,
-    );
-    const confirmed = rows.filter((r) => passingVerdicts.has(r.v1_verdict));
-    const unknown = rows.filter((r) => r.v1_verdict === "unverified").length;
+    const graded = gradedGoRows(rows, "v1_verdict");
+    const confirmed = graded.filter((r) => passingVerdicts.has(r.v1_verdict));
+    const unknown = graded.filter((r) => inconclusive.has(r.v1_verdict)).length;
     const offers = rows.filter(
       (r) => r.gap_insertion === "1" || r.changed_surrounding_text === "1",
     ).length;
-    const timings = rows.map((r) => +r.callback_ms).sort((a, b) => a - b);
+    const latency = nearestRank(rows.map((r) => r.callback_ms));
     const t = totals[id];
     assert.equal(
       rows.reduce((n, r) => n + Number(r.completion_requests), 0),
@@ -202,38 +177,29 @@ test("editor comparison reports the same frozen gaps for all four providers", ()
       unknown,
       confirmed.filter((r) => +r.callback_ms <= 250).length,
       offers,
-      Math.round(timings[255]) + " / " + Math.round(timings[486]) + " ms",
+      Math.round(latency(0.5)) + " / " + Math.round(latency(0.95)) + " ms",
     ];
     checkRow(page, row);
   }
 });
 
-function goFimStats(rows, gaps) {
-  assert.deepEqual(
-    rows.map((r) => Number(r.gap)),
-    Array.from({ length: 512 }, (_, i) => i),
-  );
-  const graded = rows.filter((r) => r.verdict);
-  assert.deepEqual(
-    graded.map((r) => Number(r.gap)),
-    gaps.map((g) => g.id),
-  );
-  const times = rows.map((r) => Number(r.completion_ms)).sort((a, b) => a - b);
-  assert.ok(times.every((ms) => Number.isFinite(ms) && ms > 0));
+function goFimStats(rows, hasStability) {
+  const graded = gradedGoRows(rows);
+  const latency = nearestRank(rows.map((r) => r.completion_ms));
   const correct = graded.filter((r) => passingVerdicts.has(r.verdict));
-  const unknown = graded.filter((r) => ["unverified", "requestError"].includes(r.verdict));
+  const unknown = graded.filter((r) => inconclusive.has(r.verdict));
   const deadlines = [];
   for (const r of graded) {
     const trials = [r.completion_ms, r.repeat2_ms, r.repeat3_ms].map(Number);
     assert.ok(trials.every((ms) => Number.isFinite(ms) && ms > 0));
     // All 1.5B repetitions matched. The 7B run also records stability per gap.
-    if (r.stable !== undefined) assert.ok(["0", "1"].includes(r.stable));
+    if (hasStability) assert.ok(["0", "1"].includes(r.stable));
     if (r.stable !== "0" && passingVerdicts.has(r.verdict)) {
       deadlines.push(trials.sort((a, b) => a - b)[1]);
     }
   }
   const percentile = (p) => {
-    const ms = times[Math.ceil(times.length * p) - 1];
+    const ms = latency(p);
     return (Math.round(ms * 10) / 10).toFixed(1) + " ms";
   };
 
@@ -247,12 +213,16 @@ function goFimStats(rows, gaps) {
 }
 
 test("Go FIM tables use all 512 latencies and stable three-run passes by deadline", () => {
-  const page = fs.readFileSync("docs/performance/go-fim.md", "utf8");
+  // Accept either precision notation while keeping model size and variant exact.
+  const page = fs
+    .readFileSync("docs/performance/go-fim.md", "utf8")
+    .replace(/^(\|\s*[^|\n]+) Q([48])\b/gm, "$1 $2-bit");
   const readme = fs.readFileSync("README.md", "utf8");
   const guide = fs.readFileSync("docs/providers/index.md", "utf8");
-  const gaps = require("../benchmarks/heldout/behavior/correctness-v1.json");
+  const reference = tableContaining(page, "Reference comparison");
   const suites = [
     {
+      table: tableContaining(page, "Public 1.5B checkpoint"),
       suffix: "",
       labels: {
         community: "1.5B community 8-bit",
@@ -264,6 +234,7 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
       fused: { fused: "1.5B 8-bit" },
     },
     {
+      table: tableContaining(page, "7B model"),
       suffix: "-7b",
       labels: {
         public4: "7B community 4-bit",
@@ -279,18 +250,21 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
       fused: { fused4: "7B 4-bit", fused8: "7B 8-bit" },
     },
   ];
-  for (const { suffix, labels, fused } of suites) {
+  for (const { table, suffix, labels, fused } of suites) {
     const checks = require(`../benchmarks/go-fim/checks${suffix}.json`);
     const results = records(`benchmarks/go-fim/go${suffix}.tsv`);
     assert.equal(results.length, Object.keys(labels).length * 512);
     for (const [id, label] of Object.entries(labels)) {
       const rows = results.filter((r) => r.model === id);
-      const { median, p95, passed, unknown, by } = goFimStats(rows, gaps);
+      const { median, p95, passed, unknown, by } = goFimStats(rows, suffix === "-7b");
       const check = checks[id];
       const peak = (check.peakGB ?? check.peakBytes / 1e9).toFixed(2) + " GB";
       const cells = [label, median, p95, passed, by(250), unknown];
-      if (suffix === "-7b" && !id.startsWith("ref")) cells.push(peak);
-      checkRow(page, cells);
+      const isReference = id.startsWith("ref");
+      if (suffix === "-7b" && !isReference) cells.push(peak);
+      checkRow(isReference ? reference : table, cells);
+      // The 1.5B fused result is also the common baseline in the reference table.
+      if (id === "fused") checkRow(reference, cells);
       checkRow(page, [label, check.projectExact, check.humanEvalPassed]);
 
       const short = fused[id];
