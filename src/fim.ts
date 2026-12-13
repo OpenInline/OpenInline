@@ -214,6 +214,19 @@ function topLevelEnd(left: string, text: string) {
   }
 }
 
+// Scan the fixed prefix once per stream. A closed struct tag or a backtick
+// inside a comment says nothing about whether the cursor is in a raw string.
+function inGoMultilineToken(left: string) {
+  if (!left.includes("`") && !left.includes("/*")) return false;
+  for (const match of left.matchAll(tokens)) {
+    const token = match[0];
+    if (match.index + token.length !== left.length) continue;
+    if (token.startsWith("`")) return token.length === 1 || !token.endsWith("`");
+    if (token.startsWith("/*")) return token.length < 4 || !token.endsWith("*/");
+  }
+  return false;
+}
+
 // In the middle of an expression, favor one complete line. A fresh line,
 // an open construct or an empty suffix can legitimately need several lines.
 function completeLine(left: string, first: string) {
@@ -221,13 +234,7 @@ function completeLine(left: string, first: string) {
   if (!prefix.trim() || !first.trim()) return false;
   const line = (prefix + first).trimEnd();
   if (/[,({[.:=;&|+*\-\/%^<>!]$/.test(line)) return false;
-  if (
-    left.includes("\x60") ||
-    first.includes("\x60") ||
-    line.includes("/*") ||
-    left.lastIndexOf("/*") > left.lastIndexOf("*/")
-  )
-    return false;
+  if (first.includes("`") || line.includes("/*")) return false;
   if (/^\s*(?:if|else|for|switch|select|func|case|type|const|var)\b/.test(line)) return false;
   return balance(line, "(", ")") <= 0 && balance(line, "[", "]") <= 0 && braceDepth(line) <= 0;
 }
@@ -293,11 +300,19 @@ function endsBeforeTail(first: string, left: string, tail: string) {
   );
 }
 
-export function codeContext(gap: Gap) {
+export function codeContext(gap: Gap, go = true) {
   const right = gap.right.replace(/\r\n?/g, "\n");
   const tail = right.split("\n", 1)[0]!;
   const next = right.match(/^(?:[ \t]*\n)+([^\n]+)/)?.[1]?.trimEnd();
-  return { right, tail, next, indent: indentation(gap.left), adjacent: adjacentContext(gap) };
+  const inMultiline = go ? inGoMultilineToken(gap.left) : gap.left.includes("`");
+  return {
+    right,
+    tail,
+    next,
+    indent: indentation(gap.left),
+    adjacent: adjacentContext(gap),
+    inMultiline,
+  };
 }
 
 export function processGo(
@@ -306,13 +321,17 @@ export function processGo(
   mode: Multiline = "auto",
   context = codeContext(gap),
 ) {
-  const { right, tail, next, indent, adjacent } = context;
+  const { right, tail, next, indent, adjacent, inMultiline } = context;
   let { text, reason } = boundedOutput(raw);
   text = text.replace(/\r\n?/g, "\n");
   const newline = text.indexOf("\n");
   if (mode === "adaptive") {
     mode =
-      newline >= 0 && !tail.trim() && right.trim() && completeLine(gap.left, text.slice(0, newline))
+      newline >= 0 &&
+      !inMultiline &&
+      !tail.trim() &&
+      right.trim() &&
+      completeLine(gap.left, text.slice(0, newline))
         ? "singleLine"
         : "auto";
   }
@@ -357,7 +376,8 @@ export function processGo(
     const body = text.replace(/^(?:[ \t]*\n)+/, "");
     const first = body.split("\n", 1)[0]!;
     if (code.length > 2 && first.trim()) {
-      const line = body === text ? adjacent.before + restoreSpacing(gap, first) : first;
+      const line =
+        body === text ? adjacent.before + restoreSpacing(gap, first, inMultiline) : first;
       if (line.trim() === code) {
         const match = goSuffixMatch(code + body.slice(first.length), right);
         if (match)
@@ -386,7 +406,7 @@ export function processGo(
   if (overlap) text = text.slice(0, -overlap).trimEnd();
   return guardAdjacent(
     adjacent,
-    { text: restoreSpacing(gap, text), stop: !!reason, reason },
+    { text: restoreSpacing(gap, text, inMultiline), stop: !!reason, reason },
     "code",
   );
 }
@@ -399,10 +419,10 @@ export function boundary(gap: Gap, raw: string, mode?: Multiline) {
   return processGo(gap, raw, mode).stop;
 }
 
-export function restoreSpacing(gap: Gap, text: string) {
+export function restoreSpacing(gap: Gap, text: string, inMultiline = inGoMultilineToken(gap.left)) {
   // Some text-completion servers strip the first space. Restore only a
   // missing separator before a word in a simple expression.
-  if (/^[\p{L}\p{N}_]/u.test(text) && !gap.left.includes("\x60")) {
+  if (!inMultiline && /^[\p{L}\p{N}_]/u.test(text)) {
     const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
     if (
       !/["'\x60]|\/\/|\/\*/.test(line) &&

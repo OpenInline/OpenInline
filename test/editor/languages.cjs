@@ -68,6 +68,9 @@ async function go(test) {
   if (!legacy(extension)) {
     await change("multiline", "adaptive");
     await sample("adaptive.go", "go", goSamples["adaptive.go"], "s)\n\textra()", "s)");
+    if (extension.packageJSON.version === require("../../package.json").version) {
+      await sample("tagged.go", "go", goSamples["tagged.go"], "b\n\textra()", " b");
+    }
     await change("multiline", "auto");
   }
   await sample("repeat.go", "go", goSamples["repeat.go"], "drawFrame()\n}", null);
