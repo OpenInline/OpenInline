@@ -221,6 +221,7 @@ For code, choose `singleLine` to stop at the first line break. Choose `multiline
 | JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
 | Python | `.py`, `.pyi`, `.pyw` | Current file |
 | Java | `.java` | Current file |
+| Rust (explicit opt-in) | `.rs` outside `target` directories | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
 Set `openInline.additionalLanguages` to `true` to enable the [additional programming languages](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
@@ -232,7 +233,9 @@ Set `openInline.additionalLanguages` to `true` to enable the [additional program
 }
 ```
 
-**Run Diagnostics** flags built-in IDs in `openInline.genericLanguages`. You can remove those entries without changing which languages are enabled. The check leaves your settings untouched.
+Keep `rust` in the list to enable Rust. OpenInline uses Rust-specific rules to keep indentation, stop after a completed `match` or `loop`, and avoid repeating `)?` after the cursor. Ruby uses generic rules in this example.
+
+**Run Diagnostics** flags redundant entries such as `python` in `openInline.genericLanguages`. Removing those entries preserves language support. The check leaves your settings untouched.
 
 A file’s language mode must match its type. JSX and TSX use `javascriptreact` and `typescriptreact`. Generic mode rejects extensionless files and the extensions `.go`, `.env`, `.pem`, `.key`, `.p12` and `.pfx`. Review [file exclusions](../PRIVACY.md#which-files-can-contribute-code) before broadening coverage.
 

@@ -177,7 +177,7 @@ test("model selection uses the exact editor ID before sharing language rules", (
       planRequest(cfg, "go", undefined, { instruction: "Use a guard" }).options.model,
       "q:go",
     );
-    assert.equal(planRequest(cfg, "rust").rules, "generic");
+    assert.equal(planRequest(cfg, "rust").rules, "rust");
     assert.equal(planRequest(cfg, "typescriptreact").rules, "typescript");
     assert.equal(planRequest({ ...cfg, code: false }, "go"), undefined);
     assert.equal(planRequest({ ...cfg, markdown: false }, "markdown"), undefined);

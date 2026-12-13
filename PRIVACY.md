@@ -27,7 +27,7 @@ Suggestions require a saved file in a trusted workspace folder. Only `.go` files
 
 With `openInline.definitions` enabled, OpenInline queries installed Go language providers and may include code from up to two other files in the same workspace folder. A visible sibling file can supply a declaration when lookup fails. Files up to 2048 bytes may be sent whole. Excerpts from larger files are limited to 3072 bytes each. Disable this setting to send only current-file context.
 
-For source files, OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
+For source files, OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Rust requires an explicit `rust` entry in `openInline.genericLanguages` and skips `target` directories. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
 
 The project guidance file is the only hidden file read for guided prompts. It must be a regular UTF-8 JSON file of at most 8 KiB. OpenInline skips symbolic links, hard links and files covered by the same exclusion patterns.
 

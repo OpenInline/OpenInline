@@ -53,7 +53,7 @@ Open a trusted folder in VS Code and use the Command Palette.
 2. **Choose a default model.** Run **OpenInline: Quick Settings** and select **Default model**. Pick your model, then run **OpenInline: Check Connection**.
 3. **Try a suggestion.** Go is enabled by default. Start typing in a saved Go file or [try this short example](https://docs.openinline.dev/getting-started/#4-fill-a-gap). Press **Tab** to accept.
 
-**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in User Settings for Python, Java, JavaScript and TypeScript. To use a different model for Go, open a Go file and choose **Model for go** in Quick Settings. Other languages keep the default.
+**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in User Settings for Python, Java, JavaScript and TypeScript. For Rust, also add `rust` to **Generic Languages**. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
 [Setup walkthrough](https://docs.openinline.dev/getting-started/) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
 

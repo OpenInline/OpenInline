@@ -195,7 +195,7 @@
           "uniqueItems": true,
           "default": [],
           "scope": "machine",
-          "description": "VS Code language IDs without built-in rules, such as rust or ruby. Requires Additional Languages. Use the separate Markdown switch for Markdown files. Each listed language can send current-file code to your configured server."
+          "description": "Additional VS Code language IDs. Include rust for Rust-specific suggestions in .rs files. Other extra IDs use generic rules. Requires Additional Languages. Each enabled language can send current-file code to your server. Use the separate Markdown switch for Markdown files."
         },
         "openInline.endpoint": {
           "type": "string",

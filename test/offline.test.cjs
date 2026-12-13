@@ -63,12 +63,13 @@ test("the context pilot retains declarations and new statements", () => {
     assert.equal(contextFor({ left }), "compact");
 });
 
-test("generic Rust preserves complete reference and alternative insertions", () => {
+test("generic and Rust rules preserve complete reference and alternative insertions", () => {
   const cases = require("../benchmarks/preview-0.8/rust.json");
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
   for (const row of cases) {
     for (const text of [row.answer, row.alternative]) {
       assert.equal(processParts("generic", row.source, [...text]), text, row.id);
+      assert.equal(processParts("rust", row.source, [...text]), text, row.id);
     }
   }
 });

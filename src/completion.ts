@@ -165,6 +165,22 @@ export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker
   };
 }
 
+// In Rust, the editor may already contain the propagation operator after
+// a closing delimiter. Strip it only when the closer belongs to the editor.
+function rustOverlap(text: string, tail: string, left: string) {
+  const copied = /^([)\]]+)\?/.exec(tail);
+  if (!copied) return tailOverlap(text, tail, left);
+
+  const closers = copied[1]!;
+  const semicolon = tail[copied[0].length] === ";" && text.endsWith(";") ? 1 : 0;
+  const end = text.length - semicolon;
+  const operator = text[end - 1] === "?" ? 1 : 0;
+  const count = tailOverlap(text.slice(0, end - operator), closers, left);
+  if (count === closers.length) return count + operator + semicolon;
+  if (tail.length > copied[0].length + semicolon && text.endsWith(tail)) return tail.length;
+  return operator ? semicolon : count + semicolon;
+}
+
 function processCode(
   gap: Gap,
   raw: string,
@@ -180,6 +196,22 @@ function processCode(
   const { tail, next, adjacent } = context;
   const { before } = adjacent;
   const blank = !before.trim();
+
+  // Some Rust models begin an inline function body with a newline. Wait
+  // for the expression instead of treating that first delta as a line stop.
+  if (rules === "rust" && mode === "auto" && /\{\s*$/.test(before) && /^\s*}/.test(tail)) {
+    text = text.trimStart();
+    // A binding or a block header alone would leave the body unfinished.
+    // Count the opening brace already in the editor and keep nested braces.
+    if (/^(?:let|if|match|loop|while|for)\b/.test(text)) {
+      const end = blockEnd("{" + text);
+      if (end !== undefined) {
+        return { text: text.slice(0, end - 2).trimEnd(), stop: true, reason: "block" as const };
+      }
+      mode = "multiline";
+    }
+  }
+
   const firstBreak = text.indexOf("\n");
   if (firstBreak >= 0 && (mode === "singleLine" || (mode === "auto" && !blank && tail.trim()))) {
     text = text.slice(0, firstBreak);
@@ -217,6 +249,16 @@ function processCode(
   if (next && (next.trim().length > 1 || indent(next).length < indent(before).length)) {
     for (let index = 1; index < lines.length; index++) {
       if (lines[index]!.trimEnd() !== next) continue;
+      // An unindented Rust match arm can close at the same column as the
+      // surrounding function. Keep the brace that closes generated code.
+      if (rules === "rust" && next.trim() === "}") {
+        const throughBrace = lines
+          .slice(0, index + 1)
+          .join("\n")
+          .trimEnd();
+        if (!tailOverlap(throughBrace, "}", gap.left)) continue;
+      }
+
       const match = suffixMatch(lines, index, statement);
       if (!match) continue;
 
@@ -244,6 +286,7 @@ function processCode(
     rules !== "python" &&
     blank &&
     (/^(?:for|if|while|switch|try|do|function|class)\b/.test(text) ||
+      (rules === "rust" && /^(?:match|loop|(?:pub\s+)?(?:async\s+)?fn)\b/.test(text)) ||
       ((rules === "typescript" || rules === "javascript") &&
         /^(?:export\s+)?(?:async\s+function\b|(?:const|let)\s+\w+[^\n]*=>\s*\{)/.test(text)))
   ) {
@@ -258,7 +301,10 @@ function processCode(
       reason = "block";
     }
   }
-  const overlap = tailOverlap(text, tail, gap.left, rules === "python");
+  const overlap =
+    rules === "rust"
+      ? rustOverlap(text, tail, gap.left)
+      : tailOverlap(text, tail, gap.left, rules === "python");
   if (overlap) text = text.slice(0, -overlap).trimEnd();
   return { text: restoreSpacing(gap, text, context.inMultiline), stop: !!reason, reason };
 }

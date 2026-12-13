@@ -12,6 +12,8 @@ test("additional languages are opt-in, literal, and keep Go rules", () => {
   const off = { ...enabled, additionalLanguages: false };
   assert.deepEqual(languageIds(off), ["go"]);
   assert.equal(rulesFor("rust", off), undefined);
+  assert.equal(rulesFor("rust", { ...enabled, genericLanguages: [] }), undefined);
+  assert.equal(rulesFor("rust", enabled), "rust");
   assert.equal(rulesFor("typescript", off), undefined);
   assert.equal(rulesFor("javascriptreact", enabled), "javascript");
   assert.equal(rulesFor("typescriptreact", enabled), "typescript");
@@ -62,6 +64,9 @@ test("paths must match their editor language and skip hidden and dependency fold
       assert.ok(!allowed(dir + "/" + file, id));
   }
   assert.ok(!allowed("foo.js", "typescript"));
+  assert.ok(!allowed("code.txt", "rust"));
+  assert.ok(!allowed("target/debug/generated.rs", "rust"));
+  assert.ok(!allowed("pkg/Target/build/lib.rs", "rust"));
   assert.ok(!allowed("foo.go", "ruby"));
   for (const ext of ["env", "pem", "key", "p12", "pfx"])
     assert.ok(!allowed("private." + ext, "ruby"));
@@ -193,4 +198,40 @@ test("Python automatic returns stop before unrelated code but keep continued exp
   ])
     assert.ok(run(before, raw).text.includes("\n"));
   assert.ok(run("    return a +", " b\nprint(1)", "multiline").text.includes("\n"));
+});
+
+test("Rust preserves nested propagation and drops only copied closing syntax", () => {
+  const { completionStream } = require("../out/completion");
+  for (const [left, right, raw, expected] of [
+    ["Some(n.checked_mul(", ")?) }", "2)?", "2"],
+    ["outer(", ")?", "inner()?", "inner()?"],
+    ["outer(", ")?;", "inner()?;", "inner()?"],
+    ["outer(", ")?;", "inner()?)?;", "inner()?"],
+    ["outer(inner(", "))?;", "arg)", "arg"],
+    ["outer(", ")?;", "inner()?)?", "inner()?"],
+    ["outer(", ")?;", "arg)", "arg"],
+    ["lookup[", "]?;", "index]?", "index"],
+    ["fn next(n: i32) -> i32 { ", " }", "\n    n + 1\n}", "n + 1"],
+    ["fn n() -> i32 { ", " }", "\n    let y = 3;\n    y\n}\nfn next()", "let y = 3;\n    y"],
+    [
+      "fn f(x: bool) -> u8 { ",
+      " }",
+      "\n    if x {\n        1\n    } else { 0 }\n}\nfn next()",
+      "if x {\n        1\n    } else { 0 }",
+    ],
+    ["fn id(s: &str) -> &str {\n    ", "\n}", "   s", "s"],
+    [
+      "fn f() {\n    ",
+      "\n}",
+      "match result {\n    Ok(v) => v,\n    Err(_) => 0,\n}\nother()",
+      "match result {\n    Ok(v) => v,\n    Err(_) => 0,\n}",
+    ],
+  ]) {
+    for (const chunks of [[raw], [...raw]]) {
+      const append = completionStream({ left, right }, "auto", "rust");
+      let result;
+      for (const chunk of chunks) result = append(chunk);
+      assert.equal(result.text, expected, raw);
+    }
+  }
 });

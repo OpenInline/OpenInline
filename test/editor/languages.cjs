@@ -181,6 +181,11 @@ async function additionalLanguages(test) {
   await sample("view.tsx", "typescriptreact", "const title = <h1>{user.|}</h1>;", "name", "name");
   await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
   await sample("before.css", "css", "a { color: |; }", "red");
+  if (extension.packageJSON.version === require("../../package.json").version) {
+    await sample("inactive.rs", "rust", "fn run() { call(|)?; }", "item)?");
+    await change("genericLanguages", ["rust"]);
+    await sample("active.rs", "rust", "fn run() { call(|)?; }", "item)?", "item");
+  }
   await change("genericLanguages", ["css", "markdown"]);
   await change("markdown", false);
   await sample("disabled.md", "markdown", "See |", "above.");

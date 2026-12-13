@@ -12,6 +12,7 @@ export function inside(root: string, file: string, language = "go"): boolean {
   const parts = local.split(sep);
   if (parts.some((part) => part.startsWith(".") || part === "vendor")) return false;
   if (language === "go") return true;
+  if (language === "rust" && parts.some((part) => part.toLowerCase() === "target")) return false;
 
   return !parts.some((part) => dependencyDirectories.has(part.toLowerCase()));
 }

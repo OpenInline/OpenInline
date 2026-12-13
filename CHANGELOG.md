@@ -2,6 +2,7 @@
 
 ## 0.8.0 (preview)
 
+- [Opt in to Rust](https://docs.openinline.dev/configuration/#languages-and-file-types) for smarter stopping after blocks and cleaner insertions before `)?`. Existing Rust users get these rules automatically. OpenInline skips Rust files in `target` directories.
 - Try two optional [reuse settings](https://docs.openinline.dev/performance/#context-and-reuse) for returning to an unchanged file or typing just ahead of a stream. Both are off by default.
 - Sort dashboard comparisons, reset the session or save aggregate statistics without model and language names. The dashboard also shows accepted characters per minute and the ratio of accepted to generated characters.
 - Choose **Tune Language Settings…** in Quick Settings to edit a language override or restore the inherited value.
