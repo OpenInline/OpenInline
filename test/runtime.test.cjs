@@ -231,3 +231,26 @@ test("warm-up and errors follow exact IDs across languages with shared rules", a
   await tick();
   assert.equal(calls.at(-1), "q:new");
 });
+
+test("the performance panel renders session totals, refreshes and clears disabled metrics", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const h = host();
+  h.global.metrics = true;
+  h.vs.ViewColumn = { Beside: 2 };
+  const webview = {};
+  h.vs.window.createWebviewPanel = () => ({ webview, onDidDispose() {}, dispose() {} });
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+
+  rt.stats.cache = 2;
+  rt.dashboard();
+  assert.match(webview.html, /Cache hits<\/dt><dd>2</);
+  rt.stats.cache++;
+  t.mock.timers.tick(1000);
+  assert.match(webview.html, /Cache hits<\/dt><dd>3</);
+  h.global.metrics = false;
+  rt.reload();
+  assert.doesNotMatch(webview.html, /Cache hits/);
+  assert.match(webview.html, /openInline.metrics/);
+});

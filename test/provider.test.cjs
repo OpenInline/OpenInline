@@ -1,11 +1,23 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { setImmediate: settle } = require("node:timers/promises");
 const { load } = require("./load-module.cjs");
+const { host } = require("./host.cjs");
 
-// Pause SecretStorage between eligibility and dispatch. The provider still
-// uses its production request planner, document reader and stream session.
-function fixture() {
+// Exercise activation through HTTP dispatch. Every host, secret and response is local to a test.
+function fixture(t, settings = {}) {
+  const h = host();
+  const { vs, ctx } = h;
+  Object.assign(h.global, {
+    model: "local",
+    definitions: false,
+    debounceMs: 0,
+    completionCache: true,
+    warmUpModel: false,
+    ...settings,
+  });
   const text = "return ";
+  const cursor = { isEqual: (position) => position === cursor };
   const doc = {
     languageId: "go",
     fileName: "/mock/a.go",
@@ -16,65 +28,86 @@ function fixture() {
     offsetAt: (position) => (position === cursor ? text.length : position),
     getText: () => text,
   };
-  const cursor = { isEqual: (position) => position === cursor };
-  const editor = { document: doc, selection: { active: cursor } };
-  const keyRequested = Promise.withResolvers();
-  const key = Promise.withResolvers();
-  const requests = [];
-  const { Provider } = load("provider", {
-    vscode: {
-      InlineCompletionTriggerKind: { Invoke: 1 },
-      window: { activeTextEditor: editor },
-      workspace: {
-        isTrusted: true,
-        getWorkspaceFolder: () => ({ uri: { fsPath: "/mock", toString: () => "file:///mock" } }),
-      },
-      Range: class {
-        constructor(start, end) {
-          this.start = start;
-          this.end = end;
-        }
-      },
-      InlineCompletionItem: class {
-        constructor(insertText) {
-          this.insertText = insertText;
-        }
-      },
-    },
-    "./settings": { secretName: () => "synthetic" },
-    "./runtime": {
-      Runtime: class {
-        config = {
-          enabled: true,
-          autoTrigger: true,
-          code: true,
-          model: "local",
-          languageModels: {},
-          template: "qwen",
-          context: "compact",
-          completionCache: true,
-        };
-        start() {
-          return () => {};
-        }
-      },
-    },
-    "./context": { ContextIndex: class {}, excluded: () => false },
-    "./instructions": { Instructions: class {} },
-    "./scope": { permitted: async () => true },
-    "./generation": {
-      async runRequest(_server, _options, prompt) {
-        requests.push(prompt);
-        return "value";
-      },
-    },
-  });
 
-  const provider = new Provider({
-    get() {
-      keyRequested.resolve();
-      return key.promise;
+  const edits = [];
+  const events = {};
+  const listen = (name) => (callback) => {
+    events[name] = callback;
+  };
+  const ignore = () => {};
+  ctx.secrets.onDidChange = listen("secret");
+  Object.assign(vs.workspace, {
+    getWorkspaceFolder: () => ({ uri: { fsPath: "/mock", toString: () => "file:///mock" } }),
+    createFileSystemWatcher: () => ({
+      onDidCreate: ignore,
+      onDidChange: ignore,
+      onDidDelete: ignore,
+    }),
+    onDidChangeTextDocument: listen("edit"),
+    onDidChangeWorkspaceFolders: ignore,
+    onDidChangeConfiguration: ignore,
+    onDidCloseTextDocument: ignore,
+  });
+  Object.assign(vs.window, {
+    activeTextEditor: { document: doc, selection: { active: cursor } },
+    onDidChangeActiveTextEditor: listen("focus"),
+    onDidChangeTextEditorSelection: ignore,
+  });
+  let provider;
+  vs.languages = {
+    registerInlineCompletionItemProvider(_selectors, registered) {
+      provider = registered;
     },
+  };
+  vs.InlineCompletionTriggerKind = { Invoke: 1 };
+  vs.Range = class {
+    constructor(start, end) {
+      this.start = start;
+      this.end = end;
+    }
+  };
+  vs.InlineCompletionItem = class {
+    constructor(insertText, range) {
+      this.insertText = insertText;
+      this.range = range;
+    }
+  };
+
+  const access = { allowed: true, excluded: false };
+  const shared = { vscode: vs, "./settings": h.settings };
+  const { Provider } = load("provider", {
+    ...shared,
+    "./runtime": load("runtime", { ...shared, "./power": { readPower: async () => "battery" } }),
+    "./context": {
+      ContextIndex: class {
+        clear() {}
+        changed(document, changes) {
+          edits.push([document, changes]);
+        }
+      },
+      excluded: () => access.excluded,
+    },
+    "./instructions": {
+      Instructions: class {
+        cancel() {}
+      },
+    },
+    "./scope": { permitted: async () => access.allowed },
+  });
+  const { activate } = load("extension", {
+    vscode: vs,
+    "./commands": { registerCommands: h.registerCommands },
+    "./diagnostics": {},
+    "./provider": { Provider },
+  });
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    requests.push({ ...JSON.parse(init.body), auth: init.headers.get("Authorization") });
+    return Response.json({ choices: [{ text: "value", finish_reason: "stop" }] });
+  });
+  const api = activate(ctx);
+  t.after(() => {
+    for (const entry of ctx.subscriptions) entry?.dispose?.();
   });
   const controller = new AbortController();
   const token = {
@@ -86,13 +119,27 @@ function fixture() {
       return { dispose: () => controller.signal.removeEventListener("abort", listener) };
     },
   };
-  const result = provider.provideInlineCompletionItems(doc, cursor, { triggerKind: 0 }, token);
-  return { doc, controller, keyRequested, key, requests, result };
+  function suggest(selectedCompletionInfo) {
+    return provider.provideInlineCompletionItems(
+      doc,
+      cursor,
+      { triggerKind: 0, selectedCompletionInfo },
+      token,
+    );
+  }
+  return { h, api, doc, cursor, edits, events, access, controller, requests, suggest };
 }
 
-test("the provider rechecks cancellation and document freshness after reading a key", async () => {
+test("the provider rechecks cancellation and document freshness after reading a key", async (t) => {
   for (const change of ["none", "cancel", "edit", "close"]) {
-    const { doc, controller, keyRequested, key, requests, result } = fixture();
+    const { h, doc, controller, requests, suggest } = fixture(t);
+    const keyRequested = Promise.withResolvers();
+    const key = Promise.withResolvers();
+    h.ctx.secrets.get = () => {
+      keyRequested.resolve();
+      return key.promise;
+    };
+    const result = suggest();
     await keyRequested.promise;
     if (change === "cancel") controller.abort();
     if (change === "edit") doc.version++;
@@ -100,7 +147,7 @@ test("the provider rechecks cancellation and document freshness after reading a 
     key.resolve(undefined);
 
     const items = await result;
-    await new Promise((resolve) => setImmediate(resolve));
+    await settle();
     assert.equal(requests.length, change === "none" ? 1 : 0, change);
     assert.deepEqual(
       items.map((item) => item.insertText),
@@ -108,4 +155,84 @@ test("the provider rechecks cancellation and document freshness after reading a 
       change,
     );
   }
+});
+
+test("rotating a credential clears both the cached suggestion and the authorization header", async (t) => {
+  const { h, events, requests, suggest } = fixture(t);
+  const key = h.settings.secretName(h.settings.settings().base);
+  h.keys.set(key, "first");
+  assert.equal((await suggest())[0].insertText, "value");
+  assert.equal((await suggest())[0].insertText, "value");
+  assert.equal(requests.length, 1);
+
+  h.keys.set(key, "second");
+  events.secret({ key });
+  await suggest();
+  h.keys.delete(key);
+  events.secret({ key });
+  await suggest();
+  assert.deepEqual(
+    requests.map((r) => r.auth),
+    ["Bearer first", "Bearer second", null],
+  );
+});
+
+test("selected completions supply the prompt prefix and replacement range", async (t) => {
+  const { cursor, requests, suggest } = fixture(t);
+  const range = { start: cursor, end: cursor, isSingleLine: true, contains: (p) => p === cursor };
+  const [item] = await suggest({ text: "row.", range });
+  assert.equal(requests[0].prompt, "<|fim_prefix|>return row.<|fim_suffix|><|fim_middle|>");
+  assert.equal(item.insertText, "row.value");
+  assert.equal(item.range, range);
+});
+
+test("an untrusted workspace, an exclusion and a revoked path block even a cached offer", async (t) => {
+  const { h, access, requests, suggest } = fixture(t);
+  assert.equal((await suggest()).length, 1);
+  h.vs.workspace.isTrusted = false;
+  assert.deepEqual(await suggest(), []);
+  h.vs.workspace.isTrusted = true;
+  access.excluded = true;
+  assert.deepEqual(await suggest(), []);
+  access.excluded = false;
+  access.allowed = false;
+  assert.deepEqual(await suggest(), []);
+  assert.equal(requests.length, 1);
+});
+
+test("battery pause blocks dispatch", async (t) => {
+  const { api, requests, suggest } = fixture(t, { pauseOnBattery: true });
+  await settle();
+  assert.equal(api.status(), "Paused on battery");
+  assert.deepEqual(await suggest(), []);
+  assert.equal(requests.length, 0);
+});
+
+test("switching editors warms the new language's model", async (t) => {
+  const { h, events, requests } = fixture(t, {
+    warmUpModel: true,
+    markdown: true,
+    languageModels: { markdown: "writer" },
+  });
+  await settle();
+  h.vs.window.activeTextEditor = { document: { languageId: "markdown" } };
+  events.focus(h.vs.window.activeTextEditor);
+  await settle();
+  assert.deepEqual(
+    requests.map((r) => r.model),
+    ["local", "writer"],
+  );
+});
+
+test("active edits reach the context index and replace a cached prompt", async (t) => {
+  const { doc, events, requests, suggest, edits } = fixture(t);
+  await suggest();
+  doc.version++;
+  doc.getText = () => "result.";
+  const change = { rangeOffset: 0, rangeLength: 7, text: "result." };
+  events.edit({ document: doc, contentChanges: [change] });
+  await suggest();
+  assert.deepEqual(edits, [[doc, [change]]]);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].prompt, "<|fim_prefix|>result.<|fim_suffix|><|fim_middle|>");
 });

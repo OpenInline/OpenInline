@@ -49,9 +49,13 @@ function legacy(extension) {
 
 async function go(test) {
   const sample = samples(test);
-  const { change, extension } = test;
+  const { change, extension, requests } = test;
   if (extension.packageJSON.version !== "0.1.0") {
     await sample("length.go", "go", goSamples["length.go"], "items)\n}", "items");
+    assert.equal(
+      requests.at(-1).prompt,
+      "<|fim_prefix|>package demo\nfunc F(items []int) int {\n\treturn len(<|fim_suffix|>)\n}\n\n<|fim_middle|>",
+    );
     await sample(
       "block.go",
       "go",

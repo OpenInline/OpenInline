@@ -286,3 +286,15 @@ test("visible files obey exclusions and exact UTF-8 limits before supplying cont
   assert.deepEqual(await ask(), []);
   assert.equal(sibling.mock.callCount(), 1);
 });
+
+test("expired locations are looked up again even when the document has not changed", async (t) => {
+  const { host, ask } = fixture();
+  let now = 1000;
+  t.mock.method(Date, "now", () => now);
+  assert.equal((await ask()).length, 1);
+  host.provide = () => [];
+  now += 14_999;
+  assert.equal((await ask()).length, 1);
+  now++;
+  assert.deepEqual(await ask(), []);
+});

@@ -28,7 +28,10 @@ test("selected text belongs to the prompt and scopes reuse to that selection", (
   assert.equal(snapshot.historyVersion, undefined);
   assert.equal(plan.lookup, false);
   assert.equal(plan.offerGuard, false);
-  assert.match(plan.prompt(snapshot, [], "p.go"), /return record<\|fim_suffix\|>/);
+  assert.equal(
+    plan.prompt(snapshot, [], "p.go"),
+    "<|fim_prefix|>return record<|fim_suffix|>\n}\n<|fim_middle|>",
+  );
 
   const plain = snapshotFor(view, file);
   assert.notEqual(snapshot.scope, plain.scope);

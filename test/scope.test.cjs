@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { mkdtemp, mkdir, writeFile, symlink, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
-const { anchors, permitted, relatedSource } = require("../out/scope");
+const { anchors, permitted, relatedSource, maxFileBytes } = require("../out/scope");
 
 test("resolve receiver and declared type even with a partial member", () => {
   const left = "func f(x *Invoice) int {\n\treturn x.Tot";
@@ -28,9 +28,20 @@ test("file boundaries reject hidden, vendor, missing and aliased documents", asy
   await mkdir(root);
   await writeFile(join(root, "ok.go"), "package x");
   await writeFile(join(dir, "other.go"), "package y");
+  await writeFile(join(root, ".private.go"), "package x");
+  await mkdir(join(root, "vendor"));
+  await writeFile(join(root, "vendor/x.go"), "package x");
+  await symlink(join(root, "ok.go"), join(root, "local.go"));
   await symlink(join(dir, "other.go"), join(root, "alias.go"));
   assert.ok(await permitted(root, join(root, "ok.go")));
-  for (const name of ["alias.go", "missing.go", "../other.go", ".private.go", "vendor/x.go"]) {
+  for (const name of [
+    "alias.go",
+    "local.go",
+    "missing.go",
+    "../other.go",
+    ".private.go",
+    "vendor/x.go",
+  ]) {
     assert.equal(await permitted(root, join(root, name)), false);
   }
 });
@@ -44,4 +55,14 @@ test("Go selectors start at an identifier boundary and keep UTF-16 offsets", () 
   assert.equal(receiverAtEnd("a.b.変数_1.項")?.[1], "変数_1");
   assert.equal(receiverAtEnd("😀 x_1.")?.index, 3);
   assert.equal(receiverAtEnd(name + ".F")?.index, 0);
+});
+
+test("the on-disk size limit includes the boundary and rejects the next byte", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "go-scope-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = join(root, "large.go");
+  await writeFile(path, Buffer.alloc(maxFileBytes));
+  assert.equal(await permitted(root, path), true);
+  await writeFile(path, Buffer.alloc(maxFileBytes + 1));
+  assert.equal(await permitted(root, path), false);
 });

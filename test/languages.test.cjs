@@ -41,7 +41,8 @@ test("paths must match their editor language and skip hidden and dependency fold
   }
   assert.ok(!allowed("foo.js", "typescript"));
   assert.ok(!allowed("foo.go", "ruby"));
-  assert.ok(!allowed("private.key", "ruby"));
+  for (const ext of ["env", "pem", "key", "p12", "pfx"])
+    assert.ok(!allowed("private." + ext, "ruby"));
   assert.ok(!allowed("noextension", "ruby"));
 });
 test("shared rules respect FIM markers, suffixes, nesting, and all line modes", () => {
@@ -104,21 +105,18 @@ test("Java and JS preserve argument lists and reject unrelated declarations", ()
     "for (const x of xs) {\n    use(x);\n  }",
   );
 });
-test("the original Go entry points are unchanged for all modes", () => {
-  const { finish, boundary } = require("../out/fim");
+test("Go dispatch respects the line mode and existing closing brace", () => {
   const gap = { left: "package p\nfunc f() {\n\t", right: "\n}\n" };
-  for (const raw of ["\treturn 1", "\tif x {\n\t\tg()\n\t}\n}", "x<|fim_pad|>", "}\n\nfunc g() {"])
-    for (const mode of ["auto", "singleLine", "multiline"]) {
-      const { text, stop } = processCompletion(gap, raw, mode, "go");
-      assert.deepEqual(
-        { text, stop },
-        {
-          text: finish(gap, raw, mode),
-          stop: boundary(gap, raw, mode),
-        },
-      );
-    }
+  const body = "if x {\n\t\tg()\n\t}";
+  const raw = "\t" + body + "\n}";
+  for (const mode of ["auto", "multiline"]) {
+    assert.equal(processCompletion(gap, raw, mode, "go").text, body);
+  }
+  const single = processCompletion(gap, raw, "singleLine", "go");
+  assert.equal(single.text, "if x {");
+  assert.equal(single.stop, true);
 });
+
 test("empty call suffixes preserve method chains and partial calls keep streaming", () => {
   for (const lang of ["typescript", "javascript", "python", "java"]) {
     assert.equal(

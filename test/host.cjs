@@ -71,6 +71,7 @@ function host() {
   return {
     settings,
     discovery,
+    registerCommands,
     register(overrides = {}) {
       registerCommands(ctx, {
         runtime,
