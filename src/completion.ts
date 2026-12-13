@@ -201,6 +201,12 @@ function processCode(
   // for the expression instead of treating that first delta as a line stop.
   if (rules === "rust" && mode === "auto" && /\{\s*$/.test(before) && /^\s*}/.test(tail)) {
     text = text.trimStart();
+    // A comment alone would hide the closing brace on the cursor line.
+    while (text.startsWith("//")) {
+      const newline = text.indexOf("\n");
+      if (newline < 0) return { text: "", stop: !!reason, reason };
+      text = text.slice(newline + 1).trimStart();
+    }
     // A binding or a block header alone would leave the body unfinished.
     // Count the opening brace already in the editor and keep nested braces.
     if (/^(?:let|if|match|loop|while|for)\b/.test(text)) {

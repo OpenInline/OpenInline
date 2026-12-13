@@ -212,6 +212,8 @@ test("Rust preserves nested propagation and drops only copied closing syntax", (
     ["outer(", ")?;", "arg)", "arg"],
     ["lookup[", "]?;", "index]?", "index"],
     ["fn next(n: i32) -> i32 { ", " }", "\n    n + 1\n}", "n + 1"],
+    ["fn n() -> i32 { ", " }", "// Compute a value\n    3\n}", "3"],
+    ["fn n() -> i32 { ", " }", "// Compute a value", ""],
     ["fn n() -> i32 { ", " }", "\n    let y = 3;\n    y\n}\nfn next()", "let y = 3;\n    y"],
     [
       "fn f(x: bool) -> u8 { ",
