@@ -113,6 +113,11 @@
         "category": "OpenInline"
       },
       {
+        "command": "openInline.completeWithAnotherModel",
+        "title": "Complete with Another Model…",
+        "category": "OpenInline"
+      },
+      {
         "command": "openInline.completeWithInstructions",
         "title": "Complete with Instructions",
         "category": "OpenInline"

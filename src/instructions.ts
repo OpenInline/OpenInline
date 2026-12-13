@@ -11,7 +11,7 @@ interface Pending {
   position: vs.Position;
   version: number;
   config: Settings;
-  input: Guidance;
+  input: { guidance: Guidance; model?: never } | { model: string; guidance?: never };
 }
 
 function ask(
@@ -76,6 +76,31 @@ function ask(
   });
 }
 
+async function askForGuidance(
+  folder: vs.WorkspaceFolder,
+  lang: "go" | "markdown",
+  cfg: Settings,
+  current: () => boolean,
+) {
+  const uri = vs.Uri.joinPath(folder.uri, projectFile);
+  // Match exclusion globs without opening an editor or loading a document.
+  const target = { uri, languageId: "json" };
+  let saved: Guidance = {};
+  let ignored = false;
+  if (!excluded(target, folder, cfg.exclude)) {
+    try {
+      saved = await readProject(folder.uri.fsPath, lang);
+    } catch {
+      ignored = true;
+    }
+  }
+  if (!current()) return;
+
+  const placeholder =
+    lang === "go" ? "Round the value up." : "Use a lowercase, hyphenated branch name.";
+  return ask(saved, cfg.base, placeholder, ignored);
+}
+
 // VS Code's inline trigger schedules the provider asynchronously. Arm exactly
 // one explicit invocation in this editor and expire it if the host never asks.
 export class Instructions {
@@ -120,7 +145,12 @@ export class Instructions {
     }
   }
 
-  async open(cfg: Settings | undefined, paused: boolean, reset: () => void) {
+  async open(
+    cfg: Settings | undefined,
+    paused: boolean,
+    reset: () => void,
+    chooseModel?: (current: string) => Promise<string | undefined>,
+  ) {
     this.cancel();
     const editor = vs.window.activeTextEditor;
     const doc = editor?.document;
@@ -132,13 +162,11 @@ export class Instructions {
       return info("Open a saved file in a trusted workspace.");
     }
     const lang = doc.languageId;
-    if (lang !== "go" && lang !== "markdown") {
-      return info("Instructions are available for Go and Markdown.");
-    }
     if (!cfg) return info("Check your OpenInline settings.");
 
     if (paused) return info("Suggestions are paused by the battery setting.");
-    if (!cfg.enabled || !rulesFor(lang, cfg) || !modelFor(cfg, lang)) {
+    const selected = modelFor(cfg, lang);
+    if (!cfg.enabled || !rulesFor(lang, cfg) || !selected) {
       return info("Enable suggestions and select a model for this file first.");
     }
     if (!editor.selection.isEmpty || editor.selections.length !== 1) {
@@ -163,24 +191,21 @@ export class Instructions {
     }
     if (!current()) return;
 
-    const uri = vs.Uri.joinPath(folder.uri, projectFile);
-    // Match exclusion globs without opening an editor or loading a document.
-    const target = { uri, languageId: "json" };
-    let saved: Guidance = {};
-    let ignored = false;
-    if (!excluded(target, folder, cfg.exclude)) {
-      try {
-        saved = await readProject(folder.uri.fsPath, lang);
-      } catch {
-        ignored = true;
+    let input: Pending["input"];
+    if (chooseModel) {
+      const model = await chooseModel(selected);
+      if (!model || model === selected) return;
+      input = { model };
+    } else {
+      if (lang !== "go" && lang !== "markdown") {
+        return info("Instructions are available for Go and Markdown.");
       }
+      const guidance = await askForGuidance(folder, lang, cfg, current);
+      if (!guidance) return;
+      input = { guidance };
     }
-    if (!current()) return;
 
-    const placeholder =
-      lang === "go" ? "Round the value up." : "Use a lowercase, hyphenated branch name.";
-    const input = await ask(saved, cfg.base, placeholder, ignored);
-    if (!input || !current() || !editor.selection.isEmpty || editor.selections.length !== 1) return;
+    if (!current() || !editor.selection.isEmpty || editor.selections.length !== 1) return;
 
     reset();
     const pending = {

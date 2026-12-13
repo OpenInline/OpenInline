@@ -69,6 +69,21 @@ test("one-time instructions bypass reuse and leave the real gap unchanged", () =
   assert.equal(planRequest(config, "go").reuse, true);
 });
 
+test("a one-time model cannot enable an unassigned language or reuse another request", () => {
+  const cfg = {
+    ...config,
+    languageModels: { go: "current" },
+    languageSettings: { go: { maxTokens: 36 } },
+  };
+  const once = (c) => planRequest(c, "go", undefined, undefined, "other");
+  assert.equal(once(cfg).options.model, "other");
+  assert.equal(once(cfg).options.maxTokens, 36);
+  assert.equal(once(cfg).reuse, false);
+  assert.equal(planRequest(cfg, "go").options.model, "current");
+  assert.equal(once({ ...cfg, code: false }), undefined);
+  assert.equal(once({ ...cfg, model: "", languageModels: {} }), undefined);
+});
+
 test("Go context lookup requires a prompt that can carry snippets", () => {
   const cfg = { ...config, template: "custom", customTemplate: "{{prefix}}{{suffix}}" };
   assert.equal(planRequest(cfg, "go").lookup, false);

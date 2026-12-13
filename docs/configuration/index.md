@@ -78,6 +78,10 @@ The indicator follows the active editor and hides when suggestions are disabled 
 
 ### Compare two models
 
+For a single comparison, run **OpenInline: Complete with Another Model…** from the Command Palette or Quick Settings. Choose another model on the same server. OpenInline uses the current language's generation settings, skips cached suggestions and requests one fresh completion. Your usual model takes over on the next request. The choice leaves your model settings and switch history unchanged.
+
+The file must already have suggestions enabled and a model assigned. The alternative must work with your current API mode and template. Loading it may take longer or incur charges. If it fails, OpenInline does not retry on another model.
+
 Open a Go file and choose **Model for go** in Quick Settings. Select one model, then another. Run **OpenInline: Switch to Previous Model** to switch back. Run it again to toggle between the two. In Quick Settings, the same command under **Tools** shows which selection will change.
 
 Each successful switch shows a **three-second confirmation** in the status bar, whether the persistent indicator is on or off.
@@ -289,6 +293,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
 | Open Settings | `openInline.settings` | Inspect user preferences |
 | Select Model | `openInline.selectModel` | Choose the default for languages without an override |
+| Complete with Another Model… | `openInline.completeWithAnotherModel` | [Try a different model once](#compare-two-models) |
 | Switch to Previous Model | `openInline.switchToPreviousModel` | [Switch between your last two models](#compare-two-models) |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Migrate Deprecated Settings | `openInline.migrateDeprecatedSettings` | [Move a legacy Markdown selection](#migrating-a-markdown-selection) into the language map |

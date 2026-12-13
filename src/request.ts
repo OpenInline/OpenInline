@@ -13,12 +13,14 @@ export function planRequest(
   language: string,
   selectedText?: string,
   guidance?: Guidance,
+  oneTimeModel?: string,
 ) {
   const rules = rulesFor(language, cfg);
   if (!rules) return;
 
-  const model = modelFor(cfg, language);
-  if (!model) return;
+  const selectedModel = modelFor(cfg, language);
+  if (!selectedModel) return;
+  const model = oneTimeModel ?? selectedModel;
 
   const overrides =
     cfg.languageSettings && Object.hasOwn(cfg.languageSettings, language)
@@ -38,7 +40,7 @@ export function planRequest(
     rules,
     options,
     selectedText,
-    reuse: cfg.completionCache && !guidance,
+    reuse: cfg.completionCache && !guidance && !oneTimeModel,
     lookup: rules === "go" && cfg.definitions && !selected && supportsContext,
     offerGuard: rules === "go" && !selected,
 

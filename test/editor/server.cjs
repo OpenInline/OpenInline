@@ -9,7 +9,7 @@ function send(res, text) {
 async function serve(state, req, res) {
   if (req.url === "/v1/models") {
     state.modelLists++;
-    res.end(JSON.stringify({ data: [{ id: "smoke" }] }));
+    res.end(JSON.stringify({ data: state.models.map((id) => ({ id })) }));
     return;
   }
 
@@ -46,6 +46,7 @@ exports.startServer = async () => {
         requests: [],
         closed: new Set(),
         modelLists: 0,
+        models: ["smoke"],
         reply: " b",
         hold: false,
         typing: false,

@@ -18,7 +18,8 @@ export function activate(ctx: vs.ExtensionContext) {
   registerCommands(ctx, {
     runtime,
     stats: () => runtime.dashboard(),
-    guide: () => provider.instructions.open(runtime.config, runtime.paused === true, reset),
+    completeOnce: (chooseModel) =>
+      provider.instructions.open(runtime.config, runtime.paused === true, reset, chooseModel),
     cancelPending: () => provider.cancelPending(),
     diagnostics: async () => {
       const run = ++diagnosticRun;

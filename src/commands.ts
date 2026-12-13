@@ -17,7 +17,7 @@ import { HttpError } from "./transport";
 interface CommandActions {
   runtime: ModelRuntime;
   stats: () => void;
-  guide: () => unknown;
+  completeOnce: (chooseModel?: (current: string) => Promise<string | undefined>) => unknown;
   cancelPending: () => void;
   diagnostics: () => Promise<string>;
 }
@@ -78,7 +78,7 @@ async function openQuickSettings(models: ReturnType<typeof createModelCommands>)
 }
 
 export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActions) {
-  const { runtime, stats, guide, cancelPending, diagnostics } = actions;
+  const { runtime, stats, completeOnce, cancelPending, diagnostics } = actions;
   const models = createModelCommands(ctx, runtime);
 
   function command(name: string, action: () => unknown) {
@@ -102,7 +102,8 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   command("stats", stats);
   command("diagnostics", diagnostics);
   command("migrateDeprecatedSettings", migrateDeprecatedSettings);
-  command("completeWithInstructions", guide);
+  command("completeWithInstructions", () => completeOnce());
+  command("completeWithAnotherModel", () => completeOnce(models.chooseOnce));
   command("toggle", () => updateUserSetting("enabled", !read<boolean>("enabled")));
   command("quickSettings", () => openQuickSettings(models));
   command("switchToPreviousModel", models.switchToPreviousModel);

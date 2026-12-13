@@ -5,12 +5,14 @@ import {
   modelFor,
   modelFallback,
   modelLanguages,
+  rulesFor,
 } from "./languages";
 import type { Settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
 type Action =
   | "completeWithInstructions"
+  | "completeWithAnotherModel"
   | "model"
   | "markdownModel"
   | "languageModel"
@@ -60,6 +62,12 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
   }
   if (hasOverrides) {
     tools.push({ label: "$(discard) Reset language model…", action: "resetModel" });
+  }
+  if (language && cfg.enabled && rulesFor(language, cfg) && modelFor(cfg, language)) {
+    tools.push({
+      label: "$(server) Complete with Another Model…",
+      action: "completeWithAnotherModel",
+    });
   }
   if (language === "go" || language === "markdown") {
     tools.push({

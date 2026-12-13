@@ -259,9 +259,9 @@ export class Provider implements vs.InlineCompletionItemProvider {
     };
     if (token.isCancellationRequested || !focused()) return [];
 
-    const guidance = manual ? this.instructions.take(doc, pos, cfg) : undefined;
+    const once = manual ? this.instructions.take(doc, pos, cfg) : undefined;
     const selected = context.selectedCompletionInfo;
-    const plan = planRequest(cfg, doc.languageId, selected?.text, guidance);
+    const plan = planRequest(cfg, doc.languageId, selected?.text, once?.guidance, once?.model);
     if (!plan) return [];
 
     // VS Code re-requests the alternatives when cycling an automatic offer.
@@ -270,8 +270,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const version = doc.version;
     const samePosition =
       this.activeUri === uri && this.cursor?.version === version && this.cursor.pos.isEqual(pos);
-    const choices =
-      manual && !guidance && !selected && samePosition ? this.guardChoices : undefined;
+    const choices = manual && !once && !selected && samePosition ? this.guardChoices : undefined;
     this.guardChoices = undefined;
 
     const started = performance.now();
@@ -340,10 +339,15 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (current()) {
         if (stats) stats.errors++;
         result = failureStatus(error);
+        if (once?.model) {
+          vs.window.setStatusBarMessage("OpenInline — One-time request failed: " + result, 5000);
+        }
       }
       return [];
     } finally {
-      finishRequest?.(result);
+      // A one-time failure is reported directly and must not change the
+      // configured model's health or persist after the picker closes.
+      finishRequest?.(once?.model ? undefined : result);
       if (finishRequest && token.isCancellationRequested && stats) {
         stats.cancelled++;
         if (request.route) request.route.cancelled++;

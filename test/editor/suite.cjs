@@ -19,7 +19,7 @@ const {
   languageModels,
   toggleLanguages,
 } = require("./languages.cjs");
-const { projectSchema, instructions } = require("./instructions.cjs");
+const { projectSchema, instructions, anotherModel } = require("./instructions.cjs");
 const typing = require("./typing.cjs");
 
 exports.run = async () => {
@@ -83,6 +83,9 @@ exports.run = async () => {
       maxTokens: 73,
     });
     const commands = extension.packageJSON.contributes.commands;
+    if (!replay || commands.some((c) => c.command === "openInline.completeWithAnotherModel")) {
+      await run(anotherModel, { ...manual, definitions: false });
+    }
     if (!replay || commands.some((c) => c.command === "openInline.completeWithInstructions")) {
       await run(projectSchema, manual);
       await run(instructions, manual);

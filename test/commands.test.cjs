@@ -4,6 +4,37 @@ const { host } = require("./host.cjs");
 const { load } = require("./load-module.cjs");
 const manifest = require("../package.json");
 
+test("one-time choices use only other listed models and never write settings or history", async (t) => {
+  const history = new Map();
+  const h = host(history);
+  h.global.model = "normal";
+  let selected;
+  h.register({
+    completeOnce: async (choose) => {
+      selected = await choose("normal");
+    },
+  });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "normal" }, { id: "other" }] }),
+  );
+  h.vs.window.showQuickPick = async (ids) => {
+    assert.deepEqual(ids, ["other"]);
+    return ids[0];
+  };
+  await h.invoke("completeWithAnotherModel");
+  assert.equal(selected, "other");
+  const controller = new AbortController();
+  h.runtime.configurationSignal = controller.signal;
+  h.vs.window.showQuickPick = async () => {
+    controller.abort();
+    return "other";
+  };
+  await h.invoke("completeWithAnotherModel");
+  assert.equal(selected, undefined);
+  assert.deepEqual(h.global, { model: "normal" });
+  assert.equal(history.size, 0);
+});
+
 test("all commands register, keys are scoped, cancel preserves and empty removes, picker and settings use this installation", async (t) => {
   const h = host(),
     sent = [];

@@ -123,4 +123,33 @@ async function instructions(test) {
   );
 }
 
-module.exports = { projectSchema, instructions };
+async function anotherModel(test) {
+  const { open, focus, offer, requests, mock, commit, until } = test;
+  const prefix = "package demo\n\nfunc double(n int) int {\n\treturn n";
+  const source = prefix + "\n}\n";
+  const { doc, editor } = await open("once.go", source);
+  await focus(editor, doc.positionAt(prefix.length));
+  mock.models = ["smoke", "alternate"];
+  mock.reply = " + n";
+  await offer(() => cmd("openInline.trigger"), "original model");
+  assert.equal(requests.at(-1).model, "smoke");
+  await cmd("editor.action.inlineSuggest.hide");
+
+  mock.reply = " * 2";
+  await mark("guide-other-model", "alternate");
+  await offer(() => cmd("openInline.completeWithAnotherModel"), "one-time model");
+  assert.equal(requests.at(-1).model, "alternate");
+  await commit(doc);
+  assert.equal(doc.getText(), prefix + " * 2\n}\n");
+  await cmd("undo");
+  await until(() => doc.getText() === source, "undo one-time completion");
+  await focus(editor, doc.positionAt(prefix.length));
+  mock.reply = " + n";
+  const count = requests.length;
+  await offer(() => cmd("openInline.trigger"), "return to original model");
+  assert.equal(requests.length, count + 1);
+  assert.equal(requests.at(-1).model, "smoke");
+  await cmd("editor.action.inlineSuggest.hide");
+}
+
+module.exports = { projectSchema, instructions, anotherModel };
