@@ -45,7 +45,6 @@ export function rulesFor(language: string, options?: LanguageOptions): Rules | u
   return supportedRules(language, options);
 }
 
-// Keep quick settings accessible even when suggestions for this editor are off.
 export function supportedRules(language: string, options?: LanguageOptions): Rules | undefined {
   if (language === "go" || language === "markdown") return language;
   if (!options?.additionalLanguages) return;
@@ -62,6 +61,41 @@ export function supportedRules(language: string, options?: LanguageOptions): Rul
     default:
       return options.genericLanguages.includes(language) ? "generic" : undefined;
   }
+}
+
+// A model selection never grants permission to send the file to the server.
+export function canSelectModel(language: string, cfg: LanguageOptions & Models) {
+  return (
+    language === "go" ||
+    language === "markdown" ||
+    extensions.has(language) ||
+    Object.hasOwn(cfg.languageModels, language) ||
+    (language !== "__proto__" && cfg.genericLanguages.includes(language))
+  );
+}
+
+export function languageSupportIssue(language: string, cfg: LanguageOptions) {
+  if (rulesFor(language, cfg)) return;
+
+  const missing: (keyof LanguageOptions)[] = [];
+  if (language === "markdown") missing.push("markdown");
+  if (language !== "markdown" && !cfg.code) missing.push("code");
+  if (language !== "go" && language !== "markdown") {
+    if (!cfg.additionalLanguages) missing.push("additionalLanguages");
+    if (!extensions.has(language) && !cfg.genericLanguages.includes(language)) {
+      missing.push("genericLanguages");
+    }
+  }
+
+  const hint = missing
+    .map((key) =>
+      key === "genericLanguages"
+        ? "Add " + language + " to openInline.genericLanguages."
+        : "Turn on openInline." + key + ".",
+    )
+    .join(" ");
+  const key = missing.length === 1 ? missing[0] : undefined;
+  return { hint, toggle: key === "genericLanguages" ? undefined : key };
 }
 
 export function matchesFile(file: string, language: string) {

@@ -77,6 +77,48 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   assert.equal(sent.mock.callCount(), 3);
 });
 
+test("diagnostics explain every inactive model locally and check only enabled routes on the server", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.vs.window.activeTextEditor.document.languageId = "python";
+  Object.assign(h.global, {
+    markdownModel: "private-writer",
+    languageModels: { go: "base", python: "private-python", rust: "private-rust" },
+  });
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  const report = () =>
+    diagnosticReport(h.ctx, {
+      ...h.runtime,
+      config: h.settings.settings(),
+      state: "Additional languages off",
+    });
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "base" }] }),
+  );
+  const result = await report();
+  assert.match(result, /languageModels.python is inactive.*openInline.additionalLanguages/);
+  assert.match(result, /languageModels.rust is inactive.*additionalLanguages.*genericLanguages/);
+  assert.match(result, /openInline.markdownModel is inactive.*openInline.markdown/);
+  assert.match(result, /languageModels.go is listed/);
+  assert.doesNotMatch(result, /private-|is absent/);
+
+  h.global.languageModels.markdown = "private-new";
+  h.global.code = false;
+  fetch.mock.mockImplementation(async () => {
+    throw Error("offline");
+  });
+  const offline = await report();
+  assert.match(offline, /GET \/models failed/);
+  assert.match(offline, /languageModels.go is inactive.*openInline.code/);
+  assert.match(offline, /languageModels.markdown is inactive/);
+  assert.doesNotMatch(offline, /private-|openInline.markdownModel is inactive/);
+});
+
 test("diagnostics show migration guidance even when disabled, dismissed or otherwise invalid", async () => {
   const h = host();
   h.ctx.extension.packageJSON = { version: "test" };

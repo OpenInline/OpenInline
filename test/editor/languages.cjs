@@ -188,6 +188,21 @@ async function languageModels(test) {
   assert.equal(requests.at(-1).model, "smoke");
   await sample("route.css", "css", "a { color: |; }", "red", "red");
   assert.equal(requests.at(-1).model, "styles");
+  if (test.extension.packageJSON.version === require("../../package.json").version) {
+    await change("additionalLanguages", false);
+    await sample("paused.tsx", "typescriptreact", "const x = user.|;", "key");
+    assert.equal(test.state(), "Additional languages off");
+    const report = await cmd("openInline.diagnostics");
+    assert.match(
+      report,
+      /languageModels.typescriptreact is inactive.*openInline.additionalLanguages/,
+    );
+    assert.doesNotMatch(report, /languageModels.typescriptreact is absent/);
+    await cmd("workbench.action.closePanel");
+    await change("additionalLanguages", true);
+    await sample("resumed.tsx", "typescriptreact", "const x = user.|;", "key", "key");
+    assert.equal(requests.at(-1).model, "tsx");
+  }
   await change("languageModels", {});
   await sample("after.go", "go", goSamples["after.go"], " c", " c");
   assert.equal(requests.at(-1).model, "smoke");

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 (preview)
+
+- Choose a model in Quick Settings before enabling a language. OpenInline explains why the selection is inactive and offers to turn on the missing switch or open Settings.
+- Run **OpenInline: Run Diagnostics** to find inactive model selections and the [language settings](https://docs.openinline.dev/configuration/#languages-and-file-types) they need, even when the server is offline.
+
 ## 0.7.0 (preview)
 
 - Choose a model for each language in Quick Settings or map VS Code language IDs to model IDs on the same server with `openInline.languageModels`.

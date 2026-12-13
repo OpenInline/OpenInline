@@ -213,6 +213,34 @@ test("disabled editors keep quick settings available without warming either mode
   assert.deepEqual(calls, ["coder"]);
 });
 
+test("inactive mappings stay reachable without warm-up or an active model indicator", async (t) => {
+  const { rt, items, bar, focus, global, calls } = statusHost(t, {
+    model: "",
+    warmUpModel: true,
+    showModelInStatusBar: true,
+    languageModels: { python: "snake", rust: "crab" },
+  });
+  focus("java");
+  assert.ok(!bar.visible);
+  focus("python");
+  assert.ok(bar.visible);
+  assert.equal(rt.state, "Additional languages off");
+  assert.doesNotMatch(bar.tooltip, /snake/);
+  global.additionalLanguages = true;
+  focus("rust");
+  rt.reload();
+  assert.equal(rt.state, "Language not enabled");
+  assert.ok(bar.visible);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, []);
+  assert.ok(!items.has("openInline.activeModel"));
+
+  focus("python");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["snake"]);
+  assert.match(items.get("openInline.activeModel").text, /snake/);
+});
+
 test("warm-up and errors follow exact IDs across languages with shared rules", async (t) => {
   const h = host(),
     calls = [];

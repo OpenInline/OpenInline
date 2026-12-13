@@ -1,5 +1,5 @@
 import * as vs from "vscode";
-import { modelFor, modelFallback, supportedRules } from "./languages";
+import { canSelectModel, languageSupportIssue, modelFor, modelFallback } from "./languages";
 import type { Settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
@@ -32,11 +32,13 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     detail,
   });
   const overrides: Row[] = [];
-  if (language && language !== "markdown" && supportedRules(language, cfg)) {
+  const markdownModel = cfg.languageModels.markdown || cfg.markdownModel;
+  if (language && language !== "markdown" && canSelectModel(language, cfg)) {
     const custom = Object.hasOwn(cfg.languageModels, language);
     overrides.push({
       label: "$(code) Model for " + language,
       description: custom ? modelFor(cfg, language) : "Use default",
+      detail: languageSupportIssue(language, cfg)?.hint,
       action: "languageModel",
     });
   }
@@ -68,7 +70,8 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     },
     {
       label: "$(markdown) Markdown model",
-      description: cfg.languageModels.markdown || cfg.markdownModel || "Use default",
+      description: markdownModel || "Use default",
+      detail: !cfg.markdown && markdownModel ? "Markdown suggestions are off." : undefined,
       action: "markdownModel",
     },
     ...overrides,

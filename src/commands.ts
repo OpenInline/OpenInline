@@ -1,6 +1,6 @@
 import * as vs from "vscode";
 import { discoverModels } from "./discovery";
-import { activeRoutes, modelFallback } from "./languages";
+import { activeRoutes, languageSupportIssue, modelFallback } from "./languages";
 import { migrateDeprecatedSettings } from "./migrations";
 import { ModelHistory } from "./modelHistory";
 import { pickModel, quickSettings } from "./quickSettings";
@@ -44,6 +44,51 @@ async function editTimeout() {
         : `Enter a whole number from ${minimum} to ${maximum}.`,
   });
   if (value !== undefined) await update("timeoutMs", Number(value));
+}
+
+const languageSwitches = {
+  code: {
+    label: "Enable Code",
+    message: "Code suggestions are off for Go and any other programming languages you enabled.",
+  },
+  markdown: {
+    label: "Enable Markdown",
+    message: "Markdown suggestions are off. Enabling them sends nearby text to your server.",
+  },
+  additionalLanguages: {
+    label: "Enable Additional Languages",
+    message:
+      "Additional Languages is off. Turning it on enables suggestions for Python, Java, JavaScript, TypeScript and any languages in your generic list.",
+  },
+};
+
+async function offerLanguageSupport(cfg: Settings, language: string, model: string) {
+  const issue = languageSupportIssue(language, cfg);
+  if (!issue) return;
+
+  const key = issue.toggle;
+  const action = key && languageSwitches[key];
+  const choice = await vs.window.showWarningMessage(
+    "OpenInline saved the model for " + language + ". " + (action?.message ?? issue.hint),
+    ...(action ? [action.label] : []),
+    "Open Settings",
+    "Dismiss",
+  );
+  if (choice === "Open Settings") {
+    return vs.commands.executeCommand("openInline.settings");
+  }
+  if (!key || !action || choice !== action.label) return;
+
+  // The notification can outlive the picker or a change of server.
+  const current = settings();
+  if (
+    current.base === cfg.base &&
+    current.apiMode === cfg.apiMode &&
+    current.languageModels[language] === model &&
+    languageSupportIssue(language, current)?.toggle === key
+  ) {
+    await update(key, true);
+  }
 }
 
 export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActions) {
@@ -166,6 +211,7 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
     const choice = await pickModel(cfg, language, available, history.recent(cfg, available));
     if (choice === undefined || !isCurrent()) return;
     await saveModel(cfg, language, choice);
+    if (language && choice) await offerLanguageSupport(cfg, language, choice);
   }
 
   async function saveModel(cfg: Settings, language: string | undefined, id: string) {

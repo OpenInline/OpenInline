@@ -94,6 +94,97 @@ test("model pickers preserve the other model, support fallback and reject a stal
   assert.equal(h.global.model, "coder");
 });
 
+test("a Python selection survives dismissal and never changes the default or enables code on its own", async (t) => {
+  const { h, choose } = modelPicker(t, ["base", "specialist"]);
+  h.vs.window.activeTextEditor.document.languageId = "python";
+  const warning = t.mock.method(h.vs.window, "showWarningMessage", async () => "Dismiss");
+  const menu = h.open();
+  const row = menu.items.find((item) => item.action === "languageModel");
+  assert.match(row.label, /Model for python/);
+  assert.match(row.detail, /openInline.additionalLanguages/);
+  menu.hide();
+  await menu.done;
+
+  await choose("languageModel", "specialist");
+  assert.deepEqual(h.global, { model: "base", languageModels: { python: "specialist" } });
+  const [message, ...actions] = warning.mock.calls[0].arguments;
+  assert.match(message, /python.*Additional Languages/);
+  assert.deepEqual(actions, ["Enable Additional Languages", "Open Settings", "Dismiss"]);
+  await h.invoke("switchToPreviousModel");
+  assert.deepEqual(h.global, { model: "base", languageModels: {} });
+  await choose("languageModel", undefined);
+  await choose("languageModel", "");
+  await choose("model", "specialist");
+  assert.equal(warning.mock.callCount(), 1);
+});
+
+test("enabling a language from the notification changes only the offered switch", async (t) => {
+  for (const [language, key, action] of [
+    ["python", "additionalLanguages", "Enable Additional Languages"],
+    ["go", "code", "Enable Code"],
+    ["markdown", "markdown", "Enable Markdown"],
+  ]) {
+    const { h, choose } = modelPicker(t, ["base", "chosen"]);
+    h.global[key] = false;
+    h.global.enabled = false;
+    h.vs.window.activeTextEditor.document.languageId = language;
+    const prompt = t.mock.method(h.vs.window, "showWarningMessage", async (_, first) => first);
+    const picker = language === "markdown" ? "markdownModel" : "languageModel";
+    await choose(picker, "chosen");
+    assert.equal(prompt.mock.calls[0].arguments[1], action);
+    assert.deepEqual(h.global, {
+      enabled: false,
+      model: "base",
+      [key]: true,
+      languageModels: { [language]: "chosen" },
+    });
+    await choose(picker, "base");
+    assert.equal(prompt.mock.callCount(), 1);
+  }
+});
+
+test("multiple blockers and unlisted generic languages open settings without granting access", async (t) => {
+  const { h, choose } = modelPicker(t, ["base", "other"]);
+  h.global.code = false;
+  h.vs.window.activeTextEditor.document.languageId = "python";
+  const prompt = t.mock.method(h.vs.window, "showWarningMessage", async () => "Open Settings");
+  await choose("languageModel", "other");
+  assert.match(
+    prompt.mock.calls[0].arguments[0],
+    /openInline.code.*openInline.additionalLanguages/,
+  );
+  assert.deepEqual(prompt.mock.calls[0].arguments.slice(1), ["Open Settings", "Dismiss"]);
+  assert.deepEqual(h.calls.at(-1), ["openInline.settings"]);
+  assert.equal(h.global.code, false);
+  assert.equal(h.global.additionalLanguages, undefined);
+
+  h.global.code = true;
+  h.global.additionalLanguages = true;
+  h.global.languageModels.rust = "base";
+  h.vs.window.activeTextEditor.document.languageId = "rust";
+  await choose("languageModel", "other");
+  assert.match(prompt.mock.calls[1].arguments[0], /Add rust to openInline.genericLanguages/);
+  assert.deepEqual(prompt.mock.calls[1].arguments.slice(1), ["Open Settings", "Dismiss"]);
+  assert.equal(h.global.genericLanguages, undefined);
+});
+
+test("an old notification cannot enable suggestions for a changed server, route or language policy", async (t) => {
+  for (const change of [
+    { endpoint: "http://localhost:8081/v1" },
+    { languageModels: { python: "replacement" } },
+    { code: false },
+  ]) {
+    const { h, choose } = modelPicker(t, ["other"]);
+    h.vs.window.activeTextEditor.document.languageId = "python";
+    h.vs.window.showWarningMessage = async () => {
+      Object.assign(h.global, change);
+      return "Enable Additional Languages";
+    };
+    await choose("languageModel", "other");
+    assert.equal(h.global.additionalLanguages, undefined);
+  }
+});
+
 test("quick timeout uses the manifest bounds and leaves cancelled changes alone", async () => {
   const h = menuHost();
   assert.equal(h.settings.settings().timeoutMs, 3000);

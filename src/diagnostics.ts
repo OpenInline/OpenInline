@@ -1,7 +1,7 @@
 import * as vs from "vscode";
 import { excluded } from "./context";
 import { bufferFits } from "./document";
-import { activeRoutes, rulesFor } from "./languages";
+import { activeRoutes, canSelectModel, languageSupportIssue, modelRoute } from "./languages";
 import { migrationHint } from "./migrations";
 import type { Runtime } from "./runtime";
 import { permitted } from "./scope";
@@ -30,8 +30,15 @@ function advice(status: string) {
 async function editorCheck(cfg: Settings) {
   const doc = vs.window.activeTextEditor?.document;
   if (!doc) return "Open a saved file to check editor eligibility.";
-  if (!rulesFor(doc.languageId, cfg)) {
+  if (!canSelectModel(doc.languageId, cfg)) {
     return "Suggestions are off for this language. Check Quick Settings and language support.";
+  }
+  const issue = languageSupportIssue(doc.languageId, cfg);
+  if (issue) {
+    if (modelRoute(cfg, doc.languageId).setting !== "model") {
+      return "Suggestions are off for the active language (" + doc.languageId + ").";
+    }
+    return "Suggestions are off for this language. " + issue.hint;
   }
   if (!vs.workspace.getConfiguration("editor", doc).get<boolean>("inlineSuggest.enabled")) {
     return "Enable editor.inlineSuggest.enabled for this language.";
@@ -70,6 +77,16 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   }
 
   lines.push("Settings validated. API mode: " + cfg.apiMode + ".");
+  const selections = new Set(Object.keys(cfg.languageModels));
+  if (cfg.markdownModel) selections.add("markdown");
+  for (const language of selections) {
+    const issue = languageSupportIssue(language, cfg);
+    if (issue) {
+      const { setting } = modelRoute(cfg, language);
+      lines.push("openInline." + setting + " is inactive. " + issue.hint);
+    }
+  }
+
   if (!vs.workspace.isTrusted) {
     return [...lines, "Restricted Mode. OpenInline requires a trusted workspace."].join("\n");
   }

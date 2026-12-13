@@ -73,6 +73,9 @@ export class Runtime {
     const language = this.supportedEditor();
     if (language === "markdown" && !this.config.markdown) return "Markdown off";
     if (language !== "markdown" && !this.config.code) return "Code off";
+    if (language && !supportedRules(language, this.config)) {
+      return this.config.additionalLanguages ? "Language not enabled" : "Additional languages off";
+    }
     if (!modelFor(this.config, language)) return "Select model";
     if (this.paused) {
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
@@ -85,7 +88,11 @@ export class Runtime {
 
   private supportedEditor() {
     const language = vs.window.activeTextEditor?.document.languageId;
-    return language && supportedRules(language, this.config) ? language : undefined;
+    if (!language) return;
+    if (supportedRules(language, this.config)) return language;
+    // Keep a saved but inactive selection reachable without adding a status
+    // item to every unsupported editor.
+    if (this.config && Object.hasOwn(this.config.languageModels, language)) return language;
   }
 
   private render() {
