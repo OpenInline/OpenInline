@@ -1,6 +1,6 @@
 import * as vs from "vscode";
 import { isDeepStrictEqual } from "node:util";
-import { isLanguageMap, section } from "./settings";
+import { isLanguageMap, section, updateUserSetting } from "./settings";
 import { validModelId } from "./transport";
 
 const reminderKey = "migration.markdownModel.v1";
@@ -58,10 +58,9 @@ export async function migrateDeprecatedSettings() {
 
   migrating = true;
   try {
-    const target = vs.ConfigurationTarget.Global;
     if (plan.copy) {
       const updated = { ...plan.models, markdown: plan.copy };
-      await vs.workspace.getConfiguration(section).update("languageModels", { ...updated }, target);
+      await updateUserSetting("languageModels", { ...updated });
       // A configuration snapshot can go stale across an await. Keep the
       // fallback unless the new map and original source are both intact.
       const current = inspectMigration();
@@ -73,7 +72,7 @@ export async function migrateDeprecatedSettings() {
         throw new Error("Settings changed during migration");
       }
     }
-    await vs.workspace.getConfiguration(section).update("markdownModel", undefined, target);
+    await updateUserSetting("markdownModel", undefined);
     if (inspectMigration()) throw new Error("Legacy setting still present");
     vs.window.setStatusBarMessage("OpenInline · Markdown settings migrated", 3000);
   } catch {

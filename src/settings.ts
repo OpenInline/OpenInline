@@ -179,6 +179,13 @@ export function settings() {
 
 export type Settings = ReturnType<typeof settings>;
 
+// The normalized endpoint fields are not VS Code setting names.
+type SettingKey = Exclude<keyof Settings, "base" | "allowRemote">;
+
+export function updateUserSetting<K extends SettingKey>(key: K, value: Settings[K] | undefined) {
+  return vs.workspace.getConfiguration(section).update(key, value, vs.ConfigurationTarget.Global);
+}
+
 export function timeoutBounds() {
   const { minimum, maximum } = properties[section + ".timeoutMs"]!;
   return { minimum: minimum!, maximum: maximum! };
