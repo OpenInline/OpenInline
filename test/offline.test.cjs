@@ -63,6 +63,17 @@ test("the context pilot retains declarations and new statements", () => {
     assert.equal(contextFor({ left }), "compact");
 });
 
+test("selector probes compare identical gaps without sending method bodies", () => {
+  const { cases } = require("../benchmarks/preview-0.8/live.cjs");
+  const rows = cases("selectors");
+  assert.equal(new Set(rows.map((r) => r.id)).size, 72);
+  for (let i = 0; i < rows.length; i += 3) {
+    const group = rows.slice(i, i + 3);
+    assert.ok(group.every((r) => r.source === group[0].source && r.expected === group[0].expected));
+    assert.ok(group.every((r) => !r.snippets.some((s) => s.text.includes("body-marker"))));
+  }
+});
+
 test("generic and Rust rules preserve complete reference and alternative insertions", () => {
   const cases = require("../benchmarks/preview-0.8/rust.json");
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);

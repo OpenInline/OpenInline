@@ -54,7 +54,7 @@ Use `openInline.languageSettings` to adjust suggestions for a language without c
 ```json
 {
   "openInline.languageSettings": {
-    "go": { "temperature": 0, "context": "compact" },
+    "go": { "temperature": 0 },
     "markdown": { "maxTokens": 48 },
     "python": { "debounceMs": 100, "multiline": "singleLine" }
   }

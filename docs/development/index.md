@@ -16,7 +16,7 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 | Offer text | `completion.ts`, `adjacent.ts`, `fim.ts`, `markdown.ts`, `provider.ts` | Apply language rules, suppress copies of adjacent text and offer the insertion if the cursor and document still match. |
 | Observe | `metrics.ts`, `pricing.ts`, `dashboard.ts` | Track session counts, rolling timings and estimated cost from token receipts when metrics are enabled. |
 
-The provider checks document versions and cancellation before returning a result. After cancellation, OpenInline waits up to 80 ms for a matching request to take over the stream when reuse is enabled. The editor and Responses benchmarks use the same stream processor for cursor markers, output limits and stopping decisions.
+The provider checks document versions and cancellation before returning a result. With reuse enabled, a cancelled stream can stay available for 12 ms before the first visible text or 80 ms afterward. The optional `streamHandoff` setting lets the next automatic request wait up to 8 ms within that first window. The editor and Responses benchmarks use the same stream processor for cursor markers, output limits and stopping decisions.
 
 Go definition lookup and the visible-editor fallback share source reads within a single request. A later request can reuse a definition location, but it checks permissions again and reads the current document. The lookup budget includes the visible-editor scan. A synchronous VS Code read can finish after the deadline, in which case OpenInline discards the late result. See [Privacy](../PRIVACY.md) for lifetimes and content boundaries.
 
