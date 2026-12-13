@@ -39,10 +39,11 @@ def check_links(pages):
                         f"{url} links to missing anchor: {link}")
             count += 1
     # The README also ships in the Marketplace, where relative site links would break.
-    for source in ("README.md", "benchmarks/README.md"):
-        text = Path(source).read_text(encoding="utf-8")
+    for source in [Path("README.md"), *Path("benchmarks").rglob("*.md")]:
+        text = source.read_text(encoding="utf-8")
         urls = re.findall(re.escape(BASE) + r'[^)"\s]*', text)
-        require(urls, f"{source} has no documentation links")
+        if source in (Path("README.md"), Path("benchmarks/README.md")):
+            require(urls, f"{source} has no documentation links")
         for url in urls:
             page, _, fragment = url.partition("#")
             require(page in pages, f"{source} links to missing page: {url}")
