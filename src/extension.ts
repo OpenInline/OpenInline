@@ -76,6 +76,10 @@ export function activate(ctx: vs.ExtensionContext) {
         definitionsChanged();
       }
     }),
+    // Changing language mode reopens the document in the same editor.
+    vs.workspace.onDidOpenTextDocument((doc) => {
+      if (doc === vs.window.activeTextEditor?.document) runtime.focus();
+    }),
     vs.workspace.onDidCloseTextDocument((doc) => {
       if (doc === vs.window.activeTextEditor?.document) {
         reset();

@@ -6,6 +6,15 @@ import { activeRoutes, modelFor, rulesFor, supportedRules } from "./languages";
 import { dashboardHtml } from "./dashboard";
 import { Metrics } from "./metrics";
 
+function modelLabel(model: string) {
+  // Keep both the family and the suffix that distinguishes variants.
+  const chars = Array.from(model);
+  const label =
+    chars.length > 36 ? chars.slice(0, 16).join("") + "…" + chars.slice(-19).join("") : model;
+  // VS Code interprets $(name) in status bar text as an icon.
+  return label.replaceAll("$(", "$\u200b(");
+}
+
 export class Runtime {
   stats = new Metrics();
   config?: Settings;
@@ -17,6 +26,8 @@ export class Runtime {
     vs.StatusBarAlignment.Right,
     50,
   );
+  private modelBar?: vs.StatusBarItem;
+  private modelDetail = "";
   private panel?: vs.WebviewPanel;
   private refresh?: NodeJS.Timeout;
 
@@ -92,7 +103,8 @@ export class Runtime {
       ? this.settingsIssue + " Click to run diagnostics."
       : "OpenInline — " +
         state +
-        ". Click for quick settings." +
+        this.modelDetail +
+        "\nClick for quick settings." +
         (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
 
     if (this.supportedEditor()) {
@@ -100,6 +112,28 @@ export class Runtime {
     } else {
       this.bar.hide();
     }
+  }
+
+  private updateModelIndicator(language?: string, model?: string) {
+    const id = model?.replace(/[\r\n\t]/g, " ");
+    this.modelDetail = id ? "\nModel for " + language + " · " + id : "";
+    if (!id || !this.config?.showModelInStatusBar) {
+      this.modelBar?.hide();
+      return;
+    }
+
+    if (!this.modelBar) {
+      this.modelBar = vs.window.createStatusBarItem(
+        "openInline.activeModel",
+        vs.StatusBarAlignment.Right,
+        49,
+      );
+      this.modelBar.name = "OpenInline Active Model";
+      this.modelBar.command = "openInline.quickSettings";
+    }
+    this.modelBar.text = "$(server) " + modelLabel(id);
+    this.modelBar.tooltip = "OpenInline" + this.modelDetail + "\nClick for quick settings.";
+    this.modelBar.show();
   }
 
   dashboard() {
@@ -231,8 +265,11 @@ export class Runtime {
 
   focus(allowWarmUp = true) {
     const cfg = this.config;
-    const doc = vs.window.activeTextEditor?.document;
-    const model = cfg && doc && rulesFor(doc.languageId, cfg) && modelFor(cfg, doc.languageId);
+    const language = vs.window.activeTextEditor?.document.languageId;
+    const model =
+      cfg?.enabled && language && rulesFor(language, cfg) ? modelFor(cfg, language) : undefined;
+
+    this.updateModelIndicator(language, model);
 
     if (this.warm && this.warm.model !== model) {
       this.warm.controller.abort();
@@ -295,6 +332,7 @@ export class Runtime {
     clearInterval(this.refresh);
     this.warm?.controller.abort();
     this.panel?.dispose();
+    this.modelBar?.dispose();
     this.bar.dispose();
   }
 }

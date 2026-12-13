@@ -4,6 +4,7 @@
 
 - Choose a model for each language in Quick Settings or map VS Code language IDs to model IDs on the same server with `openInline.languageModels`.
 - Pick from up to five recently used models or run **OpenInline: Switch to Previous Model** to compare two models in the same editor.
+- Hover over OpenInline to see the active model. Enable `openInline.showModelInStatusBar` to keep it visible beside the status.
 - Deprecated `openInline.markdownModel`. Existing selections still work. New Markdown selections use the `markdown` entry in `openInline.languageModels`.
 - Check Connection and Run Diagnostics now check the models used by enabled languages. Warm-up follows the active file.
 

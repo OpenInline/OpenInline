@@ -220,6 +220,7 @@ test("recent models persist in the profile, filter the live list and stay scoped
 
 test("previous model toggles an override and restores inheritance without touching other languages", async (t) => {
   const { h, choose } = modelPicker(t, ["base", "fast", "writer"]);
+  const status = t.mock.method(h.vs.window, "setStatusBarMessage");
   h.global.markdown = true;
   await choose("languageModel", "fast");
   await choose("markdownModel", "writer");
@@ -231,7 +232,15 @@ test("previous model toggles an override and restores inheritance without touchi
   await menu.choose("switchToPreviousModel");
   await menu.done;
   assert.deepEqual(h.global.languageModels, { markdown: "writer" });
+  h.global.showModelInStatusBar = true;
   await h.invoke("switchToPreviousModel");
+  assert.deepEqual(
+    status.mock.calls.map((call) => call.arguments),
+    [
+      ["OpenInline · go → base", 3000],
+      ["OpenInline · go → fast", 3000],
+    ],
+  );
   assert.deepEqual(h.global.languageModels, { go: "fast", markdown: "writer" });
   h.vs.window.activeTextEditor.document.languageId = "markdown";
   await h.invoke("switchToPreviousModel");

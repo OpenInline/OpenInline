@@ -6,6 +6,8 @@ With valid settings, the report checks whether the active file can receive sugge
 
 ## Read the status bar
 
+Hover over **OpenInline** to check the active model. The [persistent model indicator](../configuration/index.md#check-the-active-model) is optional. The separate confirmation after **Switch to Previous Model** disappears after three seconds with either setting.
+
 Generation errors follow the active model. If you use separate models for code and Markdown, switch back to the affected file to check its status. **Check Connection** tests model discovery. A successful generation clears the model’s error.
 
 | What you see | What to check |

@@ -46,6 +46,7 @@ function fixture(t, settings = {}) {
     onDidChangeTextDocument: listen("edit"),
     onDidChangeWorkspaceFolders: ignore,
     onDidChangeConfiguration: ignore,
+    onDidOpenTextDocument: listen("open"),
     onDidCloseTextDocument: ignore,
   });
   Object.assign(vs.window, {
@@ -235,4 +236,26 @@ test("active edits reach the context index and replace a cached prompt", async (
   assert.deepEqual(edits, [[doc, [change]]]);
   assert.equal(requests.length, 2);
   assert.equal(requests[1].prompt, "<|fim_prefix|>result.<|fim_suffix|><|fim_middle|>");
+});
+
+test("changing language in place refreshes the active model and ignores background opens", async (t) => {
+  const { doc, events, requests } = fixture(t, {
+    markdown: true,
+    warmUpModel: true,
+    languageModels: { markdown: "writer" },
+  });
+  await settle();
+  events.open({ languageId: "markdown" });
+  await settle();
+  assert.deepEqual(
+    requests.map((r) => r.model),
+    ["local"],
+  );
+  doc.languageId = "markdown";
+  events.open(doc);
+  await settle();
+  assert.deepEqual(
+    requests.map((r) => r.model),
+    ["local", "writer"],
+  );
 });

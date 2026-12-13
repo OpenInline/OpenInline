@@ -12,6 +12,8 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 - **Default model** applies to languages without an override. Use **Markdown model** for writing. A third entry, such as **Model for go**, follows the active code file. See [how overrides work](#choose-a-model-by-language).
 - **Request timeout** sets the generation limit for all models. The default is 3,000 ms. Faster suggestions appear as soon as they finish. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
 
+[Watch the Quick Settings demos](#quick-settings-demos) or [check the active model](#check-the-active-model) from the status bar.
+
 Opening the menu does not query the server. Choose a model entry to request the server’s model list. Use **Run diagnostics** to [troubleshoot missing suggestions](../troubleshooting/index.md).
 
 ## Choose a model by language
@@ -40,16 +42,54 @@ Use the exact model IDs from your server. If it has no `/models` endpoint, enter
 - **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned.
 - **Reset** a language by choosing **Use default model** in its picker or removing its entry from `openInline.languageModels`.
 
+### Check the active model
+
+Hover over **OpenInline** in the status bar to see the full model ID for the active language. The ID reflects your settings, even if the server hasn’t loaded the model yet.
+
+To keep the model visible beside OpenInline, turn on **Show Model In Status Bar** in User Settings. It’s off by default.
+
+```json
+{
+  "openInline.showModelInStatusBar": true
+}
+```
+
+The indicator follows the active editor and hides when suggestions are disabled for that language or no model is selected. Long IDs are shortened in the bar. Hover over either item for the full ID or click to open Quick Settings.
+
 ### Compare two models
 
-Open a Go file and choose **Model for go** in Quick Settings. Select one model, then another. Run **OpenInline: Switch to Previous Model** to go back. Run it again to switch between the two. You can also use **Switch to Previous Model** under **Tools** in Quick Settings. It shows the target language or **Default** and the model you’ll switch to.
+Open a Go file and choose **Model for go** in Quick Settings. Select one model, then another. Run **OpenInline: Switch to Previous Model** to switch back. Run it again to toggle between the two. In Quick Settings, the same command under **Tools** shows which selection will change.
 
-- **Recently used** lists up to five models from your recent selections that the server still offers. The current model is marked **Current**. The three pickers share this list.
+Each successful switch shows a **three-second confirmation** in the status bar, whether the persistent indicator is on or off.
+
+- **Recently used** lists up to five models from your selections that the server still offers. The three pickers share this list.
 - **Language changes** apply only to that language. If you started with the default, switching back restores that link while the default is unchanged.
 - **Default changes** affect all languages that use the default. To switch the default back, use the command with no editor open or in a language that followed the default change.
 - **Availability** is checked before switching. If the server no longer lists the previous ID, your settings stay unchanged.
 
 History follows the endpoint and API mode in your VS Code profile. OpenInline records changes made through its pickers and switch command. Editing JSON directly does not add history. You can [assign a keyboard shortcut](#keyboard-shortcuts) for repeated comparisons.
+
+### Quick Settings demos
+
+These clips use sample model IDs. Choose the IDs your server lists.
+
+=== "By language"
+
+    Choose a model for Go, then open a Python file to see that it still uses the default.
+
+    ![Quick Settings shows a Go override and the default model for Python.](../assets/language-models.gif){ loading=lazy }
+
+=== "Recently used"
+
+    Pick the 1.5B model from **Recently used**. Reopen the picker to see it marked **Current**.
+
+    ![The selected 1.5B model moves above the 7B model in Recently used.](../assets/recent-models.gif){ loading=lazy }
+
+=== "Switch back"
+
+    Switch to 7B from Quick Settings, then use the Command Palette to return to 1.5B.
+
+    ![Switch to Previous Model toggles the Go model twice and briefly confirms each change in the status bar.](../assets/previous-model.gif){ loading=lazy }
 
 ### Migrating a Markdown selection
 

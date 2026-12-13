@@ -270,6 +270,12 @@
             "type": "string"
           }
         },
+        "openInline.showModelInStatusBar": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Show the model ID beside OpenInline in the status bar when suggestions are enabled for the active language. Hover over either item to see the full ID."
+        },
         "openInline.metrics": {
           "type": "boolean",
           "default": false,

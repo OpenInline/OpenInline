@@ -141,6 +141,7 @@ export function settings() {
     cacheWrite30mPricePerMillion: read<number>("cacheWrite30mPricePerMillion"),
     cacheWrite12hPricePerMillion: read<number>("cacheWrite12hPricePerMillion"),
     outputPricePerMillion: read<number>("outputPricePerMillion"),
+    showModelInStatusBar: read<boolean>("showModelInStatusBar"),
     metrics: read<boolean>("metrics"),
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),

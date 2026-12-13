@@ -33,6 +33,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
     genericLanguages: ["rust"],
     allowRemoteEndpoint: true,
     metrics: true,
+    showModelInStatusBar: true,
     model: "x",
   });
   assert.deepEqual(h.settings.settings(), cfg);
@@ -89,6 +90,7 @@ test("upgrade with missing contributions uses packaged defaults and validates ex
     "markdownMaxTokens",
     "markdownModel",
     "languageModels",
+    "showModelInStatusBar",
     "inputPricePerMillion",
     "cachedInputPricePerMillion",
     "cacheWrite30mPricePerMillion",
