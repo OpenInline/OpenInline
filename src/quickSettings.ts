@@ -5,15 +5,18 @@ import {
   modelFor,
   modelFallback,
   modelLanguages,
+  rulesFor,
 } from "./languages";
 import type { Settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
 type Action =
   | "completeWithInstructions"
+  | "completeWithAnotherModel"
   | "model"
   | "markdownModel"
   | "languageModel"
+  | "tuneLanguage"
   | "resetModel"
   | "switchToPreviousModel"
   | "timeoutMs"
@@ -50,6 +53,13 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     });
   }
   const tools: Row[] = [];
+  if (language && canSelectModel(language, cfg)) {
+    tools.push({
+      label: "$(settings-gear) Tune language settings…",
+      description: language,
+      action: "tuneLanguage",
+    });
+  }
   const hasOverrides = modelLanguages(cfg).length > 0;
   if (previous) {
     tools.push({
@@ -60,6 +70,12 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
   }
   if (hasOverrides) {
     tools.push({ label: "$(discard) Reset language model…", action: "resetModel" });
+  }
+  if (language && cfg.enabled && rulesFor(language, cfg) && modelFor(cfg, language)) {
+    tools.push({
+      label: "$(server) Complete with Another Model…",
+      action: "completeWithAnotherModel",
+    });
   }
   if (language === "go" || language === "markdown") {
     tools.push({

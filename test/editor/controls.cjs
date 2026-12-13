@@ -42,8 +42,24 @@ async function definitions(test) {
     );
     assert.ok(await vs.workspace.applyEdit(edit));
     assert.match(await ask(), /type Row struct \{ Title string \}/);
+    if (test.extension.packageJSON.version === require("../../package.json").version) {
+      const append = new vs.WorkspaceEdit();
+      append.insert(
+        target,
+        sibling.lineAt(sibling.lineCount - 1).range.end,
+        "\n" +
+          "// padding\n".repeat(240) +
+          '\nfunc (r Row) Label() string { return "body-marker" }\n',
+      );
+      assert.ok(await vs.workspace.applyEdit(append));
+      assert.doesNotMatch(await ask(), /Label\(\)|body-marker/);
+      await change("goMethodSignatures", true);
+      const prompt = await ask();
+      assert.match(prompt, /func \(r Row\) Label\(\) string/);
+      assert.doesNotMatch(prompt, /body-marker/);
+    }
     await change("exclude", ["**/types.go"]);
-    assert.doesNotMatch(await ask(), /types\.go|type Row struct/);
+    assert.doesNotMatch(await ask(), /types\.go|type Row struct|Label\(\)/);
   } finally {
     stub.dispose();
   }
@@ -181,6 +197,31 @@ async function migration(test) {
   await cmd("workbench.action.closePanel");
 }
 
+async function editorRevisit(test) {
+  const { requests, offer, focus, metrics, change } = test;
+  const prefix = "package demo\nfunc Sum(a,b int) int {\n\treturn a +";
+  const first = await test.open("revisit.go", prefix + "\n}\n");
+  const second = await test.open("revisit_test.go", "package demo\n");
+  async function ask() {
+    const editor = await vs.window.showTextDocument(first.doc, { preview: false });
+    await focus(editor, first.doc.positionAt(prefix.length));
+    await offer(() => cmd("openInline.trigger"), "offer on revisit");
+    await cmd("editor.action.inlineSuggest.hide");
+  }
+  await ask();
+  const issued = requests.length,
+    hits = metrics().cache;
+  await vs.window.showTextDocument(second.doc, { preview: false });
+  await ask();
+  assert.equal(requests.length, issued);
+  assert.equal(metrics().cache, hits + 1);
+  await vs.window.showTextDocument(second.doc, { preview: false });
+  await change("model", "replacement");
+  await ask();
+  assert.equal(requests.length, issued + 1);
+  assert.equal(requests.at(-1).model, "replacement");
+}
+
 async function dashboard(test) {
   const { change, metrics, until } = test;
   await test.open("sum.go");
@@ -200,6 +241,7 @@ async function dashboard(test) {
 }
 
 module.exports = {
+  editorRevisit,
   definitions,
   manualCompletion,
   warmUp,

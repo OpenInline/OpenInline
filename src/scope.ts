@@ -1,6 +1,7 @@
 import { realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, relative, sep } from "node:path";
 import { matchesFile } from "./languages";
+import { maskGoLiterals } from "./fim";
 
 export const maxFileBytes = 512 * 1024;
 const dependencyDirectories = new Set(["node_modules", "venv", "__pycache__"]);
@@ -12,6 +13,7 @@ export function inside(root: string, file: string, language = "go"): boolean {
   const parts = local.split(sep);
   if (parts.some((part) => part.startsWith(".") || part === "vendor")) return false;
   if (language === "go") return true;
+  if (language === "rust" && parts.some((part) => part.toLowerCase() === "target")) return false;
 
   return !parts.some((part) => dependencyDirectories.has(part.toLowerCase()));
 }
@@ -36,7 +38,37 @@ export async function permitted(root: string, file: string, language = "go") {
   }
 }
 
-export function relatedSource(path: string, source: string, line: number) {
+const excerptLimit = 3072;
+const maxGetters = 4;
+
+// Only supplement an existing type excerpt. Match ordinary gofmt-style getters
+// with a simple return type, without sending method bodies or opening more files.
+function withGetters(declaration: string, source: string) {
+  const type = /^type ([\p{L}_][\p{L}\p{N}_]*) struct\b/u.exec(declaration)?.[1];
+  if (!type) return declaration;
+
+  const code = maskGoLiterals(source.slice(0, 65536));
+  const receiver = /^func \((?:[\p{L}_][\p{L}\p{N}_]* )?\*?([\p{L}_][\p{L}\p{N}_]*)\) /gmu;
+  const getter = /^\p{Lu}[\p{L}\p{N}_]*\(\) (?:\[\])?\*?[\p{L}_][\p{L}\p{N}_.]* \{/u;
+  let remaining = Math.min(512, excerptLimit - Buffer.byteLength(declaration));
+  const lines = [declaration];
+
+  for (const match of code.matchAll(receiver)) {
+    if (match[1] !== type) continue;
+    const method = getter.exec(code.slice(match.index + match[0].length));
+    if (!method) continue;
+
+    const signature = match[0] + method[0].slice(0, -2);
+    const bytes = Buffer.byteLength(signature) + 1;
+    if (bytes > remaining) continue;
+    lines.push(signature);
+    remaining -= bytes;
+    if (lines.length === 1 + maxGetters) break;
+  }
+  return lines.join("\n");
+}
+
+export function relatedSource(path: string, source: string, line: number, includeMethods = false) {
   const lines = source.split(/\r?\n/);
   if (line < 0 || line >= lines.length) return;
   // Small Go files often contain both the type and its methods.
@@ -50,7 +82,8 @@ export function relatedSource(path: string, source: string, line: number) {
   while (end < lines.length && end - start < 80 && !/^\S/.test(lines[end]!)) end++;
   if (lines[end]?.startsWith("}")) end++;
   const text = lines.slice(start, end).join("\n");
-  if (Buffer.byteLength(text) <= 3072) return { name: basename(path), text };
+  if (Buffer.byteLength(text) > excerptLimit) return;
+  return { name: basename(path), text: includeMethods ? withGetters(text, source) : text };
 }
 
 // Start only at identifier boundaries. Trying every suffix of a long

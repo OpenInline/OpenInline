@@ -10,7 +10,7 @@ import {
   rulesFor,
   supportedRules,
 } from "./languages";
-import { dashboardHtml } from "./dashboard";
+import { dashboardHtml, sortModes, type SortMode } from "./dashboard";
 import { Metrics } from "./metrics";
 
 function modelLabel(model: string) {
@@ -36,6 +36,7 @@ export class Runtime {
   private modelBar?: vs.StatusBarItem;
   private modelDetail = "";
   private panel?: vs.WebviewPanel;
+  private sort: SortMode = "First used";
   private refresh?: NodeJS.Timeout;
 
   private powerTimer?: NodeJS.Timeout;
@@ -159,7 +160,15 @@ export class Runtime {
         "openInline.performance",
         "OpenInline Performance",
         { viewColumn: vs.ViewColumn.Beside, preserveFocus: true },
-        { enableScripts: false, localResourceRoots: [] },
+        {
+          enableScripts: false,
+          localResourceRoots: [],
+          enableCommandUris: [
+            "openInline.sortStats",
+            "openInline.resetStats",
+            "openInline.exportStats",
+          ],
+        },
       );
       this.panel.onDidDispose(() => {
         this.panel = undefined;
@@ -175,8 +184,49 @@ export class Runtime {
 
   private updatePanel() {
     if (this.panel) {
-      const html = dashboardHtml(this.config?.metrics ? this.stats : undefined);
+      const html = dashboardHtml(this.config?.metrics ? this.stats : undefined, this.sort);
       if (this.panel.webview.html !== html) this.panel.webview.html = html;
+    }
+  }
+
+  async manageStats(action: "sort" | "reset" | "export") {
+    if (!this.config?.metrics) {
+      void vs.window.showInformationMessage(
+        "Enable openInline.metrics to collect session statistics.",
+      );
+      return;
+    }
+    const current = this.stats;
+    if (action === "sort") {
+      const choice = await vs.window.showQuickPick(sortModes, {
+        title: "Sort model and language comparisons",
+      });
+      const sort = sortModes.find((mode) => mode === choice);
+      if (sort && current === this.stats) {
+        this.sort = sort;
+        this.dashboard();
+      }
+    } else if (action === "reset") {
+      const confirmed = await vs.window.showWarningMessage(
+        "Clear OpenInline statistics for this session?",
+        { modal: true },
+        "Reset",
+      );
+      if (confirmed === "Reset" && current === this.stats) {
+        this.stats = new Metrics();
+        this.updatePanel();
+      }
+    } else {
+      const target = await vs.window.showSaveDialog({
+        title: "Export OpenInline statistics without model or language names",
+        filters: { JSON: ["json"] },
+        saveLabel: "Export statistics",
+      });
+      if (!target || current !== this.stats || !this.config?.metrics) return;
+      await vs.workspace.fs.writeFile(
+        target,
+        Buffer.from(JSON.stringify(current.anonymized(), null, 2) + "\n"),
+      );
     }
   }
 
@@ -231,7 +281,10 @@ export class Runtime {
     }
 
     this.retainWarmModels(previous, secret);
-    if (vs.workspace.getConfiguration(section).inspect("metrics")?.globalValue !== true) {
+    if (
+      vs.workspace.getConfiguration(section).inspect("metrics")?.globalValue !== true ||
+      previous?.metrics === false
+    ) {
       this.stats = new Metrics();
     }
     this.updatePanel();

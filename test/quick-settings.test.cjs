@@ -292,7 +292,21 @@ test("quick timeout uses the manifest bounds and leaves cancelled changes alone"
   }
 });
 
-test("quick settings offers only the one-time command for Go and Markdown", async () => {
+test("one-time model selection is shown only for enabled languages with a model", async () => {
+  const h = menuHost();
+  h.global.model = "example";
+  const menu = h.open();
+  await menu.choose("completeWithAnotherModel");
+  await menu.done;
+  assert.deepEqual(h.calls.at(-1), ["openInline.completeWithAnotherModel"]);
+  h.vs.window.activeTextEditor.document.languageId = "markdown";
+  const disabled = h.open();
+  assert.ok(!disabled.items.some((r) => r.action === "completeWithAnotherModel"));
+  disabled.hide();
+  await disabled.done;
+});
+
+test("quick settings offers instructions only for Go and Markdown", async () => {
   const h = menuHost();
   let menu = h.open();
   assert.equal(menu.items.filter((r) => r.action === "completeWithInstructions").length, 1);

@@ -107,9 +107,32 @@ function guidanceHost() {
     },
     folder: (value) => (folder = value),
     allow: (value) => (allowed = value),
-    take: () => actions.take(doc, position, cfg),
+    take: () => actions.take(doc, position, cfg)?.guidance,
   };
 }
+
+test("a one-off model skips project guidance and expires on changes during selection", async () => {
+  const h = guidanceHost();
+  const ask = (pick) => h.actions.open(h.cfg, false, () => h.actions.cancel(), pick);
+  const take = () => h.actions.take(h.doc, h.position, h.cfg);
+  await ask(async (model) => {
+    assert.equal(model, "good");
+    return "other";
+  });
+  assert.deepEqual(take(), { model: "other" });
+  assert.equal(take(), undefined);
+  await ask(async () => {
+    h.doc.version++;
+    return "other";
+  });
+  assert.equal(take(), undefined);
+  await ask(async () => undefined);
+  assert.equal(take(), undefined);
+  h.allow(false);
+  await ask(() => assert.fail("discovery on excluded file"));
+  assert.deepEqual(h.reads, []);
+  assert.deepEqual(h.calls, [["editor.action.inlineSuggest.trigger"]]);
+});
 
 test("one-time instructions bind to the original editor, cursor, version and configuration", async () => {
   const h = guidanceHost();

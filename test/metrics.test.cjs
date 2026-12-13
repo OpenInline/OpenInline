@@ -3,6 +3,41 @@ const assert = require("node:assert/strict");
 const { Metrics } = require("../out/metrics");
 const { dashboardHtml } = require("../out/dashboard");
 
+test("the dashboard groups offers by exact model and language and keeps labels out of snapshots", () => {
+  const m = new Metrics();
+  const model = "small<&><script>alert(1)</script>";
+  const go = m.route(model, "go");
+  const md = m.route(model, "markdown");
+  const other = m.route("large", "go");
+  assert.equal(m.route(model, "go"), go);
+  for (const elapsed of [150, 250, 500, 501]) go.offer(elapsed);
+  md.offer(12, "cache");
+  m.acceptOffer(6, go.id);
+  assert.equal(m.acceptedChars, 6);
+  assert.equal(go.accepted, 1);
+  assert.equal(md.accepted + other.accepted, 0);
+  assert.deepEqual([...go.deadlines.values()], [1, 2, 3]);
+  assert.equal(go.percentile(0.95), 501);
+  assert.equal(md.percentile(0.5, "fresh"), undefined);
+  const html = dashboardHtml(m);
+  assert.match(html, /small&lt;&amp;&gt;&lt;script&gt;/);
+  assert.match(html, /25\.0%[\s\S]*50\.0%[\s\S]*75\.0%/);
+  assert.doesNotMatch(html, /<script/);
+  assert.doesNotMatch(JSON.stringify(m.snapshot()) + m.summary(), /small|large|markdown/);
+  const next = new Metrics();
+  next.route(model, "go");
+  next.acceptOffer(6, go.id);
+  assert.equal(next.accepted, 0);
+});
+
+test("model comparisons bound the number of rows and retain previous entries", () => {
+  const m = new Metrics();
+  for (let i = 0; i < 50; i++) m.route("test" + i, "go").offer(1);
+  assert.equal(m.routes.length, 33);
+  assert.equal(m.route("test0", "go").offered, 1);
+  assert.equal(m.routes.at(-1).offered, 18);
+});
+
 test("numeric snapshots preserve precision and cannot change session totals", () => {
   const metrics = new Metrics();
   metrics.networkMs = 6.75;
@@ -47,4 +82,53 @@ test("metrics keep per-path timing windows and aggregate counts only", () => {
   assert.match(dashboardHtml(m), /59[.]0 ms/);
   assert.match(dashboardHtml(m), /Stop · marker<\/dt><dd>1/);
   assert.doesNotMatch(dashboardHtml(), /Stop · marker|59[.]0 ms/);
+});
+
+test("session export has anonymous groups, no raw identifiers, and only aggregate timing data", () => {
+  const m = new Metrics();
+  const r = m.route("private/secret-model", "internal-language");
+  r.first(30);
+  r.offer(120);
+  r.offer(350);
+  m.generatedChars = 200;
+  m.acceptOffer(50, r.id);
+  const data = m.anonymized();
+  assert.equal(data.totals.acceptedChars, 50);
+  assert.equal(data.groups[0].medianMs, 120);
+  assert.deepEqual(data.groups[0].withinMs, { 150: 1, 250: 1, 500: 2 });
+  assert.doesNotMatch(JSON.stringify(data), /private|secret|internal|language|samples|prompt/);
+  assert.match(dashboardHtml(m), /Accepted \/ generated chars<\/dt><dd>25.0%/);
+  assert.equal(m.acceptedPerMinute, undefined);
+});
+
+test("comparison order is independent of export grouping and leaves missing values last", () => {
+  const m = new Metrics();
+  const a = m.route("zulu", "go");
+  const b = m.route("alpha", "go");
+  m.route("zero", "go");
+  a.offer(95);
+  a.accept(1);
+  b.offer(50);
+  b.offer(75);
+  for (const sort of ["Model name", "Most offers", "Lowest median latency"]) {
+    const html = dashboardHtml(m, sort);
+    assert.ok(html.indexOf("alpha") < html.indexOf("zulu"), sort);
+  }
+  const html = dashboardHtml(m, "Highest acceptance");
+  assert.ok(html.indexOf("zulu") < html.indexOf("alpha"));
+  assert.ok(html.indexOf("alpha") < html.indexOf("zero"));
+  assert.equal(m.routes[0], a);
+});
+
+test("accepted character rate uses elapsed session time after a full minute", (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const stats = new Metrics();
+  stats.acceptOffer(120);
+  now = 59999;
+  assert.equal(stats.acceptedPerMinute, undefined);
+  now = 60000;
+  assert.equal(stats.acceptedPerMinute, 120);
+  now = 120000;
+  assert.equal(stats.acceptedPerMinute, 60);
 });

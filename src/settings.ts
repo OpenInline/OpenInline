@@ -35,6 +35,12 @@ export function read<T>(name: string): T {
   const value =
     entry?.globalValue !== undefined ? entry.globalValue : (entry?.defaultValue ?? spec.default);
 
+  validate(name, value);
+  return value as T;
+}
+
+function validate(key: string, value: unknown, name = key) {
+  const spec = properties[section + "." + key]!;
   if (typeof value !== typeof spec.default || (spec.type === "array" && !Array.isArray(value))) {
     throw new SettingError(
       name,
@@ -62,7 +68,6 @@ export function read<T>(name: string): T {
   if (spec.enum && !spec.enum.includes(String(value))) {
     throw new SettingError(name, "choose " + spec.enum.join(", ") + ".");
   }
-  return value as T;
 }
 
 export function destination() {
@@ -76,12 +81,62 @@ export function destination() {
   }
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function languageId(id: string) {
+  return /^[a-zA-Z0-9_+.-]+$/.test(id) && id !== "__proto__";
+}
+
 export function isLanguageMap(value: unknown): value is Record<string, string> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  return Object.entries(value).every(
-    ([language, model]) =>
-      /^[a-zA-Z0-9_+.-]+$/.test(language) && language !== "__proto__" && validModelId(model),
+  return (
+    isObject(value) &&
+    Object.entries(value).every(([language, model]) => languageId(language) && validModelId(model))
   );
+}
+
+interface LanguageSettings {
+  context?: Preset;
+  maxTokens?: number;
+  temperature?: number;
+  debounceMs?: number;
+  multiline?: Multiline;
+}
+
+export const tunable = new Set<keyof LanguageSettings>([
+  "context",
+  "maxTokens",
+  "temperature",
+  "debounceMs",
+  "multiline",
+]);
+
+export function optionSpec(key: keyof LanguageSettings) {
+  return properties[section + "." + key]!;
+}
+
+function readLanguageSettings(): Record<string, LanguageSettings> {
+  const overrides = read<unknown>("languageSettings");
+  if (!isObject(overrides)) {
+    throw new SettingError("languageSettings", "use an object keyed by VS Code language ID.");
+  }
+
+  for (const [id, options] of Object.entries(overrides)) {
+    if (!languageId(id) || !isObject(options)) {
+      throw new SettingError("languageSettings", "use a settings object for each language ID.");
+    }
+    for (const [key, value] of Object.entries(options)) {
+      if (!tunable.has(key as keyof LanguageSettings)) {
+        throw new SettingError(
+          "languageSettings." + id,
+          "choose only " + [...tunable].join(", ") + ".",
+        );
+      }
+      validate(key, value, "languageSettings." + id + "." + key);
+    }
+  }
+  return overrides as Record<string, LanguageSettings>;
 }
 
 function optionalModel(name: "model" | "markdownModel") {
@@ -141,6 +196,7 @@ export function settings() {
   return {
     ...destination(),
     languageModels,
+    languageSettings: readLanguageSettings(),
     apiMode,
     code: read<boolean>("code"),
     markdown: read<boolean>("markdown"),
@@ -156,6 +212,7 @@ export function settings() {
     model: optionalModel("model"),
     enabled: read<boolean>("enabled"),
     definitions: read<boolean>("definitions"),
+    goMethodSignatures: read<boolean>("goMethodSignatures"),
     inputPricePerMillion: read<number>("inputPricePerMillion"),
     cachedInputPricePerMillion: read<number>("cachedInputPricePerMillion"),
     cacheWrite30mPricePerMillion: read<number>("cacheWrite30mPricePerMillion"),
@@ -165,6 +222,8 @@ export function settings() {
     metrics: read<boolean>("metrics"),
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),
+    crossEditorCache: read<boolean>("crossEditorCache"),
+    streamHandoff: read<boolean>("streamHandoff"),
     pauseOnBattery: read<boolean>("pauseOnBattery"),
     warmUpModel: read<boolean>("warmUpModel"),
     lookupMs: read<number>("lookupMs"),

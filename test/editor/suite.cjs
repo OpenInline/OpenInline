@@ -11,6 +11,7 @@ const {
   diagnostics,
   migration,
   dashboard,
+  editorRevisit,
 } = require("./controls.cjs");
 const {
   go,
@@ -19,7 +20,7 @@ const {
   languageModels,
   toggleLanguages,
 } = require("./languages.cjs");
-const { projectSchema, instructions } = require("./instructions.cjs");
+const { projectSchema, instructions, anotherModel } = require("./instructions.cjs");
 const typing = require("./typing.cjs");
 
 exports.run = async () => {
@@ -51,6 +52,8 @@ exports.run = async () => {
     await run(diagnostics, manual);
     if (!replay) await run(migration, manual);
     await run(dashboard, manual);
+    if (!replay)
+      await run(editorRevisit, { ...manual, definitions: false, crossEditorCache: true });
 
     if (process.env.OPENINLINE_EDITOR_BENCH === "1") {
       await run(typing, { ...manual, definitions: false });
@@ -83,6 +86,9 @@ exports.run = async () => {
       maxTokens: 73,
     });
     const commands = extension.packageJSON.contributes.commands;
+    if (!replay || commands.some((c) => c.command === "openInline.completeWithAnotherModel")) {
+      await run(anotherModel, { ...manual, definitions: false });
+    }
     if (!replay || commands.some((c) => c.command === "openInline.completeWithInstructions")) {
       await run(projectSchema, manual);
       await run(instructions, manual);

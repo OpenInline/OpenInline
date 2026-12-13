@@ -53,7 +53,7 @@ Open a trusted folder in VS Code and use the Command Palette.
 2. **Choose a default model.** Run **OpenInline: Quick Settings** and select **Default model**. Pick your model, then run **OpenInline: Check Connection**.
 3. **Try a suggestion.** Go is enabled by default. Start typing in a saved Go file or [try this short example](https://docs.openinline.dev/getting-started/#4-fill-a-gap). Press **Tab** to accept.
 
-**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in User Settings for Python, Java, JavaScript and TypeScript. To use a different model for Go, open a Go file and choose **Model for go** in Quick Settings. Other languages keep the default.
+**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in User Settings for Python, Java, JavaScript and TypeScript. For Rust, also add `rust` to **Generic Languages**. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
 [Setup walkthrough](https://docs.openinline.dev/getting-started/) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
 
@@ -69,7 +69,7 @@ Among the fused models, the [1.5B v0.1.0](https://huggingface.co/OpenInline/Qwen
 
 We timed 512 Go gaps and graded 107 using OpenInline 0.6.0 and oMLX 0.8.5 outside VS Code on an M5 Ultra Mac Studio. [Compare LoRAs, base models and memory](https://docs.openinline.dev/performance/go-fim/) or [compare four VS Code extensions](https://docs.openinline.dev/performance/extensions/).
 
-In a VS Code test, we cancelled 48 completions during Go definition lookup. All 48 reached the server on 0.5.2 and none on 0.6.0. [See latency, CPU and memory results](https://docs.openinline.dev/performance/editor/) or [measure your setup](https://docs.openinline.dev/performance/) by enabling `openInline.metrics` and running **OpenInline: Show Performance Dashboard**.
+Often switch between files? Try `openInline.crossEditorCache` for faster returns to the same cursor. [See the 0.8.0 editor benchmarks](https://docs.openinline.dev/performance/reuse/) or [compare models on your setup](https://docs.openinline.dev/performance/) by enabling `openInline.metrics` and running **OpenInline: Show Performance Dashboard**.
 
 ## Privacy
 

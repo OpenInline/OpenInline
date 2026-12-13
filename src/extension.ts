@@ -18,7 +18,9 @@ export function activate(ctx: vs.ExtensionContext) {
   registerCommands(ctx, {
     runtime,
     stats: () => runtime.dashboard(),
-    guide: () => provider.instructions.open(runtime.config, runtime.paused === true, reset),
+    manageStats: (action) => runtime.manageStats(action),
+    completeOnce: (chooseModel) =>
+      provider.instructions.open(runtime.config, runtime.paused === true, reset, chooseModel),
     cancelPending: () => provider.cancelPending(),
     diagnostics: async () => {
       const run = ++diagnosticRun;
@@ -62,8 +64,8 @@ export function activate(ctx: vs.ExtensionContext) {
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   const definitionsChanged = () => provider.definitionsChanged();
   ctx.subscriptions.push(
-    vs.commands.registerCommand("openInline.recordAcceptance", (length: number) =>
-      provider.accepted(length),
+    vs.commands.registerCommand("openInline.recordAcceptance", (length: number, routeId?: number) =>
+      provider.accepted(length, routeId),
     ),
     { dispose: () => registration?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {
@@ -81,13 +83,7 @@ export function activate(ctx: vs.ExtensionContext) {
     vs.workspace.onDidOpenTextDocument((doc) => {
       if (doc === vs.window.activeTextEditor?.document) runtime.focus();
     }),
-    vs.workspace.onDidCloseTextDocument((doc) => {
-      if (doc === vs.window.activeTextEditor?.document) {
-        reset();
-      } else if (doc.languageId === "go") {
-        definitionsChanged();
-      }
-    }),
+    vs.workspace.onDidCloseTextDocument((doc) => provider.closed(doc)),
     vs.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("openInline")) {
         runtime.reload();
@@ -102,7 +98,7 @@ export function activate(ctx: vs.ExtensionContext) {
     vs.workspace.onDidChangeWorkspaceFolders(reset),
     vs.window.onDidChangeTextEditorSelection((e) => provider.moved(e.textEditor)),
     vs.window.onDidChangeActiveTextEditor(() => {
-      reset();
+      provider.switchEditor();
       runtime.focus();
     }),
     ctx.secrets.onDidChange(() => {

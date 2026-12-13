@@ -9,6 +9,7 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 | FIM suggestion (default) | `POST /completions` with the model ID, prompt, token limit, temperature and streaming flag. |
 | Responses API suggestion (opt-in) | `POST /responses` with the model ID, cursor-marker instructions, surrounding text, output limit, streaming flag and `store: false`. |
 | Complete with Instructions | The same completion request, including your one-time instruction and any active convention or Markdown example you choose to use. |
+| Complete with Another Model… | `GET /models`, then a fresh completion with the model you choose on the same server. This command skips project guidance and does not update your selection history. |
 | List server models, switch to the previous model, run Check Connection or run Diagnostics with valid settings | `GET /models` without source code. **Reset language model…** uses saved settings and skips this request. |
 | Optional FIM model warm-up | A one-token request with the fixed prompt `// OpenInline warm-up`. This can run in manual mode or after a reset changes the active model. |
 
@@ -26,7 +27,9 @@ Suggestions require a saved file in a trusted workspace folder. Only `.go` files
 
 With `openInline.definitions` enabled, OpenInline queries installed Go language providers and may include code from up to two other files in the same workspace folder. A visible sibling file can supply a declaration when lookup fails. Files up to 2048 bytes may be sent whole. Excerpts from larger files are limited to 3072 bytes each. Disable this setting to send only current-file context.
 
-For source files, OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
+For larger Go files, the optional `openInline.goMethodSignatures` setting can add up to four exported method signatures from elsewhere in the same file to a struct excerpt. The signatures share the 3072-byte limit. This setting defaults to off and requires `openInline.definitions`.
+
+For source files, OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Rust requires an explicit `rust` entry in `openInline.genericLanguages` and skips `target` directories. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
 
 The project guidance file is the only hidden file read for guided prompts. It must be a regular UTF-8 JSON file of at most 8 KiB. OpenInline skips symbolic links, hard links and files covered by the same exclusion patterns.
 
@@ -42,8 +45,9 @@ VS Code SecretStorage keeps a separate key for each normalized API base. To remo
 
 - VS Code stores the next reminder time or dismissal for the Markdown settings migration in your profile. You can still run the migration command after dismissing the reminder.
 - VS Code stores the last 32 model changes made through OpenInline in your profile. Each record contains model IDs, the language or default selection, whether the previous choice was inherited, and a hash of the endpoint and API mode. OpenInline does not add API keys, prompts or document paths to this history. OpenInline does not sync it through Settings Sync.
-- The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them. Disable `openInline.completionCache` to prevent reuse.
+- The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them unless you enable `openInline.crossEditorCache`. That option keeps only finished current-file results for an exact revisit. OpenInline rechecks permissions before reuse. Disable `openInline.completionCache` to prevent reuse.
 - OpenInline can reuse definition locations for up to 15 seconds while you type or correct a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
-- Optional metrics request token counts on priced FIM requests and read usage supplied by Responses servers. The session price estimate uses local settings and bundled rates. Metrics retain session counters and up to 100 samples per timing category. They contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
+- Optional metrics request token counts on priced FIM requests and read usage supplied by Responses servers. The session price estimate uses local settings and bundled rates. Metrics keep counters and up to 100 samples per timing category in memory, including breakdowns by model ID and language ID. The dashboard displays those IDs. Metrics contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
+- **Export Anonymous Statistics…** saves aggregate counters, timing summaries and cost estimates to the destination you choose. The JSON omits model and language names, endpoints, paths, prompts and suggestions. OpenInline does not upload the report. Resetting the session does not delete previously exported files.
 
 OpenInline writes no prompt logs or project index to disk. Optional battery checks run on the extension host. Power information stays on that host.

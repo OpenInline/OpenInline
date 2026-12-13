@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 (preview)
+
+- Choose **Tune Language Settings…** in Quick Settings to adjust context, token limits, typing delay, FIM temperature and code stopping rules [by language](https://docs.openinline.dev/configuration/#tune-generation-by-language).
+- Try **Complete with Another Model…** for one fresh suggestion from another model on the same server. Your saved selections and switching history stay unchanged.
+- Compare latency, acceptance, reuse and estimated costs by model and language in the [performance dashboard](https://docs.openinline.dev/performance/#compare-models-and-languages). Sort comparisons, reset the session or export aggregate statistics without model and language names.
+- Enable **Cross Editor Cache** to reuse a finished suggestion when you return to the same cursor in an unchanged file. **Stream Handoff** can wait up to 8 ms for a matching first chunk while typing. Both options default to off. [See the editor benchmarks](https://docs.openinline.dev/performance/reuse/).
+- Enable [Go Method Signatures](https://docs.openinline.dev/configuration/#go-context-across-files) to include exported getters when completing a selector such as `order.`. This uses the same related files and defaults to off.
+- [Opt in to Rust](https://docs.openinline.dev/configuration/#languages-and-file-types) for block stopping, indentation and nested calls before `)?`. Existing Rust users get these rules automatically. OpenInline skips Rust files in `target` directories.
+- **Run Diagnostics** now explains when reuse or Go method options are inactive because a required setting is off.
+
 ## 0.7.1 (preview)
 
 - Go completions restore missing spaces and respect adaptive line stops even when the prompt starts inside a struct tag.

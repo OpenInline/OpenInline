@@ -84,6 +84,10 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   Object.assign(h.global, {
     markdownModel: "private-writer",
     languageModels: { go: "base", python: "private-python", rust: "private-rust" },
+    languageSettings: { java: { maxTokens: 40 }, go: { temperature: 0 } },
+    goMethodSignatures: true,
+    crossEditorCache: true,
+    streamHandoff: true,
   });
   const { diagnosticReport } = load("diagnostics", {
     vscode: h.vs,
@@ -102,6 +106,9 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   );
   const result = await report();
   assert.match(result, /languageModels.python is inactive.*openInline.additionalLanguages/);
+  assert.match(result, /languageSettings.java is inactive.*openInline.additionalLanguages/);
+  assert.doesNotMatch(result, /languageSettings.go is inactive/);
+  assert.doesNotMatch(result, /crossEditorCache|streamHandoff|goMethodSignatures/);
   assert.match(result, /languageModels.rust is inactive.*additionalLanguages.*genericLanguages/);
   assert.match(result, /openInline.markdownModel is inactive.*openInline.markdown/);
   assert.match(result, /languageModels.go is listed/);
@@ -109,6 +116,8 @@ test("diagnostics explain every inactive model locally and check only enabled ro
 
   h.global.languageModels.markdown = "private-new";
   h.global.code = false;
+  h.global.completionCache = false;
+  h.global.definitions = false;
   fetch.mock.mockImplementation(async () => {
     throw Error("offline");
   });
@@ -116,6 +125,9 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   assert.match(offline, /GET \/models failed/);
   assert.match(offline, /languageModels.go is inactive.*openInline.code/);
   assert.match(offline, /languageModels.markdown is inactive/);
+  assert.match(offline, /crossEditorCache is inactive.*completionCache/);
+  assert.match(offline, /streamHandoff is inactive.*completionCache/);
+  assert.match(offline, /goMethodSignatures is inactive.*definitions/);
   assert.doesNotMatch(offline, /private-|openInline.markdownModel is inactive/);
 });
 

@@ -37,6 +37,7 @@ test("price each request at dispatch, separating cache hits, writes and ordinary
 
 test("session dashboard distinguishes missing Responses receipts from zero-priced requests", async (t) => {
   const m = new Metrics();
+  const route = m.route("gpt-6-luna", "go");
   let events;
   t.mock.method(
     global,
@@ -53,6 +54,7 @@ test("session dashboard distinguishes missing Responses receipts from zero-price
       "go",
       () => {},
       m,
+      route,
     );
   events = [{ type: "response.output_text.delta", delta: "items)\n}" }];
   await go();
@@ -69,6 +71,9 @@ test("session dashboard distinguishes missing Responses receipts from zero-price
   await go();
   assert.match(dashboardHtml(m), /\$0\.000012 \(partial\)/);
   assert.match(dashboardHtml(m), /1 \/ 2/);
+  assert.deepEqual(route.price, m.price);
+  assert.equal(route.price.receipts, 1);
+  assert.ok(route.percentile(0.5, "first") >= 0);
   assert.doesNotMatch(dashboardHtml(), /Session price/);
 });
 

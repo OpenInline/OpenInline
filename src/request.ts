@@ -13,16 +13,25 @@ export function planRequest(
   language: string,
   selectedText?: string,
   guidance?: Guidance,
+  oneTimeModel?: string,
 ) {
   const rules = rulesFor(language, cfg);
   if (!rules) return;
 
-  const model = modelFor(cfg, language);
-  if (!model) return;
+  const selectedModel = modelFor(cfg, language);
+  if (!selectedModel) return;
+  const model = oneTimeModel ?? selectedModel;
 
-  const maxTokens = rules === "markdown" ? cfg.markdownMaxTokens : cfg.maxTokens;
+  const overrides =
+    cfg.languageSettings && Object.hasOwn(cfg.languageSettings, language)
+      ? cfg.languageSettings[language]
+      : undefined;
+  const maxTokens =
+    overrides?.maxTokens ?? (rules === "markdown" ? cfg.markdownMaxTokens : cfg.maxTokens);
   const options =
-    model === cfg.model && maxTokens === cfg.maxTokens ? cfg : { ...cfg, model, maxTokens };
+    !overrides && model === cfg.model && maxTokens === cfg.maxTokens
+      ? cfg
+      : { ...cfg, ...overrides, model, maxTokens };
   const template = cfg.apiMode === "responses" ? "responses" : cfg.template;
   const supportsContext = template !== "custom" || cfg.customTemplate.includes("{{context}}");
   const selected = selectedText !== undefined;
@@ -31,7 +40,7 @@ export function planRequest(
     rules,
     options,
     selectedText,
-    reuse: cfg.completionCache && !guidance,
+    reuse: cfg.completionCache && !guidance && !oneTimeModel,
     lookup: rules === "go" && cfg.definitions && !selected && supportsContext,
     offerGuard: rules === "go" && !selected,
 

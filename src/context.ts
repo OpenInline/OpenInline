@@ -2,6 +2,7 @@ import * as vs from "vscode";
 import { dirname } from "node:path";
 import { anchors, maxFileBytes, permitted, receiverAtEnd, relatedSource } from "./scope";
 import type { Snippet } from "./fim";
+import type { Settings } from "./settings";
 
 export function excluded(
   file: Pick<vs.TextDocument, "uri" | "languageId">,
@@ -77,6 +78,7 @@ class GoContext {
     private readonly extra: string[],
     private readonly left: string,
     private readonly active: () => boolean,
+    private readonly includeMethods: boolean,
   ) {}
 
   private async load(uri: vs.Uri, visible?: vs.TextDocument): Promise<Source | undefined> {
@@ -126,7 +128,7 @@ class GoContext {
   }
 
   private candidate(source: Source, line: number) {
-    const snippet = relatedSource(source.document.fileName, source.text, line);
+    const snippet = relatedSource(source.document.fileName, source.text, line, this.includeMethods);
     if (snippet && !this.left.includes(snippet.text)) return { source, snippet };
   }
 
@@ -322,11 +324,10 @@ export class ContextIndex {
     folder: vs.WorkspaceFolder,
     left: string,
     offset: number,
-    extra: string[],
-    budget: number,
+    options: Pick<Settings, "exclude" | "lookupMs" | "goMethodSignatures">,
     stats?: Counts,
   ): Promise<Snippet[]> {
-    const deadline = performance.now() + budget;
+    const deadline = performance.now() + options.lookupMs;
     const selector = receiverAtEnd(left);
     const offsets = anchors(left, selector).map((i) => offset - left.length + i);
     if (!offsets.length) return [];
@@ -339,7 +340,8 @@ export class ContextIndex {
     let done = false;
     let timedOut = false;
     const active = () => !done && !timedOut && current() && performance.now() < deadline;
-    const request = new GoContext(doc, folder, extra, left, active);
+    const includeMethods = options.goMethodSignatures && !!selector;
+    const request = new GoContext(doc, folder, options.exclude, left, active, includeMethods);
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<void>((resolve) => {
       timer = setTimeout(

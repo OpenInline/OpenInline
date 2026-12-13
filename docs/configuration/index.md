@@ -10,6 +10,7 @@ Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Ch
 - **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
 - **Suggest while typing** switches between automatic and manual requests.
 - **Default model** applies to languages without an override. Use **Markdown model** for writing. A third entry, such as **Model for go**, follows the active code file. See [how overrides work](#choose-a-model-by-language).
+- **Tune language settings…** adjusts [generation for the active language](#tune-generation-by-language). **Complete with Another Model…** lets you [try one suggestion](#compare-two-models) without changing saved settings.
 - **Request timeout** sets the generation limit for all models. The default is 3,000 ms. Faster suggestions appear as soon as they finish. If a larger model times out, [try a longer limit](../troubleshooting/index.md#no-suggestions-after-switching-models).
 
 [Watch the Quick Settings demos](#quick-settings-demos) or [check the active model](#check-the-active-model) from the status bar.
@@ -44,6 +45,26 @@ Use the exact model IDs from your server. If it has no `/models` endpoint, enter
 - **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. Check Connection validates the assigned models and skips the blank default.
 - **Reset** a language by choosing **Use default model** in its picker. To skip model discovery, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first. With `openInline.warmUpModel` on, switching the active file to a different FIM model can trigger a one-token warm-up.
 
+### Tune generation by language
+
+Open a file and choose **Tune Language Settings…** in Quick Settings or the Command Palette. Pick an option and enter a value. Clear a numeric field or select **Use inherited value** for a preset to remove just that override. You can also edit the map directly in User Settings.
+
+Use `openInline.languageSettings` to adjust suggestions for a language without changing its model. For example, keep Go completions deterministic, allow longer Markdown suggestions and delay automatic Python requests while typing.
+
+```json
+{
+  "openInline.languageSettings": {
+    "go": { "temperature": 0 },
+    "markdown": { "maxTokens": 48 },
+    "python": { "debounceMs": 100, "multiline": "singleLine" }
+  }
+}
+```
+
+Use exact VS Code IDs in User Settings. Each entry can override `context`, `maxTokens`, `debounceMs`, `temperature` (FIM only) and `multiline` (code only). Explicit prefix and suffix lengths still take precedence over context presets. Manual requests skip the typing delay.
+
+Omitted options inherit your usual settings. Markdown inherits `openInline.markdownMaxTokens` (24 by default). Remove an override to restore that behavior. These settings never enable a language or change the server.
+
 ### Check the active model
 
 Hover over **OpenInline** in the status bar to see the full model ID for the active language. The ID reflects your settings, even if the server hasn’t loaded the model yet.
@@ -59,6 +80,10 @@ To keep the model visible beside OpenInline, turn on **Show Model In Status Bar*
 The indicator follows the active editor and hides when suggestions are disabled for that language or no model is selected. Long IDs are shortened in the bar. Hover over either item for the full ID or click to open Quick Settings.
 
 ### Compare two models
+
+For a single comparison, run **OpenInline: Complete with Another Model…** from the Command Palette or Quick Settings. Choose another model on the same server. OpenInline uses the current language's generation settings, skips cached suggestions and requests one fresh completion. Your usual model takes over on the next request. The choice leaves your model settings and switch history unchanged.
+
+The file must already have suggestions enabled and a model assigned. The alternative must work with your current API mode and template. Loading it may take longer or incur charges. If it fails, OpenInline does not retry on another model.
 
 Open a Go file and choose **Model for go** in Quick Settings. Select one model, then another. Run **OpenInline: Switch to Previous Model** to switch back. Run it again to toggle between the two. In Quick Settings, the same command under **Tools** shows which selection will change.
 
@@ -196,6 +221,7 @@ For code, choose `singleLine` to stop at the first line break. Choose `multiline
 | JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
 | Python | `.py`, `.pyi`, `.pyw` | Current file |
 | Java | `.java` | Current file |
+| Rust (explicit opt-in) | `.rs` outside `target` directories | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
 Set `openInline.additionalLanguages` to `true` to enable the [additional programming languages](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
@@ -207,7 +233,9 @@ Set `openInline.additionalLanguages` to `true` to enable the [additional program
 }
 ```
 
-**Run Diagnostics** flags built-in IDs in `openInline.genericLanguages`. You can remove those entries without changing which languages are enabled. The check leaves your settings untouched.
+Keep `rust` in the list to enable Rust. OpenInline uses Rust-specific rules to keep indentation, stop after a completed `match` or `loop`, and avoid repeating `)?` after the cursor. Ruby uses generic rules in this example.
+
+**Run Diagnostics** flags redundant entries such as `python` in `openInline.genericLanguages`. Removing those entries preserves language support. The check leaves your settings untouched.
 
 A file’s language mode must match its type. JSX and TSX use `javascriptreact` and `typescriptreact`. Generic mode rejects extensionless files and the extensions `.go`, `.env`, `.pem`, `.key`, `.p12` and `.pfx`. Review [file exclusions](../PRIVACY.md#which-files-can-contribute-code) before broadening coverage.
 
@@ -226,7 +254,7 @@ Open a saved `.md` file in a trusted workspace. Type `To prevent duplicate submi
 
 Markdown suggestions stay on one line and normally stop after one sentence. OpenInline recognizes numbered list markers and common abbreviations such as `Dr.` and `e.g.`. It ignores sentence punctuation in inline code and fenced code blocks, so commands such as `go test ./... -count=1` stay intact. OpenInline can withhold a suggestion if the model repeats a phrase or command flags.
 
-The default limit is 24 tokens per suggestion. If longer examples get cut off, try 48. You can set `openInline.markdownMaxTokens` from 1 to 1,024. Increasing the limit does not turn off sentence or line stops. Code settings `openInline.maxTokens` and `openInline.multiline` are independent.
+The default limit is 24 tokens per suggestion. If longer examples get cut off, try 48. You can set `openInline.markdownMaxTokens` from 1 to 1,024 or [override the limit by language](#tune-generation-by-language). Increasing the limit does not turn off sentence or line stops. Code settings `openInline.maxTokens` and `openInline.multiline` are independent.
 
 Only text around the cursor in the current document is sent. [Exclude private notes](../PRIVACY.md#which-files-can-contribute-code) before enabling it. OpenInline filters some new URLs, mentions and data rows. Check names, numbers and links before accepting a suggestion.
 
@@ -245,13 +273,17 @@ For frequent writing, try Qwen2.5-Coder 7B 4-bit for Markdown and 1.5B 8-bit for
 }
 ```
 
-If you already use a [Go override](#choose-a-model-by-language), add `markdown` alongside `go` in the same object. The Markdown limit stays at 24 tokens unless you change `openInline.markdownMaxTokens`.
+If you already use a [Go override](#choose-a-model-by-language), add `markdown` alongside `go` in the same object. Changing the model leaves the token limit unchanged.
 
 Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 
 ## Go context across files
 
 When you type `user.`, OpenInline can ask a Go language provider such as `gopls` for the receiver or type definition. A visible sibling declaration can help if lookup fails. It considers up to two related files in the same workspace folder. While you type or correct a member name, OpenInline can reuse the definition location for up to 15 seconds. It reads the declaration again before sending it. Selecting an item in VS Code’s suggestion list skips the lookup.
+
+If the model suggests fields but misses methods such as `user.DisplayName()`, try `"openInline.goMethodSignatures": true` in User Settings. Leave **Definitions** on. OpenInline can add up to four exported methods with no arguments and a simple return type to a struct excerpt. Only the signatures are added. Smaller files already fit in the prompt in full.
+
+The option defaults to off. It scans the first 65,536 UTF-16 units of the same related file for single-line, gofmt-style declarations. Methods in other files, generic receivers and methods returning multiple values fall outside this check. The signatures use at most 512 bytes within the existing 3072-byte excerpt limit.
 
 To keep requests to the current file and skip generated and private directories entirely, use workspace-relative globs.
 
@@ -269,8 +301,10 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Command | ID | Use it to |
 | --- | --- | --- |
 | Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
+| Tune Language Settings… | `openInline.tuneLanguage` | [Adjust generation for the active language](#tune-generation-by-language) |
 | Open Settings | `openInline.settings` | Inspect user preferences |
 | Select Model | `openInline.selectModel` | Choose the default for languages without an override |
+| Complete with Another Model… | `openInline.completeWithAnotherModel` | [Try a different model once](#compare-two-models) |
 | Switch to Previous Model | `openInline.switchToPreviousModel` | [Switch between your last two models](#compare-two-models) |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Migrate Deprecated Settings | `openInline.migrateDeprecatedSettings` | [Move a legacy Markdown selection](#migrating-a-markdown-selection) into the language map |
@@ -280,6 +314,9 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
+| Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |
+| Reset Session Statistics… | `openInline.resetStats` | Clear the counters without disabling metrics |
+| Export Anonymous Statistics… | `openInline.exportStats` | Save a [JSON report](../performance/index.md#manage-session-statistics) without model or language names |
 
 ## Keyboard shortcuts
 

@@ -89,7 +89,7 @@ function host(storage = new Map()) {
         runtime,
         stats: () => calls.push("dashboard"),
         cancelPending() {},
-        guide() {},
+        completeOnce() {},
         diagnostics: async () => "OK",
         ...overrides,
       });

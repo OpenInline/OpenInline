@@ -105,8 +105,16 @@ function balance(source: string, open: string, close: string) {
 
 export const braceDepth = (source: string) => balance(source, "{", "}");
 
-// Inline alternatives must be literal prefixes of the actual insertion. Mask
-// Go comments and literals without shifting offsets or exposing their braces.
+// Keep source offsets and line breaks while hiding comments and literals.
+export function maskGoLiterals(source: string) {
+  return source.replace(tokens, (token) => {
+    if (token.length === 1) return token;
+    const fill = token.startsWith("/") ? " " : "x";
+    return token.replace(/[^\r\n]/g, fill);
+  });
+}
+
+// Inline alternatives must be literal prefixes of the actual insertion.
 export function firstGoGuard(gap: Gap, text: string): string | undefined {
   if (!text.includes("}") || !/^[ \t]*(?:\r?\n|$)/.test(gap.right)) return;
   const line = gap.left.slice(gap.left.lastIndexOf("\n") + 1);
@@ -117,13 +125,7 @@ export function firstGoGuard(gap: Gap, text: string): string | undefined {
   // raw string started on an earlier line of the document.
   const preceding = gap.left.slice(0, gap.left.length - line.length);
   const context = preceding.includes("/*") || preceding.includes("`") ? preceding : "";
-  const code = (context + source)
-    .replace(tokens, (token) => {
-      if (token.length === 1) return token;
-      const fill = token.startsWith("/") ? " " : "x";
-      return token.replace(/[^\r\n]/g, fill);
-    })
-    .slice(context.length);
+  const code = maskGoLiterals(context + source).slice(context.length);
 
   // The tested shape is an early exit. A nested body, else chain or a
   // composite literal in the condition should keep the original offer.

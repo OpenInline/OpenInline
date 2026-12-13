@@ -408,3 +408,48 @@ test("model display keeps full IDs in tooltips and clears stale choices on setti
   assert.equal(bar.command, "openInline.diagnostics");
   assert.doesNotMatch(bar.tooltip, /other/);
 });
+
+test("dashboard management honors cancellation and never exports a reset session", async (t) => {
+  const h = host();
+  h.global.metrics = true;
+  h.vs.ViewColumn = { Beside: 2 };
+  const webview = {};
+  h.vs.window.createWebviewPanel = (_id, _title, _column, options) => {
+    assert.equal(options.enableScripts, false);
+    assert.deepEqual(options.enableCommandUris, [
+      "openInline.sortStats",
+      "openInline.resetStats",
+      "openInline.exportStats",
+    ]);
+    return { webview, onDidDispose() {}, dispose() {}, reveal() {} };
+  };
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  rt.stats.route("private", "test").offer(12);
+  h.vs.window.showQuickPick = async () => "Most offers";
+  await rt.manageStats("sort");
+  assert.match(webview.html, /Most offers/);
+  const written = [];
+  h.vs.workspace.fs = { writeFile: async (_, data) => written.push(data.toString()) };
+  h.vs.window.showSaveDialog = async () => undefined;
+  await rt.manageStats("export");
+  assert.equal(written.length, 0);
+  h.vs.window.showSaveDialog = async () => ({ scheme: "file" });
+  await rt.manageStats("export");
+  assert.doesNotMatch(written[0], /private/);
+  assert.equal(JSON.parse(written[0]).groups[0].offers, 1);
+  h.vs.window.showWarningMessage = async () => undefined;
+  await rt.manageStats("reset");
+  assert.equal(rt.stats.routes.length, 1);
+  h.vs.window.showWarningMessage = async () => "Reset";
+  h.vs.window.showSaveDialog = async () => {
+    await rt.manageStats("reset");
+    return { scheme: "file" };
+  };
+  await rt.manageStats("export");
+  assert.equal(written.length, 1);
+  assert.equal(rt.stats.routes.length, 0);
+  assert.equal(rt.config.metrics, true);
+  assert.doesNotMatch(webview.html, /private/);
+});

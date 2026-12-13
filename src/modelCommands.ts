@@ -99,6 +99,25 @@ export function createModelCommands(
     return { ids: result.ids, isCurrent };
   }
 
+  async function chooseOnce(current: string) {
+    const result = await availableModels();
+    if (!result?.isCurrent()) return;
+    const choices = result.ids.filter((id) => id !== current);
+    if (!choices.length) {
+      void vs.window.showInformationMessage(
+        "OpenInline — No other models are available on this server.",
+      );
+      return;
+    }
+
+    const model = await vs.window.showQuickPick(choices, {
+      title: "OpenInline: Complete with Another Model",
+      placeHolder:
+        "Use a different model for one suggestion on " + new URL(destination().base).host,
+    });
+    if (result.isCurrent() && model && choices.includes(model)) return model;
+  }
+
   async function selectModel(language?: string) {
     const cfg = settings();
     const canReset = modelRoute(cfg, language).setting !== "model";
@@ -220,6 +239,7 @@ export function createModelCommands(
   }
 
   return {
+    chooseOnce,
     selectModel,
     resetModel,
     switchToPreviousModel,

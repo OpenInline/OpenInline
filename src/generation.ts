@@ -1,7 +1,7 @@
 import { completionStream } from "./completion";
 import type { Gap, Multiline, StopReason } from "./fim";
 import type { Rules } from "./languages";
-import type { Metrics } from "./metrics";
+import type { Metrics, RouteMetrics } from "./metrics";
 import { complete, HttpError, ResponseError, type Server, type Prompt } from "./transport";
 import type { PriceSettings, UsageObserver } from "./pricing";
 
@@ -57,6 +57,7 @@ export async function runRequest(
   rules: Rules,
   progress: (text: string) => void,
   stats?: Metrics,
+  route?: RouteMetrics,
 ) {
   const ready = performance.now();
   const timeout = new AbortController();
@@ -78,14 +79,18 @@ export async function runRequest(
       (event, n) => {
         if (event === "first") {
           received = true;
-          stats?.first(performance.now() - ready);
+          if (stats) {
+            const elapsed = performance.now() - ready;
+            stats.first(elapsed);
+            route?.first(elapsed);
+          }
         }
         if (stats) {
           stats.generatedChars += n;
           if (event !== "first" && event !== "chunk") stats.stopped(event);
         }
       },
-      stats?.price.start(options.model, typeof prompt !== "string", options),
+      stats?.price.start(options.model, typeof prompt !== "string", options, route?.price),
     );
     signal.throwIfAborted();
     return text;
@@ -95,6 +100,7 @@ export async function runRequest(
         stats[received ? "abortedAfterText" : "abortedBeforeText"]++;
       } else if (timeout.signal.aborted) {
         stats.timeouts++;
+        if (route) route.timeouts++;
       } else if (error instanceof HttpError) {
         const auth = error.status === 401 || error.status === 403;
         stats[auth ? "authErrors" : "httpErrors"]++;

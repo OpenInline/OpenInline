@@ -4,6 +4,37 @@ const { host } = require("./host.cjs");
 const { load } = require("./load-module.cjs");
 const manifest = require("../package.json");
 
+test("one-time choices use only other listed models and never write settings or history", async (t) => {
+  const history = new Map();
+  const h = host(history);
+  h.global.model = "normal";
+  let selected;
+  h.register({
+    completeOnce: async (choose) => {
+      selected = await choose("normal");
+    },
+  });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "normal" }, { id: "other" }] }),
+  );
+  h.vs.window.showQuickPick = async (ids) => {
+    assert.deepEqual(ids, ["other"]);
+    return ids[0];
+  };
+  await h.invoke("completeWithAnotherModel");
+  assert.equal(selected, "other");
+  const controller = new AbortController();
+  h.runtime.configurationSignal = controller.signal;
+  h.vs.window.showQuickPick = async () => {
+    controller.abort();
+    return "other";
+  };
+  await h.invoke("completeWithAnotherModel");
+  assert.equal(selected, undefined);
+  assert.deepEqual(h.global, { model: "normal" });
+  assert.equal(history.size, 0);
+});
+
 test("all commands register, keys are scoped, cancel preserves and empty removes, picker and settings use this installation", async (t) => {
   const h = host(),
     sent = [];
@@ -153,4 +184,55 @@ test("connection checks ignore shadowed and disabled routes", async (t) => {
   h.global.languageModels.python = "q:go";
   await h.invoke("check");
   assert.match(h.messages.pop(), /Select Model/);
+});
+
+test("language picker edits one option, allows zero and restores the Markdown limit", async () => {
+  const h = host();
+  h.register();
+  h.global.languageSettings = { go: { temperature: 0.5 }, markdown: { maxTokens: 52 } };
+  h.global.markdownMaxTokens = 30;
+  h.vs.window.activeTextEditor.document.languageId = "markdown";
+  let key = "maxTokens",
+    input = "";
+  h.vs.window.showQuickPick = async (items) => {
+    assert.ok(!items.some((item) => item.key === "multiline"));
+    return items.find((item) => item.key === key);
+  };
+  h.vs.window.showInputBox = async ({ validateInput, prompt }) => {
+    assert.ok(validateInput("-1"));
+    if (key === "maxTokens") {
+      assert.match(prompt, /inherit 30/);
+      assert.ok(validateInput("1.1"));
+    }
+    return input;
+  };
+  await h.invoke("tuneLanguage");
+  assert.deepEqual(h.global.languageSettings, { go: { temperature: 0.5 } });
+  key = "temperature";
+  input = "0";
+  await h.invoke("tuneLanguage");
+  assert.equal(h.global.languageSettings.markdown.temperature, 0);
+  input = "10001";
+  await h.invoke("tuneLanguage");
+  assert.equal(h.global.languageSettings.markdown.temperature, 0);
+  h.vs.window.showInputBox = async () => {
+    h.vs.window.activeTextEditor = undefined;
+    return "1";
+  };
+  await h.invoke("tuneLanguage");
+  assert.equal(h.global.languageSettings.markdown.temperature, 0);
+});
+
+test("language picker handles presets without modifying sibling selections", async () => {
+  const h = host();
+  h.register();
+  h.global.languageSettings = { go: { maxTokens: 80 } };
+  let preset = "compact";
+  h.vs.window.showQuickPick = async (items) =>
+    items.find((row) => row.key === "context" || row.label === preset);
+  await h.invoke("tuneLanguage");
+  assert.deepEqual(h.global.languageSettings.go, { maxTokens: 80, context: "compact" });
+  preset = "Use inherited value";
+  await h.invoke("tuneLanguage");
+  assert.deepEqual(h.global.languageSettings.go, { maxTokens: 80 });
 });

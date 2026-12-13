@@ -4,6 +4,8 @@ Run **OpenInline: Run Diagnostics** from the Command Palette with the affected f
 
 With valid settings, the report checks whether the active file can receive suggestions, whether VS Code can read the endpoint’s saved key, and whether the configured models appear in `GET /models`. The report omits credentials, endpoint URLs, model IDs, file paths and document text. To test generation itself, use **OpenInline: Trigger Completion** in a [saved Go sample](../getting-started/index.md#4-fill-a-gap).
 
+An **inactive** setting is saved but currently has no effect. Diagnostics flags language overrides for disabled languages, reuse options when **Completion Cache** is off and **Go Method Signatures** when **Definitions** is off. You can leave them inactive.
+
 ## Deprecated settings
 
 **OpenInline: Run Diagnostics** checks for legacy User Settings even if you dismissed the startup notification or the server is offline. It never migrates settings itself. Run **OpenInline: Migrate Deprecated Settings** to [migrate the old Markdown selection](../configuration/index.md#migrating-a-markdown-selection). If the report flags conflicting IDs, compare them in User Settings before removing the old one.
@@ -21,7 +23,7 @@ Generation errors follow the active model. If you use separate models for code a
 | Disabled | Click **OpenInline** and turn on **Autocomplete**. |
 | Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
 | Additional languages off | Turn on `openInline.additionalLanguages` to enable the group. |
-| Language not enabled | To use [generic rules](../configuration/index.md#languages-and-file-types), turn on **Code** and **Additional Languages**. Add the exact VS Code language ID to `openInline.genericLanguages`. |
+| Language not enabled | For [Rust and other extra languages](../configuration/index.md#languages-and-file-types), turn on **Code** and **Additional Languages**. Add the exact VS Code language ID to `openInline.genericLanguages`. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
 | Select model | Choose a default model or [assign a model to an enabled language](../configuration/index.md#choose-a-model-by-language). |
 | No model assigned | The default is blank and this language has no model. Other languages with a model can still receive suggestions. |
