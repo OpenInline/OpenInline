@@ -20,6 +20,8 @@ Generation errors follow the active model. If you use separate models for code a
 | Invalid settings | Click the status item for the setting name and expected value. Correct it in User Settings, then run diagnostics again. |
 | Disabled | Click **OpenInline** and turn on **Autocomplete**. |
 | Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
+| Additional languages off | The file has a saved model. Turn on `openInline.additionalLanguages` to enable the group. |
+| Language not enabled | Check the VS Code language ID. To use generic rules for that language, add the ID to `openInline.genericLanguages`. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
 | Select model | Choose an ID or enter `openInline.model` manually. Check [language overrides](../configuration/index.md#choose-a-model-by-language) if the default is blank. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
@@ -30,6 +32,8 @@ Generation errors follow the active model. If you use separate models for code a
 | Disconnected | Check that the server is reachable from the extension host. |
 
 ## No suggestions after switching models
+
+Run **OpenInline: Run Diagnostics**. An **inactive** selection is saved, but a language setting prevents suggestions. The report names the relevant settings even if the server is offline. For example, Python needs both **Code** and **Additional Languages**. Markdown has its own switch. **Check Connection** checks only models for enabled languages.
 
 If only one language fails, check its exact VS Code language ID and the corresponding entry in [`openInline.languageModels`](../configuration/index.md#choose-a-model-by-language). The model must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
 

@@ -20,9 +20,11 @@ Opening the menu does not query the server. Choose a model entry to request the 
 
 Set a default model and override it for individual languages. OpenInline sends one model ID with each request. Any compatible server that offers multiple models can handle this.
 
-1. Run **OpenInline: Select Model** to choose the default.
+1. In **OpenInline: Quick Settings**, choose **Default model**. **OpenInline: Select Model** opens the same picker.
 2. Open a Go file, click **OpenInline** in the status bar and choose **Model for go**. For writing, turn on **Markdown** and choose **Markdown model**.
 3. Select a model from the list. Run **OpenInline: Check Connection** to check the IDs, then **OpenInline: Trigger Completion** in each file to try them.
+
+You can save a model before enabling suggestions. For example, open a Python file and run **OpenInline: Quick Settings** from the Command Palette even if the status bar item is hidden. Choose **Model for python**. If Additional Languages is off, choose **Enable Additional Languages** to turn on the whole group, or **Dismiss** to keep the selection inactive. When several settings need attention, choose **Open Settings**. [Run Diagnostics](../troubleshooting/index.md#no-suggestions-after-switching-models) lists inactive selections, including those entered in JSON.
 
 In **User Settings (JSON)**, put the default ID in `openInline.model` and any overrides in `openInline.languageModels`. This example uses [two standalone models on oMLX](../providers/omlx.md#optional-alternatives). OpenInline Go FIM handles Go files. Qwen2.5-Coder handles Markdown and other enabled languages. Both use the default `qwen` template.
 

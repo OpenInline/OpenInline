@@ -24,9 +24,9 @@ Before downloading a model, [compare server options and memory use](../providers
 
 Open a trusted folder. Use ++ctrl+shift+p++ (macOS ++cmd+shift+p++) to open the Command Palette.
 
-1. Run **OpenInline: Open Settings**. In **User** settings, set the endpoint from your server guide. Include `/v1` and leave off `/completions`.
+1. Run **OpenInline: Open Settings**. In **User** settings, check **Endpoint**. The oMLX example uses the default `http://127.0.0.1:8000/v1`. The llama.cpp example uses `http://127.0.0.1:8080/v1`. For other servers, include `/v1` and leave off `/completions`.
 2. If your server requires a key, run **OpenInline: Set or Clear API Key** for this address.
-3. Run **OpenInline: Select Model**. Choose your default model. You can [override it by language](../configuration/index.md#choose-a-model-by-language) later. Use the `qwen` template for both examples.
+3. Run **OpenInline: Quick Settings** and choose **Default model**. Pick the ID your server lists, such as `coder` for the llama.cpp example. **OpenInline: Select Model** opens the same picker. Both examples use the default `qwen` template.
 4. Run **OpenInline: Check Connection**. A listed model confirms discovery works. The next step tests generation.
 
 If your server has no `/models` route, skip model selection and the connection check. Enter the exact ID in `openInline.model` instead.
@@ -47,4 +47,10 @@ Place the cursor immediately after `+` and run **OpenInline: Trigger Completion*
 
 ![The proposed b appears in gray after the plus sign.](../assets/completion.png)
 
-**No suggestion?** Check [status messages and connection failures](../troubleshooting/index.md). Once this works, try [manual mode or additional languages](../configuration/index.md).
+**No suggestion?** Run **OpenInline: Run Diagnostics** with the file open and check [status messages and connection failures](../troubleshooting/index.md).
+
+## 5. Add another language (optional)
+
+Go works with the default model. For writing, turn on **Markdown** in Quick Settings. For Python, Java, TypeScript and JavaScript, turn on **Additional Languages** in User Settings. You can use the same model for all of them.
+
+If your server offers several models, open a file and [choose a model for that language](../configuration/index.md#choose-a-model-by-language). For example, choose **Model for go** to use OpenInline Go FIM for Go while other enabled languages keep the default. Hover over **OpenInline** in the status bar to see which model the file will use.

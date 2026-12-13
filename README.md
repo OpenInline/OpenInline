@@ -29,23 +29,33 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 - **[Go context across files](https://docs.openinline.dev/configuration/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
 - **[Guided completion](https://docs.openinline.dev/configuration/#complete-with-instructions).** Ask for one Go or Markdown suggestion with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/#project-guidance).
 - **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept the full suggestion, [choose just the first Go guard](https://docs.openinline.dev/configuration/#accept-the-first-go-guard), or press **Esc** to dismiss.
+- **[Models by language](https://docs.openinline.dev/configuration/#choose-a-model-by-language).** Use a Go specialist for code and a different model for [writing Markdown](https://docs.openinline.dev/performance/markdown/#completion-examples). [See Quick Settings in action](https://docs.openinline.dev/configuration/#quick-settings-demos).
 - **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
-
-Go is enabled by default. Use one model throughout or [choose a model by language](https://docs.openinline.dev/configuration/#choose-a-model-by-language) with Quick Settings or `openInline.languageModels`. [See Quick Settings in action](https://docs.openinline.dev/configuration/#quick-settings-demos) or hover over **OpenInline** to check the active model. Enable [Markdown](https://docs.openinline.dev/configuration/#markdown) for [short suggestions in documentation, notes and reports](https://docs.openinline.dev/performance/markdown/#completion-examples). [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) include TypeScript, JavaScript, Python and Java.
 
 ## Get started
 
-Install the [Marketplace preview](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline) in desktop VS Code 1.96 or later. You can also install it from the terminal.
+Install the [Marketplace preview](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline) in desktop VS Code 1.96 or later, or use the terminal.
 
 ```sh
 code --install-extension nick-rose-gh.openinline --pre-release
 ```
 
-1. For Go on Apple silicon, [run OpenInline Go FIM 1.5B with oMLX](https://docs.openinline.dev/providers/omlx/). For Windows, Linux or macOS, try [Qwen2.5-Coder with llama.cpp](https://docs.openinline.dev/providers/llama-cpp/). You can also use a [compatible text completion server](https://docs.openinline.dev/providers/compatible/).
-2. Run **OpenInline: Open Settings** and enter the API base URL, including `/v1`. If needed, run **OpenInline: Set or Clear API Key**. Use **OpenInline: Select Model**, then **OpenInline: Check Connection** to confirm the server lists your model.
-3. Open a saved Go file in a trusted workspace and start typing. For a manual suggestion, run **OpenInline: Trigger Completion**.
+OpenInline connects to a model server. Start one with either guide below, or [use an existing server](https://docs.openinline.dev/providers/compatible/). One model is enough to get started.
 
-[Try the first completion example](https://docs.openinline.dev/getting-started/#4-fill-a-gap) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
+| Setup guide | Example model | API endpoint |
+| --- | --- | --- |
+| [oMLX on Apple silicon](https://docs.openinline.dev/providers/omlx/) | OpenInline Go FIM 1.5B | `http://127.0.0.1:8000/v1` (default) |
+| [llama.cpp on Windows, Linux or macOS](https://docs.openinline.dev/providers/llama-cpp/) | Qwen2.5-Coder 1.5B | `http://127.0.0.1:8080/v1` |
+
+Open a trusted folder in VS Code and use the Command Palette.
+
+1. **Connect.** Run **OpenInline: Open Settings** and check that **Endpoint** matches your server. If it requires a key, run **OpenInline: Set or Clear API Key**.
+2. **Choose a default model.** Run **OpenInline: Quick Settings** and select **Default model**. Pick your model, then run **OpenInline: Check Connection**.
+3. **Try a suggestion.** Go is enabled by default. Start typing in a saved Go file or [try this short example](https://docs.openinline.dev/getting-started/#4-fill-a-gap). Press **Tab** to accept.
+
+**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in User Settings for Python, Java, JavaScript and TypeScript. To use a different model for Go, open a Go file and choose **Model for go** in Quick Settings. Other languages keep the default.
+
+[Setup walkthrough](https://docs.openinline.dev/getting-started/) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
 
 ## Performance
 
