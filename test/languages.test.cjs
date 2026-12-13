@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { processCompletion } = require("../out/completion");
-const { rulesFor, languageIds } = require("../out/languages");
+const { rulesFor, languageIds, languageSupportIssue } = require("../out/languages");
 const { inside } = require("../out/scope");
 const { join, resolve } = require("node:path");
 const enabled = { additionalLanguages: true, genericLanguages: ["rust", "ruby"] };
@@ -21,6 +21,28 @@ test("additional languages are opt-in, literal, and keep Go rules", () => {
   assert.equal(rulesFor("plaintext", enabled), undefined);
   assert.equal(rulesFor("go", enabled), "go");
 });
+
+test("registration, request rules and settings guidance agree across language switches", () => {
+  for (const code of [false, true]) {
+    for (const markdown of [false, true]) {
+      for (const additionalLanguages of [false, true]) {
+        const cfg = {
+          code,
+          markdown,
+          additionalLanguages,
+          genericLanguages: ["go", "markdown", "rust", "python"],
+        };
+        const registered = languageIds(cfg);
+        for (const id of ["go", "markdown", "typescriptreact", "python", "rust", "ruby"]) {
+          const enabled = registered.includes(id);
+          assert.equal(!!rulesFor(id, cfg), enabled, id);
+          assert.equal(!languageSupportIssue(id, cfg), enabled, id);
+        }
+      }
+    }
+  }
+});
+
 test("paths must match their editor language and skip hidden and dependency folders", () => {
   const root = resolve("fixture");
   const allowed = (file, id) => inside(root, join(root, file), id);

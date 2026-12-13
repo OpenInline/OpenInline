@@ -1,7 +1,15 @@
 import * as vs from "vscode";
 import { excluded } from "./context";
 import { bufferFits } from "./document";
-import { activeRoutes, rulesFor } from "./languages";
+import {
+  activeRoutes,
+  canSelectModel,
+  languageIds,
+  languageSupportIssue,
+  modelLanguages,
+  modelRoute,
+  redundantGenericLanguages,
+} from "./languages";
 import { migrationHint } from "./migrations";
 import type { Runtime } from "./runtime";
 import { permitted } from "./scope";
@@ -13,6 +21,10 @@ function advice(status: string) {
   switch (status) {
     case "Disabled":
       return "Turn on Autocomplete in OpenInline: Quick Settings.";
+    case "No model assigned":
+      return "Only languages with a model selection receive suggestions.";
+    case "Credential unavailable":
+      return "VS Code could not read SecretStorage. Check OS credential storage for this profile.";
     case "HTTP 401":
     case "HTTP 403":
       return "Check access and run OpenInline: Set or Clear API Key for this endpoint.";
@@ -30,8 +42,15 @@ function advice(status: string) {
 async function editorCheck(cfg: Settings) {
   const doc = vs.window.activeTextEditor?.document;
   if (!doc) return "Open a saved file to check editor eligibility.";
-  if (!rulesFor(doc.languageId, cfg)) {
+  if (!canSelectModel(doc.languageId, cfg)) {
     return "Suggestions are off for this language. Check Quick Settings and language support.";
+  }
+  const issue = languageSupportIssue(doc.languageId, cfg);
+  if (issue) {
+    if (modelRoute(cfg, doc.languageId).setting !== "model") {
+      return "Suggestions are off for the active language (" + doc.languageId + ").";
+    }
+    return "Suggestions are off for this language. " + issue.hint;
   }
   if (!vs.workspace.getConfiguration("editor", doc).get<boolean>("inlineSuggest.enabled")) {
     return "Enable editor.inlineSuggest.enabled for this language.";
@@ -70,6 +89,25 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   }
 
   lines.push("Settings validated. API mode: " + cfg.apiMode + ".");
+  const redundant = redundantGenericLanguages(cfg);
+  if (redundant.length) {
+    lines.push(
+      "Remove built-in IDs from openInline.genericLanguages (" +
+        redundant.join(", ") +
+        ")." +
+        (redundant.includes("markdown")
+          ? " Use openInline.markdown to control Markdown suggestions."
+          : ""),
+    );
+  }
+  for (const language of modelLanguages(cfg)) {
+    const issue = languageSupportIssue(language, cfg);
+    if (issue) {
+      const { setting } = modelRoute(cfg, language);
+      lines.push("openInline." + setting + " is inactive. " + issue.hint);
+    }
+  }
+
   if (!vs.workspace.isTrusted) {
     return [...lines, "Restricted Mode. OpenInline requires a trusted workspace."].join("\n");
   }
@@ -84,10 +122,8 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   if (!result || signal.aborted || !current()) return changed;
 
   if (result.kind === "storage") {
-    return [
-      ...lines,
-      "VS Code could not read SecretStorage. Check OS credential storage for this profile.",
-    ].join("\n");
+    if (status !== "Credential unavailable") lines.push(advice("Credential unavailable"));
+    return lines.join("\n");
   }
 
   lines.push(
@@ -99,22 +135,21 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   if (result.kind === "success") {
     const { ids } = result;
     lines.push("GET /models succeeded. Listed models: " + ids.length + ".");
-    const check = (setting: string, id: string) => {
-      if (!id) {
-        lines.push(setting + " is empty. Select a model in Quick Settings.");
-      } else {
-        lines.push(
-          setting +
-            (ids.includes(id)
-              ? " is listed."
-              : " is absent from the list. Verify the configured ID with the server."),
-        );
-      }
-    };
-    for (const [setting, model] of activeRoutes(cfg)) {
-      check("openInline." + setting, model);
+    const routes = activeRoutes(cfg);
+    if (!routes.size && languageIds(cfg).length) {
+      lines.push("Select a model for an enabled language or choose a default in Quick Settings.");
     }
-    lines.push("To test generation, run OpenInline: Trigger Completion in a supported file.");
+    for (const [setting, model] of routes) {
+      lines.push(
+        "openInline." +
+          setting +
+          (ids.includes(model)
+            ? " is listed."
+            : " is absent from the list. Verify the configured ID with the server."),
+      );
+    }
+    if (routes.size)
+      lines.push("To test generation, run OpenInline: Trigger Completion in a configured file.");
   } else {
     const status = failureStatus(result.error);
     const hint =

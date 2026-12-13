@@ -129,7 +129,7 @@ function processor(gap: Gap, mode: Multiline, rules: Rules) {
     return (raw: string) => processMarkdown(gap, raw, context);
   }
 
-  const context = codeContext(gap);
+  const context = codeContext(gap, rules === "go");
   if (rules === "go") return (raw: string) => processGo(gap, raw, mode, context);
 
   const statement = context.next ? suffixStatement(context.adjacent.next) : [];
@@ -260,5 +260,5 @@ function processCode(
   }
   const overlap = tailOverlap(text, tail, gap.left, rules === "python");
   if (overlap) text = text.slice(0, -overlap).trimEnd();
-  return { text: restoreSpacing(gap, text), stop: !!reason, reason };
+  return { text: restoreSpacing(gap, text, context.inMultiline), stop: !!reason, reason };
 }

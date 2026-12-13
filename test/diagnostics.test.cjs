@@ -77,6 +77,131 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   assert.equal(sent.mock.callCount(), 3);
 });
 
+test("diagnostics explain every inactive model locally and check only enabled routes on the server", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.vs.window.activeTextEditor.document.languageId = "python";
+  Object.assign(h.global, {
+    markdownModel: "private-writer",
+    languageModels: { go: "base", python: "private-python", rust: "private-rust" },
+  });
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  const report = () =>
+    diagnosticReport(h.ctx, {
+      ...h.runtime,
+      config: h.settings.settings(),
+      state: "Additional languages off",
+    });
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "base" }] }),
+  );
+  const result = await report();
+  assert.match(result, /languageModels.python is inactive.*openInline.additionalLanguages/);
+  assert.match(result, /languageModels.rust is inactive.*additionalLanguages.*genericLanguages/);
+  assert.match(result, /openInline.markdownModel is inactive.*openInline.markdown/);
+  assert.match(result, /languageModels.go is listed/);
+  assert.doesNotMatch(result, /private-|is absent/);
+
+  h.global.languageModels.markdown = "private-new";
+  h.global.code = false;
+  fetch.mock.mockImplementation(async () => {
+    throw Error("offline");
+  });
+  const offline = await report();
+  assert.match(offline, /GET \/models failed/);
+  assert.match(offline, /languageModels.go is inactive.*openInline.code/);
+  assert.match(offline, /languageModels.markdown is inactive/);
+  assert.doesNotMatch(offline, /private-|openInline.markdownModel is inactive/);
+});
+
+test("diagnostics allow a blank default only when an enabled language has a model", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.vs.window.activeTextEditor = undefined;
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [{ id: "py" }] }));
+  const report = () =>
+    diagnosticReport(h.ctx, {
+      ...h.runtime,
+      config: h.settings.settings(),
+      state: "Enabled",
+    });
+  h.global.languageModels = { python: "py" };
+  assert.match(await report(), /Select a model/);
+  h.global.additionalLanguages = true;
+  const listed = await report();
+  assert.match(listed, /languageModels.python is listed/);
+  assert.doesNotMatch(listed, /is empty|Select a model|is absent/);
+  h.global.model = "missing";
+  assert.match(await report(), /openInline.model is absent/);
+});
+
+test("status and diagnostics agree for disabled and unsupported editors without overrides", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.global.model = "base";
+  const shared = { vscode: h.vs, "./settings": h.settings };
+  const { Runtime } = load("runtime", shared);
+  const { diagnosticReport } = load("diagnostics", {
+    ...shared,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [{ id: "base" }] }));
+  for (const [language, status] of [
+    ["python", "Additional languages off"],
+    ["markdown", "Markdown off"],
+    ["plaintext", "Language not enabled"],
+  ]) {
+    h.vs.window.activeTextEditor.document.languageId = language;
+    rt.focus();
+    const report = await diagnosticReport(h.ctx, rt);
+    assert.equal(rt.state, status);
+    assert.ok(report.includes("Status: " + status));
+    assert.doesNotMatch(report, /Status: Enabled/);
+  }
+});
+
+test("diagnostics flag only redundant generic entries even offline, without changing settings", async (t) => {
+  const h = host();
+  h.ctx.extension.packageJSON = { version: "test" };
+  h.vs.window.activeTextEditor = undefined;
+  h.global.genericLanguages = ["go", "markdown", "python", "typescriptreact", "rust"];
+  const before = structuredClone(h.global);
+  const { diagnosticReport } = load("diagnostics", {
+    vscode: h.vs,
+    "./context": {},
+    "./discovery": h.discovery,
+    "./migrations": h.migrations,
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    throw Error("offline");
+  });
+  const report = await diagnosticReport(h.ctx, {
+    ...h.runtime,
+    config: h.settings.settings(),
+    state: "Select model",
+  });
+  assert.match(report, /genericLanguages.*markdown.*openInline.markdown/i);
+  assert.match(report, /genericLanguages.*go.*python.*typescriptreact/);
+  assert.doesNotMatch(report, /rust/);
+  assert.match(report, /GET \/models failed/);
+  assert.deepEqual(h.global, before);
+});
+
 test("diagnostics show migration guidance even when disabled, dismissed or otherwise invalid", async () => {
   const h = host();
   h.ctx.extension.packageJSON = { version: "test" };

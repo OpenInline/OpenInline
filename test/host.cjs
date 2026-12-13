@@ -64,12 +64,15 @@ function host(storage = new Map()) {
   const settings = load("settings", { vscode: vs });
   const migrations = load("migrations", { vscode: vs, "./settings": settings });
   const discovery = load("discovery", { "./settings": settings });
-  const { registerCommands } = load("commands", {
+  const shared = {
     vscode: vs,
     "./settings": settings,
-    "./discovery": discovery,
-    "./migrations": migrations,
     "./quickSettings": load("quickSettings", { vscode: vs }),
+  };
+  const { registerCommands } = load("commands", {
+    ...shared,
+    "./migrations": migrations,
+    "./modelCommands": load("modelCommands", { ...shared, "./discovery": discovery }),
   });
   const invoke = (id) => commands["openInline." + id]();
   const runtime = {

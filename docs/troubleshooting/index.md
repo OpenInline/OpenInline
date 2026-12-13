@@ -20,20 +20,26 @@ Generation errors follow the active model. If you use separate models for code a
 | Invalid settings | Click the status item for the setting name and expected value. Correct it in User Settings, then run diagnostics again. |
 | Disabled | Click **OpenInline** and turn on **Autocomplete**. |
 | Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
+| Additional languages off | Turn on `openInline.additionalLanguages` to enable the group. |
+| Language not enabled | To use [generic rules](../configuration/index.md#languages-and-file-types), turn on **Code** and **Additional Languages**. Add the exact VS Code language ID to `openInline.genericLanguages`. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
-| Select model | Choose an ID or enter `openInline.model` manually. Check [language overrides](../configuration/index.md#choose-a-model-by-language) if the default is blank. |
+| Select model | Choose a default model or [assign a model to an enabled language](../configuration/index.md#choose-a-model-by-language). |
+| No model assigned | The default is blank and this language has no model. Other languages with a model can still receive suggestions. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
 | Warming up or Generating | Wait for the model to load or the request to finish. Check server activity if this repeats. |
 | Timed out | The request exceeded its time limit. For a [larger model](#no-suggestions-after-switching-models), check the generation timeout. |
 | HTTP error code | The server replied with an error. Check the code and server logs. |
 | Invalid response | Check the [API format](../providers/compatible.md#api-contract) and whether the stream ended early. |
+| Credential unavailable | VS Code could not read SecretStorage. Check that your OS credential store is unlocked and accessible to VS Code, then retry. |
 | Disconnected | Check that the server is reachable from the extension host. |
 
 ## No suggestions after switching models
 
+Run **OpenInline: Run Diagnostics**. An **inactive** selection is saved, but a language setting prevents suggestions. The report names the relevant settings even if the server is offline. For example, Python needs both **Code** and **Additional Languages**. Markdown has its own switch. **Check Connection** checks only models for enabled languages.
+
 If only one language fails, check its exact VS Code language ID and the corresponding entry in [`openInline.languageModels`](../configuration/index.md#choose-a-model-by-language). The model must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
 
-To test the default, remove that language’s entry. If Markdown still uses a previous selection, [check the deprecated Markdown setting](../configuration/index.md#migrating-a-markdown-selection).
+To test the default, choose **Reset language model…** in Quick Settings and select the language. This works even when the server is offline or lacks a model list. If Markdown still uses a previous selection, [check the deprecated Markdown setting](../configuration/index.md#migrating-a-markdown-selection).
 
 **Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 3,000 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
 

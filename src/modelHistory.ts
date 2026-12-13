@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Memento } from "vscode";
-import { modelRoute, supportedRules } from "./languages";
+import { canSelectModel, modelRoute } from "./languages";
 import type { Settings } from "./settings";
 
 interface Selection {
@@ -58,7 +58,7 @@ export class ModelHistory {
 
   previous(cfg: Settings, language?: string) {
     const server = serverKey(cfg);
-    const active = language && supportedRules(language, cfg) ? language : undefined;
+    const active = language && canSelectModel(language, cfg) ? language : undefined;
     const route = modelRoute(cfg, active);
 
     // A language that inherits the default can either have just cleared an

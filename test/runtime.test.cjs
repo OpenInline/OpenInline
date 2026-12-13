@@ -33,6 +33,23 @@ test("model errors survive unrelated model activity and successful discovery", a
   assert.equal(rt.state, "Enabled");
 });
 
+test("a failed warm-up credential read is distinct from a network error", async (t) => {
+  const h = host();
+  Object.assign(h.global, { model: "local", warmUpModel: true });
+  h.ctx.secrets.get = async () => {
+    throw Error("private keychain message");
+  };
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw Error("unexpected");
+  });
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(rt.state, "Credential unavailable");
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test("late warm-up results cannot overwrite a newer generation outcome", async (t) => {
   const h = host();
   Object.assign(h.global, { model: "coder", warmUpModel: true });
@@ -154,6 +171,9 @@ test("warm-up follows the active editor and skips already warmed models", async 
   assert.equal(rt.state, "Enabled");
   doc.languageId = "go";
   rt.focus();
+  assert.equal(rt.state, "No model assigned");
+  h.global.markdown = false;
+  rt.reload();
   assert.equal(rt.state, "Select model");
 });
 
@@ -211,6 +231,34 @@ test("disabled editors keep quick settings available without warming either mode
   rt.reload();
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(calls, ["coder"]);
+});
+
+test("inactive mappings stay reachable without warm-up or an active model indicator", async (t) => {
+  const { rt, items, bar, focus, global, calls } = statusHost(t, {
+    model: "",
+    warmUpModel: true,
+    showModelInStatusBar: true,
+    languageModels: { python: "snake", rust: "crab" },
+  });
+  focus("java");
+  assert.ok(!bar.visible);
+  focus("python");
+  assert.ok(bar.visible);
+  assert.equal(rt.state, "Additional languages off");
+  assert.doesNotMatch(bar.tooltip, /snake/);
+  global.additionalLanguages = true;
+  focus("rust");
+  rt.reload();
+  assert.equal(rt.state, "Language not enabled");
+  assert.ok(bar.visible);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, []);
+  assert.ok(!items.has("openInline.activeModel"));
+
+  focus("python");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["snake"]);
+  assert.match(items.get("openInline.activeModel").text, /snake/);
 });
 
 test("warm-up and errors follow exact IDs across languages with shared rules", async (t) => {

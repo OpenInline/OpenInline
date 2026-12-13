@@ -28,6 +28,8 @@ With metrics enabled and any positive token price, OpenInline adds `stream_optio
 
 ## Responses API mode
 
+Before switching from a local server to a remote endpoint, review [language overrides](../configuration/index.md#choose-a-model-by-language) in `openInline.languageModels` and any legacy `openInline.markdownModel` setting. These selections still take precedence over the new default. Remove local overrides or replace them with model IDs the remote server supports.
+
 To use OpenAI, add these **User Settings** and run **OpenInline: Set or Clear API Key**. Completions send text around the cursor to your configured endpoint. The example limits context to the current file and enables Markdown alongside Go.
 
 ```json

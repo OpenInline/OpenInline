@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { processCompletion } = require("../out/completion");
+const { completionStream, processCompletion } = require("../out/completion");
 const { languageIds, rulesFor, matchesFile } = require("../out/languages");
 const settings = require("../package.json").contributes.configuration.properties;
 const md = (left, raw, right = "", mode = "auto") =>
@@ -102,6 +102,57 @@ test("Markdown recognizes titles, examples, times and list markers across stream
       assert.equal((first.stop ? first : md(left, raw)).text, expected, raw + " at " + split);
     }
   }
+});
+
+test("inline commands and parenthesized abbreviations survive every Markdown stream split", () => {
+  for (const [left, right, raw, expected] of [
+    ["Run `go ", "`", "test ./... -count=1", "test ./... -count=1"],
+    ["Run ", "", "`go test ./... -count=1` now. Next.", "`go test ./... -count=1` now."],
+    ["Use `git ", "", "add . && git status` here! More", "add . && git status` here!"],
+    ["Try ``", "", "a ` b. c`` here. More", "a ` b. c`` here."],
+    ["Try ``", "``", "a ` b. c`` here. More", "a ` b. c"],
+    ["Use ", "", "\\` is literal. More", "\\` is literal."],
+    ["Submit ", "", "a PR (e.g. a small patch). Next.", "a PR (e.g. a small patch)."],
+    ["Ask (i.", "", "e. request help). Then wait.", "e. request help)."],
+    ["Read ", "", "this. Then run `go test ./...`.", "this."],
+  ]) {
+    for (let i = 0; i <= raw.length; i++) {
+      const append = completionStream({ left, right }, "auto", "markdown");
+      append(raw.slice(0, i));
+      assert.equal(append(raw.slice(i)).text, expected, raw + " at " + i);
+    }
+  }
+});
+
+test("longer backtick runs stay literal when a chunk ends on a possible closing delimiter", () => {
+  for (const delimiter of ["`", "``"]) {
+    const gap = { left: "Use " + delimiter, right: delimiter + " here." };
+    const literal = delimiter + "`";
+    const expected = "foo " + literal + "bar" + literal + " then test . here";
+    const raw = expected + delimiter + " here.";
+    for (let i = 0; i <= raw.length; i++) {
+      const append = completionStream(gap, "auto", "markdown");
+      append(raw.slice(0, i));
+      assert.deepEqual(
+        append(raw.slice(i)),
+        { text: expected, stop: true, reason: "suffix" },
+        "split at " + i,
+      );
+    }
+    const append = completionStream(gap, "auto", "markdown");
+    for (const char of expected) assert.equal(append(char).stop, false);
+    assert.equal(append(delimiter).text, expected);
+    assert.equal(append(" here.").reason, "suffix");
+  }
+});
+
+test("an echoed closing backtick stays out of the insertion even at end of stream", () => {
+  const gap = { left: "Run `", right: "`" };
+  const append = completionStream(gap, "auto", "markdown");
+  const pending = append("go test ./...`");
+  assert.equal(pending.text, "go test ./...");
+  assert.equal(pending.stop, false);
+  assert.deepEqual(append("\n"), { text: "go test ./...", stop: true, reason: "suffix" });
 });
 
 test("Markdown withholds looping phrases and repeated command switches", () => {

@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { processGo } = require("../out/fim");
+const { processGo, promptFor, windowFor } = require("../out/fim");
+const { completionStream } = require("../out/completion");
 const { generate } = require("../out/generation");
 const { Metrics } = require("../out/metrics");
 const { dashboardHtml } = require("../out/dashboard");
@@ -174,6 +175,71 @@ test("generation records distinct transport failures and both cancellation phase
   await assert.rejects(invoke(late));
   assert.equal(metrics.abortedAfterText, 1);
   assert.equal(metrics.generatedChars, 3);
+});
+
+test("Go spacing and adaptive stopping ignore earlier closed literals and comments across stream splits", () => {
+  const raw = 'b\n\tlog.Println("extra")';
+  for (const preceding of [
+    'type Item struct { ID int `json:"id"` }',
+    "// A single backtick ` in a comment",
+    "/* Example ` */",
+    'var tick = "`"',
+    "var tick = '`'",
+    "var query = `first\n/* second`",
+  ]) {
+    const gap = { left: preceding + "\nfunc sum(a, b int) int {\n\treturn a +", right: "\n}" };
+    assert.equal(processGo(gap, "b").text, " b");
+    for (let i = 0; i <= raw.length; i++) {
+      const append = completionStream(gap, "adaptive", "go");
+      append(raw.slice(0, i));
+      const result = append(raw.slice(i));
+      assert.equal(result.text, " b", preceding);
+      assert.equal(result.reason, "line");
+    }
+  }
+});
+
+test("a Go window can split a struct tag without changing spacing, stopping or the prompt", () => {
+  const raw = "b\n\tother()";
+  for (const size of [128, 3072, 8192]) {
+    const end = "func add(a,b int) int {\n\treturn a +";
+    const left =
+      'type LocalOnly struct { ID int `json:"id"` }\n' +
+      "//" +
+      ".".repeat(size - end.length - 15) +
+      "\n" +
+      end;
+    const gap = windowFor({ left, right: "\n}" }, "responsive", size === 3072 ? 0 : size);
+    assert.equal(gap.left, left.slice(-size));
+    assert.equal(gap.left.split("`").length, 2);
+    assert.ok(!promptFor(gap, "qwen", [], "a.go").includes("LocalOnly"));
+    for (let split = 0; split <= raw.length; split++) {
+      const append = completionStream(gap, "adaptive", "go");
+      append(raw.slice(0, split));
+      assert.equal(append(raw.slice(split)).text, " b");
+    }
+  }
+});
+
+test("Go preserves local knowledge of a raw string or comment opened before the prompt", () => {
+  for (const opening of ["var s = `", "/*"]) {
+    const gap = windowFor({ left: opening + "example\nreturn a +", right: "\n}" }, "compact", 10);
+    assert.equal(processGo(gap, "b\nnext", "adaptive").text, "b\nnext");
+  }
+});
+
+test("Go preserves spacing and line breaks inside open multiline literals and comments", () => {
+  for (const left of [
+    "var s = `example\nreturn a +",
+    "/* `example`\nreturn a +",
+    "/*\nreturn a +",
+  ]) {
+    const append = completionStream({ left, right: "\n}" }, "adaptive", "go");
+    assert.equal(append("b").text, "b");
+    const result = append("\nnext");
+    assert.equal(result.text, "b\nnext");
+    assert.equal(result.stop, false);
+  }
 });
 
 test("adaptive Go stopping preserves multiline constructs and skips the second statement", () => {
