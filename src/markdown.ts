@@ -184,10 +184,15 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
       // A single backtick can be literal inside a double-backtick span.
       const delimiter = /^`+/.exec(tail)![0];
       for (const run of text.matchAll(/`+/g)) {
-        if (run[0] === delimiter) {
+        if (run[0] !== delimiter) continue;
+        if (!reason && run.index + delimiter.length === text.length) {
+          // Hide a possible closer without ending the stream. The next
+          // chunk may extend the run into literal backticks.
+          text = text.slice(0, run.index);
+        } else {
           overlap = run.index;
-          break;
         }
+        break;
       }
     } else if (/^[\])}]/.test(tail)) {
       overlap = closingOverlap(text, tail[0]!);

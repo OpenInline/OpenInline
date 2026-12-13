@@ -224,7 +224,7 @@ Turn on Markdown in User Settings to get short suggestions in documentation, not
 
 Open a saved `.md` file in a trusted workspace. Type `To prevent duplicate submissions, disable the` followed by a space and run **OpenInline: Trigger Completion**. Press ++tab++ to accept a suggestion or ++esc++ to dismiss it. [See examples from notes and issues](../performance/markdown.md#completion-examples).
 
-Markdown suggestions stay on one line and normally stop after one sentence. OpenInline recognizes common abbreviations such as `Dr.` and `e.g.`, numbered list markers and periods inside fenced code. It can withhold a suggestion if the model repeats a phrase or command flags.
+Markdown suggestions stay on one line and normally stop after one sentence. OpenInline recognizes numbered list markers and common abbreviations such as `Dr.` and `e.g.`. It ignores sentence punctuation in inline code and fenced code blocks, so commands such as `go test ./... -count=1` stay intact. OpenInline can withhold a suggestion if the model repeats a phrase or command flags.
 
 The default limit is 24 tokens per suggestion. If longer examples get cut off, try 48. You can set `openInline.markdownMaxTokens` from 1 to 1,024. Increasing the limit does not turn off sentence or line stops. Code settings `openInline.maxTokens` and `openInline.multiline` are independent.
 

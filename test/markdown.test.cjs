@@ -124,6 +124,37 @@ test("inline commands and parenthesized abbreviations survive every Markdown str
   }
 });
 
+test("longer backtick runs stay literal when a chunk ends on a possible closing delimiter", () => {
+  for (const delimiter of ["`", "``"]) {
+    const gap = { left: "Use " + delimiter, right: delimiter + " here." };
+    const literal = delimiter + "`";
+    const expected = "foo " + literal + "bar" + literal + " then test . here";
+    const raw = expected + delimiter + " here.";
+    for (let i = 0; i <= raw.length; i++) {
+      const append = completionStream(gap, "auto", "markdown");
+      append(raw.slice(0, i));
+      assert.deepEqual(
+        append(raw.slice(i)),
+        { text: expected, stop: true, reason: "suffix" },
+        "split at " + i,
+      );
+    }
+    const append = completionStream(gap, "auto", "markdown");
+    for (const char of expected) assert.equal(append(char).stop, false);
+    assert.equal(append(delimiter).text, expected);
+    assert.equal(append(" here.").reason, "suffix");
+  }
+});
+
+test("an echoed closing backtick stays out of the insertion even at end of stream", () => {
+  const gap = { left: "Run `", right: "`" };
+  const append = completionStream(gap, "auto", "markdown");
+  const pending = append("go test ./...`");
+  assert.equal(pending.text, "go test ./...");
+  assert.equal(pending.stop, false);
+  assert.deepEqual(append("\n"), { text: "go test ./...", stop: true, reason: "suffix" });
+});
+
 test("Markdown withholds looping phrases and repeated command switches", () => {
   for (const raw of [
     "again again again again",
