@@ -6,7 +6,9 @@ For the default local setup, choose a model trained for fill-in-the-middle (FIM)
 
 A **base model** is a pretrained model that hasn’t been tuned to follow instructions. Some base models support FIM, and so do some instruction-tuned models. Check the model card for the exact variant you plan to run.
 
-For Go on Apple silicon, start with [OpenInline Go FIM 1.5B, MLX 8-bit](../providers/omlx.md). This fine-tune of Qwen2.5-Coder 1.5B Base includes the Go adapter in the weights. If you already run the community 8-bit base, you can [attach the adapter separately](../providers/omlx.md#use-the-lora-with-an-existing-base). [Compare the two formats](../performance/go-fim.md).
+For Go on Apple silicon, start with [OpenInline Go FIM 1.5B, MLX 8-bit](../providers/omlx.md). For more correct suggestions within 400 ms, try [7B 4-bit](../providers/omlx.md#7b-checkpoints). The 7B 8-bit model passed four more cases overall and used about 3.7 GB more server memory than 7B 4-bit. [Compare results by deadline](../performance/go-fim.md#how-long-can-you-wait).
+
+Both sizes come as standalone checkpoints with the Go tuning built in. If you already run an unadapted Qwen2.5-Coder base, you can [attach a LoRA of the same size](../providers/omlx.md#use-the-lora-with-an-existing-base).
 
 For llama.cpp, start with [Qwen2.5-Coder 1.5B Base in Q8_0 GGUF](../providers/llama-cpp.md). For a single model covering several languages and Markdown, the unadapted base is also available in [MLX 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit). All of these models use the default `qwen` template.
 
@@ -21,6 +23,7 @@ OpenInline’s MIT license covers the extension. Model weights have separate ter
 | Model | License | OpenInline template |
 | --- | --- | --- |
 | OpenInline Go FIM 1.5B | Apache 2.0 · [MLX 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/blob/main/LICENSE) · [LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/blob/main/LICENSE) | `qwen` |
+| OpenInline Go FIM 7B | Apache 2.0 · [MLX 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/blob/v0.1.0-rc1/LICENSE) · [MLX 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit/blob/v0.1.0-rc1/LICENSE) · [LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA/blob/v0.1.0-rc1/LICENSE) | `qwen` |
 | Qwen2.5-Coder 1.5B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B/blob/main/LICENSE) | `qwen` |
 | Qwen2.5-Coder 7B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-7B/blob/main/LICENSE) | `qwen` |
 | Qwen2.5-Coder 14B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-14B/blob/main/LICENSE) | `qwen` |

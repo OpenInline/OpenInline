@@ -16,7 +16,7 @@ The oMLX guide uses [OpenInline Go FIM 1.5B](omlx.md). The llama.cpp guide uses 
 
 ## How much memory do I need?
 
-For Go on Apple silicon, oMLX peaked at **3.32 GB** with OpenInline Go FIM 1.5B 8-bit and **5.95 GB** with Qwen2.5-Coder 7B Base at 4-bit. Leave additional memory for VS Code, your operating system and other applications.
+For Go on Apple silicon, oMLX peaked at **3.32 GB** with OpenInline Go FIM 1.5B 8-bit, **5.97 GB** with 7B 4-bit and **9.67 GB** with 7B 8-bit. Leave additional memory for VS Code, your operating system and other applications.
 
 **1.5B** and **7B** describe model size in billions of parameters. **4-bit** and **8-bit** describe how the model weights are quantized. For the 1.5B model, download either the MLX files for oMLX or the GGUF file for llama.cpp. You only need one format.
 
@@ -26,11 +26,13 @@ The weight files take up disk space. While running, the server also needs memory
 | --- | --- | --- | ---: | ---: |
 | OpenInline Go FIM 1.5B | oMLX | MLX 8-bit | 1.64 GB | 3.32 GB |
 | Qwen2.5-Coder 1.5B Base | oMLX | MLX 8-bit | 1.64 GB | 3.31 GB |
-| Qwen2.5-Coder 7B Base | oMLX | MLX 4-bit | 4.28 GB | 5.95 GB |
-| Qwen2.5-Coder 7B Base | oMLX | MLX 8-bit | 8.09 GB | 9.68 GB |
+| OpenInline Go FIM 7B | oMLX | MLX 4-bit | 4.28 GB | 5.97 GB |
+| OpenInline Go FIM 7B | oMLX | MLX 8-bit | 8.09 GB | 9.67 GB |
+| Qwen2.5-Coder 7B Base | oMLX | MLX 4-bit | 4.28 GB | 5.97 GB |
+| Qwen2.5-Coder 7B Base | oMLX | MLX 8-bit | 8.09 GB | 9.66 GB |
 | Qwen2.5-Coder 1.5B Base | llama.cpp | GGUF Q8_0 (8-bit) | 1.65 GB | 2.07 GB |
 
-We tested one model at a time on an M5 Ultra Mac Studio with the server prompt cache off. The 1.5B MLX rows compare the [Go FIM v0.1.0 prerelease](../performance/go-fim.md) with the community base using OpenInline 0.6.0. The 7B 4-bit row comes from the 0.4.0 replay and the remaining rows from 0.2.0. We measured the macOS physical footprint for oMLX and resident set size for llama.cpp. The two methods count memory differently, so compare peaks within the same server.
+We tested one model at a time on an M5 Ultra Mac Studio with the server prompt cache off. The MLX results come from the [Go FIM 1.5B and 7B prerelease benchmarks](../performance/go-fim.md) with OpenInline 0.6.0. The llama.cpp row comes from the 0.2.0 replay. We measured the macOS physical footprint for oMLX and resident set size for llama.cpp. The two methods count memory differently, so compare peaks within the same server.
 
 [Compare memory, latency and correctness across eight MLX checkpoints](../performance/results.md#go-correctness-and-latency), or see the [earlier oMLX and llama.cpp comparison](../performance/results.md#base-model-comparison).
 

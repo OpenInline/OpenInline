@@ -6,15 +6,35 @@ Install [oMLX](https://github.com/jundot/omlx) with its command-line tools and t
 
 For Go, start with [OpenInline Go FIM 1.5B, MLX 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit). This **fused** model already includes the Go tuning. It uses the default `qwen` template and took 83 ms at the median in our [512-gap Go benchmark](../performance/go-fim.md).
 
-Already running the community Qwen2.5-Coder 1.5B 8-bit base? You can [add the 7.5 MB LoRA](#use-the-lora-with-an-existing-base) instead. Choose one approach. **Do not attach the Go adapter to the fused model.**
+For a larger model, [7B 4-bit](#7b-checkpoints) returned the most correct suggestions within 400 ms. The 7B 8-bit checkpoint passed the most cases overall. [Compare time and memory](../performance/go-fim.md#how-long-can-you-wait).
+
+Already running a compatible Qwen2.5-Coder base? You can [add the matching LoRA](#use-the-lora-with-an-existing-base) instead. Choose one approach. **Do not attach the Go adapter to the fused model.**
 
 ## Prepare the model directory
 
-Download the standalone model into its own folder. Pass the parent directory to `--model-dir`.
+Download one standalone model into its own folder. Pass the parent directory to `--model-dir`. For the fastest fused model in our test, use 1.5B 8-bit.
 
 ```sh
 hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit --revision v0.1.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit"
+```
+
+### 7B checkpoints
+
+The 7B **v0.1.0-rc1** prerelease uses the same `qwen` template. Choose one command.
+
+[7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.1.0-rc1) peaked at 5.97 GB of server memory in our Go test.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit --revision v0.1.0-rc1 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit"
+```
+
+[7B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit/tree/v0.1.0-rc1) peaked at 9.67 GB.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit --revision v0.1.0-rc1 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit"
 ```
 
 ### Optional alternatives
@@ -46,15 +66,24 @@ Leave the server running. OpenInline already uses this endpoint and template by 
 }
 ```
 
-If authentication is enabled, [save the server key](index.md#authentication). Run **OpenInline: Select Model** and choose the ID your server lists. For the standalone download above, look for `Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit`. Run **OpenInline: Check Connection** and [try the Go example](../getting-started/index.md#4-fill-a-gap).
+If authentication is enabled, [save the server key](index.md#authentication). Run **OpenInline: Select Model** and choose the ID your server lists. For example, the 1.5B standalone download uses `Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit`. Run **OpenInline: Check Connection** and [try the Go example](../getting-started/index.md#4-fill-a-gap).
 
 ## Use the LoRA with an existing base
 
-A [LoRA adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA) adds the Go tuning when the server loads the base model. Use the unadapted **Qwen2.5-Coder 1.5B Base**. We tested the community 8-bit download above. If your model directory differs, replace `$HOME/Models` in the command.
+Match the adapter to the size of your unadapted **Qwen2.5-Coder Base**. If your model directory differs, replace `$HOME/Models` in the command.
+
+**1.5B** · We tested the [7.5 MB adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.1.0) with the community 8-bit base.
 
 ```sh
 hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA --revision v0.1.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-LoRA"
+```
+
+**7B** · The same [17.3 MB adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA/tree/v0.1.0-rc1) works with the community [4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) and [8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit) bases.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA --revision v0.1.0-rc1 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Go-FIM-LoRA"
 ```
 
 1. Place the adapter folder alongside the base model folder. It should contain `adapter_config.json` and `adapter_model.safetensors`.

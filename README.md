@@ -49,15 +49,15 @@ code --install-extension nick-rose-gh.openinline --pre-release
 
 ## Performance
 
-We tested the **OpenInline Go FIM 1.5B v0.1.0 prerelease** [LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.1.0) and [fused 8-bit checkpoint](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0). On 512 Go gaps, the fused model cut median completion time from 159 to 83 ms compared with the community base.
+Among the fused models, the [1.5B v0.1.0](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0) prerelease delivered the most correct suggestions within 250 ms. At 400 ms, [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.1.0-rc1) led. Both 7B checkpoints are from the **v0.1.0-rc1** prerelease.
 
-| MLX 8-bit model | Correct on 107 | Correct within 250 ms | Median completion |
-| --- | ---: | ---: | ---: |
-| Qwen2.5-Coder 1.5B Base | 48 | 44 | 159 ms |
-| Base + OpenInline Go LoRA | 55 | 55 | 85 ms |
-| OpenInline Go FIM 1.5B (fused) | 54 | 54 | 83 ms |
+| OpenInline Go FIM (fused) | Correct / 107 | Correct ≤250 ms | Correct ≤400 ms | Median |
+| --- | ---: | ---: | ---: | ---: |
+| 1.5B 8-bit | 54 | 54 | 54 | 82.9 ms |
+| 7B 4-bit | 65 | 42 | 65 | 214.8 ms |
+| 7B 8-bit | 69 | 34 | 60 | 247.5 ms |
 
-We ran OpenInline 0.6.0 outside VS Code with a warm oMLX 0.8.5 server on an M5 Ultra Mac Studio. We graded 107 gaps and accepted alternatives that passed the tests. [Compare the Go models](https://docs.openinline.dev/performance/go-fim/), [larger checkpoints](https://docs.openinline.dev/performance/results/#go-correctness-and-latency) or [four VS Code extensions](https://docs.openinline.dev/performance/extensions/).
+We timed 512 Go gaps and graded 107 using OpenInline 0.6.0 and oMLX 0.8.5 outside VS Code on an M5 Ultra Mac Studio. [Compare LoRAs, base models and memory](https://docs.openinline.dev/performance/go-fim/) or [compare four VS Code extensions](https://docs.openinline.dev/performance/extensions/).
 
 In a VS Code test, we cancelled 48 completions during Go definition lookup. All 48 reached the server on 0.5.2 and none on 0.6.0. [See latency, CPU and memory results](https://docs.openinline.dev/performance/editor/) or [measure your setup](https://docs.openinline.dev/performance/) by enabling `openInline.metrics` and running **OpenInline: Show Performance Dashboard**.
 
@@ -73,7 +73,7 @@ Your server receives text around the cursor, including unsaved edits, and may lo
 
 **Can I keep using GitHub Copilot?** Yes. Keep chat enabled. If suggestions compete, disable one provider’s inline completions for Go.
 
-**How much memory do I need?** In our 512-gap Go test, oMLX peaked at 3.32 GB with OpenInline Go FIM 1.5B 8-bit and 5.95 GB with Qwen2.5-Coder 7B 4-bit. [Compare disk space and server memory](https://docs.openinline.dev/providers/#how-much-memory-do-i-need) or [see full benchmarks for more models](https://docs.openinline.dev/performance/results/#go-correctness-and-latency).
+**How much memory do I need?** In our 512-gap Go test, oMLX peaked at 3.32 GB with OpenInline Go FIM 1.5B 8-bit, 5.97 GB with 7B 4-bit and 9.67 GB with 7B 8-bit. [Compare disk space and server memory](https://docs.openinline.dev/providers/#how-much-memory-do-i-need) or [see full benchmarks for more models](https://docs.openinline.dev/performance/results/#go-correctness-and-latency).
 
 [Full FAQ](https://docs.openinline.dev/faq/) · [Troubleshooting](https://docs.openinline.dev/troubleshooting/)
 

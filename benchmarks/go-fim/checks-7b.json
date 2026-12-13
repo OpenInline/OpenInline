@@ -1,0 +1,108 @@
+{
+  "public4": {
+    "peakGB": 5.9679,
+    "projectExact": 111,
+    "humanEvalPassed": 139,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 183.15,
+    "fixed32TokensPerSecond": 174.2,
+    "timeouts": 0
+  },
+  "public4-lora": {
+    "peakGB": 5.9909,
+    "projectExact": 125,
+    "humanEvalPassed": 139,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 189.63,
+    "fixed32TokensPerSecond": 169.3,
+    "timeouts": 0
+  },
+  "fused4": {
+    "peakGB": 5.9718,
+    "projectExact": 126,
+    "humanEvalPassed": 138,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 183.87,
+    "fixed32TokensPerSecond": 173.7,
+    "timeouts": 0,
+    "regressionExact": 326,
+    "otherCodeExact": 83,
+    "markdownExact": 24,
+    "priorMatches": 1458,
+    "reverseMatches": 107
+  },
+  "public8": {
+    "peakGB": 9.664,
+    "projectExact": 115,
+    "humanEvalPassed": 138,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 297.82,
+    "fixed32TokensPerSecond": 107.4,
+    "timeouts": 0
+  },
+  "public8-lora": {
+    "peakGB": 9.6911,
+    "projectExact": 130,
+    "humanEvalPassed": 139,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 304.96,
+    "fixed32TokensPerSecond": 104.9,
+    "timeouts": 0
+  },
+  "fused8": {
+    "peakGB": 9.6662,
+    "projectExact": 129,
+    "humanEvalPassed": 139,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 298.41,
+    "fixed32TokensPerSecond": 107.2,
+    "timeouts": 0,
+    "regressionExact": 342,
+    "otherCodeExact": 84,
+    "markdownExact": 28,
+    "priorMatches": 1458,
+    "reverseMatches": 107
+  },
+  "ref8": {
+    "peakGB": 9.6729,
+    "projectExact": 115,
+    "humanEvalPassed": 138,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 298.52,
+    "fixed32TokensPerSecond": 107.1,
+    "timeouts": 0,
+    "regressionExact": 303,
+    "otherCodeExact": 84,
+    "markdownExact": 25,
+    "priorMatches": 1458,
+    "reverseMatches": 107
+  },
+  "ref8-lora": {
+    "peakGB": 9.6893,
+    "projectExact": 130,
+    "humanEvalPassed": 139,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 304.93,
+    "fixed32TokensPerSecond": 104.9,
+    "timeouts": 0,
+    "regressionExact": 345,
+    "otherCodeExact": 84,
+    "markdownExact": 28,
+    "priorMatches": 1458,
+    "reverseMatches": 107
+  },
+  "bf16": {
+    "peakGB": 17.0169,
+    "projectExact": 130,
+    "humanEvalPassed": 139,
+    "humanEvalUnresolved": 0,
+    "fixed32MedianMs": 683.43,
+    "fixed32TokensPerSecond": 42.8,
+    "timeouts": 4,
+    "regressionExact": 345,
+    "otherCodeExact": 84,
+    "markdownExact": 28,
+    "priorMatches": 1453,
+    "reverseMatches": 107
+  }
+}

@@ -82,7 +82,7 @@ test("base model results use the same Go gaps, typing sequences and build target
     const format = run === "cpp15" ? ["llama.cpp", "GGUF Q8_0 (8-bit)"] : ["oMLX", "MLX 8-bit"];
     const memory = [checkpoint, ...format, gb(model.weightBytes), gb(model.peakBytes)];
     checkSiteRow(memory);
-    if (["q7", "cpp15"].includes(run)) {
+    if (run === "cpp15") {
       const guide = fs.readFileSync("docs/providers/index.md", "utf8");
       checkRow(guide, memory);
     }
@@ -208,63 +208,104 @@ test("editor comparison reports the same frozen gaps for all four providers", ()
   }
 });
 
-test("Go FIM tables use all 512 latencies and the three-run deadline on the frozen subset", () => {
+function goFimStats(rows, gaps) {
+  assert.deepEqual(
+    rows.map((r) => Number(r.gap)),
+    Array.from({ length: 512 }, (_, i) => i),
+  );
+  const graded = rows.filter((r) => r.verdict);
+  assert.deepEqual(
+    graded.map((r) => Number(r.gap)),
+    gaps.map((g) => g.id),
+  );
+  const times = rows.map((r) => Number(r.completion_ms)).sort((a, b) => a - b);
+  assert.ok(times.every((ms) => Number.isFinite(ms) && ms > 0));
+  const correct = graded.filter((r) => passingVerdicts.has(r.verdict));
+  const unknown = graded.filter((r) => ["unverified", "requestError"].includes(r.verdict));
+  const deadlines = [];
+  for (const r of graded) {
+    const trials = [r.completion_ms, r.repeat2_ms, r.repeat3_ms].map(Number);
+    assert.ok(trials.every((ms) => Number.isFinite(ms) && ms > 0));
+    // All 1.5B repetitions matched. The 7B run also records stability per gap.
+    if (r.stable !== undefined) assert.ok(["0", "1"].includes(r.stable));
+    if (r.stable !== "0" && passingVerdicts.has(r.verdict)) {
+      deadlines.push(trials.sort((a, b) => a - b)[1]);
+    }
+  }
+  const percentile = (p) => {
+    const ms = times[Math.ceil(times.length * p) - 1];
+    return (Math.round(ms * 10) / 10).toFixed(1) + " ms";
+  };
+
+  return {
+    median: percentile(0.5),
+    p95: percentile(0.95),
+    passed: correct.length,
+    unknown: unknown.length,
+    by: (limit) => deadlines.filter((ms) => ms <= limit).length,
+  };
+}
+
+test("Go FIM tables use all 512 latencies and stable three-run passes by deadline", () => {
   const page = fs.readFileSync("docs/performance/go-fim.md", "utf8");
   const readme = fs.readFileSync("README.md", "utf8");
   const guide = fs.readFileSync("docs/providers/index.md", "utf8");
   const gaps = require("../benchmarks/heldout/behavior/correctness-v1.json");
-  const checks = require("../benchmarks/go-fim/checks.json");
-  const results = records("benchmarks/go-fim/go.tsv");
-  const models = [
-    ["community", "Community base", "Qwen2.5-Coder 1.5B Base"],
-    ["community-lora", "Community base + Go LoRA", "Base + OpenInline Go LoRA"],
-    ["fused", "Go FIM (fused)", "OpenInline Go FIM 1.5B (fused)"],
-    ["reference", "Reference base"],
-    ["reference-lora", "Reference base + Go LoRA"],
+  const suites = [
+    {
+      suffix: "",
+      labels: {
+        community: "1.5B community 8-bit",
+        "community-lora": "1.5B community 8-bit + LoRA",
+        fused: "1.5B fused 8-bit",
+        reference: "1.5B reference 8-bit",
+        "reference-lora": "1.5B reference 8-bit + LoRA",
+      },
+      fused: { fused: "1.5B 8-bit" },
+    },
+    {
+      suffix: "-7b",
+      labels: {
+        public4: "7B community 4-bit",
+        "public4-lora": "7B community 4-bit + LoRA",
+        public8: "7B community 8-bit",
+        "public8-lora": "7B community 8-bit + LoRA",
+        fused4: "7B fused 4-bit",
+        fused8: "7B fused 8-bit",
+        bf16: "7B fused BF16",
+        ref8: "7B reference 8-bit",
+        "ref8-lora": "7B reference 8-bit + LoRA",
+      },
+      fused: { fused4: "7B 4-bit", fused8: "7B 8-bit" },
+    },
   ];
-  assert.equal(results.length, models.length * 512);
-  for (const [id, label, short] of models) {
-    const rows = results.filter((r) => r.model === id);
-    assert.deepEqual(
-      rows.map((r) => +r.gap),
-      Array.from({ length: 512 }, (_, i) => i),
-    );
-    const graded = rows.filter((r) => r.verdict);
-    assert.deepEqual(
-      graded.map((r) => +r.gap),
-      gaps.map((r) => r.id),
-    );
-    const correct = graded.filter((r) => passingVerdicts.has(r.verdict));
-    const unknown = graded.filter((r) => r.verdict === "unverified").length;
-    const timely = correct.filter(
-      (r) =>
-        [r.completion_ms, r.repeat2_ms, r.repeat3_ms].filter((ms) => Number(ms) <= 250).length >= 2,
-    ).length;
-    const times = rows.map((r) => Number(r.completion_ms)).sort((a, b) => a - b);
-    assert.ok(times.every((ms) => Number.isFinite(ms) && ms > 0));
-    assert.ok(graded.every((r) => Number(r.repeat2_ms) > 0 && Number(r.repeat3_ms) > 0));
-    const median = times[255];
-    const p95 = times[Math.ceil(times.length * 0.95) - 1];
-    checkRow(page, [
-      label,
-      median.toFixed(1) + " ms",
-      p95.toFixed(1) + " ms",
-      correct.length,
-      timely,
-      unknown,
-    ]);
-    const check = checks[id];
-    checkRow(page, [label, check.projectExact, check.humanEvalPassed]);
-    if (short) checkRow(readme, [short, correct.length, timely, Math.round(median) + " ms"]);
-    if (id === "community" || id === "fused") {
-      const name = id === "community" ? "Qwen2.5-Coder 1.5B Base" : "OpenInline Go FIM 1.5B";
-      checkRow(guide, [
-        name,
-        "oMLX",
-        "MLX 8-bit",
-        "1.64 GB",
-        (check.peakBytes / 1e9).toFixed(2) + " GB",
-      ]);
+  for (const { suffix, labels, fused } of suites) {
+    const checks = require(`../benchmarks/go-fim/checks${suffix}.json`);
+    const results = records(`benchmarks/go-fim/go${suffix}.tsv`);
+    assert.equal(results.length, Object.keys(labels).length * 512);
+    for (const [id, label] of Object.entries(labels)) {
+      const rows = results.filter((r) => r.model === id);
+      const { median, p95, passed, unknown, by } = goFimStats(rows, gaps);
+      const check = checks[id];
+      const peak = (check.peakGB ?? check.peakBytes / 1e9).toFixed(2) + " GB";
+      const cells = [label, median, p95, passed, by(250), unknown];
+      if (suffix === "-7b" && !id.startsWith("ref")) cells.push(peak);
+      checkRow(page, cells);
+      checkRow(page, [label, check.projectExact, check.humanEvalPassed]);
+
+      const short = fused[id];
+      if (short) {
+        checkRow(page, [short, ...[150, 250, 300, 400, 500].map(by), passed]);
+        checkRow(readme, [short, passed, by(250), by(400), median]);
+      }
+      if (short || ["community", "public4", "public8"].includes(id)) {
+        const model = short ? "OpenInline Go FIM" : "Qwen2.5-Coder";
+        const size = suffix ? "7B" : "1.5B";
+        const fourBit = id.endsWith("4");
+        const disk = suffix ? (fourBit ? "4.28 GB" : "8.09 GB") : "1.64 GB";
+        const name = short ? model + " " + size : model + " " + size + " Base";
+        checkRow(guide, [name, "oMLX", fourBit ? "MLX 4-bit" : "MLX 8-bit", disk, peak]);
+      }
     }
   }
 });
