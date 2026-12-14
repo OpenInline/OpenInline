@@ -49,3 +49,19 @@ Run **Preferences: Open User Settings (JSON)** and merge these keys into the exi
 ```
 
 Run **OpenInline: Check Connection** and [try the Go sample](../getting-started/index.md#4-fill-a-gap). To use the model again after stopping the server, repeat just the server command.
+
+## Markdown FIM 7B
+
+To try [the writing release candidate](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-GGUF/tree/v0.1.0-rc1), use the following commands in place of the 1.5B download and launch above. Choose one file. For a smaller download, change `Q8_0` to `Q4_K_M` in the filename. Both include the Markdown adapter.
+
+```sh
+file="OpenInline-Markdown-7B-FIM-Q8_0.gguf"
+hf download OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-GGUF "$file" \
+  --revision v0.1.0-rc1 --local-dir .
+llama-server -m "$file" --alias markdown-7b \
+  --host 127.0.0.1 --port 8080 -c 8192 -np 1 --cache-ram 0
+```
+
+This command serves only the writing model. For a writing-only session, turn off **Code** in Quick Settings, turn on **Markdown** and select `markdown-7b` under **Markdown model**. Use the endpoint and `qwen` template above. The `coder` alias belongs to the earlier example. OpenInline shares one endpoint across languages. To keep a separate coding model available at the same time, use a server that lists both IDs.
+
+[Check the limitations](../performance/markdown.md#markdown-fim-7b) before accepting facts, dates or commands.

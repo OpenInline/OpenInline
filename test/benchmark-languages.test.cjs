@@ -6,6 +6,7 @@ const {
   checkRow,
   checkSiteRow,
   nearestRank,
+  tableContaining,
   markdownIds,
   tableRows,
 } = require("./benchmark-data.cjs");
@@ -46,6 +47,51 @@ test("optional language scores include every checked-in example once per model",
     const exact = data.filter((r) => r[i] === "exact").length;
     checkRow(doc, [model, ...scores, exact]);
   }
+});
+
+test("Markdown FIM 7B scores match the release counts and public prompt categories", () => {
+  const page = fs.readFileSync("docs/performance/markdown.md", "utf8");
+  const scores = require("../benchmarks/markdown/fim-7b.json");
+  const prompts = ["cases", "passages", "holdout"].flatMap((file) =>
+    require(`../benchmarks/markdown/${file}.json`),
+  );
+  const prose = prompts.filter((row) => ["passage", "prose"].includes(row.kind)).length;
+  const table = tableContaining(page, "Same base with Markdown LoRA");
+  checkRow(table, [
+    "Model",
+    `Useful / ${prompts.length}`,
+    `Prose and passages / ${prose}`,
+    `Structure and facts / ${prompts.length - prose}`,
+  ]);
+  for (const [name, row] of [
+    ["Qwen2.5-Coder 7B Base, MLX 8-bit", scores.base],
+    ["Same base with Markdown LoRA", scores.adapter],
+    ["Fused Markdown MLX 8-bit", scores.fused8],
+    ["Fused Markdown MLX 4-bit", scores.fused4],
+  ]) {
+    const structureAndFacts = row.useful - row.proseAndPassages;
+    checkRow(table, [name, row.useful, row.proseAndPassages, structureAndFacts]);
+    if (row.structure !== undefined) assert.equal(row.structure + row.facts, structureAndFacts);
+  }
+
+  const { adapterOnly, baseOnly } = scores.paired;
+  assert.equal(scores.adapter.useful - scores.base.useful, adapterOnly - baseOnly);
+  assert.ok(page.includes(`gained ${adapterOnly} useful completions and lost ${baseOnly}`));
+  for (const kind of ["structure", "facts"]) {
+    const count = prompts.filter((row) => row.kind === kind).length;
+    assert.ok(
+      page.includes(`${scores.base[kind]}/${count} to ${scores.adapter[kind]}/${count}`),
+      kind,
+    );
+  }
+
+  const { missing, conflict } = scores.unresolved;
+  const total = missing.prompts + conflict.prompts;
+  assert.ok(
+    page.includes(
+      `offered text on ${total - missing.silent - conflict.silent} of ${total} prompts`,
+    ),
+  );
 });
 
 test("Markdown benchmark tables match the recorded model and switching runs", () => {

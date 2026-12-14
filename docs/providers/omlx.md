@@ -47,11 +47,22 @@ hf download mlx-community/Qwen2.5-Coder-1.5B-8bit --local-dir "$HOME/Models/Qwen
 
 To use the fused model for Go only, download the unadapted base alongside it. In [User Settings](../configuration/index.md#choose-a-model-by-language), set the base as the default and assign the fused model to `go`. This works with the standard oMLX 0.8.5 release and two model folders.
 
-If you want a [separate model for Markdown](../configuration/index.md#use-a-different-model-for-writing), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside your chosen 1.5B model. The same server can serve both folders.
+For [Markdown with an unadapted model](../configuration/index.md#two-base-models-on-omlx), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside your chosen 1.5B model. The same server can serve both folders.
 
 ```sh
 hf download mlx-community/Qwen2.5-Coder-7B-4bit --local-dir "$HOME/Models/Qwen2.5-Coder-7B-4bit"
 ```
+
+### Markdown FIM 7B
+
+For English drafting, download the [8-bit release candidate](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit/tree/v0.1.0-rc1) into its own folder alongside your coding model. This download is about 8.11 GB. The [4-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-4bit/tree/v0.1.0-rc1) is about 4.30 GB. To use it, replace `8bit` with `4bit` in both names below.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit --revision v0.1.0-rc1 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit"
+```
+
+Both builds already include the adapter. Leave the LoRA unset. Once the server lists the model, [choose it for Markdown only](../configuration/index.md#use-a-different-model-for-writing). The model can suggest unsupported facts, so review insertions before accepting.
 
 ## Launch and connect
 
