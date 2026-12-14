@@ -177,7 +177,7 @@ export function settings() {
   ) {
     throw new SettingError(
       "genericLanguages",
-      "use an array of literal language IDs, such as rust.",
+      "use an array of literal language IDs, such as ruby.",
     );
   }
 

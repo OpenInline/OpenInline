@@ -161,7 +161,7 @@ test("model selection uses the exact editor ID before sharing language rules", (
       ...config,
       apiMode,
       additionalLanguages: true,
-      genericLanguages: ["rust", "ruby"],
+      genericLanguages: ["ruby"],
       languageModels,
     });
     for (const [language, model] of Object.entries({

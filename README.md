@@ -55,7 +55,7 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 **OpenInline: Guided Setup…** lets you [review performance, privacy and language options](https://docs.openinline.dev/configuration/#guided-setup) before saving any changes.
 
-**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in User Settings for Python, Java, JavaScript and TypeScript. For Rust, also add `rust` to **Generic Languages**. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
+**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
 [Setup walkthrough](https://docs.openinline.dev/getting-started/) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
 

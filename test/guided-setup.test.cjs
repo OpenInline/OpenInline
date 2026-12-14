@@ -304,3 +304,29 @@ test("warm-up is enabled last and only after the selected routes are saved", asy
   assert.equal(h.saved(), 1);
   assert.equal(h.setup.savingSetup(), false);
 });
+
+test("Rust uses the shared language switch and preserves the generic list", async () => {
+  for (const genericLanguages of [[], ["ruby"], ["rust", "ruby"]]) {
+    const h = wizard({ genericLanguages });
+    await h.choose("skip", "skip");
+    const languages = h.picker().items.find((row) => row.action === "additionalLanguages");
+    assert.match(languages.detail, /Rust/);
+    assert.ok(!h.picker().items.some((row) => row.action === "rust"));
+    h.modelChoices.push("Model for rust");
+    h.inputs.push("rust-model");
+    await h.choose("models");
+    assert.equal(
+      h.picker().items.find((row) => row.action === "additionalLanguages").description,
+      "Off",
+    );
+    h.actions.push("apply");
+    await h.choose("additionalLanguages", "next", "next");
+    await h.run;
+    assert.deepEqual(h.global, {
+      additionalLanguages: true,
+      genericLanguages,
+      languageModels: { rust: "rust-model" },
+    });
+    assert.match(h.reviews[0].find((row) => row.label === "Additional Languages").detail, /Rust/);
+  }
+});

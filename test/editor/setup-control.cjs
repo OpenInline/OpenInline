@@ -22,6 +22,7 @@ module.exports = async function setupControl({ scenario, waitForEditor, send, se
   await choose("Go context", "Go Related Types");
   await choose("Go context", "Next");
   await choose("Languages and models", "Markdown");
+  await choose("Languages and models", "Additional Languages");
   await choose("Languages and models", "Next");
   await choose("Insights and appearance", "Review changes");
   if (scenario === "cancel") {

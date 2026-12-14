@@ -53,6 +53,6 @@ Place the cursor immediately after `+` and run **OpenInline: Trigger Completion*
 
 Run **OpenInline: Guided Setup…** to [review optional settings](../configuration/index.md#guided-setup) for reuse, Go context, languages and session metrics. You can skip any step and review your changes before saving.
 
-Go works with the default model. For writing, turn on **Markdown** in Quick Settings. For Python, Java, TypeScript and JavaScript, turn on **Additional Languages** in User Settings. For [Rust](../configuration/index.md#languages-and-file-types), also add `rust` to **Generic Languages**. You can use the same model for all of them.
+Go works with the default model. For writing, turn on **Markdown** in Quick Settings. For Rust, Python, Java, TypeScript, JavaScript, JSX and TSX, turn on [Additional Languages](../configuration/index.md#languages-and-file-types). You can use the same model for all of them.
 
 If your server offers several models, open a file and [choose a model for that language](../configuration/index.md#choose-a-model-by-language). For example, choose **Model for go** to use OpenInline Go FIM for Go while other enabled languages keep the default. Hover over **OpenInline** in the status bar to see which model the file will use.

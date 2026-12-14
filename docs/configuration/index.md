@@ -8,7 +8,7 @@ Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided 
 
 1. **Performance and responsiveness** — Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
 2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
-3. **Languages and models** — Decide whether to send Markdown or additional programming languages to the same server. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
+3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
 4. **Insights and appearance** — Choose whether to keep [session metrics](../performance/index.md) in memory or display the active model ID in the status bar.
 
 Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the entire draft. On **Review changes**, select a change to edit it or choose **Apply changes** to save to User Settings.
@@ -236,21 +236,25 @@ For code, choose `singleLine` to stop at the first line break. Choose `multiline
 | JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
 | Python | `.py`, `.pyi`, `.pyw` | Current file |
 | Java | `.java` | Current file |
-| Rust (explicit opt-in) | `.rs` outside `target` directories | Current file |
+| Rust | `.rs` outside `target` directories | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
-Set `openInline.additionalLanguages` to `true` to enable the [additional programming languages](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
+With **Code** on, enable **Additional Languages** in [Guided Setup](#guided-setup) or User Settings for [JavaScript, TypeScript, JSX, TSX, Python and Java](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md) plus [Rust](../performance/reuse.md#rust). These languages use only current-file context.
+
+**Upgrading to 0.9.0?** If you already enabled Additional Languages, Rust suggestions are now active in eligible `.rs` files. To keep other languages enabled while skipping Rust, add `**/*.rs` to `openInline.exclude`. Removing `rust` from Generic Languages no longer turns off Rust suggestions.
+
+Use `openInline.genericLanguages` for extra VS Code language IDs. This example adds Ruby to the group.
 
 ```json
 {
   "openInline.additionalLanguages": true,
-  "openInline.genericLanguages": ["rust", "ruby"]
+  "openInline.genericLanguages": ["ruby"]
 }
 ```
 
-Keep `rust` in the list to enable Rust. OpenInline uses Rust-specific rules to keep indentation, stop after a completed `match` or `loop`, and avoid repeating `)?` after the cursor. Ruby uses generic rules in this example.
+Ruby uses generic rules. Rust keeps its own rules for indentation, stopping after a completed `match` or `loop`, and avoiding a duplicate `)?` after the cursor.
 
-**Run Diagnostics** flags redundant entries such as `python` in `openInline.genericLanguages`. Removing those entries preserves language support. The check leaves your settings untouched.
+**Run Diagnostics** flags redundant entries such as `rust` or `python` in `openInline.genericLanguages`. Removing those entries preserves language support. The check leaves your settings untouched.
 
 A file’s language mode must match its type. JSX and TSX use `javascriptreact` and `typescriptreact`. Generic mode rejects extensionless files and the extensions `.go`, `.env`, `.pem`, `.key`, `.p12` and `.pfx`. Review [file exclusions](../PRIVACY.md#which-files-can-contribute-code) before broadening coverage.
 

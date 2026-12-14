@@ -114,7 +114,8 @@ test("diagnostics explain every inactive model locally and check only enabled ro
     result,
     /crossEditorCache|streamHandoff|goMethodSignatures|goRelatedTypes|resumePartialCompletions/,
   );
-  assert.match(result, /languageModels.rust is inactive.*additionalLanguages.*genericLanguages/);
+  assert.match(result, /languageModels.rust is inactive.*additionalLanguages/);
+  assert.doesNotMatch(result, /languageModels.rust is inactive.*genericLanguages/);
   assert.match(result, /openInline.markdownModel is inactive.*openInline.markdown/);
   assert.match(result, /languageModels.go is listed/);
   assert.doesNotMatch(result, /private-|is absent/);
@@ -198,7 +199,7 @@ test("diagnostics flag only redundant generic entries even offline, without chan
   const h = host();
   h.ctx.extension.packageJSON = { version: "test" };
   h.vs.window.activeTextEditor = undefined;
-  h.global.genericLanguages = ["go", "markdown", "python", "typescriptreact", "rust"];
+  h.global.genericLanguages = ["go", "markdown", "python", "typescriptreact", "rust", "ruby"];
   const before = structuredClone(h.global);
   const { diagnosticReport } = load("diagnostics", {
     vscode: h.vs,
@@ -215,8 +216,8 @@ test("diagnostics flag only redundant generic entries even offline, without chan
     state: "Select model",
   });
   assert.match(report, /genericLanguages.*markdown.*openInline.markdown/i);
-  assert.match(report, /genericLanguages.*go.*python.*typescriptreact/);
-  assert.doesNotMatch(report, /rust/);
+  assert.match(report, /genericLanguages.*go.*python.*typescriptreact.*rust/);
+  assert.doesNotMatch(report, /ruby/);
   assert.match(report, /GET \/models failed/);
   assert.deepEqual(h.global, before);
 });

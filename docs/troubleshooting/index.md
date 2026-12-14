@@ -35,7 +35,7 @@ Generation errors follow the active model. If you use separate models for code a
 | Disabled | Click **OpenInline** and turn on **Autocomplete**. |
 | Code off or Markdown off | Open [Quick Settings](../configuration/index.md#quick-settings) and turn on **Code** or **Markdown**. |
 | Additional languages off | Turn on `openInline.additionalLanguages` to enable the group. |
-| Language not enabled | For [Rust and other extra languages](../configuration/index.md#languages-and-file-types), turn on **Code** and **Additional Languages**. Add the exact VS Code language ID to `openInline.genericLanguages`. |
+| Language not enabled | Turn on **Code** and **Additional Languages** for [built-in languages including Rust](../configuration/index.md#languages-and-file-types). For other programming languages, also add the VS Code language ID to `openInline.genericLanguages`. |
 | Manual | Trigger a completion or turn on **Suggest while typing**. |
 | Select model | Choose a default model or [assign a model to an enabled language](../configuration/index.md#choose-a-model-by-language). |
 | No model assigned | The default is blank and this language has no model. Other languages with a model can still receive suggestions. |

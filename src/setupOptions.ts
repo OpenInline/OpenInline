@@ -78,8 +78,8 @@ export function setupOptions(cfg: Settings, remote: boolean) {
       step: 2,
       label: "Additional Languages",
       detail:
-        "Send text from JS, TS, JSX, TSX, Python and Java" +
-        (cfg.genericLanguages.length ? " and Generic Languages." : "."),
+        "Send text from JS, TS, JSX, TSX, Python, Java" +
+        (cfg.genericLanguages.length ? ", Rust and Generic Languages." : " and Rust."),
     },
     metrics: {
       step: 3,

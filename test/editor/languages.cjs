@@ -188,9 +188,14 @@ async function additionalLanguages(test) {
   await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
   await sample("before.css", "css", "a { color: |; }", "red");
   if (extension.packageJSON.version === require("../../package.json").version) {
-    await sample("inactive.rs", "rust", "fn run() { call(|)?; }", "item)?");
-    await change("genericLanguages", ["rust"]);
-    await sample("active.rs", "rust", "fn run() { call(|)?; }", "item)?", "item");
+    const rust = "fn run() { call(|)?; }";
+    await sample("active.rs", "rust", rust, "item)?", "item");
+    await change("exclude", ["**/*.rs"]);
+    await sample("private.rs", "rust", rust, "item)?");
+    await change("exclude", []);
+    await change("additionalLanguages", false);
+    await sample("inactive.rs", "rust", rust, "item)?");
+    await change("additionalLanguages", true);
   }
   await change("genericLanguages", ["css", "markdown"]);
   await change("markdown", false);
