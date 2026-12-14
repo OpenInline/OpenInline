@@ -467,9 +467,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
       this.activeUri = uri;
       this.cursor = { version, pos };
-      if (stats) stats.calls++;
-      request.route = stats?.route(plan.options.model, doc.languageId);
-      if (request.route) request.route.calls++;
+      request.route = stats?.recordCall(plan.options.model, doc.languageId);
       finishRequest = this.runtime.start(plan.options.model);
 
       const { snapshot } = prepared;

@@ -493,7 +493,9 @@ test("dashboard management honors cancellation and never exports a reset session
   const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
   const rt = new Runtime(h.ctx.secrets, () => {});
   t.after(() => rt.dispose());
-  rt.stats.route("private", "test").offer(12);
+  rt.stats.recordCall("private", "test").offer(12);
+  rt.dashboard();
+  assert.match(webview.html, /Sort · Most recently used/);
   h.vs.window.showQuickPick = async () => "Most offers";
   await rt.manageStats("sort");
   assert.match(webview.html, /Most offers/);

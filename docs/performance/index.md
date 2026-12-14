@@ -25,7 +25,9 @@ If two servers use the same model ID, their results for the same language share 
 
 The dashboard refreshes once a second while visible. Switching to another tab pauses those refreshes. OpenInline keeps collecting metrics and shows the latest totals when you return.
 
-Choose **Sort** to order cards by first use, model name, offer count, median latency or acceptance rate. **Reset session** clears the counters after confirmation and leaves metrics on. Reset before each trial if you change checkpoints under the same model ID.
+The most recently used model and language appear first. Each completion request moves its card to the top, including cache hits. Choose **Sort** to switch to first use, model name, offer count, median latency or acceptance rate.
+
+**Reset session** clears the counters after confirmation and leaves metrics on. Reset before each trial if you change checkpoints under the same model ID.
 
 **Export anonymous JSON** opens a save dialog. The file contains session totals, elapsed seconds, stop counts and a group for each comparison card in first-use order. It omits model and language IDs, document paths, prompts, completions and endpoint details. Review the numbers before sharing them. Small samples and request costs can still reveal usage patterns.
 

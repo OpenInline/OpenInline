@@ -36,7 +36,7 @@ export class Runtime {
   private modelBar?: vs.StatusBarItem;
   private modelDetail = "";
   private panel?: vs.WebviewPanel;
-  private sort: SortMode = "First used";
+  private sort: SortMode = sortModes[0];
   private refresh?: NodeJS.Timeout;
 
   private powerTimer?: NodeJS.Timeout;

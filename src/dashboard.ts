@@ -19,6 +19,7 @@ function label(value: string) {
 }
 
 export const sortModes = [
+  "Most recently used",
   "First used",
   "Model name",
   "Most offers",
@@ -34,6 +35,9 @@ function comparisons(stats: Metrics, sort: SortMode) {
   const medians = new Map(routes.map((route) => [route, route.percentile(0.5)]));
 
   switch (sort) {
+    case "Most recently used":
+      routes.sort((a, b) => b.lastCall - a.lastCall);
+      break;
     case "Model name":
       routes.sort((a, b) => a.model.localeCompare(b.model) || a.language.localeCompare(b.language));
       break;
@@ -163,7 +167,7 @@ function report(stats: Metrics, sort: SortMode) {
     ${measures(rows)}`;
 }
 
-export function dashboardHtml(stats?: Metrics, sort: SortMode = "First used") {
+export function dashboardHtml(stats?: Metrics, sort: SortMode = sortModes[0]) {
   const content = stats
     ? report(stats, sort)
     : "<p>Enable <code>openInline.metrics</code> in User Settings to collect session statistics.</p>";

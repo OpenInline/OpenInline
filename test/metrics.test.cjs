@@ -6,10 +6,10 @@ const { dashboardHtml } = require("../out/dashboard");
 test("the dashboard groups offers by exact model and language and keeps labels out of snapshots", () => {
   const m = new Metrics();
   const model = "small<&><script>alert(1)</script>";
-  const go = m.route(model, "go");
-  const md = m.route(model, "markdown");
-  const other = m.route("large", "go");
-  assert.equal(m.route(model, "go"), go);
+  const go = m.recordCall(model, "go");
+  const md = m.recordCall(model, "markdown");
+  const other = m.recordCall("large", "go");
+  assert.equal(m.recordCall(model, "go"), go);
   for (const elapsed of [150, 250, 500, 501]) go.offer(elapsed);
   md.offer(12, "cache");
   m.acceptOffer(6, go.id);
@@ -25,16 +25,16 @@ test("the dashboard groups offers by exact model and language and keeps labels o
   assert.doesNotMatch(html, /<script/);
   assert.doesNotMatch(JSON.stringify(m.snapshot()) + m.summary(), /small|large|markdown/);
   const next = new Metrics();
-  next.route(model, "go");
+  next.recordCall(model, "go");
   next.acceptOffer(6, go.id);
   assert.equal(next.accepted, 0);
 });
 
 test("model comparisons bound the number of rows and retain previous entries", () => {
   const m = new Metrics();
-  for (let i = 0; i < 50; i++) m.route("test" + i, "go").offer(1);
+  for (let i = 0; i < 50; i++) m.recordCall("test" + i, "go").offer(1);
   assert.equal(m.routes.length, 33);
-  assert.equal(m.route("test0", "go").offered, 1);
+  assert.equal(m.recordCall("test0", "go").offered, 1);
   assert.equal(m.routes.at(-1).offered, 18);
 });
 
@@ -86,7 +86,7 @@ test("metrics keep per-path timing windows and aggregate counts only", () => {
 
 test("session export has anonymous groups, no raw identifiers, and only aggregate timing data", () => {
   const m = new Metrics();
-  const r = m.route("private/secret-model", "internal-language");
+  const r = m.recordCall("private/secret-model", "internal-language");
   r.first(30);
   r.offer(120);
   r.offer(350);
@@ -101,11 +101,40 @@ test("session export has anonymous groups, no raw identifiers, and only aggregat
   assert.equal(m.acceptedPerMinute, undefined);
 });
 
+test("the dashboard follows the latest call for each model and language, even on a return visit", () => {
+  const stats = new Metrics();
+  const cards = (sort) =>
+    Array.from(
+      dashboardHtml(stats, sort).matchAll(/<bdi>([^<]+)<\/bdi><small>([^<]+)<\/small>/g),
+      ([, model, language]) => model + "/" + language,
+    );
+
+  const go = stats.recordCall("small", "go");
+  stats.recordCall("small", "markdown");
+  const large = stats.recordCall("large", "go");
+  assert.deepEqual(cards(), ["large/go", "small/markdown", "small/go"]);
+
+  assert.equal(stats.recordCall("small", "go"), go);
+  stats.recordOffer(go, 2, "cache", 4);
+  stats.recordOffer(large, 80, "fresh", 8);
+  stats.acceptOffer(8, large.id);
+  assert.deepEqual(cards(), ["small/go", "large/go", "small/markdown"]);
+  assert.deepEqual(cards("First used"), ["small/go", "small/markdown", "large/go"]);
+
+  const { totals, groups } = stats.anonymized();
+  assert.equal(totals.calls, 4);
+  assert.deepEqual(
+    groups.map((group) => group.calls),
+    [2, 1, 1],
+  );
+  assert.ok(groups.every((group) => !("lastCall" in group)));
+});
+
 test("comparison order is independent of export grouping and leaves missing values last", () => {
   const m = new Metrics();
-  const a = m.route("zulu", "go");
-  const b = m.route("alpha", "go");
-  m.route("zero", "go");
+  const a = m.recordCall("zulu", "go");
+  const b = m.recordCall("alpha", "go");
+  m.recordCall("zero", "go");
   a.offer(95);
   a.accept(1);
   b.offer(50);
@@ -135,7 +164,9 @@ test("accepted character rate uses elapsed session time after a full minute", (t
 
 test("sorting the dashboard reads each median once and new samples refresh only the affected timings", (t) => {
   const metrics = new Metrics();
-  const routes = Array.from({ length: 12 }, (_, index) => metrics.route("model-" + index, "go"));
+  const routes = Array.from({ length: 12 }, (_, index) =>
+    metrics.recordCall("model-" + index, "go"),
+  );
   const calls = routes.map((route) => t.mock.method(route, "percentile"));
   for (const [index, route] of routes.entries()) {
     route.offer(100 - index);
@@ -158,8 +189,8 @@ test("sorting the dashboard reads each median once and new samples refresh only 
 
 test("reuse estimates need a fresh baseline on the same route and include slower hits", () => {
   const stats = new Metrics();
-  const go = stats.route("private", "go");
-  const md = stats.route("private", "markdown");
+  const go = stats.recordCall("private", "go");
+  const md = stats.recordCall("private", "markdown");
   for (const value of [90, 120, 150]) stats.recordOffer(go, value, "fresh", 10);
   stats.recordOffer(md, 10, "cache", 10);
   assert.equal(stats.estimatedOffers, 0);
@@ -185,7 +216,7 @@ test("busy dashboards preserve per-route totals, privacy and overflow grouping t
   const { sortModes } = require("../out/dashboard");
   const stats = new Metrics();
   for (let i = 0; i < 128; i++) {
-    const route = stats.route("private-" + Math.floor(i / 4), "lang-" + (i % 4));
+    const route = stats.recordCall("private-" + Math.floor(i / 4), "lang-" + (i % 4));
     for (const ms of [90, 100, 110]) stats.recordOffer(route, ms, "fresh", 10);
     stats.recordOffer(route, 2, "cache", 8);
     stats.recordPrefix(2, route.id);

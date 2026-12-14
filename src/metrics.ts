@@ -84,6 +84,7 @@ const maxRoutes = 32;
 
 export class RouteMetrics extends SuggestionStats {
   readonly id = ++nextRouteId;
+  lastCall = 0;
   readonly deadlines = new Map([
     [150, 0],
     [250, 0],
@@ -194,7 +195,16 @@ export class Metrics extends SuggestionStats {
     server: 0,
   };
 
-  route(model: string, language: string) {
+  recordCall(model: string, language: string) {
+    const route = this.route(model, language);
+    this.calls++;
+    route.calls++;
+    // Request order stays stable even if responses arrive out of order.
+    route.lastCall = this.calls;
+    return route;
+  }
+
+  private route(model: string, language: string) {
     const found = this.routes.find((route) => route.model === model && route.language === language);
     if (found) return found;
     // Bound memory even when cycling through many different model IDs.
