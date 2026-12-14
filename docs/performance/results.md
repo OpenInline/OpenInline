@@ -2,9 +2,13 @@
 
 For Go on Apple silicon, see [OpenInline Go FIM 1.5B and 7B prerelease benchmarks on oMLX 0.8.5](go-fim.md). The original [eight-checkpoint comparison](#go-correctness-and-latency) below predates the Go fine-tune.
 
+## Markdown FIM 1.5B
+
+The [v0.1.0-rc1 writing comparison](markdown.md#markdown-fim-15b) covers 108 new gaps. A separate [VS Code benchmark](markdown.md#speed-and-memory-in-vs-code) measures speed and memory on 90 public gaps with OpenInline 0.10.0 and oMLX 0.8.5. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-1.5b.md)
+
 ## Markdown FIM 7B
 
-The [OpenInline 0.10.0 writing comparison](markdown.md#markdown-fim-7b) covers the v0.1.0-rc1 adapter and two fused MLX builds on 120 English gaps. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
+See the [comparison with 1.5B on 108 new gaps](markdown.md#writing-quality-across-both-sizes). The earlier [OpenInline 0.10.0 writing comparison](markdown.md#markdown-fim-7b) covers the v0.1.0-rc1 adapter and two fused MLX builds on 120 English gaps. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
 
 ## Responses API results
 

@@ -18,6 +18,8 @@ The oMLX guide uses [OpenInline Go FIM 1.5B](omlx.md). The llama.cpp guide uses 
 
 For Go on Apple silicon, oMLX peaked at **3.32 GB** with OpenInline Go FIM 1.5B 8-bit, **5.97 GB** with 7B 4-bit and **9.67 GB** with 7B 8-bit. Leave additional memory for VS Code, your operating system and other applications.
 
+For Markdown, the [1.5B writing model](../performance/markdown.md#speed-and-memory-in-vs-code) peaked at 2.45 GB in 8-bit and 1.70 GB in 4-bit. Running both the Go and Markdown 1.5B 8-bit models on one server peaked at 4.24 GB in a short switching test.
+
 **1.5B** and **7B** describe model size in billions of parameters. **4-bit** and **8-bit** describe how the model weights are quantized. For the 1.5B model, download either the MLX files for oMLX or the GGUF file for llama.cpp. You only need one format.
 
 The weight files take up disk space. While running, the server also needs memory to process prompts and generate suggestions.

@@ -297,9 +297,20 @@ Only text around the cursor in the current document is sent. [Exclude private no
 
 ### Use a different model for writing
 
-To try [OpenInline Markdown FIM 7B](../performance/markdown.md#markdown-fim-7b) for English prose, [download the fused MLX model](../providers/omlx.md#markdown-fim-7b) alongside your coding model. In **OpenInline: Quick Settings**, turn on **Markdown** and choose the server’s ID under **Markdown model**. Leave **Default model** as it is. Keep the 24-token limit and check suggested facts before accepting.
+Download [Markdown FIM 1.5B](../providers/omlx.md#markdown-fim-15b) or [7B](../providers/omlx.md#markdown-fim-7b) alongside your coding model. In **OpenInline: Quick Settings**, turn on **Markdown** and choose the server’s ID under **Markdown model**. Leave **Default model** as it is. Keep the 24-token limit and [check facts and numbers](../performance/markdown.md#markdown-fim-15b) before accepting.
 
-If you edit User Settings directly, enable `openInline.markdown` and set the `markdown` entry in `openInline.languageModels` to the ID your server lists, such as `Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit`. To switch back, choose your previous model or **Use default model**. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), the picker offers **Use saved Markdown model** instead. Reset once more to use the default.
+To use the smaller model from User Settings, add the following entries. Keep any other language IDs you already have in `openInline.languageModels`.
+
+```json
+{
+  "openInline.markdown": true,
+  "openInline.languageModels": {
+    "markdown": "Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-8bit"
+  }
+}
+```
+
+To switch back, choose your previous model or **Use default model**. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), the picker offers **Use saved Markdown model** instead. Reset once more to use the default.
 
 #### Two base models on oMLX
 

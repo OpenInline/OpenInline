@@ -25,4 +25,4 @@ One AI reviewer saw the surrounding text with model names hidden. We reused grad
 - `paired` counts prompts where only one of the base and adapter produced a useful suggestion. Gains and losses are relative to the base.
 - `unresolved` covers a separate test of missing or conflicting facts in 18 fictional briefs. Silence was the desired outcome. Each brief contributed related prompts, so the 72 attempts are not independent.
 
-These counts describe suggestion quality. For speed and memory, the [earlier VS Code measurements](qwen7.md) cover unadapted models only.
+The [later comparison with 1.5B](fim-1.5b.md#writing-review) includes this 7B adapter on 108 new writing prompts. The VS Code timings in that comparison cover the 1.5B models only. Our [earlier 7B timings](qwen7.md) cover unadapted models.
