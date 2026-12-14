@@ -40,6 +40,41 @@ test("only known documentation changes skip the editor matrix on PRs and main", 
   }
 });
 
+test("published scores and their documentation checks can skip the editor matrix", () => {
+  const records = ["benchmarks/markdown/fim-1.5b.json", "benchmarks/markdown/fim-7b.json"];
+  const checks = ["test/benchmark-markdown-fim.test.cjs", "test/benchmark-languages.test.cjs"];
+
+  for (const env of [pr, main]) {
+    for (const files of [records, checks, [...docs, ...records, ...checks]]) {
+      assert.equal(
+        docsOnly(env, () => files),
+        true,
+      );
+    }
+  }
+});
+
+test("benchmark inputs, runtime tests and CI changes still require VS Code", () => {
+  const report = ["benchmarks/markdown/fim-1.5b.json", "test/benchmark-markdown-fim.test.cjs"];
+
+  for (const file of [
+    "benchmarks/markdown/cases.json",
+    "benchmarks/markdown/fim-next.json",
+    "benchmarks/markdown/run.cjs",
+    "test/benchmark-new.test.cjs",
+    "test/responses-benchmark.test.cjs",
+    "test/editor/fixture.cjs",
+    "scripts/editor-scope.cjs",
+    "src/provider.ts",
+  ]) {
+    assert.equal(
+      docsOnly(pr, () => [...report, file]),
+      false,
+      file,
+    );
+  }
+});
+
 test("tags, unknown events and unavailable comparisons always run editor tests", () => {
   for (const overrides of [
     { GITHUB_REF: "refs/tags/v0.10.1" },

@@ -10,9 +10,23 @@ const guides = new Set([
   "SECURITY.md",
 ]);
 
+// Only list published results and Node checks that validate the documentation.
+// Other benchmark files can feed the editor harness or exercise runtime code.
+const reportFiles = new Set([
+  "benchmarks/markdown/fim-1.5b.json",
+  "benchmarks/markdown/fim-7b.json",
+  "test/benchmark-data.cjs",
+  "test/benchmark-go.test.cjs",
+  "test/benchmark-languages.test.cjs",
+  "test/benchmark-markdown-fim.test.cjs",
+  "test/benchmark-preview.test.cjs",
+  "test/benchmark-servers.test.cjs",
+]);
+
 function isDocumentation(file) {
   return (
     guides.has(file) ||
+    reportFiles.has(file) ||
     file.startsWith("docs/") ||
     (file.startsWith("benchmarks/") && file.endsWith(".md"))
   );
