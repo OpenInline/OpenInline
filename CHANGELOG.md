@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.1 (preview)
+
+- Go and Rust suggestions drop trailing line comments that would hide a closing delimiter after the cursor.
+- Markdown keeps commands intact when the opening code fence falls outside the prompt.
+- **Cross Editor Cache** can reuse a finished suggestion after you type in a large file, switch tabs and return to the same cursor.
+- Go completions reuse parsed declarations and code blocks within each request.
+- The performance dashboard reuses calculated timings and pauses refreshes while hidden. Session counts keep updating.
+
 ## 0.8.0 (preview)
 
 - Choose **Tune Language Settings…** in Quick Settings to adjust context, token limits, typing delay, FIM temperature and code stopping rules [by language](https://docs.openinline.dev/configuration/#tune-generation-by-language).

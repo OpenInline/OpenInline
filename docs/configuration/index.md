@@ -256,6 +256,8 @@ Markdown suggestions stay on one line and normally stop after one sentence. Open
 
 The default limit is 24 tokens per suggestion. If longer examples get cut off, try 48. You can set `openInline.markdownMaxTokens` from 1 to 1,024 or [override the limit by language](#tune-generation-by-language). Increasing the limit does not turn off sentence or line stops. Code settings `openInline.maxTokens` and `openInline.multiline` are independent.
 
+OpenInline checks earlier lines locally for an opening code fence. This keeps sentence stops out of long code blocks without sending more text to the model.
+
 Only text around the cursor in the current document is sent. [Exclude private notes](../PRIVACY.md#which-files-can-contribute-code) before enabling it. OpenInline filters some new URLs, mentions and data rows. Check names, numbers and links before accepting a suggestion.
 
 ### Use a different model for writing
