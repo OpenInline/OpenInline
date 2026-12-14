@@ -309,7 +309,7 @@ test("Markdown discards a loop across chunks and closes the stream", async (t) =
   );
   assert.equal(result, "");
   assert.equal(closed, true);
-  assert.match(dashboardHtml(stats), /Stop · repetition<\/dt><dd>1/);
+  assert.match(dashboardHtml(stats, { tab: "Diagnostics" }), /Stop · repetition<\/dt><dd>1/);
 });
 
 test("Go filters a repeated next line at the cursor or after a typed prefix", () => {

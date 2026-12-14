@@ -67,6 +67,9 @@ export function activate(ctx: vs.ExtensionContext) {
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   const definitionsChanged = () => provider.definitionsChanged();
   ctx.subscriptions.push(
+    vs.commands.registerCommand("openInline.dashboardAction", (action: unknown) =>
+      runtime.dashboardAction(action),
+    ),
     vs.commands.registerCommand(
       "openInline.recordAcceptance",
       (length: number, routeId?: number, guard?: boolean) =>

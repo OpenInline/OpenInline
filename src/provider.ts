@@ -445,6 +445,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
+    stats?.activity.start(plan.options.model, doc.languageId, details);
     const request: EditorRequest = { doc, folder, range, plan, stats, manual };
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());

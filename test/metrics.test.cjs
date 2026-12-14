@@ -1,7 +1,10 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { Metrics } = require("../out/metrics");
-const { dashboardHtml } = require("../out/dashboard");
+const { dashboardHtml, sortModes } = require("../out/dashboard");
+
+const models = (stats, sort = sortModes[0]) =>
+  dashboardHtml(stats, { tab: "Models & Languages", sort });
 
 test("the dashboard groups offers by exact model and language and keeps labels out of snapshots", () => {
   const m = new Metrics();
@@ -19,7 +22,7 @@ test("the dashboard groups offers by exact model and language and keeps labels o
   assert.deepEqual([...go.deadlines.values()], [1, 2, 3]);
   assert.equal(go.percentile(0.95), 501);
   assert.equal(md.percentile(0.5, "fresh"), undefined);
-  const html = dashboardHtml(m);
+  const html = models(m);
   assert.match(html, /small&lt;&amp;&gt;&lt;script&gt;/);
   assert.match(html, /25\.0%[\s\S]*50\.0%[\s\S]*75\.0%/);
   assert.doesNotMatch(html, /<script/);
@@ -66,7 +69,7 @@ test("rolling nearest-rank percentiles expire old samples and never render disab
   m.cancelled = 20;
   m.cache = 8;
   assert.match(dashboardHtml(m), /50.0%/);
-  assert.match(dashboardHtml(m), /10.0%/);
+  assert.match(dashboardHtml(m, { tab: "Diagnostics" }), /10.0%/);
   assert.match(dashboardHtml(m), /Cache hits<\/dt><dd>8/);
   assert.doesNotMatch(dashboardHtml(), /105.0 ms|Cache hits/);
   assert.doesNotMatch(dashboardHtml(m), /<script|https?:/);
@@ -80,7 +83,7 @@ test("metrics keep per-path timing windows and aggregate counts only", () => {
   m.stopped("marker");
   assert.equal(m.offeredChars, 7);
   assert.match(dashboardHtml(m), /59[.]0 ms/);
-  assert.match(dashboardHtml(m), /Stop · marker<\/dt><dd>1/);
+  assert.match(dashboardHtml(m, { tab: "Diagnostics" }), /Stop · marker<\/dt><dd>1/);
   assert.doesNotMatch(dashboardHtml(), /Stop · marker|59[.]0 ms/);
 });
 
@@ -105,7 +108,7 @@ test("the dashboard follows the latest call for each model and language, even on
   const stats = new Metrics();
   const cards = (sort) =>
     Array.from(
-      dashboardHtml(stats, sort).matchAll(/<bdi>([^<]+)<\/bdi><small>([^<]+)<\/small>/g),
+      models(stats, sort).matchAll(/<bdi>([^<]+)<\/bdi><small>([^<]+)<\/small>/g),
       ([, model, language]) => model + "/" + language,
     );
 
@@ -140,10 +143,10 @@ test("comparison order is independent of export grouping and leaves missing valu
   b.offer(50);
   b.offer(75);
   for (const sort of ["Model name", "Most offers", "Lowest median latency"]) {
-    const html = dashboardHtml(m, sort);
+    const html = models(m, sort);
     assert.ok(html.indexOf("alpha") < html.indexOf("zulu"), sort);
   }
-  const html = dashboardHtml(m, "Highest acceptance");
+  const html = models(m, "Highest acceptance");
   assert.ok(html.indexOf("zulu") < html.indexOf("alpha"));
   assert.ok(html.indexOf("alpha") < html.indexOf("zero"));
   assert.equal(m.routes[0], a);
@@ -172,18 +175,18 @@ test("sorting the dashboard reads each median once and new samples refresh only 
     route.offer(100 - index);
     route.first(20);
   }
-  const html = dashboardHtml(metrics, "Lowest median latency");
+  const html = models(metrics, "Lowest median latency");
   for (const spy of calls) {
     assert.equal(spy.mock.calls.filter(({ arguments: [q, kind] }) => q === 0.5 && !kind).length, 1);
   }
-  assert.equal(dashboardHtml(metrics, "Lowest median latency"), html);
+  assert.equal(models(metrics, "Lowest median latency"), html);
   routes[0].offer(1, "cache");
   assert.equal(routes[0].percentile(0.5), 1);
   assert.equal(routes[0].percentile(0.95), 100);
   assert.equal(routes[0].percentile(0.5, "fresh"), 100);
   assert.equal(routes[0].percentile(0.5, "cache"), 1);
   assert.equal(routes[0].percentile(0.5, "first"), 20);
-  const updated = dashboardHtml(metrics, "Lowest median latency");
+  const updated = models(metrics, "Lowest median latency");
   assert.ok(updated.indexOf(">model-0<") < updated.indexOf(">model-11<"));
 });
 
@@ -213,7 +216,6 @@ test("reuse estimates need a fresh baseline on the same route and include slower
 });
 
 test("busy dashboards preserve per-route totals, privacy and overflow grouping through every sort", () => {
-  const { sortModes } = require("../out/dashboard");
   const stats = new Metrics();
   for (let i = 0; i < 128; i++) {
     const route = stats.recordCall("private-" + Math.floor(i / 4), "lang-" + (i % 4));
@@ -232,7 +234,7 @@ test("busy dashboards preserve per-route totals, privacy and overflow grouping t
   assert.equal(snapshot.totals.prefixEdits, 128);
   assert.doesNotMatch(JSON.stringify(snapshot), /private-|lang-/);
   for (const mode of sortModes) {
-    const html = dashboardHtml(stats, mode);
+    const html = models(stats, mode);
     assert.equal(html.match(/<section>/g).length, 33);
     assert.equal(html.match(/Other models and languages/g).length, 1);
     assert.doesNotMatch(html, /private-8<|NaN|Infinity|undefined/);

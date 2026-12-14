@@ -1,3 +1,4 @@
+import { ActivityHistory } from "./activity";
 import type { StopReason } from "./fim";
 import { SessionPrice } from "./pricing";
 import type { Reuse } from "./session";
@@ -108,6 +109,7 @@ export class RouteMetrics extends SuggestionStats {
 
 export class Metrics extends SuggestionStats {
   readonly #started = performance.now();
+  readonly activity = new ActivityHistory();
 
   get elapsedMs() {
     return performance.now() - this.#started;

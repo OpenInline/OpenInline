@@ -89,7 +89,7 @@ export function setupOptions(cfg: Settings, remote: boolean) {
     metrics: {
       step: 3,
       label: "Performance Dashboard",
-      detail: "Keep session stats in memory without prompts. Turn off to clear.",
+      detail: "Keep stats and recent activity in memory without prompts. Turn off to clear.",
     },
     showModelInStatusBar: {
       step: 3,

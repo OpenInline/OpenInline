@@ -222,6 +222,7 @@ export function settings() {
     showWhatsNew: read<boolean>("showWhatsNew"),
     showModelInStatusBar: read<boolean>("showModelInStatusBar"),
     metrics: read<boolean>("metrics"),
+    metricsHistorySize: read<number>("metricsHistorySize"),
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),
     crossEditorCache: read<boolean>("crossEditorCache"),

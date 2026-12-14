@@ -1,6 +1,6 @@
 import * as vs from "vscode";
 import { readPower, type Power } from "./power";
-import { settings, type Settings, readCredential, section, SettingError } from "./settings";
+import { read, settings, type Settings, readCredential, section, SettingError } from "./settings";
 import { failureStatus, type RequestResult, warmUp } from "./transport";
 import {
   activeRoutes,
@@ -10,7 +10,7 @@ import {
   rulesFor,
   supportedRules,
 } from "./languages";
-import { dashboardHtml, sortModes, type SortMode } from "./dashboard";
+import { dashboardHtml, sortModes, DashboardView } from "./dashboard";
 import { Metrics } from "./metrics";
 
 function modelLabel(model: string) {
@@ -36,7 +36,7 @@ export class Runtime {
   private modelBar?: vs.StatusBarItem;
   private modelDetail = "";
   private panel?: vs.WebviewPanel;
-  private sort: SortMode = sortModes[0];
+  private readonly view = new DashboardView();
   private refresh?: NodeJS.Timeout;
 
   private powerTimer?: NodeJS.Timeout;
@@ -164,6 +164,7 @@ export class Runtime {
           enableScripts: false,
           localResourceRoots: [],
           enableCommandUris: [
+            "openInline.dashboardAction",
             "openInline.sortStats",
             "openInline.resetStats",
             "openInline.exportStats",
@@ -172,6 +173,7 @@ export class Runtime {
       );
       this.panel.onDidDispose(() => {
         this.panel = undefined;
+        this.stats.activity.resume();
         clearInterval(this.refresh);
       });
       this.panel.onDidChangeViewState(() => this.refreshDashboard());
@@ -194,9 +196,15 @@ export class Runtime {
     if (!this.panel) return;
 
     const html = this.panel.visible
-      ? dashboardHtml(this.config?.metrics ? this.stats : undefined, this.sort)
+      ? dashboardHtml(this.config?.metrics ? this.stats : undefined, this.view)
       : "";
     if (this.panel.webview.html !== html) this.panel.webview.html = html;
+  }
+
+  dashboardAction(action: unknown) {
+    if (!this.panel?.visible || !this.config?.metrics) return;
+    this.view.select(action, this.stats.activity);
+    this.updatePanel();
   }
 
   async manageStats(action: "sort" | "reset" | "export") {
@@ -216,17 +224,18 @@ export class Runtime {
       });
       const sort = sortModes.find((mode) => mode === choice);
       if (sort && stillCurrent()) {
-        this.sort = sort;
+        this.view.sort = sort;
+        this.view.tab = "Models & Languages";
         this.dashboard();
       }
     } else if (action === "reset") {
       const confirmed = await vs.window.showWarningMessage(
-        "Clear OpenInline statistics for this session?",
+        "Clear session statistics and recent activity?",
         { modal: true },
         "Reset",
       );
       if (confirmed === "Reset" && stillCurrent()) {
-        this.stats = new Metrics();
+        this.resetStats(this.config.metricsHistorySize);
         this.updatePanel();
       }
     } else {
@@ -294,17 +303,36 @@ export class Runtime {
     }
 
     this.retainWarmModels(previous, secret);
-    if (
-      vs.workspace.getConfiguration(section).inspect("metrics")?.globalValue !== true ||
-      previous?.metrics === false
-    ) {
-      this.stats = new Metrics();
-    }
+    this.syncMetrics(previous);
     this.updatePanel();
 
     this.power = "unknown";
     if (this.config?.pauseOnBattery) this.monitorPower(allowWarmUp);
     this.focus(allowWarmUp);
+  }
+
+  private resetStats(historySize: number) {
+    // An in-flight request can still hold the old counters.
+    this.stats.activity.clear();
+    this.stats = new Metrics();
+    this.stats.activity.resize(historySize);
+  }
+
+  private syncMetrics(previous?: Settings) {
+    const enabled = vs.workspace.getConfiguration(section).inspect("metrics")?.globalValue === true;
+    if (!enabled || previous?.metrics === false) {
+      this.resetStats(enabled ? (this.config?.metricsHistorySize ?? 0) : 0);
+      return;
+    }
+
+    // Honor changes to the limit even when an unrelated setting is invalid.
+    try {
+      this.stats.activity.resize(
+        this.config?.metricsHistorySize ?? read<number>("metricsHistorySize"),
+      );
+    } catch {
+      // Keep the previous bound until the size itself is valid again.
+    }
   }
 
   private retainWarmModels(previous: Settings | undefined, secret: boolean) {

@@ -46,14 +46,21 @@ export class CompletionDetails {
     if (this.outcome === "Pending") this.outcome = "Cancelled";
   }
 
+  get sourceLabel() {
+    return this.source && sources[this.source];
+  }
+
+  get reason() {
+    if (this.stop === "server" && this.outcome === "No insertion") {
+      return "Server returned no usable text";
+    }
+    return this.stop && stops[this.stop];
+  }
+
   describe() {
     const parts: string[] = [this.outcome];
-    if (this.source) parts.push(sources[this.source]);
-    if (this.stop === "server" && this.outcome === "No insertion") {
-      parts.push("Server returned no usable text");
-    } else if (this.stop) {
-      parts.push(stops[this.stop]);
-    }
+    if (this.sourceLabel) parts.push(this.sourceLabel);
+    if (this.reason) parts.push(this.reason);
     if (this.elapsed !== undefined) parts.push(Math.round(this.elapsed) + " ms");
     return parts.join(" · ");
   }

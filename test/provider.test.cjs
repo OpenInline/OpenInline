@@ -472,3 +472,35 @@ test("activation offers setup with autocomplete on or off and prioritizes a due 
   assert.match(legacy.h.messages[0], /legacy/);
   assert.doesNotMatch(legacy.h.messages[0], /Guided Setup/);
 });
+
+test("activity shows only the actual route and safe details, and clearing it drops pending work", async (t) => {
+  const { h, provider, suggest, events, api } = fixture(t, {
+    metrics: true,
+    languageModels: { go: "coder" },
+  });
+  const history = provider.runtime.stats.activity;
+  const pending = suggest();
+  assert.equal(history.rows()[0].outcome, "Pending");
+  await pending;
+  await suggest();
+  assert.deepEqual(
+    history.rows().map((r) => [r.model, r.language, r.outcome, r.source]),
+    [
+      ["coder", "go", "Offered", "Cached suggestion"],
+      ["coder", "go", "Offered", "New request"],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(history.rows()), /mock|\.go|return |value|localhost/);
+  const late = suggest();
+  history.clear();
+  await late;
+  assert.deepEqual(history.rows(), []);
+  assert.equal(api.metricsSnapshot().offered, 3);
+  assert.match(await h.invoke("lastCompletion"), /Offered/);
+
+  h.global.metrics = false;
+  events.config({ affectsConfiguration: () => true });
+  await suggest();
+  assert.deepEqual(provider.runtime.stats.activity.rows(), []);
+  assert.match(await h.invoke("lastCompletion"), /Offered/);
+});
