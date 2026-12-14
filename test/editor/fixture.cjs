@@ -128,6 +128,7 @@ function fixture(extension, server) {
 }
 
 async function runScenario(extension, server, scenario, settings = {}) {
+  await mark("scenario", scenario.name);
   const test = fixture(extension, server);
   try {
     for (const [key, value] of Object.entries(settings)) await test.change(key, value);
