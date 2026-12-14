@@ -43,6 +43,7 @@ class SuggestionStats {
   firstGuards = 0;
   suppressed = 0;
   empty = 0;
+  exhausted = 0;
 
   private readonly offers = new TimingWindow();
   private readonly timings = {
@@ -138,6 +139,7 @@ export class Metrics extends SuggestionStats {
         estimatedOffers: stats.estimatedOffers,
         suppressed: stats.suppressed,
         empty: stats.empty,
+        exhausted: stats.exhausted,
         medianMs: stats.percentile(0.5),
         p95Ms: stats.percentile(0.95),
         firstTextMedianMs: stats.percentile(0.5, "first"),

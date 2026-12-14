@@ -50,7 +50,11 @@ function methods(code: string, type: string, hint: SelectorHint, budget: number)
     if (narrow && !name.startsWith(hint.prefix)) continue;
     const text = match[0].slice(0, -2).trimEnd();
     if (text.length > budget || /\b(?:struct|interface)$/.test(text)) continue;
-    candidates.push({ text, score: priority(name, hint) });
+
+    // A complete name such as Set must survive the four-signature cap
+    // even if methods like SetInt were declared or used more recently.
+    const score = name === hint.prefix ? Infinity : priority(name, hint);
+    candidates.push({ text, score });
   }
 
   const chosen: string[] = [];

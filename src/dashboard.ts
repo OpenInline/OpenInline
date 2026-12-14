@@ -75,6 +75,8 @@ function comparisons(stats: Metrics, sort: SortMode) {
       route.cancelled + " cancelled",
       route.timeouts + " timed out",
     ];
+    if (route.empty) details.push(route.empty + " empty");
+    if (route.exhausted) details.push(route.exhausted + " already typed or accepted");
     if (route.price.pricedRequests) details.push(estimate(route.price));
     return `<section>
       <h3><bdi>${label(route.model)}</bdi><small>${label(route.language)}</small></h3>
@@ -107,7 +109,6 @@ function report(stats: Metrics, sort: SortMode) {
     ["Priced requests with usage", stats.price.receipts + " / " + stats.price.pricedRequests],
     ["Suggestions", stats.offered],
     ["Confirmed acceptances", stats.accepted],
-
     ["Acceptance rate", percent(stats.accepted, stats.offered)],
     ["Accepted characters", stats.acceptedChars],
     ["Accepted chars / minute", stats.acceptedPerMinute?.toFixed(1) ?? "—"],
@@ -144,17 +145,17 @@ function report(stats: Metrics, sort: SortMode) {
     </nav>
     <h2>Reuse and partial edits</h2>
     ${measures([
-      ["Requests avoided by reuse", stats.cache + stats.stream],
+      ["Cache and stream matches", stats.cache + stats.stream],
       ["Reused offers", percent(stats.reusedOffers, stats.offered)],
       ["Estimated wait saved", stats.estimatedOffers ? latency(stats.estimatedSavedMs) : "—"],
       ["Offers in estimate", stats.estimatedOffers],
       ["First guard only", stats.firstGuards],
-      ["Matching prefix edits", stats.prefixEdits],
-      ["Matching prefix characters", stats.prefixChars],
+      ["Matching prefix edits", stats.prefixEdits + " · " + stats.prefixChars + " chars"],
       ["Suppressed suggestions", stats.suppressed],
       ["Empty responses", stats.empty],
+      ["Already typed or accepted", stats.exhausted],
     ])}
-    <p>Wait saved compares reuse with the median of at least three fresh offers on the same model and language.
+    <p>Wait saved uses the median of at least three fresh offers for the same model and language.
     Prefix matches can include typing and paste. They are excluded from confirmed acceptances.</p>
     ${comparisons(stats, sort)}<h2>Session</h2>
     <p>Suggestion latency includes typing delay. First text starts at the server request.

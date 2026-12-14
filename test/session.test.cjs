@@ -427,3 +427,88 @@ test("deleting a dispatched typo can restore a whole-file offer but not a change
     session.clear();
   }
 });
+
+test("a stream handoff can resume locally while only the original offer can cross tabs", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const session = new Session();
+  const original = { ...gap, historyVersion: 0, revisitKey: "a-v1" };
+  const partial = { ...original, left: gap.left + "h", revisitKey: "a-v2" };
+  const secondFile = { ...original, scope: "other", revisitKey: "b-v1" };
+  const worker = Promise.withResolvers();
+  const first = fresh();
+  let deliver;
+  const pending = session.suggest(original, first.signal, (_, progress, dispatch) => {
+    deliver = progress;
+    dispatch();
+    return worker.promise;
+  });
+  first.abort();
+  assert.equal(await pending, "");
+
+  const next = fresh();
+  const wait = session.waitForPrefix(partial, next.signal);
+  assert.ok(wait);
+  deliver("hel");
+  await wait;
+  const paths = [];
+  const reuse = (view) =>
+    session.suggest(
+      view,
+      next.signal,
+      () => assert.fail("unexpected dispatch"),
+      (path) => paths.push(path),
+    );
+  const handoff = reuse(partial);
+  worker.resolve("hello");
+  assert.equal(await handoff, "ello");
+  session.offered(partial, partial.left.length);
+  session.move();
+  assert.equal(await reuse(partial), "ello");
+  session.switchEditor();
+
+  const late = Promise.withResolvers();
+  const away = session.suggest(secondFile, fresh().signal, () => late.promise);
+  session.switchEditor();
+  late.resolve("stale");
+  assert.equal(await away, "");
+  assert.equal(session.matches(partial), false);
+  assert.equal(session.matches(secondFile), false);
+  assert.equal(await reuse(original), "hello");
+  assert.deepEqual(paths, ["stream", "cache", "cache"]);
+  t.mock.timers.tick(15000);
+  assert.equal(session.available, false);
+});
+
+test("a changed final stream prefix reports why the provisional text was withdrawn", async () => {
+  for (const [final, stop, expected] of [
+    ["different", "server", "mismatch"],
+    ["", "suffix", "suffix"],
+    ["he", "marker", "exhausted"],
+  ]) {
+    const session = new Session();
+    const worker = Promise.withResolvers();
+    const caller = fresh();
+    const first = session.suggest(gap, caller.signal, async (_, progress, dispatch, stopped) => {
+      dispatch();
+      progress("hello");
+      const text = await worker.promise;
+      stopped(stop);
+      return text;
+    });
+    caller.abort();
+    assert.equal(await first, "");
+    const reasons = [];
+    const next = session.suggest(
+      { ...gap, left: gap.left + "he" },
+      fresh().signal,
+      () => assert.fail("unexpected dispatch"),
+      undefined,
+      true,
+      (reason) => reasons.push(reason),
+    );
+    worker.resolve(final);
+    assert.equal(await next, "");
+    assert.deepEqual(reasons, [expected]);
+    session.clear();
+  }
+});

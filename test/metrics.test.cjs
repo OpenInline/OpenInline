@@ -180,3 +180,31 @@ test("reuse estimates need a fresh baseline on the same route and include slower
   reset.recordPrefix(8, go.id);
   assert.equal(reset.prefixEdits, 0);
 });
+
+test("busy dashboards preserve per-route totals, privacy and overflow grouping through every sort", () => {
+  const { sortModes } = require("../out/dashboard");
+  const stats = new Metrics();
+  for (let i = 0; i < 128; i++) {
+    const route = stats.route("private-" + Math.floor(i / 4), "lang-" + (i % 4));
+    for (const ms of [90, 100, 110]) stats.recordOffer(route, ms, "fresh", 10);
+    stats.recordOffer(route, 2, "cache", 8);
+    stats.recordPrefix(2, route.id);
+    stats.acceptOffer(8, route.id);
+  }
+  const snapshot = stats.anonymized();
+  assert.equal(snapshot.groups.length, 33);
+  assert.equal(snapshot.groups.at(-1).offers, 96 * 4);
+  assert.equal(snapshot.groups.at(-1).estimatedOffers, 0);
+  assert.equal(snapshot.totals.estimatedOffers, 32);
+  assert.equal(snapshot.totals.estimatedSavedMs, 32 * 98);
+  assert.equal(snapshot.totals.accepted, 128);
+  assert.equal(snapshot.totals.prefixEdits, 128);
+  assert.doesNotMatch(JSON.stringify(snapshot), /private-|lang-/);
+  for (const mode of sortModes) {
+    const html = dashboardHtml(stats, mode);
+    assert.equal(html.match(/<section>/g).length, 33);
+    assert.equal(html.match(/Other models and languages/g).length, 1);
+    assert.doesNotMatch(html, /private-8<|NaN|Infinity|undefined/);
+    assert.deepEqual(stats.anonymized().groups, snapshot.groups);
+  }
+});

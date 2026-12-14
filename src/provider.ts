@@ -494,9 +494,11 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (!suggestion.trim()) {
         details.outcome = "No insertion";
         if (stats && request.route && details.stop) {
-          const counter = details.stop === "server" ? "empty" : "suppressed";
-          stats[counter]++;
-          request.route[counter]++;
+          for (const totals of [stats, request.route]) {
+            if (details.stop === "server") totals.empty++;
+            else if (details.stop === "exhausted") totals.exhausted++;
+            else totals.suppressed++;
+          }
         }
         return [];
       }

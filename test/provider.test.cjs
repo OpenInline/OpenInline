@@ -407,3 +407,53 @@ test("suppression, empty responses and cancellation have separate outcomes", asy
   await pending;
   assert.match(await h.invoke("lastCompletion"), /Cancelled/);
 });
+
+test("typing through the entire stream counts the consumed suggestion separately", async (t) => {
+  const { api, h, doc, cursor, events, controller, suggest } = fixture(t, {
+    metrics: true,
+    streamHandoff: true,
+    resumePartialCompletions: true,
+    crossEditorCache: true,
+  });
+  let finish;
+  const body = new ReadableStream({
+    start(stream) {
+      stream.enqueue(new TextEncoder().encode('data: {"choices":[{"text":"value"}]}\n\n'));
+      finish = () => {
+        stream.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+        stream.close();
+      };
+    },
+  });
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } }),
+  );
+
+  const first = suggest();
+  await settle();
+  assert.equal(api.metricsSnapshot().generatedChars, 5);
+  controller.abort();
+  assert.deepEqual(await first, []);
+  const text = "return value";
+  doc.version++;
+  doc.lineAt = () => ({ range: { end: text.length } });
+  doc.offsetAt = (pos) => (pos === cursor ? text.length : pos);
+  doc.getText = () => text;
+  events.edit({
+    document: doc,
+    contentChanges: [{ rangeOffset: 7, rangeLength: 0, text: "value" }],
+  });
+  const next = suggest(undefined, doc, new AbortController().signal);
+  await settle();
+  finish();
+  assert.deepEqual(await next, []);
+  assert.equal(fetch.mock.callCount(), 1);
+  const totals = api.metricsSnapshot();
+  assert.equal(totals.stream, 1);
+  assert.equal(totals.empty, 0);
+  assert.equal(totals.suppressed, 0);
+  assert.equal(totals.exhausted, 1);
+  assert.match(await h.invoke("lastCompletion"), /Reused stream.*Already typed/);
+});

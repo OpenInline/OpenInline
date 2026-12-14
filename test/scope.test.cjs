@@ -187,3 +187,24 @@ test("Go matches keep competing names, prefer recent matches and respect the met
   assert.deepEqual(names("𐐀"), ["𐐀List", "𐐀Load", "Forget", "Final"]);
   assert.deepEqual(names("𐐀L"), ["𐐀List", "𐐀Load"]);
 });
+
+test("an exact Go method outranks recent and earlier longer names sharing its prefix", () => {
+  const { selectorHint } = require("../out/goContext");
+  const { receiverAtEnd } = require("../out/scope");
+  const source = [
+    "type Number struct { Value int }",
+    "// filler\n".repeat(250),
+    ...["SetPrec", "SetMode", "SetInt", "SetFloat", "SetRat", "Set"].map(
+      (name) => "func (n *Number) " + name + "(v int) { n.Value = v }",
+    ),
+  ].join("\n");
+  const left = "n.SetRat(1)\nn.Set";
+  const hint = selectorHint(left, receiverAtEnd(left));
+  const { text } = relatedSource("number.go", source, 0, false, hint);
+  assert.deepEqual(text.split("\n").slice(1), [
+    "func (n *Number) Set(v int)",
+    "func (n *Number) SetRat(v int)",
+    "func (n *Number) SetPrec(v int)",
+    "func (n *Number) SetMode(v int)",
+  ]);
+});

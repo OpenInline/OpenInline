@@ -27,6 +27,7 @@ export async function generate(
   const marker = typeof prompt === "string" ? undefined : prompt.marker;
   const append = completionStream(gap, options.multiline, rules, marker);
   let received = false;
+  let hasContent = false;
   let text = "";
   let reason: StopReason | undefined;
 
@@ -34,6 +35,7 @@ export async function generate(
     if (!part) continue;
     observe?.(received ? "chunk" : "first", part.length);
     received = true;
+    hasContent ||= /\S/.test(part);
 
     const result = append(part);
     text = result.text;
@@ -44,6 +46,8 @@ export async function generate(
       return text;
     }
   }
+  // Closing syntax can be trimmed without triggering an early stop.
+  if (hasContent && !text.trim()) reason ??= "filter";
   observe?.(reason ?? "server", 0);
   return text;
 }

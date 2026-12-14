@@ -41,6 +41,10 @@ interface Job {
 
 export type Reuse = "fresh" | "stream" | "cache";
 
+// The same stream can end normally for the model but leave nothing to
+// insert for the caller that took it over while typing.
+export type CompletionReason = StopReason | "exhausted" | "mismatch";
+
 // VS Code cancels the previous token before asking again. A lease lets the
 // next caller take over a compatible stream.
 export class Session {
@@ -281,7 +285,7 @@ export class Session {
     generate: Generate,
     record: (kind: Reuse) => void = () => {},
     reuse = true,
-    onStop?: (reason: StopReason) => void,
+    onFinish?: (reason: CompletionReason) => void,
   ): Promise<string> {
     if (caller.aborted) return "";
     if (!reuse) this.clear();
@@ -338,9 +342,18 @@ export class Session {
 
     try {
       const text = await Promise.race([active.result, cancelled]);
-      if (signal.aborted || lease !== this.lease || !text.startsWith(typed)) return "";
-      if (active.stopReason) onStop?.(active.stopReason);
-      return text.slice(typed.length);
+      if (signal.aborted || lease !== this.lease) return "";
+
+      if (!text.startsWith(typed)) {
+        // A later chunk can make the filter withdraw a provisional prefix.
+        onFinish?.(!text && active.stopReason ? active.stopReason : "mismatch");
+        return "";
+      }
+
+      const remainder = text.slice(typed.length);
+      if (typed && !remainder.trim()) onFinish?.("exhausted");
+      else if (active.stopReason) onFinish?.(active.stopReason);
+      return remainder;
     } finally {
       signal.removeEventListener("abort", stop);
       if (!reuse && lease === this.lease) this.clear();

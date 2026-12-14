@@ -1,5 +1,4 @@
-import type { StopReason } from "./fim";
-import type { Reuse } from "./session";
+import type { CompletionReason, Reuse } from "./session";
 import type { failureStatus } from "./transport";
 
 const sources: Record<Reuse, string> = {
@@ -8,7 +7,9 @@ const sources: Record<Reuse, string> = {
   cache: "Cached suggestion",
 };
 
-const stops: Record<StopReason, string> = {
+const stops: Record<CompletionReason, string> = {
+  exhausted: "Already typed or accepted",
+  mismatch: "Suggestion no longer matches the typed prefix",
   repetition: "Repeated text or a copy of preceding code",
   suffix: "Overlap with text after the cursor",
   line: "Line boundary",
@@ -26,7 +27,7 @@ export class CompletionDetails {
   private started = performance.now();
   private elapsed?: number;
   source?: Reuse;
-  stop?: StopReason;
+  stop?: CompletionReason;
   outcome:
     | "Pending"
     | "Offered"
