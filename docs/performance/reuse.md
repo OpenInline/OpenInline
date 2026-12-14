@@ -1,4 +1,4 @@
-# OpenInline 0.8.0 benchmarks
+# OpenInline 0.8.x benchmarks
 
 **The biggest improvement came from returning to an unchanged file.** Enable `openInline.crossEditorCache` if you often switch files to check a detail before accepting a suggestion. Keep the default settings if most of your work stays in one editor.
 
@@ -36,18 +36,20 @@ Including both fused Go models, we cancelled 2,005 of 3,840 callbacks before the
 
 ## Fresh requests
 
-We timed the completion code outside VS Code with no reuse or definition lookup. Both versions returned identical insertions on all 512 Go gaps per model. Each row uses the same 107 [Go correctness cases](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior), including tests for alternative implementations.
+**OpenInline Go FIM 1.5B 8-bit returned 55 correct answers within 250 ms**, the most of the four models. The fused 7B model led overall with 65 correct answers.
 
-| Model | 0.7.1 median | 0.8.0 median | 0.8.0 p95 | Correct / 107 |
+We timed 512 Go gaps per checkpoint outside VS Code with reuse and definition lookup off. The same 107 gaps count toward correctness. Both timing columns and the 250 ms deadline below use 0.8.1.
+
+| Model | Median | P95 | Correct / 107 | Correct ≤250 ms |
 | --- | ---: | ---: | ---: | ---: |
-| Qwen2.5-Coder 1.5B 8-bit | 91 ms | 91 ms | 439 ms | 48 |
-| Qwen2.5-Coder 7B 4-bit | 231 ms | 231 ms | 740 ms | 56 |
-| OpenInline Go FIM 1.5B 8-bit | 81 ms | 82 ms | 179 ms | Incomplete |
-| OpenInline Go FIM 7B 4-bit | 217 ms | 215 ms | 355 ms | 65 |
+| Qwen2.5-Coder 1.5B 8-bit | 91.3 ms | 437.8 ms | 48 | 48 |
+| Qwen2.5-Coder 7B 4-bit | 228.7 ms | 741.3 ms | 56 | 31 |
+| OpenInline Go FIM 1.5B 8-bit | 81.1 ms | 177.4 ms | 55 | 55 |
+| OpenInline Go FIM 7B 4-bit | 214.9 ms | 354.0 ms | 65 | 42 |
 
-Three 1.5B Go FIM answers used names missing from the frozen fixtures. The original packages compiled. In separate checks with those names available, one answer passed and two failed. We kept the frozen tests unchanged and withheld the combined score. The [earlier Go FIM comparison](go-fim.md) covers a separate run.
+Every insertion matched 0.8.0. The [v2 Go tests](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior#go-correctness-suite-v2) restored missing names in three fixtures. That let us grade three more 1.5B Go FIM answers. One passed and two failed. The [earlier Go FIM comparison](go-fim.md) used v1 in a separate run.
 
-On 120 Markdown gaps, both versions returned the same edits for each stock model. The 1.5B model produced 84 usable insertions with a 26 ms median in 0.8.0. The 7B model produced 91 with a 44 ms median. We matched each gap and insertion to previously reviewed answers. Usability is a reviewer judgment, not an acceptance rate.
+On 120 Markdown gaps, 0.7.1 and 0.8.0 returned the same edits for each stock model. The 1.5B model produced 84 usable insertions with a 26 ms median in 0.8.0. The 7B model produced 91 with a 44 ms median. We matched each gap and insertion to previously reviewed answers. Usability is a reviewer judgment, not an acceptance rate.
 
 ## Go method signatures
 
@@ -70,6 +72,6 @@ On 39 [Rust development cases](https://github.com/OpenInline/OpenInline/tree/mai
 
 We used an M5 Ultra Mac Studio with 256 GB of memory, VS Code 1.148.0 and official oMLX 0.8.5. Each isolated server used one warm MLX checkpoint, one generation slot, Burst Decode off and no prompt cache. The fused Go checkpoints were the 1.5B **v0.1.0** and 7B **v0.1.0-rc1** prereleases.
 
-Requests used the Qwen FIM template, responsive context, automatic stopping, temperature zero and limits of 128 tokens for code and 24 for Markdown. We reversed the version order halfway through each fresh-request suite. Each gap ran once per version. The editor measurements use instrumented copies in temporary profiles and exclude rendering. Small timing differences can vary between runs.
+Requests used the Qwen FIM template, responsive context, automatic stopping, temperature zero and limits of 128 tokens for code and 24 for Markdown. We reversed the order halfway through the 0.7.1 and 0.8.0 comparison. For the 0.8.1 Go comparison, we alternated the order on consecutive gaps. Each gap ran once per version. The editor measurements use instrumented copies in temporary profiles and exclude rendering. Small timing differences can vary between runs.
 
 [Experiment details and replay instructions](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8)

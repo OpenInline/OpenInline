@@ -4,6 +4,8 @@
 
 We compared the **1.5B v0.1.0** and **7B v0.1.0-rc1** model prereleases in separate runs on the same Mac. Both used OpenInline 0.6.0 and official oMLX 0.8.5. [Set up a fused checkpoint](../providers/omlx.md#prepare-the-model-directory) or [attach a LoRA to a matching base](../providers/omlx.md#use-the-lora-with-an-existing-base).
 
+For the [0.8.1 results](reuse.md#fresh-requests), we updated three test fixtures. The 0.6.0 results below retain their original grades.
+
 ## How long can you wait?
 
 Each column counts correct suggestions ready by that deadline on the same 107 Go gaps. The fused checkpoints include the Go tuning in the download.

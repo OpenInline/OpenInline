@@ -95,7 +95,7 @@ These settings control reuse in VS Code. The server can also cache previous prom
 
 ## Benchmark results
 
-- [OpenInline 0.8.0 versus 0.7.1](reuse.md) measures editor revisits, typing delay, request counts and Go completion quality.
+- [OpenInline 0.8.x benchmarks](reuse.md) measure editor revisits, typing delay, request counts and Go completion quality.
 - [OpenInline Go FIM on oMLX](go-fim.md) compares 1.5B and 7B checkpoints, LoRAs and unadapted bases at several latency targets.
 - [OpenInline 0.6.0 versus 0.5.2](editor.md) covers latency, CPU time, memory, large Go files and rapid typing.
 - [Four extensions in VS Code](extensions.md) compares OpenInline, Continue, Twinny and llama.vscode with the same model.

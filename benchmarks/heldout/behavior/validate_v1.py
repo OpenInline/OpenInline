@@ -8,15 +8,15 @@ import sys
 import tempfile
 from pathlib import Path
 
+import correctness_v1
 from cases import CASES
-from correctness_v1 import HERE, select
+from correctness_v1 import HERE
 from grade import Tests, format_file
 from packages import check_package
-from regions import REGIONS
 from replay import syntax
 
 
-def verify(row, spec, pin, info, cache):
+def verify(row, spec, pin, info, cache, suite=correctness_v1):
     answer = row["answer"]
     if spec["find"] not in answer:
         raise ValueError("Alternate-control anchor changed")
@@ -29,10 +29,10 @@ def verify(row, spec, pin, info, cache):
     if alternative is None or alternative == formatted(answer):
         raise ValueError("Alternate control must parse and differ after gofmt")
     with tempfile.TemporaryDirectory() as directory:
-        tests = Tests(directory)
+        tests = Tests(directory, suite)
         method = spec["method"]
         if method in ("branch", "function"):
-            branch = REGIONS[row["id"]] if method == "branch" else None
+            branch = suite.REGIONS[row["id"]] if method == "branch" else None
             wrong = branch.wrong if branch else CASES[row["id"]][2]
             observed = [tests.check(row, text, branch) for text in (answer, wrong, alt)]
             if observed != ["testsPassed", "testsFailed", "testsPassed"]:
@@ -63,8 +63,10 @@ def verify(row, spec, pin, info, cache):
         raise ValueError(f"Could not verify {method} controls")
 
 
-def main():
-    rows = select(json.load(sys.stdin))
+def main(suite=correctness_v1, extra_controls=None):
+    rows = suite.select(json.load(sys.stdin))
+    if extra_controls:
+        extra_controls(rows)
     manifest = json.loads((HERE / "correctness-v1.json").read_text())
     pins = {
         p["id"]: p
@@ -81,7 +83,7 @@ def main():
             tests=names.get(row["id"], []) if spec["method"] == "upstream" else [],
         )
         try:
-            verify(row, spec, pin, info, cache)
+            verify(row, spec, pin, info, cache, suite)
         except Exception as exc:
             raise RuntimeError(
                 f"Invalid or unavailable controls at gap {row['id']}"

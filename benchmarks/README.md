@@ -1,6 +1,6 @@
 # Go completion benchmarks
 
-The [0.8.0 checks](preview-0.8/README.md) cover live model comparisons, unwanted suggestions, replay of recorded streams, context sizing, typing and Rust fixtures.
+The [0.8.x checks](preview-0.8/README.md) cover live model comparisons, unwanted suggestions, replay of recorded streams, context sizing, typing and Rust fixtures.
 
 The [OpenInline Go FIM replay](https://docs.openinline.dev/performance/go-fim/) compares the 1.5B v0.1.0 and 7B v0.1.0-rc1 prereleases, separate LoRAs and unadapted Qwen2.5-Coder bases on oMLX 0.8.5. [Per-gap results and methodology](go-fim/README.md)
 

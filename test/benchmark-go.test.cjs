@@ -10,6 +10,7 @@ const {
   gradedGoRows,
   nearestRank,
   tableContaining,
+  tableRows,
 } = require("./benchmark-data.cjs");
 
 test("Go workload summaries match all recorded samples", () => {
@@ -281,5 +282,22 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
         checkRow(guide, [name, "oMLX", fourBit ? "MLX 4-bit" : "MLX 8-bit", disk, peak]);
       }
     }
+  }
+});
+
+test("0.8.1 Go scores include passing alternatives and account for all 107 cases", () => {
+  const report = fs.readFileSync("benchmarks/preview-0.8/README.md", "utf8");
+  const guide = fs.readFileSync("docs/performance/reuse.md", "utf8");
+  const title = "| Model | Reference matches | Passing alternatives |";
+  const block = report.split(/\r?\n\s*\r?\n/).find((part) => part.startsWith(title));
+  assert.ok(block, "Missing 0.8.1 Go correctness table");
+  const rows = tableRows(block).slice(2);
+  assert.equal(rows.length, 4);
+  assert.equal(new Set(rows.map(([model]) => model)).size, rows.length);
+  for (const [model, reference, alternatives, misses, timely, median, p95] of rows) {
+    const passed = Number(reference) + Number(alternatives);
+    assert.equal(passed + Number(misses), 107, model);
+    assert.ok(Number(timely) <= passed, model);
+    checkRow(guide, [model, median, p95, passed, timely]);
   }
 });
