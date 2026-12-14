@@ -86,8 +86,7 @@ With `openInline.completionCache` enabled, typing the start of a suggestion can 
 
 Three experimental options require this cache. All default to off.
 
-- `openInline.resumePartialCompletions` remembers the last position where OpenInline offered a remainder after you typed or accepted part of a suggestion. Return to that position in the same editor to reuse the rest. The text on both sides must match. If the read window covers only part of the file, the document version must also match. Switching tabs clears this partial position. Reuse never extends the original 15-second lifetime.
-
+- `openInline.resumePartialCompletions` remembers the last position where OpenInline offered a remainder after you typed or accepted part of a suggestion. Return to that position in the same editor to reuse the rest, even after requesting a suggestion elsewhere. The text on both sides must match. If the read window covers only part of the file, the document version must also match. Switching tabs clears this partial position. Reuse never extends the original 15-second lifetime.
 - `openInline.crossEditorCache` lets you return to the same cursor in an unchanged file without starting another request. Only completed suggestions without related definitions qualify. In large files, OpenInline checks the same window of text it used for the original suggestion. Switching editors still cancels active generation. Closing documents or changing Go dependencies can discard saved results.
 - `openInline.streamHandoff` gives a pending stream up to 8 ms to catch up when you type one character before its first visible text arrives. It can save a request if that character matches. A wrong guess can delay a fresh request. The extra wait applies at most once every 300 ms and never delays a manual request.
 
@@ -95,6 +94,7 @@ These settings control reuse in VS Code. The server can also cache previous prom
 
 ## Benchmark results
 
+- [OpenInline 0.9.0 benchmarks](insights.md) compare restored and regenerated suggestions and show how Go method selection affects completions.
 - [OpenInline 0.8.x benchmarks](reuse.md) measure editor revisits, typing delay, request counts and Go completion quality.
 - [OpenInline Go FIM on oMLX](go-fim.md) compares 1.5B and 7B checkpoints, LoRAs and unadapted bases at several latency targets.
 - [OpenInline 0.6.0 versus 0.5.2](editor.md) covers latency, CPU time, memory, large Go files and rapid typing.

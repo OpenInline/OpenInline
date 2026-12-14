@@ -287,7 +287,11 @@ If the model suggests fields but misses methods such as `user.DisplayName()`, tr
 
 The option defaults to off. It scans the first 65,536 UTF-16 units of the same related file for single-line, gofmt-style declarations. Methods in other files, generic receivers and methods returning multiple values fall outside this check. The signatures use at most 512 bytes within the existing 3072-byte excerpt limit.
 
-For methods that take arguments or return multiple values, try `"openInline.goRelatedTypes": true`. This experimental option uses the same files and scan limits. It ranks exported methods by the prefix you typed, then by nearby identifiers. For example, typing `order.Fin` gives `Find(id int) (Item, error)` priority over unrelated methods. OpenInline can include one matching struct or interface from the same file.
+For methods that take arguments or return multiple values, try `"openInline.goRelatedTypes": true`. This experimental option uses the same files and scan limits. It can also include one related struct or interface from the same file.
+
+- At `order.` or `order.F`, OpenInline ranks methods using the typed prefix and names in nearby code. A recent call can move a method up the list without excluding other names.
+- At `order.Fi`, only methods starting with `Fi` qualify for added signatures. Both `Find` and `Filter` can appear. Type another character to narrow the list further. Matching is case-sensitive.
+- If no method matches, OpenInline keeps the original type excerpt. The rule applies to added signatures only. [See how this affected Go suggestions](../performance/insights.md#go-related-types).
 
 **Go Related Types** requires **Definitions**. If you enable both Go options, the ranked list replaces the getter list. The four signatures and any related declaration share the same 3,072-byte excerpt budget. A related declaration can use at most 1,024 bytes. The scan can miss multiline signatures, generic receivers and nested declarations. [See what leaves the editor](../PRIVACY.md#which-files-can-contribute-code).
 

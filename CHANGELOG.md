@@ -4,7 +4,7 @@
 
 - Run **OpenInline: Show Last Completion Details** to see whether a request returned a suggestion, stopped, was cancelled or failed. The command works with metrics off.
 - Enable **Resume Partial Completions** to restore a previously offered remainder when you return to the same position in one editor.
-- Try **Go Related Types** to prioritize matching receiver methods and include a related struct or interface within the existing context budget.
+- Try **Go Related Types** to include method signatures and a related struct or interface. Type two characters after the dot to narrow the signatures. [See the benchmark results](https://docs.openinline.dev/performance/insights/).
 - The performance dashboard shows reuse, estimated wait saved, suppression counts, first-guard acceptances and matching prefix edits. Prefix matches can include typing and paste.
 
 ## 0.8.1 (preview)
