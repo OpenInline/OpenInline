@@ -49,14 +49,21 @@ async function definitions(test) {
         sibling.lineAt(sibling.lineCount - 1).range.end,
         "\n" +
           "// padding\n".repeat(240) +
-          '\nfunc (r Row) Label() string { return "body-marker" }\n',
+          '\nfunc (r Row) Label() string { return "body-marker" }\n' +
+          "func (r Row) Lookup(key string) (Reader, error) { return nil, nil }\n" +
+          "type Reader interface { Read() string }\n",
       );
       assert.ok(await vs.workspace.applyEdit(append));
       assert.doesNotMatch(await ask(), /Label\(\)|body-marker/);
       await change("goMethodSignatures", true);
       const prompt = await ask();
       assert.match(prompt, /func \(r Row\) Label\(\) string/);
-      assert.doesNotMatch(prompt, /body-marker/);
+      assert.doesNotMatch(prompt, /body-marker|Lookup/);
+      await change("goRelatedTypes", true);
+      const expanded = await ask();
+      assert.match(expanded, /Lookup\(key string\) \(Reader, error\)/);
+      assert.match(expanded, /type Reader interface/);
+      assert.doesNotMatch(expanded, /body-marker|return nil, nil/);
     }
     await change("exclude", ["**/types.go"]);
     assert.doesNotMatch(await ask(), /types\.go|type Row struct|Label\(\)/);
@@ -146,6 +153,10 @@ async function diagnostics(test) {
   await change("timeoutMs", 150);
   await cmd("openInline.trigger");
   await until(() => state() === "Timed out", "request timeout");
+  if (config().inspect("resumePartialCompletions")) {
+    assert.match(await cmd("openInline.lastCompletion"), /Timed out/);
+    await cmd("notifications.clearAll");
+  }
   await until(() => mock.closed.has(requests[0]), "timed out request closure");
   mock.hold = false;
   await change("timeoutMs", undefined);
@@ -197,6 +208,57 @@ async function migration(test) {
   await cmd("workbench.action.closePanel");
 }
 
+async function resumePartial(test) {
+  const { open, mock, requests, metrics, focus, offer, until } = test;
+  const { editor, doc } = await open("sum.go");
+  mock.reply = "bytes + extra";
+  await focus(editor, doc.lineAt(3).range.end);
+  await cmd("type", { text: " " });
+  const ask = async () => {
+    await offer(() => cmd("openInline.trigger"), "partial completion");
+    await cmd("editor.action.inlineSuggest.hide");
+  };
+  const before = metrics();
+  const original = doc.lineAt(3).text;
+  await offer(() => cmd("openInline.trigger"), "long completion");
+  await test.commit(doc, true);
+  const added = doc.lineAt(3).text.slice(original.length);
+  await cmd("editor.action.inlineSuggest.hide");
+  assert.ok(added.length > 1 && mock.reply.startsWith(added));
+  await until(() => metrics().prefixEdits === before.prefixEdits + 1, "prefix match");
+  await ask();
+  const pos = editor.selection.active;
+  const count = requests.length;
+  await focus(editor, new vs.Position(0, 0));
+  await focus(editor, pos);
+  await ask();
+  assert.equal(requests.length, count);
+  assert.match(await cmd("openInline.lastCompletion"), /Offered.*Cached suggestion/);
+  await cmd("notifications.clearAll");
+  await cmd("type", { text: "x" });
+  await cmd("deleteLeft");
+  await ask();
+  assert.equal(requests.length, count);
+  assert.equal(metrics().accepted, before.accepted);
+  await cmd("openInline.trigger");
+  await test.commit(doc);
+  assert.match(doc.lineAt(3).text, /return a \+ bytes \+ extra$/);
+  assert.equal(requests.length, count);
+
+  const duplicate = await open("repeat.go");
+  const line = duplicate.doc.getText().indexOf("\n\n\tdrawFrame()");
+  assert.ok(line > 0);
+  await focus(duplicate.editor, duplicate.doc.positionAt(line));
+  mock.reply = "drawFrame()";
+  const prior = metrics().suppressed;
+  await cmd("openInline.trigger");
+  await until(() => metrics().suppressed > prior, "suppress repeated statement");
+  const details = await cmd("openInline.lastCompletion");
+  assert.match(details, /No insertion.*Overlap/);
+  assert.doesNotMatch(details, /drawFrame|repeat\.go|smoke/);
+  await cmd("notifications.clearAll");
+}
+
 async function editorRevisit(test) {
   const { requests, offer, focus, metrics, change } = test;
   const prefix =
@@ -233,6 +295,7 @@ async function dashboard(test) {
   const { change, metrics, until } = test;
   await test.open("sum.go");
   await cmd("workbench.action.closeSidebar");
+  await cmd("workbench.action.closePanel");
   await cmd("openInline.stats");
   await until(
     () =>
@@ -249,6 +312,7 @@ async function dashboard(test) {
 
 module.exports = {
   editorRevisit,
+  resumePartial,
   definitions,
   manualCompletion,
   warmUp,

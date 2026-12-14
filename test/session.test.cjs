@@ -336,3 +336,55 @@ test("brief handoff waits only for a dispatched matching edit and releases on ca
     worker.resolve("");
   }
 });
+
+test("resume keeps only the most recently offered remainder within the original lifetime", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const whole of [true, false]) {
+    const session = new Session();
+    const original = { ...gap, historyVersion: whole ? 0 : 5, revisitKey: "before" };
+    const part = {
+      ...original,
+      left: "return he",
+      historyVersion: whole ? 0 : 6,
+      revisitKey: "part",
+    };
+    const noRequest = () => assert.fail("unexpected request");
+    const ask = (view) => session.suggest(view, fresh().signal, noRequest);
+    await session.suggest(original, fresh().signal, async () => "hello");
+    assert.equal(await ask(part), "llo");
+    session.offered(part);
+    session.move();
+    assert.equal(session.matches({ ...part, scope: "elsewhere" }), false);
+    assert.equal(session.matches({ ...part, right: "changed" }), false);
+    assert.equal(session.matches({ ...part, left: "return hel" }), false);
+    assert.equal(session.matches({ ...part, left: "return ha" }), false);
+    assert.equal(session.matches({ ...part, historyVersion: 8 }), false);
+    assert.equal(await ask(part), "llo");
+    const later = { ...part, left: "return hel", historyVersion: whole ? 0 : 7 };
+    assert.equal(await ask(later), "lo");
+    session.offered(later);
+    session.move();
+    assert.equal(session.matches(part), false);
+    t.mock.timers.tick(14999);
+    assert.equal(await ask(later), "lo");
+    t.mock.timers.tick(1);
+    assert.equal(session.matches(later), false);
+    session.clear();
+  }
+});
+
+test("a partial position cannot cross tabs or attach to a stale stream", async () => {
+  const session = new Session();
+  const original = { ...gap, historyVersion: 0, revisitKey: "before" };
+  const part = { ...original, left: gap.left + "he", revisitKey: "after" };
+  await session.suggest(original, fresh().signal, async () => "hello");
+  await session.suggest(part, fresh().signal, () => assert.fail());
+  session.offered(part);
+  session.switchEditor();
+  assert.equal(session.matches(part), false);
+  assert.ok(session.matches(original));
+  await session.suggest(original, fresh().signal, () => assert.fail());
+  session.move();
+  assert.equal(session.matches(part), false);
+  session.clear();
+});

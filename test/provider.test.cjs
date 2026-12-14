@@ -371,3 +371,39 @@ test("file revisits skip requests only when opted in and still authorized", asyn
     if (variant === "model") assert.equal(requests.at(-1).model, "other");
   }
 });
+
+test("last completion details work without metrics and use only fixed descriptions", async (t) => {
+  const { h, suggest, requests, events } = fixture(t, { metrics: false, model: "private-model" });
+  assert.match(await h.invoke("lastCompletion"), /No completion request/);
+  await suggest();
+  assert.match(await h.invoke("lastCompletion"), /Offered.*New request.*Server finished/);
+  await suggest();
+  assert.match(await h.invoke("lastCompletion"), /Cached suggestion/);
+  assert.equal(requests.length, 1);
+  events.secret();
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new DOMException("private-response", "TimeoutError");
+  });
+  await suggest();
+  assert.match(await h.invoke("lastCompletion"), /Timed out/);
+  assert.doesNotMatch(JSON.stringify(h.messages), /private|value|mock|return |\.go/);
+});
+
+test("suppression, empty responses and cancellation have separate outcomes", async (t) => {
+  const { h, api, suggest, controller } = fixture(t, { metrics: true, completionCache: false });
+  let reply = "<|endoftext|>";
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ text: reply, finish_reason: "stop" }] }),
+  );
+  assert.deepEqual(await suggest(), []);
+  assert.match(await h.invoke("lastCompletion"), /No insertion.*marker/);
+  reply = "";
+  assert.deepEqual(await suggest(), []);
+  assert.match(await h.invoke("lastCompletion"), /no usable text/);
+  assert.equal(api.metricsSnapshot().empty, 1);
+  assert.equal(api.metricsSnapshot().suppressed, 1);
+  const pending = suggest();
+  controller.abort();
+  await pending;
+  assert.match(await h.invoke("lastCompletion"), /Cancelled/);
+});

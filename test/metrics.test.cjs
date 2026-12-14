@@ -155,3 +155,28 @@ test("sorting the dashboard reads each median once and new samples refresh only 
   const updated = dashboardHtml(metrics, "Lowest median latency");
   assert.ok(updated.indexOf(">model-0<") < updated.indexOf(">model-11<"));
 });
+
+test("reuse estimates need a fresh baseline on the same route and include slower hits", () => {
+  const stats = new Metrics();
+  const go = stats.route("private", "go");
+  const md = stats.route("private", "markdown");
+  for (const value of [90, 120, 150]) stats.recordOffer(go, value, "fresh", 10);
+  stats.recordOffer(md, 10, "cache", 10);
+  assert.equal(stats.estimatedOffers, 0);
+  stats.recordOffer(go, 3, "cache", 5);
+  stats.recordOffer(go, 140, "stream", 6);
+  assert.equal(stats.estimatedSavedMs, 97);
+  assert.equal(go.estimatedOffers, 2);
+  assert.equal(stats.reusedOffers, 3);
+  assert.equal(md.estimatedOffers, 0);
+  stats.recordPrefix(3, go.id);
+  assert.equal(stats.acceptedChars, 0);
+  stats.acceptOffer(9, go.id, true);
+  assert.equal(go.firstGuards, 1);
+  assert.equal(stats.acceptedChars, 9);
+  assert.equal(stats.anonymized().groups[0].prefixChars, 3);
+  assert.match(dashboardHtml(stats), /97.0 ms/);
+  const reset = new Metrics();
+  reset.recordPrefix(8, go.id);
+  assert.equal(reset.prefixEdits, 0);
+});

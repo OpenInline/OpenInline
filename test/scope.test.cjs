@@ -101,3 +101,53 @@ test("Go getter excerpts exclude bodies, comments, literals and other receivers"
   const small = type + "\nfunc (u User) Size() int { return u.ID }";
   assert.equal(relatedSource("u.go", small, 0, true).text, small);
 });
+
+test("expanded Go excerpts prioritize the typed member, recent methods and referenced interfaces", () => {
+  const { selectorHint } = require("../out/goContext");
+  const { receiverAtEnd } = require("../out/scope");
+  const left = "func f(v Row){\n v.Recent()\n // v.Old()\n v.Fin";
+  const hint = selectorHint(left, receiverAtEnd(left));
+  const source = [
+    "type Row struct { Client Reader }",
+    "// filler\n".repeat(250),
+    "type Reader interface { Read(p []byte) (int, error) }",
+    "type Unused struct { Hidden string }",
+    "/*\nfunc (r Row) FindFake() int {\n*/",
+    "func (r Other) FindOther() int { return 42 }",
+    ...["Old", "Second", "Third", "Fourth", "Recent", "Find"].map(
+      (name) => "func (r *Row) " + name + "(id int) (string, error) { return secret, nil }",
+    ),
+    "func (r Row) private() int { return 42 }",
+  ].join("\n");
+  const snippet = relatedSource("row.go", source, 0, false, hint);
+  assert.equal(snippet.text.split("\n")[1], "func (r *Row) Find(id int) (string, error)");
+  assert.match(snippet.text, /Recent\(id int\)/);
+  assert.match(snippet.text, /type Reader interface/);
+  assert.doesNotMatch(snippet.text, /secret|Fake|Other|Fourth|Unused|private/);
+  assert.equal((snippet.text.match(/func /g) || []).length, 4);
+  assert.ok(Buffer.byteLength(snippet.text) <= 3072);
+  assert.equal(relatedSource("row.go", source, 0).text, "type Row struct { Client Reader }");
+});
+
+test("Go enrichment skips qualified and nested types and stays within the UTF-8 budget", () => {
+  const hint = { prefix: "", recent: new Map() };
+  const base = "type Row struct { Name string; Remote pkg.Account; Nested Detail }";
+  const text = [
+    base,
+    "// padding\n".repeat(240),
+    "type Name struct { Unrelated int }",
+    "type Account struct { WrongPackage int }",
+    "type Detail struct { Config struct { Flag bool } }",
+    "func (r Row) Fetch() ([]pkg.Account, error) { return nil, nil }",
+  ].join("\n");
+  const excerpt = relatedSource("row.go", text, 0, false, hint).text;
+  assert.match(excerpt, /Fetch/);
+  assert.doesNotMatch(excerpt, /Unrelated|WrongPackage|Flag|return/);
+  const large = "type Row struct {\n\t// " + "字".repeat(1002) + "\n\tRemote Reader\n}";
+  const source =
+    large +
+    "\ntype Reader interface { Read() error }\nfunc (r Row) Fetch() (Reader, error) { return nil, nil }";
+  const result = relatedSource("row.go", source, 0, false, hint).text;
+  assert.ok(Buffer.byteLength(result) <= 3072);
+  assert.ok(result.startsWith(large));
+});

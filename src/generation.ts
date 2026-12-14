@@ -58,6 +58,7 @@ export async function runRequest(
   progress: (text: string) => void,
   stats?: Metrics,
   route?: RouteMetrics,
+  onStop?: (reason: StopReason) => void,
 ) {
   const ready = performance.now();
   const timeout = new AbortController();
@@ -85,9 +86,10 @@ export async function runRequest(
             route?.first(elapsed);
           }
         }
-        if (stats) {
-          stats.generatedChars += characterCount;
-          if (event !== "first" && event !== "chunk") stats.stopped(event);
+        if (stats) stats.generatedChars += characterCount;
+        if (event !== "first" && event !== "chunk") {
+          stats?.stopped(event);
+          onStop?.(event);
         }
       },
       stats?.price.start(options.model, typeof prompt !== "string", options, route?.price),

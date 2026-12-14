@@ -35,6 +35,14 @@ class SuggestionStats {
   accepted = 0;
   acceptedChars = 0;
   offeredChars = 0;
+  reusedOffers = 0;
+  estimatedSavedMs = 0;
+  estimatedOffers = 0;
+  prefixEdits = 0;
+  prefixChars = 0;
+  firstGuards = 0;
+  suppressed = 0;
+  empty = 0;
 
   private readonly offers = new TimingWindow();
   private readonly timings = {
@@ -50,6 +58,7 @@ class SuggestionStats {
 
   offer(ms: number, kind: Reuse = "fresh", chars = 0) {
     this.offered++;
+    if (kind !== "fresh") this.reusedOffers++;
     this.offeredChars += chars;
     this.offers.record(ms);
     this.timings[kind].record(ms);
@@ -60,7 +69,8 @@ class SuggestionStats {
     return window.percentile(fraction);
   }
 
-  accept(chars: number) {
+  accept(chars: number, guard = false) {
+    if (guard) this.firstGuards++;
     this.accepted++;
     this.acceptedChars += chars;
   }
@@ -120,6 +130,14 @@ export class Metrics extends SuggestionStats {
         offers: stats.offered,
         accepted: stats.accepted,
         acceptedChars: stats.acceptedChars,
+        firstGuards: stats.firstGuards,
+        prefixEdits: stats.prefixEdits,
+        prefixChars: stats.prefixChars,
+        reusedOffers: stats.reusedOffers,
+        estimatedSavedMs: stats.estimatedSavedMs,
+        estimatedOffers: stats.estimatedOffers,
+        suppressed: stats.suppressed,
+        empty: stats.empty,
         medianMs: stats.percentile(0.5),
         p95Ms: stats.percentile(0.95),
         firstTextMedianMs: stats.percentile(0.5, "first"),
@@ -163,6 +181,7 @@ export class Metrics extends SuggestionStats {
 
   readonly routes: RouteMetrics[] = [];
   private readonly stops: Record<StopReason, number> = {
+    filter: 0,
     marker: 0,
     line: 0,
     suffix: 0,
@@ -186,12 +205,36 @@ export class Metrics extends SuggestionStats {
     return route;
   }
 
-  acceptOffer(length: number, routeId: number | undefined) {
+  recordOffer(route: RouteMetrics, ms: number, kind: Reuse, chars: number) {
+    this.offer(ms, kind, chars);
+    route.offer(ms, kind, chars);
+
+    // Compare with recent fresh offers on this route. The overflow group
+    // combines unrelated models and cannot supply a useful baseline.
+    if (kind === "fresh" || !route.language || route.offered - route.reusedOffers < 3) return;
+    const typical = route.percentile(0.5, "fresh");
+    if (typical === undefined) return;
+    for (const stats of [this, route]) {
+      stats.estimatedOffers++;
+      stats.estimatedSavedMs += typical - ms;
+    }
+  }
+
+  recordPrefix(length: number, routeId: number) {
+    const route = this.routes.find((entry) => entry.id === routeId);
+    if (!route) return;
+    for (const stats of [this, route]) {
+      stats.prefixEdits++;
+      stats.prefixChars += length;
+    }
+  }
+
+  acceptOffer(length: number, routeId: number | undefined, guard = false) {
     if (!Number.isSafeInteger(length) || length <= 0) return;
     const route = this.routes.find((candidate) => candidate.id === routeId);
     if (routeId !== undefined && !route) return;
-    this.accept(length);
-    route?.accept(length);
+    this.accept(length, guard);
+    route?.accept(length, guard);
   }
 
   stopped(reason: StopReason) {

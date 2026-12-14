@@ -22,6 +22,7 @@ export function activate(ctx: vs.ExtensionContext) {
     completeOnce: (chooseModel) =>
       provider.instructions.open(runtime.config, runtime.paused === true, reset, chooseModel),
     cancelPending: () => provider.cancelPending(),
+    lastCompletion: () => provider.lastCompletion(),
     diagnostics: async () => {
       const run = ++diagnosticRun;
       if (!runtime.config) {
@@ -64,8 +65,10 @@ export function activate(ctx: vs.ExtensionContext) {
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   const definitionsChanged = () => provider.definitionsChanged();
   ctx.subscriptions.push(
-    vs.commands.registerCommand("openInline.recordAcceptance", (length: number, routeId?: number) =>
-      provider.accepted(length, routeId),
+    vs.commands.registerCommand(
+      "openInline.recordAcceptance",
+      (length: number, routeId?: number, guard?: boolean) =>
+        provider.accepted(length, routeId, guard),
     ),
     { dispose: () => registration?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {

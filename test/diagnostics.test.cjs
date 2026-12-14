@@ -86,6 +86,8 @@ test("diagnostics explain every inactive model locally and check only enabled ro
     languageModels: { go: "base", python: "private-python", rust: "private-rust" },
     languageSettings: { java: { maxTokens: 40 }, go: { temperature: 0 } },
     goMethodSignatures: true,
+    goRelatedTypes: true,
+    resumePartialCompletions: true,
     crossEditorCache: true,
     streamHandoff: true,
   });
@@ -108,7 +110,10 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   assert.match(result, /languageModels.python is inactive.*openInline.additionalLanguages/);
   assert.match(result, /languageSettings.java is inactive.*openInline.additionalLanguages/);
   assert.doesNotMatch(result, /languageSettings.go is inactive/);
-  assert.doesNotMatch(result, /crossEditorCache|streamHandoff|goMethodSignatures/);
+  assert.doesNotMatch(
+    result,
+    /crossEditorCache|streamHandoff|goMethodSignatures|goRelatedTypes|resumePartialCompletions/,
+  );
   assert.match(result, /languageModels.rust is inactive.*additionalLanguages.*genericLanguages/);
   assert.match(result, /openInline.markdownModel is inactive.*openInline.markdown/);
   assert.match(result, /languageModels.go is listed/);
@@ -128,6 +133,8 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   assert.match(offline, /crossEditorCache is inactive.*completionCache/);
   assert.match(offline, /streamHandoff is inactive.*completionCache/);
   assert.match(offline, /goMethodSignatures is inactive.*definitions/);
+  assert.match(offline, /goRelatedTypes is inactive.*definitions/);
+  assert.match(offline, /resumePartialCompletions is inactive.*completionCache/);
   assert.doesNotMatch(offline, /private-|openInline.markdownModel is inactive/);
 });
 

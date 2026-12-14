@@ -2,11 +2,12 @@ import * as vs from "vscode";
 import { basename } from "node:path";
 import { ContextIndex, excluded } from "./context";
 import { runRequest } from "./generation";
-import { firstGoGuard, windowFor } from "./fim";
+import { CompletionDetails } from "./details";
+import { firstGoGuard, windowFor, type StopReason } from "./fim";
 import { planRequest, snapshotFor, type RequestPlan } from "./request";
 import { DocumentReader } from "./document";
 import { permitted } from "./scope";
-import { Session, type Reuse, type Snapshot } from "./session";
+import { Session, type Snapshot } from "./session";
 import { readCredential } from "./settings";
 import { failureStatus, type RequestResult } from "./transport";
 import { Runtime } from "./runtime";
@@ -29,17 +30,18 @@ function completionItems(request: EditorRequest, snapshot: Snapshot, suggestion:
   const guard = plan.offerGuard ? firstGoGuard(snapshot, suggestion) : undefined;
 
   // Tab accepts the complete suggestion. Cycling offers the first guard alone.
-  return (guard ? [suggestion, guard] : [suggestion]).map((text) => {
+  const items = (guard ? [suggestion, guard] : [suggestion]).map((text) => {
     const item = new vs.InlineCompletionItem((plan.selectedText ?? "") + text, range);
     if (stats) {
       item.command = {
         command: "openInline.recordAcceptance",
         title: "Count accepted completion",
-        arguments: [text.length, request.route?.id],
+        arguments: [text.length, request.route?.id, text === guard],
       };
     }
     return item;
   });
+  return { items, guardLength: guard?.length };
 }
 
 async function debounce(ms: number, signal: AbortSignal, stats?: Metrics) {
@@ -96,6 +98,20 @@ export class Provider implements vs.InlineCompletionItemProvider {
   private activeUri?: string;
   private cursor?: { version: number; pos: vs.Position };
   private guardChoices?: vs.InlineCompletionItem[];
+  private details?: CompletionDetails;
+  private prefixOffer?: {
+    offset: number;
+    remaining: number;
+    guardLength?: number;
+    routeId: number;
+  };
+
+  lastCompletion() {
+    return (
+      this.details?.describe() ??
+      "No completion request yet. Run OpenInline: Run Diagnostics to check eligibility."
+    );
+  }
 
   constructor(private readonly secrets: vs.SecretStorage) {
     this.runtime = new Runtime(secrets, () => {
@@ -139,8 +155,10 @@ export class Provider implements vs.InlineCompletionItemProvider {
     }
   }
 
-  accepted(length: number, routeId?: number) {
-    if (this.runtime.config?.metrics) this.runtime.stats.acceptOffer(length, routeId);
+  accepted(length: number, routeId?: number, guard?: boolean) {
+    if (this.runtime.config?.metrics) {
+      this.runtime.stats.acceptOffer(length, routeId, guard === true);
+    }
   }
 
   switchEditor() {
@@ -150,6 +168,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     this.index.clear();
     this.revision++;
     this.cursor = undefined;
+    this.prefixOffer = undefined;
     this.activeUri = vs.window.activeTextEditor?.document.uri?.toString();
     this.session.switchEditor();
   }
@@ -172,7 +191,36 @@ export class Provider implements vs.InlineCompletionItemProvider {
     if (this.runtime.config?.crossEditorCache) this.session.discardDetached();
   }
 
+  // VS Code does not say whether an edit came from Accept Next Word, a paste
+  // or typing. Keep multi-character prefix matches separate from confirmed
+  // acceptances. A first-guard choice already has its own acceptance command.
+  private trackPrefix(doc: vs.TextDocument, changes: readonly vs.TextDocumentContentChangeEvent[]) {
+    const offer = this.prefixOffer;
+    const edit = changes[0];
+    if (
+      !offer ||
+      !this.runtime.config?.metrics ||
+      !edit ||
+      changes.length !== 1 ||
+      this.activeUri !== doc.uri.toString() ||
+      !this.cursor ||
+      doc.version !== this.cursor.version + 1 ||
+      edit.rangeOffset !== offer.offset ||
+      edit.rangeLength ||
+      edit.text.length < 2 ||
+      edit.text.length === offer.guardLength
+    ) {
+      return;
+    }
+
+    if (this.session.matchesPrefix(offer.remaining, edit.text)) {
+      this.runtime.stats.recordPrefix(edit.text.length, offer.routeId);
+    }
+  }
+
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
+    if (doc && changes) this.trackPrefix(doc, changes);
+    this.prefixOffer = undefined;
     this.cancelPending();
 
     if (doc && changes) {
@@ -278,6 +326,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     signal: AbortSignal,
     progress: (text: string) => void,
     markDispatched: () => void,
+    stopped: (reason: StopReason) => void,
   ) {
     const started = performance.now();
     const { doc, folder, range, plan, stats } = request;
@@ -325,7 +374,18 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const server = { base: cfg.base, key, allowRemote: cfg.allowRemote };
     markDispatched();
-    return runRequest(server, cfg, prompt, signal, gap, plan.rules, progress, stats, request.route);
+    return runRequest(
+      server,
+      cfg,
+      prompt,
+      signal,
+      gap,
+      plan.rules,
+      progress,
+      stats,
+      request.route,
+      stopped,
+    );
   }
 
   async provideInlineCompletionItems(
@@ -358,7 +418,6 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const choices = manual && !once && !selected && samePosition ? this.guardChoices : undefined;
     this.guardChoices = undefined;
 
-    const started = performance.now();
     const revision = ++this.revision;
     const current = () =>
       !token.isCancellationRequested &&
@@ -370,6 +429,10 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const folder = vs.workspace.getWorkspaceFolder(doc.uri);
     if (!vs.workspace.isTrusted || !folder || doc.uri.scheme !== "file" || !current()) return [];
     if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
+
+    const details = new CompletionDetails();
+    this.details = details;
+    if (!choices) this.prefixOffer = undefined;
 
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
@@ -383,8 +446,15 @@ export class Provider implements vs.InlineCompletionItemProvider {
     try {
       const delay = manual ? 0 : plan.options.debounceMs;
       const prepared = await this.prepare(request, delay, cancel.signal, current);
-      if (!prepared || !current()) return [];
-      if (choices) return choices;
+      if (!current()) return [];
+      if (!prepared) {
+        details.outcome = "File ineligible";
+        return [];
+      }
+      if (choices) {
+        details.outcome = "Guard choices reused";
+        return choices;
+      }
 
       this.activeUri = uri;
       this.cursor = { version, pos };
@@ -393,37 +463,56 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (request.route) request.route.calls++;
       finishRequest = this.runtime.start(plan.options.model);
 
-      let reuse: Reuse | undefined;
       const { snapshot } = prepared;
       const suggestion = await this.session.suggest(
         snapshot,
         cancel.signal,
-        (signal, progress, markDispatched) =>
-          this.generate(request, prepared, signal, progress, markDispatched),
+        (signal, progress, markDispatched, stopped) =>
+          this.generate(request, prepared, signal, progress, markDispatched, stopped),
         (kind) => {
-          reuse = kind;
+          details.source = kind;
           if (stats) stats[kind]++;
           if (request.route) request.route[kind]++;
         },
         plan.reuse,
+        (reason) => {
+          details.stop = reason;
+        },
       );
 
       if (!current()) return [];
-      if (reuse !== "cache") result = true;
-      if (!suggestion.trim()) return [];
-
-      if (stats) {
-        const elapsed = performance.now() - started;
-        stats.offer(elapsed, reuse, suggestion.length);
-        request.route?.offer(elapsed, reuse, suggestion.length);
+      if (details.source !== "cache") result = true;
+      if (!suggestion.trim()) {
+        details.outcome = "No insertion";
+        if (stats && request.route && details.stop) {
+          const counter = details.stop === "server" ? "empty" : "suppressed";
+          stats[counter]++;
+          request.route[counter]++;
+        }
+        return [];
       }
-      const items = completionItems(request, snapshot, suggestion);
+
+      details.outcome = "Offered";
+      const { items, guardLength } = completionItems(request, snapshot, suggestion);
+      if (cfg.resumePartialCompletions) this.session.offered(snapshot);
+      if (stats && request.route && details.source) {
+        stats.recordOffer(request.route, details.elapsedMs, details.source, suggestion.length);
+        if (plan.reuse && !selected) {
+          this.prefixOffer = {
+            offset: prepared.offset,
+            remaining: suggestion.length,
+            routeId: request.route.id,
+            guardLength,
+          };
+        }
+      }
       if (!manual && items.length > 1) this.guardChoices = items;
       return items;
     } catch (error) {
       if (current()) {
         if (stats) stats.errors++;
         result = failureStatus(error);
+        details.outcome = result;
         if (once?.model) {
           vs.window.setStatusBarMessage("OpenInline — One-time request failed: " + result, 5000);
         }
@@ -437,6 +526,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
         stats.cancelled++;
         if (request.route) request.route.cancelled++;
       }
+      details.finish();
       listener.dispose();
     }
   }

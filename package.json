@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -75,6 +75,11 @@
       {
         "command": "openInline.setKey",
         "title": "Set or Clear API Key",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.lastCompletion",
+        "title": "Show Last Completion Details",
         "category": "OpenInline"
       },
       {
@@ -331,6 +336,12 @@
           "description": "When completing a Go selector, include up to four exported getter signatures from each related type's file. Requires Definitions. The same file and excerpt limits apply.",
           "scope": "machine"
         },
+        "openInline.goRelatedTypes": {
+          "type": "boolean",
+          "default": false,
+          "description": "Experimental. Rank exported Go receiver methods and related types in existing definition excerpts using the selector and nearby symbols. Requires Definitions.",
+          "scope": "machine"
+        },
         "openInline.lookupMs": {
           "type": "integer",
           "default": 20,
@@ -409,6 +420,12 @@
           "default": false,
           "scope": "machine",
           "description": "Experimental. Keep finished current-file suggestions when switching editors. Requires Completion Cache. Excludes requests that used related definitions."
+        },
+        "openInline.resumePartialCompletions": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Experimental. Restore the last offered remainder after returning to the same position and text in one editor. Requires Completion Cache."
         },
         "openInline.streamHandoff": {
           "type": "boolean",

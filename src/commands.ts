@@ -24,6 +24,7 @@ interface CommandActions {
   completeOnce: (chooseModel?: (current: string) => Promise<string | undefined>) => unknown;
   cancelPending: () => void;
   diagnostics: () => Promise<string>;
+  lastCompletion: () => string;
 }
 
 async function editTimeout() {
@@ -203,6 +204,11 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   command("resetStats", () => actions.manageStats("reset"));
   command("exportStats", () => actions.manageStats("export"));
   command("diagnostics", diagnostics);
+  command("lastCompletion", () => {
+    const message = actions.lastCompletion();
+    void vs.window.showInformationMessage("OpenInline — " + message);
+    return message;
+  });
   command("migrateDeprecatedSettings", migrateDeprecatedSettings);
   command("completeWithInstructions", () => completeOnce());
   command("completeWithAnotherModel", () => completeOnce(models.chooseOnce));

@@ -63,6 +63,9 @@ function comparisons(stats: Metrics, sort: SortMode) {
       ["P95", latency(route.percentile(0.95))],
       ["New", latency(route.percentile(0.5, "fresh"))],
       ["First text", latency(route.percentile(0.5, "first"))],
+      ["Reused offers", percent(route.reusedOffers, route.offered)],
+      ["Prefix matches", route.prefixEdits],
+      ["Suppressed", route.suppressed],
     ];
     const details = [
       route.acceptedChars + " chars accepted",
@@ -103,7 +106,8 @@ function report(stats: Metrics, sort: SortMode) {
     ["Session price estimate (USD)", estimate(stats.price)],
     ["Priced requests with usage", stats.price.receipts + " / " + stats.price.pricedRequests],
     ["Suggestions", stats.offered],
-    ["Accepted in full", stats.accepted],
+    ["Confirmed acceptances", stats.accepted],
+
     ["Acceptance rate", percent(stats.accepted, stats.offered)],
     ["Accepted characters", stats.acceptedChars],
     ["Accepted chars / minute", stats.acceptedPerMinute?.toFixed(1) ?? "—"],
@@ -120,7 +124,6 @@ function report(stats: Metrics, sort: SortMode) {
     ["Authentication errors", stats.authErrors],
     ["Other HTTP errors", stats.httpErrors],
     ["Invalid responses", stats.invalidResponses],
-    ["Requests avoided by reuse", stats.cache + stats.stream],
     ["Aborted before first text", stats.abortedBeforeText],
     ["Aborted after first text", stats.abortedAfterText],
     ["Definition cache hits", stats.lookupHits],
@@ -139,6 +142,20 @@ function report(stats: Metrics, sort: SortMode) {
       <a href="command:openInline.exportStats">Export anonymous JSON</a>
       <a href="command:openInline.resetStats">Reset session</a>
     </nav>
+    <h2>Reuse and partial edits</h2>
+    ${measures([
+      ["Requests avoided by reuse", stats.cache + stats.stream],
+      ["Reused offers", percent(stats.reusedOffers, stats.offered)],
+      ["Estimated wait saved", stats.estimatedOffers ? latency(stats.estimatedSavedMs) : "—"],
+      ["Offers in estimate", stats.estimatedOffers],
+      ["First guard only", stats.firstGuards],
+      ["Matching prefix edits", stats.prefixEdits],
+      ["Matching prefix characters", stats.prefixChars],
+      ["Suppressed suggestions", stats.suppressed],
+      ["Empty responses", stats.empty],
+    ])}
+    <p>Wait saved compares reuse with the median of at least three fresh offers on the same model and language.
+    Prefix matches can include typing and paste. They are excluded from confirmed acceptances.</p>
     ${comparisons(stats, sort)}<h2>Session</h2>
     <p>Suggestion latency includes typing delay. First text starts at the server request.
     Each timing uses up to 100 recent samples. Session totals include suggestions VS Code may hide.</p>
@@ -162,14 +179,13 @@ export function dashboardHtml(stats?: Metrics, sort: SortMode = "First used") {
       border-radius: 6px; margin-bottom: 1em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
     h3 { margin: 0 }
     small { margin-left: 1em; font-weight: normal }
-    section dl { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8em }
+    section dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8em }
     section dl div { padding: 0; border: none }
     section dd { font-size: 1.1em }
     .deadlines { display: flex; flex-wrap: wrap; gap: .5em 1.5em }
     section p, small { color: var(--vscode-descriptionForeground) }
     section p { margin: .6em 0 0 }
-    @media(max-width: 660px) { section dl { grid-template-columns: repeat(3, 1fr) }
-      body { padding: 1em } }
+    @media(max-width: 660px) { body { padding: 1em } }
     @media(max-width: 330px) { section dl { grid-template-columns: repeat(2, 1fr) } }
     dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1em }
     dl div { padding: 1em; border: 1px solid var(--vscode-panel-border); border-radius: 6px }
