@@ -260,3 +260,12 @@ test("Go and Rust line comments cannot consume a closing delimiter after the cur
     }
   }
 });
+
+test("Rust lifetime and raw string syntax distinguish a trailing comment from literal slashes", () => {
+  const prefix = "fn length(s: &'static str) -> usize { ";
+  const check = (text) => complete("rust", prefix, " }", text).text;
+  assert.equal(check("s.len() // length"), "s.len()");
+  const raw = 'r#"a" // b"#.len()';
+  assert.equal(check(raw), raw);
+  assert.equal(check(raw + " // length"), raw);
+});

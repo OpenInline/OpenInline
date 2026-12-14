@@ -1,36 +1,12 @@
+import { blockEnd, pythonTokens, tailOverlap } from "./syntax";
+import { closesRustBlock, rustBody, rustTokens, startsRustBlock, trimRustTail } from "./rust";
 import { boundedOutput, outputLimit } from "./output";
-import {
-  codeContext,
-  processGo,
-  protectClosingSyntax,
-  restoreSpacing,
-  tailOverlap,
-  type Gap,
-  type Multiline,
-} from "./fim";
+import { codeContext, processGo, restoreSpacing, type Gap, type Multiline } from "./fim";
 import { markdownContext, processMarkdown } from "./markdown";
 import { guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
 
 const indent = (line: string) => /^[ \t]*/.exec(line)![0];
-
-// Count braces in generated code only. Quoted strings and comments can contain '}'.
-function blockEnd(text: string) {
-  let depth = 0;
-  const tokens =
-    /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\x60(?:\\.|[^\x60\\])*\x60?|[{}]/g;
-  for (const token of text.matchAll(tokens)) {
-    if (token[0] === "{") depth++;
-    if (token[0] !== "}") continue;
-    depth--;
-
-    if (depth === 0) {
-      const end = token.index + 1;
-      if (/^\s*(?:else|catch|finally)\b/.test(text.slice(end))) continue;
-      return end;
-    }
-  }
-}
 
 function pythonEnd(lines: string[], base: string) {
   if (!lines[0]?.trimEnd().endsWith(":")) return;
@@ -166,20 +142,42 @@ export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker
   };
 }
 
-// In Rust, the editor may already contain the propagation operator after
-// a closing delimiter. Strip it only when the closer belongs to the editor.
-function rustOverlap(text: string, tail: string, left: string) {
-  const copied = /^([)\]]+)\?/.exec(tail);
-  if (!copied) return tailOverlap(text, tail, left);
+const blockHeader = /^(?:for|if|while|switch|try|do|function|class)\b/;
+const jsFunction = /^(?:export\s+)?(?:async\s+function\b|(?:const|let)\s+\w+[^\n]*=>\s*\{)/;
+const methodCall = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\((?:[^()\n]|\([^()\n]*\))*\)\s*;?$/u;
 
-  const closers = copied[1]!;
-  const semicolon = tail[copied[0].length] === ";" && text.endsWith(";") ? 1 : 0;
-  const end = text.length - semicolon;
-  const operator = text[end - 1] === "?" ? 1 : 0;
-  const count = tailOverlap(text.slice(0, end - operator), closers, left);
-  if (count === closers.length) return count + operator + semicolon;
-  if (tail.length > copied[0].length + semicolon && text.endsWith(tail)) return tail.length;
-  return operator ? semicolon : count + semicolon;
+function startsBlock(text: string, rules: Rules) {
+  if (rules === "generic" || rules === "python") return false;
+  if (blockHeader.test(text)) return true;
+  if (rules === "rust") return startsRustBlock(text);
+  return (rules === "typescript" || rules === "javascript") && jsFunction.test(text);
+}
+
+function repeatedSuffix(
+  lines: string[],
+  statement: string[],
+  rules: Rules,
+  left: string,
+  context: ReturnType<typeof codeContext>,
+) {
+  const {
+    next,
+    adjacent: { before },
+  } = context;
+
+  if (!next || (next.trim().length <= 1 && indent(next).length >= indent(before).length)) return;
+
+  for (let index = 1; index < lines.length; index++) {
+    if (lines[index]!.trimEnd() !== next) continue;
+    if (rules === "rust" && next.trim() === "}" && closesRustBlock(lines, index, left)) {
+      continue;
+    }
+
+    const match = suffixMatch(lines, index, statement);
+    if (!match) continue;
+
+    return { index, confirmed: match === "copy" };
+  }
 }
 
 function processCode(
@@ -194,29 +192,16 @@ function processCode(
 
   let { text, reason } = boundedOutput(raw);
   text = text.replace(/\r\n?/g, "\n");
-  const { tail, next, adjacent } = context;
+  const { tail, adjacent } = context;
   const { before } = adjacent;
   const blank = !before.trim();
 
-  // Some Rust models begin an inline function body with a newline. Wait
-  // for the expression instead of treating that first delta as a line stop.
   if (rules === "rust" && mode === "auto" && /\{\s*$/.test(before) && /^\s*}/.test(tail)) {
-    text = text.trimStart();
-    // A comment alone would hide the closing brace on the cursor line.
-    while (text.startsWith("//")) {
-      const newline = text.indexOf("\n");
-      if (newline < 0) return { text: "", stop: !!reason, reason };
-      text = text.slice(newline + 1).trimStart();
-    }
-    // A binding or a block header alone would leave the body unfinished.
-    // Count the opening brace already in the editor and keep nested braces.
-    if (/^(?:let|if|match|loop|while|for)\b/.test(text)) {
-      const end = blockEnd("{" + text);
-      if (end !== undefined) {
-        return { text: text.slice(0, end - 2).trimEnd(), stop: true, reason: "block" as const };
-      }
-      mode = "multiline";
-    }
+    const body = rustBody(text);
+    if (body.complete) return { text: body.text, stop: true, reason: "block" as const };
+
+    text = body.text;
+    if (body.multiline) mode = "multiline";
   }
 
   const firstBreak = text.indexOf("\n");
@@ -233,6 +218,7 @@ function processCode(
     text = text.slice(0, firstBreak);
     reason = "line";
   }
+
   if (blank && mode !== "singleLine") text = text.replace(/^(?:[ \t]*\n)+/, "");
   const lines = text.split("\n");
   const first = lines[0]!;
@@ -245,6 +231,7 @@ function processCode(
       lines[0] = first.slice(before.length);
     }
   }
+
   if (mode === "auto" && rules === "python" && blank) {
     const end = pythonEnd(lines, before);
     if (end !== undefined) {
@@ -253,26 +240,10 @@ function processCode(
     }
   }
 
-  if (next && (next.trim().length > 1 || indent(next).length < indent(before).length)) {
-    for (let index = 1; index < lines.length; index++) {
-      if (lines[index]!.trimEnd() !== next) continue;
-      // An unindented Rust match arm can close at the same column as the
-      // surrounding function. Keep the brace that closes generated code.
-      if (rules === "rust" && next.trim() === "}") {
-        const throughBrace = lines
-          .slice(0, index + 1)
-          .join("\n")
-          .trimEnd();
-        if (!tailOverlap(throughBrace, "}", gap.left)) continue;
-      }
-
-      const match = suffixMatch(lines, index, statement);
-      if (!match) continue;
-
-      if (match === "copy") reason = "suffix";
-      lines.length = index;
-      break;
-    }
+  const repeated = repeatedSuffix(lines, statement, rules, gap.left, context);
+  if (repeated) {
+    if (repeated.confirmed) reason = "suffix";
+    lines.length = repeated.index;
   }
 
   text = lines.join("\n").trimEnd();
@@ -281,23 +252,15 @@ function processCode(
   // belong to the last call of a chain, so let suffix matching handle those.
   if (rules !== "generic" && /\.$/.test(before) && /^\s*\(\s*[^\s)]/.test(tail)) {
     // Allow a nested argument such as str(x), without consuming a chain.
-    const name = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\((?:[^()\n]|\([^()\n]*\))*\)\s*;?$/u.exec(text);
+    const name = methodCall.exec(text);
     if (name) {
       if (text.endsWith(";")) reason = "suffix";
       return { text: name[1]!, stop: !!reason, reason };
     }
   }
-  if (
-    mode === "auto" &&
-    rules !== "generic" &&
-    rules !== "python" &&
-    blank &&
-    (/^(?:for|if|while|switch|try|do|function|class)\b/.test(text) ||
-      (rules === "rust" && /^(?:match|loop|(?:pub\s+)?(?:async\s+)?fn)\b/.test(text)) ||
-      ((rules === "typescript" || rules === "javascript") &&
-        /^(?:export\s+)?(?:async\s+function\b|(?:const|let)\s+\w+[^\n]*=>\s*\{)/.test(text)))
-  ) {
-    const end = blockEnd(text);
+
+  if (mode === "auto" && blank && startsBlock(text, rules)) {
+    const end = blockEnd(text, rules === "rust" ? rustTokens : undefined);
     if (
       end &&
       /^;?[ \t]*\n\s*\S/.test(text.slice(end)) &&
@@ -308,14 +271,18 @@ function processCode(
       reason = "block";
     }
   }
-  if (rules === "rust") text = protectClosingSyntax(text, tail, before);
-  const overlap =
-    rules === "rust"
-      ? rustOverlap(text, tail, gap.left)
-      : tailOverlap(text, tail, gap.left, rules === "python");
-  if (overlap) {
-    text = text.slice(0, -overlap).trimEnd();
-    if (rules === "rust") text = protectClosingSyntax(text, tail, before);
+
+  if (rules === "rust") {
+    text = trimRustTail(text, tail, gap.left);
+  } else {
+    const overlap = tailOverlap(
+      text,
+      tail,
+      gap.left,
+      rules === "python" ? pythonTokens : undefined,
+    );
+    if (overlap) text = text.slice(0, -overlap).trimEnd();
   }
+
   return { text: restoreSpacing(gap, text, context.inMultiline), stop: !!reason, reason };
 }

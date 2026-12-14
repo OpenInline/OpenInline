@@ -3,6 +3,7 @@ import type { StopReason } from "./fim";
 export const special =
   /<\|(?:fim_\w+|file_sep|endoftext|im_end)\|>|<fim_\w+>|<\[(?:fim-(?:prefix|middle|suffix)|(?:begin|end)▁of▁sentence)\]>|<\/s>/;
 export const outputLimit = 4096;
+
 export function clipOutput(text: string) {
   return text.slice(0, outputLimit).replace(/[\uD800-\uDBFF]$/, "");
 }

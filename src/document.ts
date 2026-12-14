@@ -2,6 +2,9 @@ import type * as vs from "vscode";
 import { maxFileBytes } from "./scope";
 import { scanFence, type Fence } from "./markdown";
 
+const goLookback = 1024;
+const anchorSlack = 4096;
+
 // Avoid copying large buffers when the character count alone is conclusive.
 export function bufferFits(doc: vs.TextDocument) {
   const units = doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end);
@@ -22,6 +25,39 @@ interface State {
   start: number;
   eol: vs.EndOfLine;
   checkpoint?: { offset: number; fence: Fence | null };
+}
+
+// Checkpoint the beginning of the cursor line. Appending a character on
+// this line should not require reading the rest of a long Markdown file.
+function markdownAtCursor(
+  doc: vs.TextDocument,
+  range: vs.Range,
+  cursor: number,
+  start: number,
+  left: string,
+  checkpoint: State["checkpoint"],
+) {
+  const lineStart = cursor - doc.positionAt(cursor).character;
+  if (checkpoint && checkpoint.offset > lineStart) checkpoint = undefined;
+  const from = checkpoint?.offset ?? 0;
+
+  if (!checkpoint || from !== lineStart) {
+    const preceding = doc.getText(range.with(doc.positionAt(from), doc.positionAt(lineStart)));
+    checkpoint = { offset: lineStart, fence: scanFence(preceding, checkpoint?.fence) };
+  }
+
+  // A long, unbroken line only needs a full read if it can be a delimiter.
+  let line: string;
+  if (lineStart >= start) {
+    line = left.slice(lineStart - start);
+  } else {
+    const first = doc.positionAt(lineStart);
+    const head = doc.getText(range.with(first, doc.positionAt(Math.min(cursor, lineStart + 6))));
+    if (!/^ {0,3}(?:`{3}|~{3})/.test(head)) return { checkpoint, fence: checkpoint.fence };
+    line = doc.getText(range.with(first, range.start));
+  }
+
+  return { checkpoint, fence: scanFence(line, checkpoint.fence) };
 }
 
 export class DocumentReader {
@@ -46,6 +82,7 @@ export class DocumentReader {
       this.reset();
       return;
     }
+
     // A distant edit can leave both sides of a bounded window unchanged.
     // Only typing at the preceding cursor can continue an existing suggestion.
     if (edit.rangeOffset !== state.cursor || edit.rangeLength !== 0) this.generation++;
@@ -55,6 +92,7 @@ export class DocumentReader {
     state.cursor = edit.rangeOffset + edit.text.length;
     state.units += edit.text.length - edit.rangeLength;
     state.version = doc.version;
+
     // Keep a conservative bound until near the limit. Splitting a surrogate
     // pair can add two bytes even before counting the inserted text.
     state.bytes += Buffer.byteLength(edit.text) + 2;
@@ -71,15 +109,16 @@ export class DocumentReader {
     if (units > maxFileBytes) return;
     const cursor = doc.offsetAt(range.start);
     const after = doc.offsetAt(range.end);
-    const prev = this.state;
+    const previous = this.state;
     if (
-      prev &&
-      (prev.doc !== doc ||
-        prev.version !== doc.version ||
-        prev.units !== units ||
-        prev.eol !== doc.eol)
-    )
+      previous &&
+      (previous.doc !== doc ||
+        previous.version !== doc.version ||
+        previous.units !== units ||
+        previous.eol !== doc.eol)
+    ) {
       this.reset();
+    }
 
     // Every UTF-16 code unit occupies at most three UTF-8 bytes.
     let bytes = Math.min(units * 3, this.state?.bytes ?? Infinity);
@@ -87,21 +126,26 @@ export class DocumentReader {
       bytes = Buffer.byteLength(doc.getText());
       if (bytes > maxFileBytes) return;
     }
+
     // For Go, retain a little local context even at the largest preset or
     // with an explicit prefix limit. The server still gets the exact limit.
     const lookback = prefix || 8192;
-    const limit = Math.max(0, cursor - lookback - (doc.languageId === "go" ? 1024 : 0));
+    const limit = Math.max(0, cursor - lookback - (doc.languageId === "go" ? goLookback : 0));
 
     // Keep the start fixed while typing through a suggestion.
     const anchor =
       revisitPrefixLength === undefined ? this.state?.start : cursor - revisitPrefixLength;
-    let start = anchor !== undefined && anchor <= limit && limit - anchor <= 4096 ? anchor : limit;
+    let start =
+      anchor !== undefined && anchor >= 0 && anchor <= limit && limit - anchor <= anchorSlack
+        ? anchor
+        : limit;
     if (doc.languageId === "go" && start === limit && start > 0) {
       // Avoid splitting a second tag at the local boundary. Bound the extra
       // read even for minified files with very long lines.
       const column = doc.positionAt(start).character;
-      if (column <= 1024) start -= column;
+      if (column <= goLookback) start -= column;
     }
+
     const end = Math.min(units, after + (suffix || 2048) + 1);
     let left: string, right: string;
     if (!start && end === units) {
@@ -112,24 +156,11 @@ export class DocumentReader {
       left = doc.getText(range.with(doc.positionAt(start), range.start));
       right = doc.getText(range.with(range.end, doc.positionAt(end)));
     }
-    // Resume at a complete line so edits on the cursor line don't require
-    // scanning the preceding part of a large Markdown file again.
-    let checkpoint = this.state?.checkpoint;
-    let markdownFence: Fence | null | undefined;
-    if (doc.languageId === "markdown" && start > 0) {
-      const offset = cursor - doc.positionAt(cursor).character;
-      if (checkpoint && checkpoint.offset > offset) checkpoint = undefined;
-      const from = checkpoint?.offset ?? 0;
-      if (!checkpoint || from !== offset) {
-        const preceding = doc.getText(range.with(doc.positionAt(from), doc.positionAt(offset)));
-        checkpoint = { offset, fence: scanFence(preceding, checkpoint?.fence) };
-      }
-      const line =
-        offset >= start
-          ? left.slice(offset - start)
-          : doc.getText(range.with(doc.positionAt(offset), range.start));
-      markdownFence = scanFence(line, checkpoint.fence);
-    }
+
+    const markdown =
+      doc.languageId === "markdown" && start > 0
+        ? markdownAtCursor(doc, range, cursor, start, left, this.state?.checkpoint)
+        : undefined;
 
     this.state = {
       doc,
@@ -139,12 +170,12 @@ export class DocumentReader {
       cursor,
       start,
       eol: doc.eol,
-      checkpoint,
+      checkpoint: markdown?.checkpoint,
     };
     return {
       left,
       right,
-      markdownFence,
+      markdownFence: markdown?.fence,
       cursor,
       start,
       whole: !start && end === units,

@@ -14,8 +14,9 @@ function object(value: unknown, allowed: string[]): asserts value is Record<stri
     typeof value !== "object" ||
     Array.isArray(value) ||
     Object.keys(value).some((key) => !allowed.includes(key))
-  )
+  ) {
     throw Error("Invalid project guidance");
+  }
 }
 
 // Construct a fresh allowlisted object. A project cannot set an endpoint,
@@ -31,8 +32,9 @@ export function parseProject(text: string, language: Language): Project {
     for (const key of ["convention", "example"] as const) {
       const value = section[key];
       if (value === undefined) continue;
-      if (typeof value !== "string" || !value.trim() || validateGuidance(value))
+      if (typeof value !== "string" || !value.trim() || validateGuidance(value)) {
         throw Error("Invalid project guidance");
+      }
       if (lang === language) result[key] = value.trim();
     }
   }
@@ -47,8 +49,9 @@ export async function readProject(root: string, language: Language): Promise<Pro
     if (err.code !== "ENOENT") throw err;
   });
   if (!before) return {};
-  if (!before.isFile() || before.nlink !== 1 || before.size > limit)
+  if (!before.isFile() || before.nlink !== 1 || before.size > limit) {
     throw Error("Unsafe project file");
+  }
   const file = await open(
     path,
     constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
@@ -61,8 +64,9 @@ export async function readProject(root: string, language: Language): Promise<Pro
       meta.ino !== before.ino ||
       meta.nlink !== 1 ||
       meta.size > limit
-    )
+    ) {
       throw Error("Unsafe project file");
+    }
     const bytes = Buffer.alloc(limit + 1);
     let count = 0;
     while (count <= limit) {

@@ -7,7 +7,7 @@ export function infillPrompt(language: string, { left, right }: Gap, snippets: S
   while (
     left.includes(marker) ||
     right.includes(marker) ||
-    snippets.some((s) => s.name.includes(marker) || s.text.includes(marker))
+    snippets.some((snippet) => snippet.name.includes(marker) || snippet.text.includes(marker))
   ) {
     marker = "<|insert_here_" + ++index + "|>";
   }
@@ -22,6 +22,10 @@ export function infillPrompt(language: string, { left, right }: Gap, snippets: S
       "Return only the replacement, exactly as it should appear in the document. Preserve literal indentation, line breaks, and spacing. The surrounding text is already present.",
       "Include backticks or code fences only when they belong in the document itself. If no text is needed, return an empty response.",
     ].join("\n"),
-    input: snippets.map((s) => s.name + "\n" + s.text + "\n\n").join("") + left + marker + right,
+    input:
+      snippets.map((snippet) => snippet.name + "\n" + snippet.text + "\n\n").join("") +
+      left +
+      marker +
+      right,
   };
 }

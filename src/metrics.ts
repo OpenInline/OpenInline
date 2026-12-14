@@ -159,7 +159,7 @@ export class Metrics extends SuggestionStats {
   };
 
   route(model: string, language: string) {
-    const found = this.routes.find((r) => r.model === model && r.language === language);
+    const found = this.routes.find((route) => route.model === model && route.language === language);
     if (found) return found;
     // Bound memory even when cycling through many different model IDs.
     if (this.routes[maxRoutes]) return this.routes[maxRoutes];
@@ -173,7 +173,7 @@ export class Metrics extends SuggestionStats {
 
   acceptOffer(length: number, routeId: number | undefined) {
     if (!Number.isSafeInteger(length) || length <= 0) return;
-    const route = this.routes.find((r) => r.id === routeId);
+    const route = this.routes.find((candidate) => candidate.id === routeId);
     if (routeId !== undefined && !route) return;
     this.accept(length);
     route?.accept(length);

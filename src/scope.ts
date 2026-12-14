@@ -40,6 +40,8 @@ export async function permitted(root: string, file: string, language = "go") {
 
 const excerptLimit = 3072;
 const maxGetters = 4;
+const maxSignatureBytes = 512;
+const methodScanUnits = 65_536;
 
 // Only supplement an existing type excerpt. Match ordinary gofmt-style getters
 // with a simple return type, without sending method bodies or opening more files.
@@ -47,10 +49,10 @@ function withGetters(declaration: string, source: string) {
   const type = /^type ([\p{L}_][\p{L}\p{N}_]*) struct\b/u.exec(declaration)?.[1];
   if (!type) return declaration;
 
-  const code = maskGoLiterals(source.slice(0, 65536));
+  const code = maskGoLiterals(source.slice(0, methodScanUnits));
   const receiver = /^func \((?:[\p{L}_][\p{L}\p{N}_]* )?\*?([\p{L}_][\p{L}\p{N}_]*)\) /gmu;
   const getter = /^\p{Lu}[\p{L}\p{N}_]*\(\) (?:\[\])?\*?[\p{L}_][\p{L}\p{N}_.]* \{/u;
-  let remaining = Math.min(512, excerptLimit - Buffer.byteLength(declaration));
+  let remaining = Math.min(maxSignatureBytes, excerptLimit - Buffer.byteLength(declaration));
   const lines = [declaration];
 
   for (const match of code.matchAll(receiver)) {
@@ -71,8 +73,10 @@ function withGetters(declaration: string, source: string) {
 export function relatedSource(path: string, source: string, line: number, includeMethods = false) {
   const lines = source.split(/\r?\n/);
   if (line < 0 || line >= lines.length) return;
+
   // Small Go files often contain both the type and its methods.
   if (Buffer.byteLength(source) <= 2048) return { name: basename(path), text: source };
+
   let start = line;
   while (start > 0 && line - start < 20 && !/^(?:type|func|var|const)\s/.test(lines[start]!)) {
     start--;
@@ -81,6 +85,7 @@ export function relatedSource(path: string, source: string, line: number, includ
   let end = line + 1;
   while (end < lines.length && end - start < 80 && !/^\S/.test(lines[end]!)) end++;
   if (lines[end]?.startsWith("}")) end++;
+
   const text = lines.slice(start, end).join("\n");
   if (Buffer.byteLength(text) > excerptLimit) return;
   return { name: basename(path), text: includeMethods ? withGetters(text, source) : text };

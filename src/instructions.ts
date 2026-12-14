@@ -28,11 +28,11 @@ function ask(
     const box = vs.window.createInputBox();
     box.title = "OpenInline: Complete with Instructions";
     box.placeholder = placeholder;
-    let use = !!applied;
+    let useProjectGuidance = !!applied;
 
     const update = () => {
       let message = "Describe this one suggestion.";
-      if (use) {
+      if (useProjectGuidance) {
         message = "Using " + applied + " from .openinline.json. Leave blank to use it alone.";
       } else if (ignored) {
         message = "Ignoring invalid or unreadable .openinline.json. Enter an instruction.";
@@ -42,8 +42,8 @@ function ask(
       box.buttons = applied
         ? [
             {
-              iconPath: new vs.ThemeIcon(use ? "circle-slash" : "link"),
-              tooltip: use ? "Skip project guidance once" : "Use project guidance",
+              iconPath: new vs.ThemeIcon(useProjectGuidance ? "circle-slash" : "link"),
+              tooltip: useProjectGuidance ? "Skip project guidance once" : "Use project guidance",
             },
           ]
         : [];
@@ -51,7 +51,7 @@ function ask(
     };
 
     box.onDidTriggerButton(() => {
-      use = !use;
+      useProjectGuidance = !useProjectGuidance;
       update();
     });
     box.onDidChangeValue((value) => {
@@ -60,11 +60,11 @@ function ask(
     box.onDidAccept(() => {
       if (validateGuidance(box.value)) return;
       const instruction = box.value.trim();
-      if (!instruction && !use) {
+      if (!instruction && !useProjectGuidance) {
         box.validationMessage = "Enter an instruction.";
         return;
       }
-      resolve({ ...(use ? saved : {}), instruction });
+      resolve({ ...(useProjectGuidance ? saved : {}), instruction });
       box.hide();
     });
     box.onDidHide(() => {

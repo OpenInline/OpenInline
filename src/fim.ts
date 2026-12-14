@@ -1,3 +1,4 @@
+import { goTokens, tailOverlap, trimClosingSyntax } from "./syntax";
 import { boundedOutput } from "./output";
 import { adjacentContext, guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
@@ -96,13 +97,11 @@ export function promptFor(
   return `${context}<|fim_prefix|>${prefix}<|fim_suffix|>${suffix}<|fim_middle|>`;
 }
 
-const tokens =
-  /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
 // Ignore braces inside Go comments, raw strings, interpreted strings and runes.
 function balance(source: string, open: string, close: string) {
   let depth = 0;
 
-  for (const [token] of source.matchAll(tokens)) {
+  for (const [token] of source.matchAll(goTokens)) {
     if (token === open) depth++;
     if (token === close) depth--;
   }
@@ -111,24 +110,9 @@ function balance(source: string, open: string, close: string) {
 
 export const braceDepth = (source: string) => balance(source, "{", "}");
 
-// A generated line comment must not swallow a closing delimiter supplied by
-// the editor. Ignore markers in literals and comments already at the cursor.
-export function protectClosingSyntax(text: string, tail: string, before: string) {
-  if (!text.includes("//") || !/^[ \t]*[)}\],;]/.test(tail)) return text;
-
-  const line = before + text;
-  for (const match of line.matchAll(tokens)) {
-    if (match.index < before.length || !match[0].startsWith("//")) continue;
-    if (match.index + match[0].length === line.length) {
-      return text.slice(0, match.index - before.length).trimEnd();
-    }
-  }
-  return text;
-}
-
 // Keep source offsets and line breaks while hiding comments and literals.
 export function maskGoLiterals(source: string) {
-  return source.replace(tokens, (token) => {
+  return source.replace(goTokens, (token) => {
     if (token.length === 1) return token;
     const fill = token.startsWith("/") ? " " : "x";
     return token.replace(/[^\r\n]/g, fill);
@@ -173,62 +157,10 @@ export function firstGoGuard(gap: Gap, text: string): string | undefined {
 export function endsWithGoBlock(left: string) {
   const source = left.trimEnd();
   if (!/(?:^|\n)[ \t]*}$/.test(source)) return false;
-  for (const token of source.matchAll(tokens)) {
+  for (const token of source.matchAll(goTokens)) {
     if (token.index === source.length - 1) return token[0] === "}";
   }
   return false;
-}
-
-const delimiters = new Map([
-  [")", "("],
-  ["]", "["],
-  ["}", "{"],
-]);
-
-const pythonTokens = /#[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
-
-// A model can echo all or just part of a run like "])". Only remove
-// trailing closers that have no matching opener in the insertion.
-export function tailOverlap(text: string, tail: string, left: string, python = false): number {
-  const suffix = tail.trim();
-  if (!suffix || !text) return 0;
-  if (!/^[)\]}]+;?$/.test(suffix)) return text.endsWith(tail) ? tail.length : 0;
-  const sharedSemicolon = suffix.endsWith(";") && text.endsWith(";");
-  const code = sharedSemicolon ? text.slice(0, -1) : text;
-  if (!delimiters.has(code.at(-1)!)) return 0;
-  // Include the cursor line for a literal that starts before the insertion.
-  // Open delimiters in the existing code don't belong to the generated text.
-  const before = left.slice(left.lastIndexOf("\n") + 1);
-  const stack: string[] = [];
-  let unmatchedStart = -1;
-  let unmatchedEnd = -1;
-  let balancedEnd = -1;
-
-  for (const match of (before + code).matchAll(python ? pythonTokens : tokens)) {
-    const token = match[0];
-    const offset = match.index - before.length;
-    if (offset < 0 || token.length !== 1) continue;
-    const open = delimiters.get(token);
-    if (!open) {
-      stack.push(token);
-    } else if (stack.length) {
-      if (stack.pop() !== open) return 0;
-      if (!stack.length) balancedEnd = offset + 1;
-    } else {
-      if (offset !== unmatchedEnd) unmatchedStart = offset;
-      unmatchedEnd = offset + 1;
-    }
-  }
-
-  // For outer(|); and a generated inner(x); keep the nested call intact.
-  // Only the semicolon is already supplied by the editor.
-  if (sharedSemicolon && balancedEnd === code.length) return 1;
-  if (unmatchedEnd !== code.length) return 0;
-  const maxOverlap = Math.min(text.length - unmatchedStart, suffix.length);
-  for (let length = maxOverlap; length > 0; length--) {
-    if (suffix.startsWith(text.slice(-length))) return length;
-  }
-  return 0;
 }
 
 export type StopReason =
@@ -240,7 +172,7 @@ function topLevelEnd(left: string, text: string) {
   if (!text.includes("\n}") && !(left.endsWith("\n") && text.startsWith("}"))) return;
   const source = left + text;
   let depth = 0;
-  for (const token of source.matchAll(tokens)) {
+  for (const token of source.matchAll(goTokens)) {
     if (token[0] === "{") depth++;
     if (token[0] !== "}") continue;
     depth--;
@@ -255,7 +187,7 @@ function topLevelEnd(left: string, text: string) {
 // inside a comment says nothing about whether the cursor is in a raw string.
 function inGoMultilineToken(left: string) {
   if (!left.includes("`") && !left.includes("/*")) return false;
-  for (const match of left.matchAll(tokens)) {
+  for (const match of left.matchAll(goTokens)) {
     const token = match[0];
     if (match.index + token.length !== left.length) continue;
     if (token.startsWith("`")) return token.length === 1 || !token.endsWith("`");
@@ -292,8 +224,9 @@ function previousBlockEnd(left: string, text: string) {
     if (
       /^[ \t]*$/.test(previous.slice(previous.lastIndexOf("\n", start - 1) + 1, start)) &&
       braceDepth(block) === 0
-    )
+    ) {
       return text.length - body.length + end;
+    }
   }
 }
 
@@ -306,7 +239,7 @@ function goSuffixMatch(candidate: string, right: string) {
   let length = next.length - block.length + header.length;
   if (braceDepth(header) > 0) {
     let depth = 0;
-    for (const token of block.matchAll(tokens)) {
+    for (const token of block.matchAll(goTokens)) {
       if (token[0] === "{") depth++;
       if (token[0] !== "}") continue;
       depth--;
@@ -360,7 +293,7 @@ export function processGo(
   mode: Multiline = "auto",
   context = codeContext(gap),
 ) {
-  const { right, tail, next, indent, adjacent, inMultiline } = context;
+  const { right, tail, indent, inMultiline } = context;
   let { text, reason } = boundedOutput(raw);
   text = text.replace(/\r\n?/g, "\n");
   const newline = text.indexOf("\n");
@@ -409,6 +342,16 @@ export function processGo(
   }
   if (text.startsWith(indent)) text = text.slice(indent.length);
 
+  return trimGoSuffix(gap, text, reason, context);
+}
+
+function trimGoSuffix(
+  gap: Gap,
+  text: string,
+  reason: StopReason | undefined,
+  context: ReturnType<typeof codeContext>,
+) {
+  const { right, tail, next, adjacent, inMultiline } = context;
   // Compare the first nonblank suggestion line as it would appear in the editor.
   if (next) {
     const code = next.trimStart();
@@ -419,8 +362,9 @@ export function processGo(
         body === text ? adjacent.before + restoreSpacing(gap, first, inMultiline) : first;
       if (line.trim() === code) {
         const match = goSuffixMatch(code + body.slice(first.length), right);
-        if (match)
+        if (match) {
           return { text: "", stop: match === "copy" || !!reason, reason: "suffix" as const };
+        }
       }
     }
     const repeated = "\n" + next;
@@ -441,12 +385,13 @@ export function processGo(
     }
   }
   text = text.trimEnd();
-  if (!inMultiline) text = protectClosingSyntax(text, tail, adjacent.before);
-  const overlap = tailOverlap(text, tail, gap.left);
-  if (overlap) {
-    text = text.slice(0, -overlap).trimEnd();
-    if (!inMultiline) text = protectClosingSyntax(text, tail, adjacent.before);
+  if (inMultiline) {
+    const overlap = tailOverlap(text, tail, gap.left);
+    if (overlap) text = text.slice(0, -overlap).trimEnd();
+  } else {
+    text = trimClosingSyntax(text, tail, gap.left);
   }
+
   return guardAdjacent(
     adjacent,
     { text: restoreSpacing(gap, text, inMultiline), stop: !!reason, reason },
@@ -475,8 +420,9 @@ export function restoreSpacing(
       !/["'\x60]|\/\/|\/\*/.test(line) &&
       /(?:[\w)\]](?:[ \t]+(?:[+*/%<>&|^-]|==|!=|<=|>=|&&|\|\||:?=)|,))$/.test(line) &&
       !/\b(?:return|case)\s+[+*^-]$/.test(line)
-    )
+    ) {
       text = " " + text;
+    }
   }
   return text.trim() ? text : "";
 }
@@ -488,6 +434,7 @@ export function validateTemplate(value: string) {
     value.split("{{suffix}}").length !== 2 ||
     value.split("{{context}}").length > 2 ||
     /\{\{|\}\}/.test(value.replace(/\{\{(prefix|suffix|context)\}\}/g, ""))
-  )
+  ) {
     throw Error("Invalid custom template");
+  }
 }

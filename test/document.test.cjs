@@ -217,3 +217,12 @@ test("a large-file revisit after typing restores the read boundary and rechecks 
     session.clear();
   }
 });
+
+test("an unbroken Markdown paragraph only needs a bounded read after typing", () => {
+  const file = fixture("a".repeat(140000), "markdown");
+  file.read(139000);
+  file.edit(139000, 0, "b");
+  const start = file.scanned();
+  assert.equal(file.read(139001).markdownFence, null);
+  assert.ok(file.scanned() - start < 10000);
+});

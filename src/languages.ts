@@ -111,8 +111,9 @@ export function matchesFile(file: string, language: string) {
   if (language === "go") return file.endsWith(".go");
   const suffix = extname(file).toLowerCase();
   if (language === "rust") return suffix === ".rs";
-  if (language === "markdown" || markdownFiles.has(suffix))
+  if (language === "markdown" || markdownFiles.has(suffix)) {
     return language === "markdown" && markdownFiles.has(suffix);
+  }
   const allowed = additional.get(language)?.extensions;
   if (allowed) return allowed.includes(suffix);
   // Generic support still requires a named file type. Never reinterpret Go files.

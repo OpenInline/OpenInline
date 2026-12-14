@@ -76,7 +76,7 @@ export async function runRequest(
       gap,
       rules,
       progress,
-      (event, n) => {
+      (event, characterCount) => {
         if (event === "first") {
           received = true;
           if (stats) {
@@ -86,7 +86,7 @@ export async function runRequest(
           }
         }
         if (stats) {
-          stats.generatedChars += n;
+          stats.generatedChars += characterCount;
           if (event !== "first" && event !== "chunk") stats.stopped(event);
         }
       },

@@ -355,7 +355,8 @@ export class ContextIndex {
 
     // A lookup on the member itself can change as its spelling changes.
     // Only the receiver and earlier anchors are independent of that spelling.
-    const memberEnd = selector && offsets.every((n) => n <= offsets[0]!) ? offset : -1;
+    const memberEnd =
+      selector && offsets.every((anchorOffset) => anchorOffset <= offsets[0]!) ? offset : -1;
     const links = this.resolve(doc, offsets, key, memberEnd, stats);
 
     // Prepare a visible fallback in parallel so a slow provider cannot consume
