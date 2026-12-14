@@ -1,4 +1,5 @@
 import * as vs from "vscode";
+import { selectorHint, type SelectorHint } from "./goContext";
 import { dirname } from "node:path";
 import { anchors, maxFileBytes, permitted, receiverAtEnd, relatedSource } from "./scope";
 import type { Snippet } from "./fim";
@@ -80,6 +81,7 @@ class GoContext {
     private readonly left: string,
     private readonly active: () => boolean,
     private readonly includeMethods: boolean,
+    private readonly hint?: SelectorHint,
   ) {}
 
   private async load(uri: vs.Uri, visible?: vs.TextDocument): Promise<Source | undefined> {
@@ -137,6 +139,7 @@ class GoContext {
         source.text,
         line,
         this.includeMethods,
+        this.hint,
       );
       source.excerpt = { line, snippet };
     }
@@ -337,7 +340,7 @@ export class ContextIndex {
     folder: vs.WorkspaceFolder,
     left: string,
     offset: number,
-    options: Pick<Settings, "exclude" | "lookupMs" | "goMethodSignatures">,
+    options: Pick<Settings, "exclude" | "lookupMs" | "goMethodSignatures" | "goRelatedTypes">,
     stats?: Counts,
   ): Promise<Snippet[]> {
     const deadline = performance.now() + options.lookupMs;
@@ -354,7 +357,8 @@ export class ContextIndex {
     let timedOut = false;
     const active = () => !done && !timedOut && current() && performance.now() < deadline;
     const includeMethods = options.goMethodSignatures && !!selector;
-    const request = new GoContext(doc, folder, options.exclude, left, active, includeMethods);
+    const hint = options.goRelatedTypes && selector ? selectorHint(left, selector) : undefined;
+    const request = new GoContext(doc, folder, options.exclude, left, active, includeMethods, hint);
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<void>((resolve) => {
       timer = setTimeout(

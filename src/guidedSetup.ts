@@ -1,0 +1,343 @@
+import * as vs from "vscode";
+import { isDeepStrictEqual } from "node:util";
+import { languageIds, languageSupportIssue, modelRoute, modelLanguages } from "./languages";
+import { supportsDefinitions } from "./request";
+import { read, settings, type Settings, updateUserSetting } from "./settings";
+import { setupOptions, steps, type Options, type Switch } from "./setupOptions";
+import { isLoopback, validModelId } from "./transport";
+
+const welcomeKey = "guidedSetup.invitation";
+let running = false;
+let saving = false;
+
+export function savingSetup() {
+  return saving;
+}
+
+export async function offerSetup(state: vs.Memento) {
+  try {
+    if (state.get(welcomeKey)) return;
+    // A dismissed notification must not come back on each launch or update.
+    await state.update(welcomeKey, "offered");
+    if (running) return;
+    const action = await vs.window.showInformationMessage(
+      "OpenInline has optional settings for performance, languages and privacy. Review them in Guided Setup.",
+      "Guided Setup",
+      "Not Now",
+      "Don't Show Again",
+    );
+    if (action === "Guided Setup") await vs.commands.executeCommand("openInline.guidedSetup");
+    if (action === "Don't Show Again") await state.update(welcomeKey, "dismissed");
+  } catch {
+    // Profile storage is optional. The command remains available.
+  }
+}
+
+type Action = "next" | "back" | "skip" | "models";
+interface Row extends vs.QuickPickItem {
+  action: Action | Switch;
+}
+interface ReviewRow extends vs.QuickPickItem {
+  action: "apply" | "finish" | "back" | number;
+}
+
+function switches(options: Options) {
+  return Object.keys(options) as Switch[];
+}
+
+function pageRows(step: number, draft: Settings, options: Options) {
+  const rows: Row[] = [];
+  for (const key of switches(options)) {
+    const option = options[key];
+    if (option.step !== step) continue;
+    if (step === 1 && (!draft.code || !supportsDefinitions(draft))) continue;
+    if (key === "warmUpModel" && draft.apiMode !== "fim") continue;
+    if (key === "additionalLanguages" && !draft.code) continue;
+    if (option.requires && !draft[option.requires]) continue;
+    const on = draft[key];
+    rows.push({
+      action: key,
+      label: (on ? "$(check) " : "$(circle-large-outline) ") + option.label,
+      description: (on ? "On" : "Off") + (option.recommended ? " · Recommended" : ""),
+      detail: option.detail,
+    });
+  }
+  if (step === 2) {
+    rows.push({
+      action: "models",
+      label: "$(server) Choose models by language…",
+      description: draft.model || "No default model",
+      detail: "Enter IDs offline. Choosing a model never enables a language.",
+    });
+  }
+  rows.push(
+    { label: step === steps.length - 1 ? "Review changes" : "Next", action: "next" },
+    { label: "Skip this step", description: "Keep saved settings for this step", action: "skip" },
+  );
+  if (step) rows.push({ label: "Back", action: "back" });
+  return rows;
+}
+
+function modelLabel(cfg: Settings, language: string) {
+  const { setting, model } = modelRoute(cfg, language);
+  if (setting === "model") return "Default · " + (model || "Not set");
+  if (setting === "markdownModel") return "Legacy · " + model;
+  return model;
+}
+
+async function chooseModel(draft: Settings) {
+  const supported = languageIds({
+    ...draft,
+    code: true,
+    markdown: true,
+    additionalLanguages: true,
+  });
+  const languages = new Set([...supported, ...modelLanguages(draft)]);
+  languages.delete("__proto__");
+  const choice = await vs.window.showQuickPick(
+    [
+      { label: "Default model", description: draft.model || "Not set", language: undefined },
+      ...Array.from(languages, (language) => ({
+        label: "Model for " + language,
+        description: modelLabel(draft, language),
+        detail: languageSupportIssue(language, draft)?.hint,
+        language,
+      })),
+    ],
+    {
+      title: "Guided Setup · Models",
+      placeHolder: "Choose a setting to edit without contacting your server",
+    },
+  );
+  if (!choice) return false;
+
+  const { language } = choice;
+  const override = language && Object.hasOwn(draft.languageModels, language);
+  const id = await vs.window.showInputBox({
+    title: "Guided Setup · " + choice.label,
+    value: language ? (override ? draft.languageModels[language] : "") : draft.model,
+    prompt: language
+      ? "Enter a model ID or leave blank to inherit the saved fallback."
+      : "Enter the default model ID. Use Quick Settings to browse server models.",
+    validateInput: (text) =>
+      validModelId(text, !!language) ? undefined : "Enter a single-line model ID.",
+  });
+  if (id === undefined || !validModelId(id, !!language)) return false;
+  if (!language) draft.model = id.trim();
+  else if (id.trim()) draft.languageModels[language] = id.trim();
+  else delete draft.languageModels[language];
+  return true;
+}
+
+function reviewRows(original: Settings, draft: Settings, options: Options) {
+  const rows: ReviewRow[] = [];
+  for (const key of switches(options)) {
+    if (draft[key] === original[key]) continue;
+    const option = options[key];
+    rows.push({
+      action: option.step,
+      label: option.label,
+      description: draft[key] ? "Off → On" : "On → Off",
+      detail: option.detail,
+    });
+  }
+  if (draft.model !== original.model) {
+    rows.push({
+      action: 2,
+      label: "Default model",
+      detail: (original.model || "Not set") + " → " + draft.model,
+    });
+  }
+  for (const language of new Set([...modelLanguages(original), ...modelLanguages(draft)])) {
+    if (draft.languageModels[language] === original.languageModels[language]) continue;
+    rows.push({
+      action: 2,
+      label: "Model for " + language,
+      detail: modelLabel(original, language) + " → " + modelLabel(draft, language),
+    });
+  }
+  if (rows.length) {
+    rows.push({
+      label: "Apply changes",
+      action: "apply",
+      description: "Save to User Settings",
+      detail:
+        draft.apiMode === "fim" && draft.warmUpModel
+          ? "Applying may warm the active model immediately."
+          : undefined,
+    });
+  } else {
+    rows.push({ label: "Finish", action: "finish", description: "No changes" });
+  }
+  rows.push({ label: "Back", action: "back" });
+  return rows;
+}
+
+// Editing one route must preserve the exact stored IDs of other languages.
+// settings() normalizes surrounding whitespace for use in requests.
+function updatedModels(original: Settings, draft: Settings) {
+  const stored = read<Record<string, string>>("languageModels");
+  const result = { ...draft.languageModels };
+  for (const [language, id] of Object.entries(result)) {
+    if (original.languageModels[language] === id) result[language] = stored[language]!;
+  }
+  return result;
+}
+
+async function save(original: Settings, draft: Settings, options: Options) {
+  const expected = { ...original };
+  const changed = switches(options).filter((key) => original[key] !== draft[key]);
+  // Turn off warm-up before a route change. Enable it only once the final
+  // language and model settings are in place.
+  const keys: (Switch | "model" | "languageModels")[] = changed.filter((key) => !draft[key]);
+  if (original.model !== draft.model) keys.push("model");
+  if (!isDeepStrictEqual(original.languageModels, draft.languageModels)) {
+    keys.push("languageModels");
+  }
+  keys.push(...changed.filter((key) => draft[key] && key !== "warmUpModel"));
+  if (draft.warmUpModel && !original.warmUpModel) keys.push("warmUpModel");
+
+  saving = true;
+  try {
+    for (const key of keys) {
+      if (!isDeepStrictEqual(settings(), expected)) {
+        void vs.window.showWarningMessage(
+          "OpenInline settings changed during setup. Saving stopped. Review User Settings before trying again.",
+        );
+        return;
+      }
+      const value = key === "languageModels" ? updatedModels(original, draft) : draft[key];
+      await updateUserSetting(key, value);
+      Object.assign(expected, { [key]: draft[key] });
+    }
+    if (!isDeepStrictEqual(settings(), draft)) throw new Error("Settings changed");
+    vs.window.setStatusBarMessage("OpenInline · Setup saved", 3000);
+    return true;
+  } catch {
+    void vs.window.showErrorMessage(
+      "OpenInline couldn’t save all changes. Check User Settings before running Guided Setup again.",
+    );
+  } finally {
+    saving = false;
+  }
+}
+
+function stepHint(step: number, draft: Settings) {
+  if (step === 0 && !draft.completionCache) return "Turn on Completion Cache to see reuse options.";
+  if (step === 1) {
+    if (!draft.code) return "Go context is inactive. Turn on Code in Quick Settings first.";
+    if (!supportsDefinitions(draft))
+      return "Your custom template needs {{context}} for Go definitions.";
+    if (!draft.definitions) return "Turn on Definitions to see Go Related Types.";
+  }
+  if (step === 2 && !draft.code)
+    return "Enable Code in Quick Settings to add programming languages.";
+  return "Select a setting to toggle it. Esc discards all changes.";
+}
+
+// Keep focus on a switch across edits. Model entry opens its own input, so
+// close the picker before handing control to the next part of the wizard.
+function editStep(
+  step: number,
+  draft: Settings,
+  options: Options,
+  destination: string,
+  original: Settings,
+) {
+  return new Promise<Action | undefined>((resolve) => {
+    const pick = vs.window.createQuickPick<Row>();
+    pick.title = "OpenInline · " + steps[step] + " · " + destination;
+    pick.step = step + 1;
+    pick.totalSteps = steps.length;
+    const refresh = (focus?: Switch) => {
+      pick.placeholder = stepHint(step, draft);
+      pick.value = "";
+      pick.items = pageRows(step, draft, options);
+      const active = pick.items.find((row) => row.action === focus);
+      if (active) pick.activeItems = [active];
+    };
+
+    pick.onDidHide(() => {
+      resolve(undefined);
+      pick.dispose();
+    });
+    pick.onDidAccept(() => {
+      const action = (pick.selectedItems[0] ?? pick.activeItems[0])?.action;
+      if (!action) return;
+      if (action === "next" || action === "back" || action === "skip" || action === "models") {
+        resolve(action);
+        pick.hide();
+        return;
+      }
+      draft[action] = !draft[action];
+      // Hiding a group discards pending changes to its dependent switches.
+      if (!draft[action]) {
+        for (const key of switches(options)) {
+          if (options[key].requires === action) draft[key] = original[key];
+        }
+      }
+      refresh(action);
+    });
+    refresh();
+    pick.show();
+  });
+}
+
+async function rememberSetup(state: vs.Memento) {
+  try {
+    if (!state.get(welcomeKey)) await state.update(welcomeKey, "offered");
+  } catch {
+    // A profile write failure must not block manual setup.
+  }
+}
+
+export async function guidedSetup(state: vs.Memento, onSaved: () => void) {
+  if (running) return;
+  running = true;
+  try {
+    const original = settings();
+    const draft = { ...original, languageModels: { ...original.languageModels } };
+    const url = new URL(original.base);
+    const remote = !isLoopback(url.hostname);
+    const options: Options = setupOptions(original, remote);
+    const destination = (remote ? "Remote HTTPS" : "Loopback") + " · " + url.host;
+    // Opening setup manually also counts if the invitation was deferred.
+    void rememberSetup(state);
+
+    let step = 0;
+    while (true) {
+      if (step === steps.length) {
+        const choice = await vs.window.showQuickPick(reviewRows(original, draft, options), {
+          title: "OpenInline · Review changes · " + destination,
+          placeHolder: "Select a change to revisit it, or press Esc to discard",
+        });
+        if (!choice || choice.action === "finish") return;
+        if (choice.action === "apply") {
+          if (await save(original, draft, options)) onSaved();
+          return;
+        }
+        step = typeof choice.action === "number" ? choice.action : step - 1;
+        continue;
+      }
+
+      const action = await editStep(step, draft, options, destination, original);
+      if (!action) return;
+      if (action === "models") {
+        if (!(await chooseModel(draft))) return;
+        continue;
+      }
+      if (action === "skip") {
+        for (const key of switches(options)) {
+          if (options[key].step === step) draft[key] = original[key];
+        }
+        if (step === 2) {
+          draft.model = original.model;
+          draft.languageModels = { ...original.languageModels };
+        }
+      }
+      step += action === "back" ? -1 : 1;
+    }
+  } finally {
+    running = false;
+  }
+}

@@ -26,6 +26,7 @@ const additional = new Map<string, { rules: Rules; extensions: string[] }>([
   ["javascriptreact", { rules: "javascript", extensions: [".jsx"] }],
   ["python", { rules: "python", extensions: [".py", ".pyi", ".pyw"] }],
   ["java", { rules: "java", extensions: [".java"] }],
+  ["rust", { rules: "rust", extensions: [".rs"] }],
 ]);
 
 function builtInRules(language: string) {
@@ -59,8 +60,6 @@ export function rulesFor(language: string, options?: LanguageOptions): Rules | u
 export function supportedRules(language: string, options?: LanguageOptions): Rules | undefined {
   if (language === "go" || language === "markdown") return language;
   if (!options?.additionalLanguages) return;
-  // Rust has dedicated rules, but remains explicitly opt-in for existing users.
-  if (language === "rust" && options.genericLanguages.includes(language)) return "rust";
   return (
     additional.get(language)?.rules ??
     (options.genericLanguages.includes(language) ? "generic" : undefined)
@@ -70,7 +69,6 @@ export function supportedRules(language: string, options?: LanguageOptions): Rul
 // A model selection never grants permission to send the file to the server.
 export function canSelectModel(language: string, cfg: LanguageOptions & Models) {
   return (
-    language === "rust" ||
     !!builtInRules(language) ||
     Object.hasOwn(cfg.languageModels, language) ||
     (language !== "__proto__" && cfg.genericLanguages.includes(language))
@@ -110,7 +108,6 @@ export function languageSupportIssue(language: string, cfg: LanguageOptions) {
 export function matchesFile(file: string, language: string) {
   if (language === "go") return file.endsWith(".go");
   const suffix = extname(file).toLowerCase();
-  if (language === "rust") return suffix === ".rs";
   if (language === "markdown" || markdownFiles.has(suffix)) {
     return language === "markdown" && markdownFiles.has(suffix);
   }

@@ -22,6 +22,7 @@ type Action =
   | "timeoutMs"
   | "diagnostics"
   | "stats"
+  | "guidedSetup"
   | "settings";
 
 interface Row extends vs.QuickPickItem {
@@ -108,6 +109,7 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     { label: "$(watch) Request timeout", description: cfg.timeoutMs + " ms", action: "timeoutMs" },
     { label: "$(pulse) Run diagnostics", action: "diagnostics" },
     { label: "$(graph) Performance dashboard", action: "stats" },
+    { label: "$(checklist) Guided Setup…", action: "guidedSetup" },
     { label: "$(gear) Open settings", action: "settings" },
   ];
 }

@@ -2,6 +2,10 @@ import type { UsageObserver } from "./pricing";
 
 export class EndpointError extends Error {}
 
+export function isLoopback(hostname: string) {
+  return ["127.0.0.1", "[::1]", "localhost"].includes(hostname);
+}
+
 export function endpoint(input: string, allowRemote = false): string {
   let url: URL;
   try {
@@ -17,7 +21,7 @@ export function endpoint(input: string, allowRemote = false): string {
   if (!["http:", "https:"].includes(url.protocol)) {
     throw new EndpointError("use an HTTP or HTTPS API base URL.");
   }
-  if (!["127.0.0.1", "[::1]", "localhost"].includes(url.hostname)) {
+  if (!isLoopback(url.hostname)) {
     if (url.protocol !== "https:") throw new EndpointError("remote endpoints require HTTPS.");
     if (allowRemote !== true) {
       throw new EndpointError(

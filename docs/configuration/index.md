@@ -2,9 +2,26 @@
 
 Run **OpenInline: Open Settings** or paste the keys you need into **Preferences: Open User Settings (JSON)**. OpenInline ignores workspace overrides for `openInline.*`.
 
+## Guided setup
+
+Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided Setup…** in Quick Settings. The walkthrough starts with your saved preferences and shows the destination host. **Recommended** is a suggestion. You decide which switches to turn on.
+
+1. **Performance and responsiveness** — Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
+2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
+3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
+4. **Insights and appearance** — Choose whether to keep [session metrics](../performance/index.md) in memory or display the active model ID in the status bar.
+
+Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the entire draft. On **Review changes**, select a change to edit it or choose **Apply changes** to save to User Settings.
+
+![Guided Setup in VS Code steps through four screens, enables Additional Languages including Rust, then reviews and applies seven changes.](../assets/guided-setup.gif){ loading=lazy width=1152 height=720 }
+
+The walkthrough works offline and cannot enable remote access. It does not check model IDs against your server. To browse available models, use [Quick Settings](#quick-settings). Applying settings with **Warm Up Model** enabled can immediately send a one-token request, even in manual mode.
+
+OpenInline offers setup once per profile after installation or upgrade. Closing the invitation leaves your settings unchanged. If a [Markdown setting needs migration](#migrating-a-markdown-selection), that reminder takes priority. Guided Setup stays available from the Command Palette.
+
 ## Quick settings
 
-Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Changes take effect immediately. The menu stays open while you toggle switches. Press ++esc++ to close the menu.
+Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Quick Settings switches take effect immediately. The menu stays open while you toggle switches. Press ++esc++ to close the menu.
 
 - **Autocomplete** pauses or resumes all suggestions without changing your language choices.
 - **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
@@ -94,7 +111,7 @@ Each successful switch shows a **three-second confirmation** in the status bar, 
 - **Default changes** affect all languages that use the default. To switch the default back, use the command with no editor open or in a language that followed the default change.
 - **Availability** is checked before switching. If the server no longer lists the previous ID, your settings stay unchanged.
 
-History follows the endpoint and API mode in your VS Code profile. OpenInline records changes made through its pickers and switch command. Editing JSON directly does not add history. You can [assign a keyboard shortcut](#keyboard-shortcuts) for repeated comparisons.
+History follows the endpoint and API mode in your VS Code profile. OpenInline records changes made through its pickers and switch command. Entering IDs in Guided Setup or editing JSON directly does not add history. You can [assign a keyboard shortcut](#keyboard-shortcuts) for repeated comparisons.
 
 ### Quick Settings demos
 
@@ -221,21 +238,25 @@ For code, choose `singleLine` to stop at the first line break. Choose `multiline
 | JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
 | Python | `.py`, `.pyi`, `.pyw` | Current file |
 | Java | `.java` | Current file |
-| Rust (explicit opt-in) | `.rs` outside `target` directories | Current file |
+| Rust | `.rs` outside `target` directories | Current file |
 | Extra language IDs | Named file types with generic rules | Current file |
 
-Set `openInline.additionalLanguages` to `true` to enable the [additional programming languages](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md). To add others, list their VS Code language IDs in `openInline.genericLanguages`. This example also enables Rust and Ruby.
+With **Code** on, enable **Additional Languages** in [Guided Setup](#guided-setup) or User Settings for [JavaScript, TypeScript, JSX, TSX, Python and Java](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md) plus [Rust](../performance/reuse.md#rust). These languages use only current-file context.
+
+**Upgrading to 0.9.0?** If you already enabled Additional Languages, Rust suggestions are now active in eligible `.rs` files. To keep other languages enabled while skipping Rust, add `**/*.rs` to `openInline.exclude`. Removing `rust` from Generic Languages no longer turns off Rust suggestions.
+
+Use `openInline.genericLanguages` for extra VS Code language IDs. This example adds Ruby to the group.
 
 ```json
 {
   "openInline.additionalLanguages": true,
-  "openInline.genericLanguages": ["rust", "ruby"]
+  "openInline.genericLanguages": ["ruby"]
 }
 ```
 
-Keep `rust` in the list to enable Rust. OpenInline uses Rust-specific rules to keep indentation, stop after a completed `match` or `loop`, and avoid repeating `)?` after the cursor. Ruby uses generic rules in this example.
+Ruby uses generic rules. Rust keeps its own rules for indentation, stopping after a completed `match` or `loop`, and avoiding a duplicate `)?` after the cursor.
 
-**Run Diagnostics** flags redundant entries such as `python` in `openInline.genericLanguages`. Removing those entries preserves language support. The check leaves your settings untouched.
+**Run Diagnostics** flags redundant entries such as `rust` or `python` in `openInline.genericLanguages`. Removing those entries preserves language support. The check leaves your settings untouched.
 
 A file’s language mode must match its type. JSX and TSX use `javascriptreact` and `typescriptreact`. Generic mode rejects extensionless files and the extensions `.go`, `.env`, `.pem`, `.key`, `.p12` and `.pfx`. Review [file exclusions](../PRIVACY.md#which-files-can-contribute-code) before broadening coverage.
 
@@ -287,6 +308,14 @@ If the model suggests fields but misses methods such as `user.DisplayName()`, tr
 
 The option defaults to off. It scans the first 65,536 UTF-16 units of the same related file for single-line, gofmt-style declarations. Methods in other files, generic receivers and methods returning multiple values fall outside this check. The signatures use at most 512 bytes within the existing 3072-byte excerpt limit.
 
+For methods that take arguments or return multiple values, try `"openInline.goRelatedTypes": true`. This experimental option uses the same files and scan limits. It can also include one related struct or interface from the same file.
+
+- At `order.` or `order.F`, OpenInline ranks methods using the typed prefix and names in nearby code. A recent call can move a method up the list without excluding other names.
+- At `order.Fi`, only methods starting with `Fi` qualify for added signatures. Both `Find` and `Filter` can appear. If the text you typed matches a complete method name, it gets the first slot ahead of longer matches. For example, `number.Set` favors `Set` over `SetInt`. Matching is case-sensitive.
+- If no method matches, OpenInline keeps the original type excerpt. The rule applies to added signatures only. [See how this affected Go suggestions](../performance/insights.md#go-related-types).
+
+**Go Related Types** requires **Definitions**. If you enable both Go options, the ranked list replaces the getter list. The four signatures and any related declaration share the same 3,072-byte excerpt budget. A related declaration can use at most 1,024 bytes. The scan can miss multiline signatures, generic receivers and nested declarations. [See what leaves the editor](../PRIVACY.md#which-files-can-contribute-code).
+
 To keep requests to the current file and skip generated and private directories entirely, use workspace-relative globs.
 
 ```json
@@ -302,6 +331,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 
 | Command | ID | Use it to |
 | --- | --- | --- |
+| Guided Setup… | `openInline.guidedSetup` | [Review optional settings](#guided-setup) before saving |
 | Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
 | Tune Language Settings… | `openInline.tuneLanguage` | [Adjust generation for the active language](#tune-generation-by-language) |
 | Open Settings | `openInline.settings` | Inspect user preferences |
@@ -310,6 +340,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Switch to Previous Model | `openInline.switchToPreviousModel` | [Switch between your last two models](#compare-two-models) |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Migrate Deprecated Settings | `openInline.migrateDeprecatedSettings` | [Move a legacy Markdown selection](#migrating-a-markdown-selection) into the language map |
+| Show Last Completion Details | `openInline.lastCompletion` | Explain the [latest completion attempt](../troubleshooting/index.md#inspect-the-last-completion) without contacting the server |
 | Run Diagnostics | `openInline.diagnostics` | Explain settings, active-file eligibility and model discovery in the Output panel |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |

@@ -69,9 +69,11 @@ function host(storage = new Map()) {
     "./settings": settings,
     "./quickSettings": load("quickSettings", { vscode: vs }),
   };
+  const setup = load("guidedSetup", shared);
   const { registerCommands } = load("commands", {
     ...shared,
     "./migrations": migrations,
+    "./guidedSetup": setup,
     "./modelCommands": load("modelCommands", { ...shared, "./discovery": discovery }),
   });
   const invoke = (id) => commands["openInline." + id]();
@@ -83,10 +85,12 @@ function host(storage = new Map()) {
     settings,
     discovery,
     migrations,
+    setup,
     registerCommands,
     register(overrides = {}) {
       registerCommands(ctx, {
         runtime,
+        setupSaved() {},
         stats: () => calls.push("dashboard"),
         cancelPending() {},
         completeOnce() {},

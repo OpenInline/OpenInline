@@ -251,6 +251,12 @@ async function run() {
     // Drive keys and input boxes only in this temporary workbench.
     const handled = new Set();
     for (let i = 0; i < 500 && !has("passed") && host.exitCode === null; i++) {
+      for (const scenario of ["cancel", "apply"]) {
+        const marker = "setup-" + scenario;
+        if (!has(marker) || handled.has(marker)) continue;
+        await require("./setup-control.cjs")({ scenario, waitForEditor, send, sessionId, press });
+        handled.add(marker);
+      }
       for (const choice of ["full", "first", "automatic"]) {
         const name = "bounds-" + choice;
         if (!has(name) || handled.has(name)) continue;

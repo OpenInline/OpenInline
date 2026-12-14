@@ -27,6 +27,7 @@ export async function generate(
   const marker = typeof prompt === "string" ? undefined : prompt.marker;
   const append = completionStream(gap, options.multiline, rules, marker);
   let received = false;
+  let hasContent = false;
   let text = "";
   let reason: StopReason | undefined;
 
@@ -34,6 +35,7 @@ export async function generate(
     if (!part) continue;
     observe?.(received ? "chunk" : "first", part.length);
     received = true;
+    hasContent ||= /\S/.test(part);
 
     const result = append(part);
     text = result.text;
@@ -44,6 +46,8 @@ export async function generate(
       return text;
     }
   }
+  // Closing syntax can be trimmed without triggering an early stop.
+  if (hasContent && !text.trim()) reason ??= "filter";
   observe?.(reason ?? "server", 0);
   return text;
 }
@@ -58,6 +62,7 @@ export async function runRequest(
   progress: (text: string) => void,
   stats?: Metrics,
   route?: RouteMetrics,
+  onStop?: (reason: StopReason) => void,
 ) {
   const ready = performance.now();
   const timeout = new AbortController();
@@ -85,9 +90,10 @@ export async function runRequest(
             route?.first(elapsed);
           }
         }
-        if (stats) {
-          stats.generatedChars += characterCount;
-          if (event !== "first" && event !== "chunk") stats.stopped(event);
+        if (stats) stats.generatedChars += characterCount;
+        if (event !== "first" && event !== "chunk") {
+          stats?.stopped(event);
+          onStop?.(event);
         }
       },
       stats?.price.start(options.model, typeof prompt !== "string", options, route?.price),

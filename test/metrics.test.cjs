@@ -155,3 +155,56 @@ test("sorting the dashboard reads each median once and new samples refresh only 
   const updated = dashboardHtml(metrics, "Lowest median latency");
   assert.ok(updated.indexOf(">model-0<") < updated.indexOf(">model-11<"));
 });
+
+test("reuse estimates need a fresh baseline on the same route and include slower hits", () => {
+  const stats = new Metrics();
+  const go = stats.route("private", "go");
+  const md = stats.route("private", "markdown");
+  for (const value of [90, 120, 150]) stats.recordOffer(go, value, "fresh", 10);
+  stats.recordOffer(md, 10, "cache", 10);
+  assert.equal(stats.estimatedOffers, 0);
+  stats.recordOffer(go, 3, "cache", 5);
+  stats.recordOffer(go, 140, "stream", 6);
+  assert.equal(stats.estimatedSavedMs, 97);
+  assert.equal(go.estimatedOffers, 2);
+  assert.equal(stats.reusedOffers, 3);
+  assert.equal(md.estimatedOffers, 0);
+  stats.recordPrefix(3, go.id);
+  assert.equal(stats.acceptedChars, 0);
+  stats.acceptOffer(9, go.id, true);
+  assert.equal(go.firstGuards, 1);
+  assert.equal(stats.acceptedChars, 9);
+  assert.equal(stats.anonymized().groups[0].prefixChars, 3);
+  assert.match(dashboardHtml(stats), /97.0 ms/);
+  const reset = new Metrics();
+  reset.recordPrefix(8, go.id);
+  assert.equal(reset.prefixEdits, 0);
+});
+
+test("busy dashboards preserve per-route totals, privacy and overflow grouping through every sort", () => {
+  const { sortModes } = require("../out/dashboard");
+  const stats = new Metrics();
+  for (let i = 0; i < 128; i++) {
+    const route = stats.route("private-" + Math.floor(i / 4), "lang-" + (i % 4));
+    for (const ms of [90, 100, 110]) stats.recordOffer(route, ms, "fresh", 10);
+    stats.recordOffer(route, 2, "cache", 8);
+    stats.recordPrefix(2, route.id);
+    stats.acceptOffer(8, route.id);
+  }
+  const snapshot = stats.anonymized();
+  assert.equal(snapshot.groups.length, 33);
+  assert.equal(snapshot.groups.at(-1).offers, 96 * 4);
+  assert.equal(snapshot.groups.at(-1).estimatedOffers, 0);
+  assert.equal(snapshot.totals.estimatedOffers, 32);
+  assert.equal(snapshot.totals.estimatedSavedMs, 32 * 98);
+  assert.equal(snapshot.totals.accepted, 128);
+  assert.equal(snapshot.totals.prefixEdits, 128);
+  assert.doesNotMatch(JSON.stringify(snapshot), /private-|lang-/);
+  for (const mode of sortModes) {
+    const html = dashboardHtml(stats, mode);
+    assert.equal(html.match(/<section>/g).length, 33);
+    assert.equal(html.match(/Other models and languages/g).length, 1);
+    assert.doesNotMatch(html, /private-8<|NaN|Infinity|undefined/);
+    assert.deepEqual(stats.anonymized().groups, snapshot.groups);
+  }
+});

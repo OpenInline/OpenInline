@@ -92,6 +92,7 @@ async function guardPicker(test) {
     await focus(editor, pos);
     const before = requests.length;
     const chars = metrics().acceptedChars;
+    const guards = metrics().firstGuards;
     mock.reply = automatic ? both.slice(1) : both;
     await offer(
       () => (automatic ? cmd("type", { text: "i" }) : cmd("openInline.trigger")),
@@ -119,6 +120,8 @@ async function guardPicker(test) {
       choice + " accepted length",
     );
     assertSingleRequest();
+    if (guards !== undefined)
+      assert.equal(metrics().firstGuards, guards + Number(choice !== "full"));
     if (automatic) await change("autoTrigger", false);
     await cmd("undo");
     await until(() => doc.getText() === left + (automatic ? "i" : "") + right, "undo bounds edit");

@@ -2,6 +2,14 @@ import { realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, relative, sep } from "node:path";
 import { matchesFile } from "./languages";
 import { maskGoLiterals } from "./fim";
+import {
+  excerptLimit,
+  maxMethods,
+  maxSignatureBytes,
+  methodScanUnits,
+  withRelatedTypes,
+  type SelectorHint,
+} from "./goContext";
 
 export const maxFileBytes = 512 * 1024;
 const dependencyDirectories = new Set(["node_modules", "venv", "__pycache__"]);
@@ -38,11 +46,6 @@ export async function permitted(root: string, file: string, language = "go") {
   }
 }
 
-const excerptLimit = 3072;
-const maxGetters = 4;
-const maxSignatureBytes = 512;
-const methodScanUnits = 65_536;
-
 // Only supplement an existing type excerpt. Match ordinary gofmt-style getters
 // with a simple return type, without sending method bodies or opening more files.
 function withGetters(declaration: string, source: string) {
@@ -65,12 +68,18 @@ function withGetters(declaration: string, source: string) {
     if (bytes > remaining) continue;
     lines.push(signature);
     remaining -= bytes;
-    if (lines.length === 1 + maxGetters) break;
+    if (lines.length === 1 + maxMethods) break;
   }
   return lines.join("\n");
 }
 
-export function relatedSource(path: string, source: string, line: number, includeMethods = false) {
+export function relatedSource(
+  path: string,
+  source: string,
+  line: number,
+  includeMethods = false,
+  hint?: SelectorHint,
+) {
   const lines = source.split(/\r?\n/);
   if (line < 0 || line >= lines.length) return;
 
@@ -88,6 +97,7 @@ export function relatedSource(path: string, source: string, line: number, includ
 
   const text = lines.slice(start, end).join("\n");
   if (Buffer.byteLength(text) > excerptLimit) return;
+  if (hint) return { name: basename(path), text: withRelatedTypes(text, source, hint) };
   return { name: basename(path), text: includeMethods ? withGetters(text, source) : text };
 }
 

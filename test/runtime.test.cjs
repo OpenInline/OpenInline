@@ -266,7 +266,7 @@ test("inactive mappings stay reachable without warm-up or an active model indica
     model: "",
     warmUpModel: true,
     showModelInStatusBar: true,
-    languageModels: { python: "snake", rust: "crab" },
+    languageModels: { python: "snake", rust: "crab", ruby: "gem" },
   });
   focus("java");
   assert.ok(!bar.visible);
@@ -274,8 +274,10 @@ test("inactive mappings stay reachable without warm-up or an active model indica
   assert.ok(bar.visible);
   assert.equal(rt.state, "Additional languages off");
   assert.doesNotMatch(bar.tooltip, /snake/);
-  global.additionalLanguages = true;
   focus("rust");
+  assert.equal(rt.state, "Additional languages off");
+  global.additionalLanguages = true;
+  focus("ruby");
   rt.reload();
   assert.equal(rt.state, "Language not enabled");
   assert.ok(bar.visible);
@@ -287,6 +289,11 @@ test("inactive mappings stay reachable without warm-up or an active model indica
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(calls, ["snake"]);
   assert.match(items.get("openInline.activeModel").text, /snake/);
+
+  focus("rust");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["snake", "crab"]);
+  assert.match(items.get("openInline.activeModel").text, /crab/);
 });
 
 test("warm-up and errors follow exact IDs across languages with shared rules", async (t) => {

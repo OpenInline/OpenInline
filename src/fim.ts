@@ -164,7 +164,15 @@ export function endsWithGoBlock(left: string) {
 }
 
 export type StopReason =
-  "marker" | "line" | "block" | "sentence" | "repetition" | "suffix" | "limit" | "server";
+  | "marker"
+  | "line"
+  | "block"
+  | "sentence"
+  | "repetition"
+  | "suffix"
+  | "limit"
+  | "server"
+  | "filter";
 
 // Inspect the first complete Go block even if a server batches subsequent
 // declarations in the same event. Ignore delimiters inside comments and literals.

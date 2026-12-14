@@ -437,3 +437,30 @@ test("server-finished duplicates record the suppression reason only for the fina
     assert.equal(events.at(-1), reason);
   }
 });
+
+test("a closing delimiter removed at EOF is filtered rather than counted as an empty response", async (t) => {
+  let text;
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ text, finish_reason: "stop" }] }),
+  );
+  for (const [raw, expected] of [
+    [")", "filter"],
+    ["   ", "server"],
+    ["", "server"],
+  ]) {
+    text = raw;
+    const events = [];
+    const result = await generate(
+      { base: "http://localhost/v1" },
+      { model: "test", maxTokens: 32, temperature: 0, multiline: "auto" },
+      "test",
+      new AbortController().signal,
+      { left: "return len(", right: ")" },
+      "go",
+      () => {},
+      (event) => events.push(event),
+    );
+    assert.equal(result, "");
+    assert.equal(events.at(-1), expected);
+  }
+});

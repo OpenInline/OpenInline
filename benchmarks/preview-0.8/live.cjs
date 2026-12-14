@@ -107,4 +107,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { cases };
+module.exports = { cases, selectors };

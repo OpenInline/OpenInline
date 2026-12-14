@@ -301,3 +301,50 @@ test("0.8.1 Go scores include passing alternatives and account for all 107 cases
     checkRow(guide, [model, median, p95, passed, timely]);
   }
 });
+
+test("0.9.0 benchmarks separate eligible partial edits from synthetic Go selectors", () => {
+  const report = fs.readFileSync("benchmarks/preview-0.9/README.md", "utf8");
+  const guide = fs.readFileSync("docs/performance/insights.md", "utf8");
+  const models = tableRows(tableContaining(report, "Model")).slice(2);
+  const live = tableRows(tableContaining(report, "Model or timing")).slice(2, 2 + models.length);
+  const selectors = tableRows(tableContaining(report, "Two typed characters")).slice(2);
+  const markdown = models.filter((row) => row[3] !== "—");
+  assert.equal(models.length, 4);
+  assert.equal(markdown.length, 2);
+  assert.equal(selectors.length, 8);
+
+  function total(rows, column, limit) {
+    return rows.reduce((sum, row) => {
+      const count = Number(row[column]);
+      assert.ok(Number.isInteger(count) && count >= 0 && count <= limit);
+      return sum + count;
+    }, 0);
+  }
+
+  checkRow(guide, [
+    "Go, passed the correctness checks",
+    models.length * 99,
+    total(models, 1, 99),
+    total(models, 2, 99),
+  ]);
+  checkRow(guide, [
+    "Markdown, judged usable in context",
+    markdown.length * 78,
+    total(markdown, 3, 78),
+    total(markdown, 4, 78),
+  ]);
+  const perGroup = 12 * models.length;
+  const perModel = 12 * selectors.length;
+  const contexts = ["Type definition alone", "Definition and simple getters", "Go Related Types"];
+  for (const [i, label] of contexts.entries()) {
+    const matches = total(selectors, i + 1, perGroup);
+    const liveTotal = live.reduce((sum, row) => {
+      const [count, trials] = row[i + 1].split("/").map(Number);
+      assert.equal(trials, perModel);
+      assert.ok(Number.isInteger(count) && count >= 0 && count <= trials);
+      return sum + count;
+    }, 0);
+    assert.equal(liveTotal, matches);
+    checkRow(guide, [label, matches + "/" + perGroup * selectors.length]);
+  }
+});

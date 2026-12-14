@@ -12,7 +12,8 @@ test("additional languages are opt-in, literal, and keep Go rules", () => {
   const off = { ...enabled, additionalLanguages: false };
   assert.deepEqual(languageIds(off), ["go"]);
   assert.equal(rulesFor("rust", off), undefined);
-  assert.equal(rulesFor("rust", { ...enabled, genericLanguages: [] }), undefined);
+  assert.equal(rulesFor("rust", { ...enabled, genericLanguages: [] }), "rust");
+  assert.equal(languageIds(enabled).filter((id) => id === "rust").length, 1);
   assert.equal(rulesFor("rust", enabled), "rust");
   assert.equal(rulesFor("typescript", off), undefined);
   assert.equal(rulesFor("javascriptreact", enabled), "javascript");
@@ -32,7 +33,7 @@ test("registration, request rules and settings guidance agree across language sw
           code,
           markdown,
           additionalLanguages,
-          genericLanguages: ["go", "markdown", "rust", "python"],
+          genericLanguages: ["go", "markdown", "python"],
         };
         const registered = languageIds(cfg);
         for (const id of ["go", "markdown", "typescriptreact", "python", "rust", "ruby"]) {

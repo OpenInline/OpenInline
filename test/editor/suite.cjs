@@ -12,6 +12,7 @@ const {
   migration,
   dashboard,
   editorRevisit,
+  resumePartial,
 } = require("./controls.cjs");
 const {
   go,
@@ -44,14 +45,23 @@ exports.run = async () => {
     const manual = { autoTrigger: false };
     await run(acceptTab);
     await run(partialAcceptance, { context: "compact" });
+    if (!replay)
+      await run(resumePartial, {
+        ...manual,
+        definitions: false,
+        resumePartialCompletions: true,
+        crossEditorCache: true,
+        streamHandoff: true,
+      });
     await run(cancelOnMove, { context: "balanced" });
     await run(definitions, { lookupMs: 200 });
     await run(manualCompletion, { ...manual, enabled: true });
     await run(warmUp, manual);
     await run(debounce, { debounceMs: 450 });
     await run(diagnostics, manual);
-    if (!replay) await run(migration, manual);
     await run(dashboard, manual);
+    if (!replay) await run(require("./setup.cjs"), manual);
+    if (!replay) await run(migration, manual);
     if (!replay)
       await run(editorRevisit, { ...manual, definitions: false, crossEditorCache: true });
 

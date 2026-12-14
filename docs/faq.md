@@ -68,7 +68,7 @@ Yes. Run **OpenInline: Trigger Completion**. For [manual requests only](configur
 
 ### Does OpenInline support languages other than Go?
 
-Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable `openInline.additionalLanguages` for TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. For Rust, also [add `rust` to Generic Languages](configuration/index.md#languages-and-file-types). Other IDs you add use generic completion rules. Only Go uses declarations from related files.
+Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable [Additional Languages](configuration/index.md#languages-and-file-types) for Rust, TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. Extra IDs in `openInline.genericLanguages` use generic completion rules. Only Go uses declarations from related files.
 
 ### Can I use a different model for each language?
 

@@ -246,3 +246,40 @@ test("an unbroken Markdown paragraph only needs a bounded read after typing", ()
   assert.equal(file.read(139001).markdownFence, null);
   assert.ok(file.scanned() - start < 10000);
 });
+
+test("a partial offer in a large file survives an intervening lookup at another cursor", async () => {
+  const { Session } = require("../out/session");
+  const { snapshotFor } = require("../out/request");
+
+  for (const language of ["go", "markdown"]) {
+    const original = "x".repeat(13000) + " return ";
+    const file = fixture(original + "\n}", language);
+    const session = new Session();
+    const read = (offset) => {
+      const version = file.doc.version;
+      const length = session.resumePrefixLength(offset, version);
+      const view = file.reader.read(file.doc, range(offset), 0, 0, length);
+      return snapshotFor(view, { folder: "demo", uri: "file", language, version });
+    };
+    const ask = (snapshot, text) =>
+      session.suggest(snapshot, new AbortController().signal, async () => text);
+
+    const cursor = original.length;
+    assert.equal(await ask(read(cursor), "example"), "example");
+    file.edit(cursor, 0, "ex");
+    const partial = read(cursor + 2);
+    assert.equal(await ask(partial, "unexpected"), "ample");
+    session.offered(partial, cursor + 2);
+    session.move();
+
+    assert.equal(await ask(read(0), "elsewhere"), "elsewhere");
+    session.move();
+    assert.equal(await ask(read(cursor + 2), "regenerated"), "ample");
+
+    session.move();
+    file.edit(0, 1, "y");
+    assert.equal(await ask(read(cursor + 2), "regenerated"), "regenerated");
+    assert.equal(file.scans(), 0);
+    session.clear();
+  }
+});

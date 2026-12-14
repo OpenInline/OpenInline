@@ -50,13 +50,13 @@ function fixture() {
   });
   const index = new ContextIndex();
   const counts = { lookupHits: 0, lookupTimeouts: 0 };
-  const ask = (extra = "", budget = 150, goMethodSignatures = false) =>
+  const ask = (extra = "", budget = 150, goMethodSignatures = false, goRelatedTypes = false) =>
     index.gather(
       doc,
       folder,
       doc.getText() + extra,
       doc.getText().length + extra.length,
-      { exclude: [], lookupMs: budget, goMethodSignatures },
+      { exclude: [], lookupMs: budget, goMethodSignatures, goRelatedTypes },
       counts,
     );
   return { host, doc, target, index, ask, counts, vs, location };
@@ -338,4 +338,28 @@ test("Go getter context follows selector, opt-in and permission checks on the sa
   index.clear();
   vs.window.visibleTextEditors.push({ document: target });
   assert.equal((await ask("Sum", 150, true))[0].text, type + "\n" + signature);
+});
+
+test("expanded selectors rerank on location hits and recheck the same file before reuse", async (t) => {
+  const { ask, host, target, counts } = fixture();
+  const source = [
+    "package demo",
+    "type Row struct { Source Reader }",
+    "// pad\n".repeat(400),
+    "type Reader interface { Read() error }",
+    ...["Alpha", "Beta", "Gamma", "Delta", "Find"].map(
+      (name) => "func (r Row) " + name + "(id int) error { return nil }",
+    ),
+  ].join("\n");
+  t.mock.method(target, "getText", () => source);
+  const plain = (await ask("", 150, false, true))[0].text;
+  assert.doesNotMatch(plain, /Find/);
+  const typed = (await ask("Fi", 150, false, true))[0].text;
+  assert.match(typed, /Find\(id int\) error/);
+  assert.match(typed, /type Reader interface/);
+  assert.doesNotMatch(typed, /Alpha|Beta|Gamma|Delta/);
+  assert.equal(counts.lookupHits, 1);
+  assert.doesNotMatch((await ask("Fi"))[0].text, /Find|interface/);
+  host.permitted = false;
+  assert.deepEqual(await ask("Fi", 150, false, true), []);
 });

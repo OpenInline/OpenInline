@@ -7,15 +7,15 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 | Stage | Source in [src/](https://github.com/OpenInline/OpenInline/tree/main/src) | Responsibility |
 | --- | --- | --- |
 | Activate | `extension.ts`, `runtime.ts`, `power.ts` | Register providers and event handlers. Manage the status bar, power checks and warm-up. |
-| Configure | `settings.ts`, `commands.ts`, `quickSettings.ts`, `discovery.ts`, `diagnostics.ts` | Validate machine settings, handle commands and discard model lists when the endpoint or credentials change. |
+| Configure | `settings.ts`, `commands.ts`, `quickSettings.ts`, `guidedSetup.ts`, `setupOptions.ts`, `discovery.ts`, `diagnostics.ts` | Validate machine settings, handle commands and discard model lists when the endpoint or credentials change. |
 | Check eligibility | `provider.ts`, `languages.ts`, `scope.ts`, `document.ts`, `context.ts` | Check file type, workspace boundaries, exclusions and size. Read the text near the cursor. |
 | Customize one request | `instructions.ts`, `project.ts`, `guidance.ts`, `modelCommands.ts` | Bind an instruction or alternate model to one editor position. Only the instruction command reads project guidance. Both skip reuse. |
 | Plan the request | `request.ts`, `session.ts` | Resolve the language's model and generation settings. Check for a matching stream or a recent suggestion, including optional [editor revisits](../performance/index.md#context-and-reuse). |
-| Build a prompt | `fim.ts`, `infill.ts`, `context.ts` | Trim the context window, look up optional Go declarations and build the FIM or Responses prompt. |
+| Build a prompt | `fim.ts`, `infill.ts`, `context.ts`, `goContext.ts` | Trim the context window, look up optional Go declarations and build the FIM or Responses prompt. |
 | Generate | `transport.ts`, `generation.ts` | Validate the destination, send the request with its endpoint key, parse responses and enforce timeouts. |
 | Process text | `completion.ts`, `fim.ts`, `markdown.ts`, `rust.ts` | Apply language rules as the response streams in. |
 | Offer text | `adjacent.ts`, `syntax.ts`, `provider.ts` | Suppress copies of adjacent text, preserve closing delimiters and offer the insertion if the cursor and document still match. |
-| Observe | `metrics.ts`, `pricing.ts`, `dashboard.ts` | Track session counts, rolling timings and estimated cost from token receipts when metrics are enabled. |
+| Observe | `details.ts`, `metrics.ts`, `pricing.ts`, `dashboard.ts` | Explain the latest attempt. Track session counts, rolling timings and estimated cost from token receipts when metrics are enabled. |
 
 The provider checks document versions and cancellation before returning a result. With reuse enabled, a cancelled stream can stay available for 12 ms before the first visible text or 80 ms afterward. The optional `streamHandoff` setting lets the next automatic request wait up to 8 ms within that first window. The editor and Responses benchmarks use the same stream processor for cursor markers, output limits and stopping decisions.
 

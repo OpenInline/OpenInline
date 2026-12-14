@@ -251,7 +251,7 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
     text &&
     ((fence?.tabular && !/^(?:`+|~+)$/.test(text.trim())) || novelLink(gap, before, text, tail))
   ) {
-    text = "";
+    return { text: "", stop: !!reason, reason: "filter" as const };
   }
 
   return guardAdjacent(

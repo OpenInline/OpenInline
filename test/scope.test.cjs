@@ -101,3 +101,110 @@ test("Go getter excerpts exclude bodies, comments, literals and other receivers"
   const small = type + "\nfunc (u User) Size() int { return u.ID }";
   assert.equal(relatedSource("u.go", small, 0, true).text, small);
 });
+
+test("expanded Go excerpts narrow method signatures only for a typed prefix", () => {
+  const { selectorHint } = require("../out/goContext");
+  const { receiverAtEnd } = require("../out/scope");
+  const left = "func f(v Row){\n v.Recent()\n // v.Old()\n v.Fin";
+  const hint = selectorHint(left, receiverAtEnd(left));
+  const source = [
+    "type Row struct { Client Reader }",
+    "// filler\n".repeat(250),
+    "type Reader interface { Read(p []byte) (int, error) }",
+    "type Unused struct { Hidden string }",
+    "/*\nfunc (r Row) FindFake() int {\n*/",
+    "func (r Other) FindOther() int { return 42 }",
+    ...["Old", "Second", "Third", "Fourth", "Recent", "Find"].map(
+      (name) => "func (r *Row) " + name + "(id int) (string, error) { return secret, nil }",
+    ),
+    "func (r Row) private() int { return 42 }",
+  ].join("\n");
+  const snippet = relatedSource("row.go", source, 0, false, hint);
+  assert.equal(snippet.text.split("\n")[1], "func (r *Row) Find(id int) (string, error)");
+  assert.doesNotMatch(snippet.text, /Recent|Old|Second/);
+  assert.match(snippet.text, /type Reader interface/);
+  assert.doesNotMatch(snippet.text, /secret|Fake|Other|Fourth|Unused|private/);
+  assert.equal((snippet.text.match(/func /g) || []).length, 1);
+
+  const excerpt = (prefix) => {
+    const input = left.slice(0, -3) + prefix;
+    return relatedSource("row.go", source, 0, false, selectorHint(input, receiverAtEnd(input)))
+      .text;
+  };
+  const bare = excerpt("");
+  assert.match(bare, /\nfunc \(r \*Row\) Recent/);
+  assert.match(bare, /Second\(/);
+  assert.equal((bare.match(/func /g) || []).length, 4);
+  assert.match(excerpt("F"), /Find.*\n.*Recent/);
+  assert.doesNotMatch(excerpt("Unmatched"), /func /);
+  assert.ok(Buffer.byteLength(snippet.text) <= 3072);
+  assert.equal(relatedSource("row.go", source, 0).text, "type Row struct { Client Reader }");
+});
+
+test("Go enrichment skips qualified and nested types and stays within the UTF-8 budget", () => {
+  const hint = { prefix: "", recent: new Map() };
+  const base = "type Row struct { Name string; Remote pkg.Account; Nested Detail }";
+  const text = [
+    base,
+    "// padding\n".repeat(240),
+    "type Name struct { Unrelated int }",
+    "type Account struct { WrongPackage int }",
+    "type Detail struct { Config struct { Flag bool } }",
+    "func (r Row) Fetch() ([]pkg.Account, error) { return nil, nil }",
+  ].join("\n");
+  const excerpt = relatedSource("row.go", text, 0, false, hint).text;
+  assert.match(excerpt, /Fetch/);
+  assert.doesNotMatch(excerpt, /Unrelated|WrongPackage|Flag|return/);
+  const large = "type Row struct {\n\t// " + "字".repeat(1002) + "\n\tRemote Reader\n}";
+  const source =
+    large +
+    "\ntype Reader interface { Read() error }\nfunc (r Row) Fetch() (Reader, error) { return nil, nil }";
+  const result = relatedSource("row.go", source, 0, false, hint).text;
+  assert.ok(Buffer.byteLength(result) <= 3072);
+  assert.ok(result.startsWith(large));
+});
+
+test("Go matches keep competing names, prefer recent matches and respect the method limit", () => {
+  const { selectorHint } = require("../out/goContext");
+  const { receiverAtEnd } = require("../out/scope");
+  const source = [
+    "type Store struct { ID int }",
+    "// filler\n".repeat(250),
+    ...["Forget", "Find", "Filter", "Finish", "Fill", "Finance", "Final", "𐐀List", "𐐀Load"].map(
+      (name) => "func (s Store) " + name + "() int { return 1 }",
+    ),
+  ].join("\n");
+  const names = (prefix) => {
+    const left = 's.Final()\ns.Forget()\n// s.Finance()\n_ = "s.Finance()"\ns.' + prefix;
+    const hint = selectorHint(left, receiverAtEnd(left));
+    const { text } = relatedSource("store.go", source, 0, false, hint);
+    return Array.from(text.matchAll(/^func \(s Store\) (\S+)\(/gm), (m) => m[1]);
+  };
+  assert.deepEqual(names("Fi"), ["Final", "Find", "Filter", "Finish"]);
+  assert.deepEqual(names("Fin"), ["Final", "Find", "Finish", "Finance"]);
+  assert.deepEqual(names("Find"), ["Find"]);
+  assert.deepEqual(names("fi"), []);
+  assert.deepEqual(names("𐐀"), ["𐐀List", "𐐀Load", "Forget", "Final"]);
+  assert.deepEqual(names("𐐀L"), ["𐐀List", "𐐀Load"]);
+});
+
+test("an exact Go method outranks recent and earlier longer names sharing its prefix", () => {
+  const { selectorHint } = require("../out/goContext");
+  const { receiverAtEnd } = require("../out/scope");
+  const source = [
+    "type Number struct { Value int }",
+    "// filler\n".repeat(250),
+    ...["SetPrec", "SetMode", "SetInt", "SetFloat", "SetRat", "Set"].map(
+      (name) => "func (n *Number) " + name + "(v int) { n.Value = v }",
+    ),
+  ].join("\n");
+  const left = "n.SetRat(1)\nn.Set";
+  const hint = selectorHint(left, receiverAtEnd(left));
+  const { text } = relatedSource("number.go", source, 0, false, hint);
+  assert.deepEqual(text.split("\n").slice(1), [
+    "func (n *Number) Set(v int)",
+    "func (n *Number) SetRat(v int)",
+    "func (n *Number) SetPrec(v int)",
+    "func (n *Number) SetMode(v int)",
+  ]);
+});

@@ -1,0 +1,60 @@
+import type { CompletionReason, Reuse } from "./session";
+import type { failureStatus } from "./transport";
+
+const sources: Record<Reuse, string> = {
+  fresh: "New request",
+  stream: "Reused stream",
+  cache: "Cached suggestion",
+};
+
+const stops: Record<CompletionReason, string> = {
+  exhausted: "Already typed or accepted",
+  mismatch: "Suggestion no longer matches the typed prefix",
+  repetition: "Repeated text or a copy of preceding code",
+  suffix: "Overlap with text after the cursor",
+  line: "Line boundary",
+  block: "Block boundary",
+  sentence: "Sentence boundary",
+  marker: "Completion marker",
+  limit: "Output limit",
+  filter: "Local text filter",
+  server: "Server finished",
+};
+
+// A late callback can finish its own record without replacing a newer one.
+// Only fixed labels, timing and the numeric HTTP status can reach the UI.
+export class CompletionDetails {
+  private started = performance.now();
+  private elapsed?: number;
+  source?: Reuse;
+  stop?: CompletionReason;
+  outcome:
+    | "Pending"
+    | "Offered"
+    | "Cancelled"
+    | "No insertion"
+    | "File ineligible"
+    | "Guard choices reused"
+    | ReturnType<typeof failureStatus> = "Pending";
+
+  get elapsedMs() {
+    return this.elapsed ?? performance.now() - this.started;
+  }
+
+  finish() {
+    this.elapsed = this.elapsedMs;
+    if (this.outcome === "Pending") this.outcome = "Cancelled";
+  }
+
+  describe() {
+    const parts: string[] = [this.outcome];
+    if (this.source) parts.push(sources[this.source]);
+    if (this.stop === "server" && this.outcome === "No insertion") {
+      parts.push("Server returned no usable text");
+    } else if (this.stop) {
+      parts.push(stops[this.stop]);
+    }
+    if (this.elapsed !== undefined) parts.push(Math.round(this.elapsed) + " ms");
+    return parts.join(" · ");
+  }
+}

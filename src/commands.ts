@@ -1,4 +1,5 @@
 import * as vs from "vscode";
+import { guidedSetup } from "./guidedSetup";
 import { migrateDeprecatedSettings } from "./migrations";
 import { activeLanguage, createModelCommands, type ModelRuntime } from "./modelCommands";
 import { quickSettings } from "./quickSettings";
@@ -19,11 +20,13 @@ import { HttpError } from "./transport";
 
 interface CommandActions {
   runtime: ModelRuntime;
+  setupSaved: () => void;
   stats: () => void;
   manageStats: (action: "sort" | "reset" | "export") => unknown;
   completeOnce: (chooseModel?: (current: string) => Promise<string | undefined>) => unknown;
   cancelPending: () => void;
   diagnostics: () => Promise<string>;
+  lastCompletion: () => string;
 }
 
 async function editTimeout() {
@@ -203,10 +206,16 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   command("resetStats", () => actions.manageStats("reset"));
   command("exportStats", () => actions.manageStats("export"));
   command("diagnostics", diagnostics);
+  command("lastCompletion", () => {
+    const message = actions.lastCompletion();
+    void vs.window.showInformationMessage("OpenInline — " + message);
+    return message;
+  });
   command("migrateDeprecatedSettings", migrateDeprecatedSettings);
   command("completeWithInstructions", () => completeOnce());
   command("completeWithAnotherModel", () => completeOnce(models.chooseOnce));
   command("toggle", () => updateUserSetting("enabled", !read<boolean>("enabled")));
+  command("guidedSetup", () => guidedSetup(ctx.globalState, actions.setupSaved));
   command("quickSettings", () => openQuickSettings(models));
   command("switchToPreviousModel", models.switchToPreviousModel);
   command("selectModel", () => models.selectModel());

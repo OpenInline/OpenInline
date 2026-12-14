@@ -33,7 +33,7 @@ const languageSwitches = {
   additionalLanguages: {
     label: "Enable Additional Languages",
     message:
-      "Additional Languages is off. Turning it on enables suggestions for Python, Java, JavaScript, TypeScript and any languages in your generic list.",
+      "Additional Languages is off. Turning it on enables suggestions for Python, Java, Rust, JavaScript, TypeScript, JSX, TSX and any languages in your generic list.",
   },
 };
 

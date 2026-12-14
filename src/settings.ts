@@ -177,7 +177,7 @@ export function settings() {
   ) {
     throw new SettingError(
       "genericLanguages",
-      "use an array of literal language IDs, such as rust.",
+      "use an array of literal language IDs, such as ruby.",
     );
   }
 
@@ -213,6 +213,7 @@ export function settings() {
     enabled: read<boolean>("enabled"),
     definitions: read<boolean>("definitions"),
     goMethodSignatures: read<boolean>("goMethodSignatures"),
+    goRelatedTypes: read<boolean>("goRelatedTypes"),
     inputPricePerMillion: read<number>("inputPricePerMillion"),
     cachedInputPricePerMillion: read<number>("cachedInputPricePerMillion"),
     cacheWrite30mPricePerMillion: read<number>("cacheWrite30mPricePerMillion"),
@@ -223,6 +224,7 @@ export function settings() {
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),
     crossEditorCache: read<boolean>("crossEditorCache"),
+    resumePartialCompletions: read<boolean>("resumePartialCompletions"),
     streamHandoff: read<boolean>("streamHandoff"),
     pauseOnBattery: read<boolean>("pauseOnBattery"),
     warmUpModel: read<boolean>("warmUpModel"),

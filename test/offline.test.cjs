@@ -103,3 +103,40 @@ test("abstention scoring separates empty generations, filtered text, and false s
   assert.equal(totals["finished-sentence"].controlOffered, 0);
   assert.equal(totals["finished-function"].both, 0);
 });
+
+test("the Go selector panel keeps controls separate and rotates the first prompt evenly", () => {
+  const { trials, groups, controls, modes } = require("../benchmarks/preview-0.9/selectors.cjs");
+  const rows = [...trials()];
+  assert.equal(new Set(rows.map((r) => r.id + "/" + r.mode)).size, rows.length);
+  assert.equal(rows.filter((r) => groups.includes(r.group)).length, 96 * 3);
+  for (const group of [...groups, ...controls]) {
+    const panel = rows.filter((r) => r.group === group);
+    const crowded = group === "exact" || group === "longer";
+    const order = crowded ? [...modes, "prefixOnly"] : modes;
+    assert.equal(panel.length, 12 * order.length);
+    const first = panel.filter((_, index) => index % order.length === 0);
+    for (const mode of order) {
+      assert.equal(first.filter((r) => r.mode === mode).length, 12 / order.length);
+    }
+    if (!crowded) continue;
+    for (const row of panel) {
+      const name = row.left.split(".").at(-1);
+      const exact = "func (v " + row.left.match(/func Read\(v (\w+)/)[1] + ") " + name + "()";
+      assert.equal(row.prompt.includes(exact), row.mode === "expanded");
+    }
+  }
+});
+
+test("the Go live benchmark rejects remote hosts and missing opt-in before fetching", async (t) => {
+  const { run, summary } = require("../benchmarks/preview-0.9/live.cjs");
+  const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected network request"));
+  await assert.rejects(run(["http://localhost/v1", "model"]), /--live/);
+  await assert.rejects(run(["--live", "https://example.com/v1", "model"]), /remote/);
+  await assert.rejects(run(["--live", "http://user:pass@localhost/v1", "model"]), /credentials/);
+  assert.equal(fetch.mock.callCount(), 0);
+  const totals = summary([
+    { ms: 40, first: null, verdict: "empty" },
+    { ms: 90, first: 50, verdict: "match" },
+  ]);
+  assert.deepEqual(totals, { trials: 2, matches: 1, firstMs: 50, medianMs: 40, p95Ms: 90 });
+});

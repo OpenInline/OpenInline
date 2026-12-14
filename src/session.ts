@@ -1,4 +1,4 @@
-import type { Gap } from "./fim";
+import type { Gap, StopReason } from "./fim";
 
 export interface Snapshot extends Gap {
   scope: string;
@@ -13,6 +13,7 @@ type Generate = (
   signal: AbortSignal,
   progress: (text: string) => void,
   markDispatched: () => void,
+  stopped: (reason: StopReason) => void,
 ) => Promise<string>;
 
 const historyLimit = 4;
@@ -34,9 +35,15 @@ interface Job {
   handoffTimer?: NodeJS.Timeout;
   wakePrefixWait?: () => void;
   detached?: boolean;
+  stopReason?: StopReason;
+  resume?: { typed: number; version: number; cursor: number };
 }
 
 export type Reuse = "fresh" | "stream" | "cache";
+
+// The same stream can end normally for the model but leave nothing to
+// insert for the caller that took it over while typing.
+export type CompletionReason = StopReason | "exhausted" | "mismatch";
 
 // VS Code cancels the previous token before asking again. A lease lets the
 // next caller take over a compatible stream.
@@ -79,9 +86,41 @@ export class Session {
   switchEditor() {
     this.move();
     for (const job of [...this.recent]) {
+      job.resume = undefined;
       if (job.origin.revisitKey) job.detached = true;
       else this.remove(job);
     }
+  }
+
+  // Remember only a position that actually received a nonempty offer. Use
+  // the existing job's lifetime and text, never a second copy of the file.
+  offered(current: Snapshot, cursor: number) {
+    const job = this.job;
+    if (!job?.settled || !job.reusable || current.historyVersion === undefined) return;
+    const typed = current.left.length - job.origin.left.length;
+    if (typed <= 0 || typed >= job.preview.length || !this.compatible(current)) return;
+
+    job.resume = { typed, version: current.historyVersion, cursor };
+  }
+
+  // A request at another cursor can shift the reader's start. Restore the
+  // boundary only. The new snapshot still has to match before we reuse text.
+  resumePrefixLength(cursor: number, version: number) {
+    for (const { origin, resume } of this.recent) {
+      if (resume?.cursor === cursor && (resume.version === 0 || resume.version === version)) {
+        return origin.left.length + resume.typed;
+      }
+    }
+  }
+
+  matchesPrefix(remaining: number, edit: string) {
+    const job = this.job;
+    return (
+      !!job?.settled &&
+      edit.length < remaining &&
+      remaining <= job.preview.length &&
+      job.preview.startsWith(edit, job.preview.length - remaining)
+    );
   }
 
   // Restore the read boundary only. A fresh read must still match both
@@ -140,6 +179,9 @@ export class Session {
         () => {
           job.dispatched = true;
         },
+        (reason) => {
+          job.stopReason = reason;
+        },
       );
       if (signal.aborted) return "";
 
@@ -197,13 +239,29 @@ export class Session {
   }
 
   private previous(current: Snapshot) {
-    return this.recent.find(
+    if (!this.recent.length) return;
+    const exact = this.recent.find(
       ({ origin, detached }) =>
         (detached
           ? !!current.revisitKey && origin.revisitKey === current.revisitKey
           : origin.historyVersion === current.historyVersion && origin.scope === current.scope) &&
         origin.left === current.left &&
         origin.right === current.right,
+    );
+    if (exact || current.historyVersion === undefined) return exact;
+
+    // Whole-file snapshots compare all text. For a bounded view we also
+    // require the version that saw the offer, even after a one-key undo.
+    return this.recent.find(
+      ({ origin, resume, preview, detached }) =>
+        resume &&
+        !detached &&
+        resume.version === current.historyVersion &&
+        origin.scope === current.scope &&
+        origin.right === current.right &&
+        current.left.length === origin.left.length + resume.typed &&
+        current.left.startsWith(origin.left) &&
+        current.left.endsWith(preview.slice(0, resume.typed)),
     );
   }
 
@@ -227,6 +285,7 @@ export class Session {
     generate: Generate,
     record: (kind: Reuse) => void = () => {},
     reuse = true,
+    onFinish?: (reason: CompletionReason) => void,
   ): Promise<string> {
     if (caller.aborted) return "";
     if (!reuse) this.clear();
@@ -283,8 +342,18 @@ export class Session {
 
     try {
       const text = await Promise.race([active.result, cancelled]);
-      if (signal.aborted || lease !== this.lease || !text.startsWith(typed)) return "";
-      return text.slice(typed.length);
+      if (signal.aborted || lease !== this.lease) return "";
+
+      if (!text.startsWith(typed)) {
+        // A later chunk can make the filter withdraw a provisional prefix.
+        onFinish?.(!text && active.stopReason ? active.stopReason : "mismatch");
+        return "";
+      }
+
+      const remainder = text.slice(typed.length);
+      if (typed && !remainder.trim()) onFinish?.("exhausted");
+      else if (active.stopReason) onFinish?.(active.stopReason);
+      return remainder;
     } finally {
       signal.removeEventListener("abort", stop);
       if (!reuse && lease === this.lease) this.clear();

@@ -103,6 +103,7 @@ function fixture(t, settings = {}) {
     "./commands": { registerCommands: h.registerCommands },
     "./diagnostics": {},
     "./migrations": h.migrations,
+    "./guidedSetup": h.setup,
     "./provider": { Provider },
   });
   const requests = [];
@@ -370,4 +371,102 @@ test("file revisits skip requests only when opted in and still authorized", asyn
     assert.equal(requests.length, blocked || variant === "hit" ? 2 : 3, variant);
     if (variant === "model") assert.equal(requests.at(-1).model, "other");
   }
+});
+
+test("last completion details work without metrics and use only fixed descriptions", async (t) => {
+  const { h, suggest, requests, events } = fixture(t, { metrics: false, model: "private-model" });
+  assert.match(await h.invoke("lastCompletion"), /No completion request/);
+  await suggest();
+  assert.match(await h.invoke("lastCompletion"), /Offered.*New request.*Server finished/);
+  await suggest();
+  assert.match(await h.invoke("lastCompletion"), /Cached suggestion/);
+  assert.equal(requests.length, 1);
+  events.secret();
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new DOMException("private-response", "TimeoutError");
+  });
+  await suggest();
+  assert.match(await h.invoke("lastCompletion"), /Timed out/);
+  assert.doesNotMatch(JSON.stringify(h.messages), /private|value|mock|return |\.go/);
+});
+
+test("suppression, empty responses and cancellation have separate outcomes", async (t) => {
+  const { h, api, suggest, controller } = fixture(t, { metrics: true, completionCache: false });
+  let reply = "<|endoftext|>";
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ text: reply, finish_reason: "stop" }] }),
+  );
+  assert.deepEqual(await suggest(), []);
+  assert.match(await h.invoke("lastCompletion"), /No insertion.*marker/);
+  reply = "";
+  assert.deepEqual(await suggest(), []);
+  assert.match(await h.invoke("lastCompletion"), /no usable text/);
+  assert.equal(api.metricsSnapshot().empty, 1);
+  assert.equal(api.metricsSnapshot().suppressed, 1);
+  const pending = suggest();
+  controller.abort();
+  await pending;
+  assert.match(await h.invoke("lastCompletion"), /Cancelled/);
+});
+
+test("typing through the entire stream counts the consumed suggestion separately", async (t) => {
+  const { api, h, doc, cursor, events, controller, suggest } = fixture(t, {
+    metrics: true,
+    streamHandoff: true,
+    resumePartialCompletions: true,
+    crossEditorCache: true,
+  });
+  let finish;
+  const body = new ReadableStream({
+    start(stream) {
+      stream.enqueue(new TextEncoder().encode('data: {"choices":[{"text":"value"}]}\n\n'));
+      finish = () => {
+        stream.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+        stream.close();
+      };
+    },
+  });
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } }),
+  );
+
+  const first = suggest();
+  await settle();
+  assert.equal(api.metricsSnapshot().generatedChars, 5);
+  controller.abort();
+  assert.deepEqual(await first, []);
+  const text = "return value";
+  doc.version++;
+  doc.lineAt = () => ({ range: { end: text.length } });
+  doc.offsetAt = (pos) => (pos === cursor ? text.length : pos);
+  doc.getText = () => text;
+  events.edit({
+    document: doc,
+    contentChanges: [{ rangeOffset: 7, rangeLength: 0, text: "value" }],
+  });
+  const next = suggest(undefined, doc, new AbortController().signal);
+  await settle();
+  finish();
+  assert.deepEqual(await next, []);
+  assert.equal(fetch.mock.callCount(), 1);
+  const totals = api.metricsSnapshot();
+  assert.equal(totals.stream, 1);
+  assert.equal(totals.empty, 0);
+  assert.equal(totals.suppressed, 0);
+  assert.equal(totals.exhausted, 1);
+  assert.match(await h.invoke("lastCompletion"), /Reused stream.*Already typed/);
+});
+
+test("activation offers setup once eligible and prioritizes migration over the invitation", async (t) => {
+  const enabled = fixture(t);
+  const disabled = fixture(t, { enabled: false });
+  const legacy = fixture(t, { markdownModel: "old" });
+  await settle();
+  assert.match(enabled.h.messages.join(" "), /Guided Setup/);
+  assert.deepEqual(disabled.h.messages, []);
+  assert.equal(legacy.h.messages.length, 1);
+  assert.match(legacy.h.messages[0], /legacy/);
+  assert.doesNotMatch(legacy.h.messages[0], /Guided Setup/);
 });

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 (preview)
+
+- **Additional Languages** now includes Rust. If you already enabled this group, suggestions in `.rs` files can send nearby code to your server after the upgrade. Add `**/*.rs` to `openInline.exclude` to skip Rust files while keeping the other languages.
+- Run **OpenInline: Guided Setup…** to [review optional settings](https://docs.openinline.dev/configuration/#guided-setup) for performance, Go context, languages and privacy before saving.
+- Run **OpenInline: Show Last Completion Details** to see whether a request returned a suggestion, stopped, was cancelled or failed. It distinguishes an empty reply from a suggestion you already typed and works with metrics off.
+- Enable **Resume Partial Completions** to restore a previously offered remainder when you return to the same position in one editor.
+- Try **Go Related Types** to include method signatures and a related struct or interface. Type two characters after the dot to narrow the signatures. An exact method name ranks first. [See the benchmark results](https://docs.openinline.dev/performance/insights/).
+- The performance dashboard shows reuse, estimated wait saved, suppression counts, first-guard acceptances and matching prefix edits. Prefix matches can include typing and paste.
+
 ## 0.8.1 (preview)
 
 - The [Go benchmarks](https://docs.openinline.dev/performance/reuse/#fresh-requests) now grade all 107 cases for each of four checkpoints, including Go FIM 1.5B 8-bit.

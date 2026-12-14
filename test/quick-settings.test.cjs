@@ -121,6 +121,7 @@ test("a Python selection survives dismissal and never changes the default or ena
 test("enabling a language from the notification changes only the offered switch", async (t) => {
   for (const [language, key, action] of [
     ["python", "additionalLanguages", "Enable Additional Languages"],
+    ["rust", "additionalLanguages", "Enable Additional Languages"],
     ["go", "code", "Enable Code"],
     ["markdown", "markdown", "Enable Markdown"],
   ]) {
@@ -160,10 +161,10 @@ test("multiple blockers and unlisted generic languages open settings without gra
 
   h.global.code = true;
   h.global.additionalLanguages = true;
-  h.global.languageModels.rust = "base";
-  h.vs.window.activeTextEditor.document.languageId = "rust";
+  h.global.languageModels.ruby = "base";
+  h.vs.window.activeTextEditor.document.languageId = "ruby";
   await choose("languageModel", "other");
-  assert.match(prompt.mock.calls[1].arguments[0], /Add rust to openInline.genericLanguages/);
+  assert.match(prompt.mock.calls[1].arguments[0], /Add ruby to openInline.genericLanguages/);
   assert.deepEqual(prompt.mock.calls[1].arguments.slice(1), ["Open Settings", "Dismiss"]);
   assert.equal(h.global.genericLanguages, undefined);
 });
@@ -475,4 +476,14 @@ test("a missing previous ID or a changed editor never applies a stale switch", a
   });
   await h.invoke("switchToPreviousModel");
   assert.equal(h.global.languageModels.go, "alternate");
+});
+
+test("Quick Settings closes before launching Guided Setup without changing preferences", async () => {
+  const h = menuHost();
+  const menu = h.open();
+  await menu.choose("guidedSetup");
+  await menu.done;
+  assert.equal(menu.closed, true);
+  assert.deepEqual(h.calls, [["openInline.guidedSetup"]]);
+  assert.deepEqual(h.global, {});
 });
