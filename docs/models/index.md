@@ -12,6 +12,8 @@ Both sizes come as standalone checkpoints with the Go tuning built in. If you al
 
 For llama.cpp, start with [Qwen2.5-Coder 1.5B Base in Q8_0 GGUF](../providers/llama-cpp.md). For a single model covering several languages and Markdown, the unadapted base is also available in [MLX 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit). All of these models use the default `qwen` template.
 
+For English documentation, notes and reports, try [OpenInline Markdown FIM 7B](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-7b-6b20529447368bb50a6228ff) as an optional [writing model](../configuration/index.md#use-a-different-model-for-writing). Use [MLX on Apple silicon](../providers/omlx.md#markdown-fim-7b) or [GGUF with llama.cpp](../providers/llama-cpp.md#markdown-fim-7b). The [writing comparison](../performance/markdown.md#markdown-fim-7b) shows where it helped and where it still guessed.
+
 If you can wait longer for a suggestion, our [earlier comparison of eight checkpoints](../performance/results.md#go-correctness-and-latency) includes Qwen2.5-Coder 7B and 14B Base. They passed 56 and 63 of 107 Go gaps with median completion times of 271 and 456 ms.
 
 For [IBM Granite 3B Code Base](https://huggingface.co/mlx-community/granite-3b-code-base-8bit), select `starcoder` and consider `openInline.context` set to `compact`. The default preset exceeded the model’s 2,048-token window on [three editor cases](../performance/results.md#in-vs-code).
@@ -24,6 +26,7 @@ OpenInline’s MIT license covers the extension. Model weights have separate ter
 | --- | --- | --- |
 | OpenInline Go FIM 1.5B | Apache 2.0 · [MLX 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/blob/main/LICENSE) · [LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/blob/main/LICENSE) | `qwen` |
 | OpenInline Go FIM 7B | Apache 2.0 · [MLX 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/blob/v0.1.0-rc1/LICENSE) · [MLX 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit/blob/v0.1.0-rc1/LICENSE) · [LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA/blob/v0.1.0-rc1/LICENSE) | `qwen` |
+| OpenInline Markdown FIM 7B | Apache 2.0 · [MLX 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit/blob/v0.1.0-rc1/LICENSE) · [GGUF](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-GGUF/blob/v0.1.0-rc1/LICENSE) · [LoRA](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-LoRA/blob/v0.1.0-rc1/LICENSE) | `qwen` |
 | Qwen2.5-Coder 1.5B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B/blob/main/LICENSE) | `qwen` |
 | Qwen2.5-Coder 7B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-7B/blob/main/LICENSE) | `qwen` |
 | Qwen2.5-Coder 14B | [Apache 2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-14B/blob/main/LICENSE) | `qwen` |

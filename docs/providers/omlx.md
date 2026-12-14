@@ -53,6 +53,17 @@ If you want a [separate model for Markdown](../configuration/index.md#use-a-diff
 hf download mlx-community/Qwen2.5-Coder-7B-4bit --local-dir "$HOME/Models/Qwen2.5-Coder-7B-4bit"
 ```
 
+### Markdown FIM 7B
+
+For English drafting, download the [8-bit release candidate](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit/tree/v0.1.0-rc1) into its own folder alongside your coding model. This download is about 8.11 GB. The [4-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-4bit/tree/v0.1.0-rc1) is about 4.30 GB. To use it, replace `8bit` with `4bit` in both names below.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit --revision v0.1.0-rc1 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit"
+```
+
+Both builds already include the adapter. Leave the LoRA unset. Once the server lists the model, [choose it for Markdown only](../configuration/index.md#use-a-different-model-for-writing). The model can suggest unsupported facts, so review insertions before accepting.
+
 ## Launch and connect
 
 ```sh
