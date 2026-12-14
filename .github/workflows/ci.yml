@@ -24,14 +24,21 @@ jobs:
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
+      - id: scope
+        env:
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/editor-scope.cjs
       - run: npm ci --ignore-scripts
       - run: npm run format:check
       - run: npm test
@@ -49,6 +56,7 @@ jobs:
 
   editor:
     needs: package
+    if: needs.package.outputs.docs_only != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -104,6 +112,7 @@ jobs:
   macos-queue:
     name: Select macOS runner
     needs: package
+    if: needs.package.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

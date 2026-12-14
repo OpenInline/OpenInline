@@ -226,6 +226,7 @@ function workflow(mode) {
     worker,
     pkg,
     runs: [parent, worker],
+    selector: { name: "Select macOS runner", status: "in_progress" },
     prepare: { name: "Wait for verified VSIX", status: "completed", conclusion: "success" },
     job: { ...queued, name: "Apple silicon" },
     artifacts: [],
@@ -245,7 +246,8 @@ function workflow(mode) {
     if (path === "actions/runs/10") return parent;
     if (path === "actions/runs/11") return worker;
     if (path.startsWith("actions/runs?")) return { workflow_runs: state.runs };
-    if (path === "actions/runs/10/attempts/1/jobs?per_page=100") return { jobs: [pkg] };
+    if (path === "actions/runs/10/attempts/1/jobs?per_page=100")
+      return { jobs: [pkg, state.selector].filter(Boolean) };
     if (path === "actions/runs/11/attempts/1/jobs?per_page=100") {
       return { jobs: [state.prepare, state.job].filter(Boolean) };
     }
@@ -365,4 +367,25 @@ test("only an unambiguous claim on a verified package can complete the ARM hando
   await result.run();
   result.job.conclusion = "failure";
   await assert.rejects(result.run(), /did not pass/);
+});
+
+test("the ARM companion waits for the parent decision and never reserves a Mac for skipped editors", async () => {
+  const docs = workflow("prepare");
+  docs.selector = undefined;
+  docs.onWait = () => {
+    docs.selector = { name: "Select macOS runner", status: "completed", conclusion: "skipped" };
+  };
+  await docs.run();
+  assert.deepEqual(docs.outputs, {});
+  assert.equal(docs.elapsed, 10000);
+
+  const release = workflow("prepare");
+  release.pkg.name = "checks / package";
+  release.selector = { name: "checks / Select macOS runner", status: "queued" };
+  release.onWait = () => {
+    release.selector.status = "in_progress";
+  };
+  await release.run();
+  assert.equal(release.elapsed, 10000);
+  assert.deepEqual(release.outputs, { run: 10 });
 });

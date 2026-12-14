@@ -6,6 +6,7 @@ const path = require("node:path");
 const os = require("node:os");
 const { setTimeout: sleep } = require("node:timers/promises");
 const { once } = require("node:events");
+const { createDriver } = require("./driver.cjs");
 const windows = process.platform === "win32";
 const cli = process.env.CODE_CLI || "code";
 const binary =
@@ -148,14 +149,12 @@ async function run() {
   const send = protocol(host);
   const has = (f) => fs.existsSync(path.join(workspace, f));
   const mark = (f) => fs.writeFileSync(path.join(workspace, f), "ok");
-  const wait = async (f) => {
-    for (let i = 0; i < 300; i++) {
-      if (has(f)) return;
-      if (host.exitCode !== null) break;
-      await sleep(100);
-    }
-    throw Error("Test did not reach " + f);
-  };
+  const wait = createDriver({
+    has,
+    host,
+    scenario: () =>
+      has("scenario") ? fs.readFileSync(path.join(workspace, "scenario"), "utf8") : "startup",
+  });
   try {
     await wait("ready");
     const { targetInfos } = await send("Target.getTargets");
@@ -250,7 +249,7 @@ async function run() {
     mark("captured");
     // Drive keys and input boxes only in this temporary workbench.
     const handled = new Set();
-    for (let i = 0; i < 500 && !has("passed") && host.exitCode === null; i++) {
+    await wait("passed", async () => {
       for (const scenario of ["cancel", "apply", "check"]) {
         const marker = "setup-" + scenario;
         if (!has(marker) || handled.has(marker)) continue;
@@ -306,7 +305,7 @@ async function run() {
               },
               sessionId,
             );
-            if (!click.value) continue;
+            if (!click.value) return;
             await waitForEditor(
               "!!document.querySelector('.quick-input-widget .codicon-link')",
               "project guidance skipped for " + file,
@@ -326,9 +325,7 @@ async function run() {
           handled.add(file);
         }
       }
-      await sleep(100);
-    }
-    await wait("passed");
+    });
     console.log("Installed VSIX passed editor validation.");
   } finally {
     if (host.exitCode === null && host.signalCode === null) {

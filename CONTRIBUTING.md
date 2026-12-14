@@ -26,6 +26,10 @@ The editor test installs the VSIX into a temporary profile and opens a sample Go
 - For the optional billable OpenAI editor test, follow the [Responses pilot instructions](benchmarks/openai/README.md#packaged-vs-code-pilot).
 - To refresh the screenshots, set `OPENINLINE_SCREENSHOT` and `OPENINLINE_DASHBOARD` to temporary PNG paths. Review the captures before copying them to `assets/`.
 
+CI builds and checks the VSIX even for documentation changes because the README and changelog ship in it. On pull requests and pushes to main, CI skips opening VS Code on all platforms when the only changes are under `docs/`, Markdown guides under `benchmarks/` or the [listed root documents](scripts/editor-scope.cjs). Tags, mixed changes and incomplete diffs run the full editor suite.
+
+The driver allows two minutes for startup and keeps answering editor prompts for up to four minutes after the dashboard check. If a wait expires, the log identifies the expected marker and last scenario. Individual assertions and interaction timeouts still apply.
+
 The **macOS editor** check prefers Apple silicon. Once the VSIX is ready, CI allows six minutes for a queued `macos-latest` runner. If it is still unassigned, Intel (`macos-26-intel`) takes over and tests the same VSIX. After Intel passes, the [cleanup workflow](.github/workflows/macos-retry.yml) retires any outstanding Apple silicon reservation. The PR shows a passing macOS check and an unused ARM test can show **Skipped**. A test failure on either architecture fails CI and blocks a release draft.
 
 If the handoff stalls, the check reports the phase and last observed state. A missing job or VSIX does not qualify for an Intel fallback. Manually rerunning a failed macOS check uses Intel because GitHub reruns only the selected workflow. A new push or PR revision requests Apple silicon again.
