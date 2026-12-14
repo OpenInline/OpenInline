@@ -4,7 +4,18 @@ Run **OpenInline: Run Diagnostics** from the Command Palette with the affected f
 
 With valid settings, the report checks whether the active file can receive suggestions, whether VS Code can read the endpoint’s saved key, and whether the configured models appear in `GET /models`. The report omits credentials, endpoint URLs, model IDs, file paths and document text. To test generation itself, use **OpenInline: Trigger Completion** in a [saved Go sample](../getting-started/index.md#4-fill-a-gap).
 
-An **inactive** setting is saved but currently has no effect. Diagnostics flags language overrides for disabled languages, reuse options when **Completion Cache** is off and **Go Method Signatures** when **Definitions** is off. You can leave them inactive.
+An **inactive** setting is saved but currently has no effect. Diagnostics flags language overrides for disabled languages, reuse options when **Completion Cache** is off and both Go context options when **Definitions** is off. You can leave them inactive.
+
+## Inspect the last completion
+
+Run **OpenInline: Show Last Completion Details** just after a missing or unexpected suggestion. The notification shows the latest request handled by the provider, its source, any stopping rule and elapsed time. It works with metrics off and makes no server request.
+
+- **Offered** means OpenInline returned text to VS Code. The editor can still hide it.
+- **No insertion** can mean the server returned no usable text, a filter removed the result or the suggestion repeated nearby code. **Overlap** refers to text after the cursor.
+- **Cancelled** can follow another edit or a cursor move. **Timed out** means generation reached the configured deadline.
+- **Cached suggestion** or **Reused stream** identifies where the result came from. A stopping rule can also appear on a useful offer that was shortened.
+
+The command shows the latest attempt across editors. If the provider never ran for the current file, use **Run Diagnostics** to check eligibility.
 
 ## Deprecated settings
 

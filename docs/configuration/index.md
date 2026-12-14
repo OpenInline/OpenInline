@@ -287,6 +287,10 @@ If the model suggests fields but misses methods such as `user.DisplayName()`, tr
 
 The option defaults to off. It scans the first 65,536 UTF-16 units of the same related file for single-line, gofmt-style declarations. Methods in other files, generic receivers and methods returning multiple values fall outside this check. The signatures use at most 512 bytes within the existing 3072-byte excerpt limit.
 
+For methods that take arguments or return multiple values, try `"openInline.goRelatedTypes": true`. This experimental option uses the same files and scan limits. It ranks exported methods by the prefix you typed, then by nearby identifiers. For example, typing `order.Fin` gives `Find(id int) (Item, error)` priority over unrelated methods. OpenInline can include one matching struct or interface from the same file.
+
+**Go Related Types** requires **Definitions**. If you enable both Go options, the ranked list replaces the getter list. The four signatures and any related declaration share the same 3,072-byte excerpt budget. A related declaration can use at most 1,024 bytes. The scan can miss multiline signatures, generic receivers and nested declarations. [See what leaves the editor](../PRIVACY.md#which-files-can-contribute-code).
+
 To keep requests to the current file and skip generated and private directories entirely, use workspace-relative globs.
 
 ```json
@@ -310,6 +314,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Switch to Previous Model | `openInline.switchToPreviousModel` | [Switch between your last two models](#compare-two-models) |
 | Set or Clear API Key | `openInline.setKey` | Manage the selected endpoint’s key |
 | Migrate Deprecated Settings | `openInline.migrateDeprecatedSettings` | [Move a legacy Markdown selection](#migrating-a-markdown-selection) into the language map |
+| Show Last Completion Details | `openInline.lastCompletion` | Explain the [latest completion attempt](../troubleshooting/index.md#inspect-the-last-completion) without contacting the server |
 | Run Diagnostics | `openInline.diagnostics` | Explain settings, active-file eligibility and model discovery in the Output panel |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |

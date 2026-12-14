@@ -2,7 +2,7 @@
 
 Enable `openInline.metrics` in User Settings and run **OpenInline: Show Performance Dashboard**. Type in a file you work on regularly. Compare new suggestions with reused ones. Turning metrics off clears the session data.
 
-![OpenInline dashboard showing a $0.000014 estimate and usage receipts for three local Qwen requests priced at Luna’s rates.](../assets/dashboard.png)
+![OpenInline dashboard showing reuse and partial edits in an isolated test session with mock responses.](../assets/dashboard.png)
 
 ## Compare models and languages
 
@@ -13,6 +13,13 @@ Use [Switch to Previous Model](../configuration/index.md#compare-two-models) to 
 - **Accepted** shows the share of offers accepted in full. An acceptance counts toward the model that produced the offer. Each card also shows reuse, cancellations, timeouts and estimated cost for priced completion requests. Warm-ups count only toward the session estimate.
 
 If two servers use the same model ID, their results for the same language share a card. Reset the session to start a separate comparison.
+
+## Reuse and partial edits
+
+- **Requests avoided by reuse** counts cache and stream matches. **Reused offers** is the share of nonempty suggestions returned through those paths.
+- **Estimated wait saved** adds up the difference between each reused offer’s latency and the recent median for fresh offers on that model and language. It requires three prior fresh offers and excludes the overflow group. Slower hits reduce the estimate. **Offers in estimate** shows how many comparisons contributed.
+- **First guard only** counts confirmed selections of the shorter Go alternative. **Matching prefix edits** counts multi-character insertions matching the start of a longer cached suggestion. These can include native word acceptance, typing or paste. Single-character edits and replacements are excluded. These counts stay separate from confirmed acceptances.
+- **Suppressed suggestions** counts requests where a local rule left no insertion. **Empty responses** counts completions that finished without usable text or a local stop. For one request, use [Show Last Completion Details](../troubleshooting/index.md#inspect-the-last-completion).
 
 ## Manage session statistics
 
@@ -77,12 +84,14 @@ A shorter prefix can drop a declaration. A shorter suffix can hide the next stat
 
 With `openInline.completionCache` enabled, typing the start of a suggestion can reuse the rest of the stream. OpenInline also keeps up to four recent suggestions in memory for up to 15 seconds each. Switching editors clears them by default.
 
-Two experimental options require this cache. Both default to off.
+Three experimental options require this cache. All default to off.
+
+- `openInline.resumePartialCompletions` remembers the last position where OpenInline offered a remainder after you typed or accepted part of a suggestion. Return to that position in the same editor to reuse the rest. The text on both sides must match. If the read window covers only part of the file, the document version must also match. Switching tabs clears this partial position. Reuse never extends the original 15-second lifetime.
 
 - `openInline.crossEditorCache` lets you return to the same cursor in an unchanged file without starting another request. Only completed suggestions without related definitions qualify. In large files, OpenInline checks the same window of text it used for the original suggestion. Switching editors still cancels active generation. Closing documents or changing Go dependencies can discard saved results.
 - `openInline.streamHandoff` gives a pending stream up to 8 ms to catch up when you type one character before its first visible text arrives. It can save a request if that character matches. A wrong guess can delay a fresh request. The extra wait applies at most once every 300 ms and never delays a manual request.
 
-This setting controls reuse in VS Code. The server can also cache previous prompts. See the separate controls for [oMLX](../providers/omlx.md#prompt-caching) and [llama.cpp](../providers/llama-cpp.md#optional-server-tuning).
+These settings control reuse in VS Code. The server can also cache previous prompts. See the separate controls for [oMLX](../providers/omlx.md#prompt-caching) and [llama.cpp](../providers/llama-cpp.md#optional-server-tuning).
 
 ## Benchmark results
 
