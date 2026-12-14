@@ -49,8 +49,8 @@ function jobs(get, run) {
   return get(`actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`).jobs;
 }
 
-function packageJob(get, run) {
-  return jobs(get, run).find((j) => /^(checks \/ )?package$/.test(j.name));
+function packageJob(all) {
+  return all.find((j) => /^(checks \/ )?package$/.test(j.name));
 }
 
 function capacityFailure(job, annotations) {
@@ -250,9 +250,19 @@ function packageReady(get, parent, time) {
       const current = get(`actions/runs/${parent.id}`);
       if (current.status === "completed" || current.run_attempt !== 1) return false;
 
-      const pkg = packageJob(get, current);
-      observe(`parent ${parent.id} ${status(current)}, package ${status(pkg)}`);
-      if (pkg?.status === "completed") return pkg.conclusion === "success";
+      const all = jobs(get, current);
+      const pkg = packageJob(all);
+      const selector = all.find((job) => /^(checks \/ )?Select macOS runner$/.test(job.name));
+      observe(
+        `parent ${parent.id} ${status(current)}, package ${status(pkg)}, selection ${status(selector)}`,
+      );
+      if (pkg?.status !== "completed") return;
+      if (pkg.conclusion !== "success") return false;
+
+      // The parent owns the docs-only decision. Never reserve a Mac before
+      // its selector actually starts, even if the package has finished.
+      if (selector?.status === "completed") return false;
+      if (selector?.status === "in_progress") return true;
     },
     time,
   );
@@ -298,7 +308,7 @@ async function handoff(mode, { env, get, output, summary, time = clock }) {
   if (mode === "select") {
     // GitHub only reruns the requested workflow, not independently triggered siblings.
     if (run.run_attempt > 1) return output("runner", "intel");
-    const pkg = packageJob(get, run);
+    const pkg = packageJob(jobs(get, run));
     if (pkg?.conclusion !== "success") throw Error("Expected a successful package job");
 
     const title = `Apple silicon ${env.GITHUB_REF} @ ${env.GITHUB_SHA}`;
