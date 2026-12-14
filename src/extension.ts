@@ -3,8 +3,8 @@ import { basename } from "node:path";
 import { registerCommands } from "./commands";
 import { diagnosticReport } from "./diagnostics";
 import { languageIds } from "./languages";
-import { offerSetup, savingSetup } from "./guidedSetup";
-import { migrationHint, offerMigration } from "./migrations";
+import { savingSetup } from "./guidedSetup";
+import { showStartupNotice } from "./notifications";
 import { Provider } from "./provider";
 
 export function activate(ctx: vs.ExtensionContext) {
@@ -67,6 +67,9 @@ export function activate(ctx: vs.ExtensionContext) {
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   const definitionsChanged = () => provider.definitionsChanged();
   ctx.subscriptions.push(
+    vs.commands.registerCommand("openInline.dashboardAction", (action: unknown) =>
+      runtime.dashboardAction(action),
+    ),
     vs.commands.registerCommand(
       "openInline.recordAcceptance",
       (length: number, routeId?: number, guard?: boolean) =>
@@ -118,9 +121,7 @@ export function activate(ctx: vs.ExtensionContext) {
     { dispose: reset },
   );
 
-  // Never stack onboarding on top of a settings migration.
-  if (migrationHint()) void offerMigration(ctx.globalState);
-  else if (runtime.config?.enabled) void offerSetup(ctx.globalState);
+  void showStartupNotice(ctx, runtime.config);
 
   return Object.freeze({
     metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),

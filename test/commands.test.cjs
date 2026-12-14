@@ -158,7 +158,7 @@ test("Check Connection validates an active Markdown override only", async (t) =>
   assert.match(h.messages.pop(), /Both configured models/);
   h.global.model = " ";
   await h.invoke("check");
-  assert.match(h.messages.pop(), /configured model is listed/);
+  assert.match(h.messages.pop(), /configured model is listed.*No model selected for go/);
   h.global.markdown = false;
   await h.invoke("check");
   assert.match(h.messages.pop(), /Select Model/);

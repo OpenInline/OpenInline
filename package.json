@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -373,6 +373,12 @@
             "type": "string"
           }
         },
+        "openInline.showWhatsNew": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Offer to open the bundled changelog in VS Code when you upgrade to a new minor version. Patch updates stay quiet."
+        },
         "openInline.showModelInStatusBar": {
           "type": "boolean",
           "default": false,
@@ -382,8 +388,16 @@
         "openInline.metrics": {
           "type": "boolean",
           "default": false,
-          "description": "Keep session statistics in memory for the performance dashboard. Turn off to reset.",
+          "description": "Keep session statistics and recent completion activity in memory for the performance dashboard. Turn off to reset.",
           "scope": "machine"
+        },
+        "openInline.metricsHistorySize": {
+          "type": "integer",
+          "scope": "machine",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Number of recent completion attempts to keep in memory when metrics are enabled. Includes hidden cancellations."
         },
         "openInline.debounceMs": {
           "type": "integer",

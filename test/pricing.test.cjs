@@ -37,7 +37,7 @@ test("price each request at dispatch, separating cache hits, writes and ordinary
 
 test("session dashboard distinguishes missing Responses receipts from zero-priced requests", async (t) => {
   const m = new Metrics();
-  const route = m.route("gpt-6-luna", "go");
+  const route = m.recordCall("gpt-6-luna", "go");
   let events;
   t.mock.method(
     global,

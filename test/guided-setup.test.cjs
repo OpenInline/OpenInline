@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const { setImmediate: settle } = require("node:timers/promises");
 const { host } = require("./host.cjs");
 
-function wizard(initial = {}) {
-  const h = host();
+function wizard(initial = {}, storage) {
+  const h = host(storage);
   Object.assign(h.global, initial);
   let pick;
   let saved = 0;
@@ -102,7 +102,14 @@ test("setup stages explicit changes, restores skipped steps and preserves existi
   await h.run;
   assert.deepEqual(
     h.reviews[1].map((r) => r.label),
-    ["Resume Partial Completions", "Markdown", "Show Model in Status Bar", "Apply changes", "Back"],
+    [
+      "Resume Partial Completions",
+      "Markdown",
+      "Show Model in Status Bar",
+      "Apply changes",
+      "Apply and check connection",
+      "Back",
+    ],
   );
   assert.deepEqual(h.global, {
     metrics: true,
@@ -153,7 +160,7 @@ test("prerequisites hide dependents without turning them on or clearing saved ch
   await h.run;
   assert.deepEqual(
     h.reviews[0].map((r) => r.action),
-    ["finish", "back"],
+    ["finish", "check", "back"],
   );
   assert.equal(h.global.streamHandoff, true);
   assert.equal(h.saved(), 0);
@@ -244,7 +251,7 @@ test("a rejected settings write never reports success or leaks the exception", a
   assert.equal(h.saved(), 0);
 });
 
-test("the invitation appears once per profile and only an explicit choice opens setup", async () => {
+test("no invitation repeats immediately and only an explicit choice opens setup", async () => {
   for (const action of [undefined, "Not Now", "Don't Show Again", "Guided Setup"]) {
     const storage = new Map();
     const h = host(storage);
@@ -329,4 +336,187 @@ test("Rust uses the shared language switch and preserves the generic list", asyn
     });
     assert.match(h.reviews[0].find((row) => row.label === "Additional Languages").detail, /Rust/);
   }
+});
+
+test("settings can be prepared with Autocomplete off without re-enabling suggestions or warm-up", async () => {
+  const h = wizard({ enabled: false, warmUpModel: true });
+  assert.equal(h.picker().items[0].action, "enabled");
+  assert.equal(h.picker().items[0].description, "Off");
+  h.actions.push("apply");
+  await h.choose("next", "goRelatedTypes", "next", "markdown", "next", "next");
+  await h.run;
+  assert.deepEqual(h.global, {
+    enabled: false,
+    warmUpModel: true,
+    goRelatedTypes: true,
+    markdown: true,
+  });
+  assert.equal(h.reviews[0].find((r) => r.action === "apply").detail, undefined);
+});
+
+test("Autocomplete turns off first and on last, after route and privacy settings are saved", async () => {
+  for (const enabled of [true, false]) {
+    const h = wizard({ enabled });
+    const config = h.vs.workspace.getConfiguration("openInline");
+    const update = config.update;
+    const writes = [];
+    config.update = async (key, ...args) => {
+      writes.push(key);
+      await update(key, ...args);
+    };
+    h.vs.workspace.getConfiguration = () => config;
+    h.actions.push("apply");
+    await h.choose(
+      "enabled",
+      "warmUpModel",
+      "next",
+      "definitions",
+      "next",
+      "markdown",
+      "next",
+      "next",
+    );
+    await h.run;
+    assert.equal(h.global.enabled, !enabled);
+    const autocomplete = h.reviews[0].find((row) => row.label === "Autocomplete");
+    assert.equal(autocomplete.description, enabled ? "On → Off" : "Off → On");
+    assert.equal(writes.at(enabled ? 0 : -1), "enabled");
+  }
+});
+
+test("failed saves cannot enable a paused profile before review choices are written", async () => {
+  const h = wizard({ enabled: false });
+  const config = h.vs.workspace.getConfiguration("openInline");
+  const update = config.update;
+  config.update = async (key, ...args) => {
+    if (key === "markdown") throw Error("storage unavailable");
+    await update(key, ...args);
+  };
+  h.vs.workspace.getConfiguration = () => config;
+  h.actions.push("apply");
+  await h.choose("enabled", "next", "next", "markdown", "next", "next");
+  await h.run;
+  assert.deepEqual(h.global, { enabled: false });
+  assert.match(h.messages.at(-1), /couldn’t save/);
+});
+
+test("opening setup manually cancels a pending reminder, including a late Not Now click", async () => {
+  const key = "guidedSetup.invitation";
+  for (const pending of [false, true]) {
+    const storage = new Map();
+    const h = host(storage);
+    const choice = Promise.withResolvers();
+    h.vs.window.showInformationMessage = () => choice.promise;
+    const invitation = h.setup.offerSetup(h.ctx.globalState);
+    await settle();
+    if (!pending) {
+      choice.resolve("Not Now");
+      await invitation;
+      assert.ok(storage.get(key) > Date.now());
+    }
+    const manual = wizard({}, storage);
+    manual.picker().hide();
+    await manual.run;
+    choice.resolve("Not Now");
+    await invitation;
+    assert.equal(storage.get(key), "opened");
+  }
+});
+
+test("setup warns before enabling unconfigured languages and offers a route back to model entry", async () => {
+  const h = wizard({ enabled: false, languageModels: { go: "coder" } });
+  h.actions.push(2, "apply");
+  await h.choose("enabled", "next", "next", "markdown", "next", "next");
+  const warning = h.reviews[0][0];
+  assert.match(warning.label, /No model selected for markdown/);
+  assert.equal(h.picker().step, 3);
+  assert.equal(h.global.enabled, false);
+  h.modelChoices.push("Model for markdown");
+  h.inputs.push("writer");
+  await h.choose("models", "next", "next");
+  await h.run;
+  assert.ok(!h.reviews[1].some((row) => row.label.includes("warning")));
+  assert.deepEqual(h.global.languageModels, { go: "coder", markdown: "writer" });
+  assert.equal(h.global.enabled, true);
+});
+
+test("review uses enabled languages and legacy fallback rather than requiring a default", async () => {
+  for (const [initial, warning] of [
+    [{}, true],
+    [{ languageModels: { python: "unused" } }, true],
+    [{ languageModels: { go: "coder" } }, false],
+    [{ code: false, markdown: true, markdownModel: "writer" }, false],
+    [{ enabled: false }, false],
+  ]) {
+    const h = wizard(initial);
+    h.actions.push("finish");
+    await h.choose("next", "next", "next", "next");
+    await h.run;
+    assert.equal(
+      h.reviews[0].some((row) => row.label.includes("warning")),
+      warning,
+    );
+    assert.deepEqual(h.global, initial);
+  }
+});
+
+test("an explicit model check runs once after saving, or without edits, even while paused", async (t) => {
+  for (const change of [true, false]) {
+    const h = wizard({ model: "coder", enabled: false });
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({ data: [{ id: "coder" }] }),
+    );
+    h.actions.push("check");
+    await h.choose("next", "next", "next");
+    if (change) await h.choose("metrics");
+    await h.choose("next");
+    await h.run;
+    assert.equal(h.saved(), Number(change));
+    assert.equal(h.global.enabled, false);
+    assert.equal(fetch.mock.callCount(), 1);
+    const [url, init] = fetch.mock.calls[0].arguments;
+    assert.equal(url, "http://127.0.0.1:8000/v1/models");
+    assert.equal(init.method ?? "GET", "GET");
+    assert.equal(init.body, undefined);
+    assert.match(h.messages.at(-1), /configured model is listed/);
+    fetch.mock.restore();
+  }
+});
+
+test("the optional check never contacts a changed endpoint or runs after a failed save", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw Error("unexpected");
+  });
+  for (const conflict of [true, false]) {
+    const h = wizard({ model: "coder" });
+    await h.choose("next", "next", "next");
+    if (conflict) h.global.endpoint = "http://localhost:9000/v1";
+    else {
+      await h.choose("metrics");
+      const config = h.vs.workspace.getConfiguration("openInline");
+      config.update = async () => {
+        throw Error("write failed");
+      };
+      h.vs.workspace.getConfiguration = () => config;
+    }
+    h.actions.push("check");
+    await h.choose("next");
+    await h.run;
+    assert.equal(h.saved(), 0);
+    assert.match(h.messages.at(-1), /settings changed|couldn’t save/);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("connection failure leaves the reviewed settings saved and autocomplete paused", async (t) => {
+  const h = wizard({ model: "coder", enabled: false, metrics: false });
+  t.mock.method(globalThis, "fetch", async () => new Response("private details", { status: 503 }));
+  h.actions.push("check");
+  await h.choose("next", "next", "next", "metrics", "next");
+  await h.run;
+  assert.equal(h.saved(), 1);
+  assert.equal(h.global.enabled, false);
+  assert.equal(h.global.metrics, true);
+  assert.match(h.messages.at(-1), /503/);
+  assert.doesNotMatch(h.messages.at(-1), /private details/);
 });

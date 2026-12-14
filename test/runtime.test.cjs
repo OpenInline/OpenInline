@@ -477,6 +477,7 @@ test("dashboard management honors cancellation and never exports a reset session
   h.vs.window.createWebviewPanel = (_id, _title, _column, options) => {
     assert.equal(options.enableScripts, false);
     assert.deepEqual(options.enableCommandUris, [
+      "openInline.dashboardAction",
       "openInline.sortStats",
       "openInline.resetStats",
       "openInline.exportStats",
@@ -493,7 +494,11 @@ test("dashboard management honors cancellation and never exports a reset session
   const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
   const rt = new Runtime(h.ctx.secrets, () => {});
   t.after(() => rt.dispose());
-  rt.stats.route("private", "test").offer(12);
+  rt.stats.recordCall("private", "test").offer(12);
+  rt.dashboard();
+  assert.match(webview.html, /aria-current="page">Overview/);
+  rt.dashboardAction("Models & Languages");
+  assert.match(webview.html, /Sort · Most recently used/);
   h.vs.window.showQuickPick = async () => "Most offers";
   await rt.manageStats("sort");
   assert.match(webview.html, /Most offers/);
@@ -519,4 +524,80 @@ test("dashboard management honors cancellation and never exports a reset session
   assert.equal(rt.stats.routes.length, 0);
   assert.equal(rt.config.metrics, true);
   assert.doesNotMatch(webview.html, /private/);
+});
+
+test("activity controls survive tab switches and invalid endpoints, then clear on reset or opt-out", async (t) => {
+  const { CompletionDetails } = require("../out/details");
+  const h = host();
+  h.global.metrics = true;
+  h.vs.ViewColumn = { Beside: 2 };
+  let close;
+  const webview = {};
+  h.vs.window.createWebviewPanel = () => ({
+    visible: true,
+    webview,
+    onDidDispose(fn) {
+      close = fn;
+    },
+    onDidChangeViewState() {},
+    dispose() {},
+    reveal() {},
+  });
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  t.after(() => rt.dispose());
+  const add = (name, outcome = "Offered") => {
+    const details = new CompletionDetails();
+    rt.stats.activity.start(name, "go", details);
+    details.outcome = outcome;
+    details.finish();
+  };
+  for (let n = 0; n < 12; n++) add("model-" + n);
+  assert.equal(rt.stats.activity.rows().length, 10);
+  rt.stats.recordCall("model-11", "go");
+  rt.dashboard();
+  rt.dashboardAction("Recent Activity");
+  assert.match(webview.html, /model-11/);
+  rt.dashboardAction("pause");
+  add("cancelled-model", "Cancelled");
+  rt.dashboardAction("Diagnostics");
+  assert.doesNotMatch(webview.html, /model-11/);
+  rt.dashboardAction("clear");
+  rt.dashboardAction("Recent Activity");
+  assert.match(webview.html, /model-11/);
+  rt.dashboardAction("toggleCancelled");
+  assert.doesNotMatch(webview.html, /cancelled-model/);
+
+  h.global.endpoint = "invalid";
+  h.global.metricsHistorySize = 1;
+  rt.reload();
+  assert.doesNotMatch(webview.html, /model-11/);
+  delete h.global.endpoint;
+  rt.reload();
+  assert.match(webview.html, /model-11/);
+  assert.doesNotMatch(webview.html, /model-10/);
+  rt.dashboardAction("resume");
+  assert.match(webview.html, /cancelled-model/);
+  assert.doesNotMatch(webview.html, /model-11/);
+  close();
+  rt.dashboard();
+  assert.match(webview.html, /aria-current="page">Recent Activity/);
+  rt.dashboardAction("clear");
+  assert.match(webview.html, /No recent attempts/);
+  assert.equal(rt.stats.calls, 1);
+  add("before-reset");
+  rt.dashboardAction("pause");
+  h.vs.window.showWarningMessage = async () => "Reset";
+  await rt.manageStats("reset");
+  assert.equal(rt.stats.calls, 0);
+  assert.match(webview.html, /No recent attempts/);
+  add("after-reset");
+  rt.dashboardAction("pause");
+  assert.match(webview.html, /after-reset/);
+  h.global.metrics = false;
+  rt.reload();
+  h.global.metrics = true;
+  rt.reload();
+  assert.match(webview.html, /No recent attempts/);
+  assert.doesNotMatch(webview.html, /after-reset|Resume updates/);
 });

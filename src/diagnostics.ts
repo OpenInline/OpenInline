@@ -4,8 +4,8 @@ import { bufferFits } from "./document";
 import {
   activeRoutes,
   canSelectModel,
-  languageIds,
   languageSupportIssue,
+  languagesWithoutModel,
   modelLanguages,
   modelRoute,
   redundantGenericLanguages,
@@ -126,6 +126,13 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
     }
   }
 
+  const missing = languagesWithoutModel(cfg);
+  if (missing.length) {
+    lines.push(
+      "No model selected for " + missing.join(", ") + ". Select a model in Quick Settings.",
+    );
+  }
+
   if (!vs.workspace.isTrusted) {
     return [...lines, "Restricted Mode. OpenInline requires a trusted workspace."].join("\n");
   }
@@ -154,9 +161,6 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
     const { ids } = result;
     lines.push("GET /models succeeded. Listed models: " + ids.length + ".");
     const routes = activeRoutes(cfg);
-    if (!routes.size && languageIds(cfg).length) {
-      lines.push("Select a model for an enabled language or choose a default in Quick Settings.");
-    }
     for (const [setting, model] of routes) {
       lines.push(
         "openInline." +

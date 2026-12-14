@@ -53,7 +53,7 @@ Open a trusted folder in VS Code and use the Command Palette.
 2. **Choose a default model.** Run **OpenInline: Quick Settings** and select **Default model**. Pick your model, then run **OpenInline: Check Connection**.
 3. **Try a suggestion.** Go is enabled by default. Start typing in a saved Go file or [try this short example](https://docs.openinline.dev/getting-started/#4-fill-a-gap). Press **Tab** to accept.
 
-**OpenInline: Guided Setup…** lets you [review performance, privacy and language options](https://docs.openinline.dev/configuration/#guided-setup) before saving any changes.
+**OpenInline: Guided Setup…** lets you [review performance, privacy and language options](https://docs.openinline.dev/configuration/#guided-setup) even with autocomplete off. You can also check your server’s model list when you save.
 
 **Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
@@ -70,6 +70,8 @@ Among the fused models, the [1.5B v0.1.0](https://huggingface.co/OpenInline/Qwen
 | 7B 8-bit | 69 | 34 | 60 | 247.5 ms |
 
 We timed 512 Go gaps and graded 107 using OpenInline 0.6.0 and oMLX 0.8.5 outside VS Code on an M5 Ultra Mac Studio. [Compare LoRAs, base models and memory](https://docs.openinline.dev/performance/go-fim/) or [compare four VS Code extensions](https://docs.openinline.dev/performance/extensions/).
+
+To investigate missing suggestions, enable `openInline.metrics` and open **OpenInline: Show Performance Dashboard**. [Recent Activity](https://docs.openinline.dev/performance/#recent-activity) shows the last 10 attempts by default, including timeouts and suppressed suggestions.
 
 Try `openInline.resumePartialCompletions` to pick up a suggestion after moving within a file. For a suggestion you left in another tab, try `openInline.crossEditorCache`. [See the reuse benchmarks](https://docs.openinline.dev/performance/insights/) or [compare models on your setup](https://docs.openinline.dev/performance/).
 

@@ -102,7 +102,7 @@ function fixture(t, settings = {}) {
     vscode: vs,
     "./commands": { registerCommands: h.registerCommands },
     "./diagnostics": {},
-    "./migrations": h.migrations,
+    "./notifications": h.notifications,
     "./guidedSetup": h.setup,
     "./provider": { Provider },
   });
@@ -459,14 +459,48 @@ test("typing through the entire stream counts the consumed suggestion separately
   assert.match(await h.invoke("lastCompletion"), /Reused stream.*Already typed/);
 });
 
-test("activation offers setup once eligible and prioritizes migration over the invitation", async (t) => {
+test("activation offers setup with autocomplete on or off and prioritizes a due migration", async (t) => {
   const enabled = fixture(t);
   const disabled = fixture(t, { enabled: false });
-  const legacy = fixture(t, { markdownModel: "old" });
+  const legacy = fixture(t, { markdownModel: "old", enabled: false });
   await settle();
   assert.match(enabled.h.messages.join(" "), /Guided Setup/);
-  assert.deepEqual(disabled.h.messages, []);
+  assert.match(disabled.h.messages.join(" "), /Guided Setup/);
+  assert.equal(disabled.h.global.enabled, false);
+  assert.deepEqual(disabled.requests, []);
   assert.equal(legacy.h.messages.length, 1);
   assert.match(legacy.h.messages[0], /legacy/);
   assert.doesNotMatch(legacy.h.messages[0], /Guided Setup/);
+});
+
+test("activity shows only the actual route and safe details, and clearing it drops pending work", async (t) => {
+  const { h, provider, suggest, events, api } = fixture(t, {
+    metrics: true,
+    languageModels: { go: "coder" },
+  });
+  const history = provider.runtime.stats.activity;
+  const pending = suggest();
+  assert.equal(history.rows()[0].outcome, "Pending");
+  await pending;
+  await suggest();
+  assert.deepEqual(
+    history.rows().map((r) => [r.model, r.language, r.outcome, r.source]),
+    [
+      ["coder", "go", "Offered", "Cached suggestion"],
+      ["coder", "go", "Offered", "New request"],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(history.rows()), /mock|\.go|return |value|localhost/);
+  const late = suggest();
+  history.clear();
+  await late;
+  assert.deepEqual(history.rows(), []);
+  assert.equal(api.metricsSnapshot().offered, 3);
+  assert.match(await h.invoke("lastCompletion"), /Offered/);
+
+  h.global.metrics = false;
+  events.config({ affectsConfiguration: () => true });
+  await suggest();
+  assert.deepEqual(provider.runtime.stats.activity.rows(), []);
+  assert.match(await h.invoke("lastCompletion"), /Offered/);
 });

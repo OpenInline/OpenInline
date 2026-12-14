@@ -6,18 +6,32 @@ Run **OpenInline: Open Settings** or paste the keys you need into **Preferences:
 
 Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided Setup…** in Quick Settings. The walkthrough starts with your saved preferences and shows the destination host. **Recommended** is a suggestion. You decide which switches to turn on.
 
-1. **Performance and responsiveness** — Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
+1. **Performance and responsiveness** — Use **Autocomplete** to pause or resume all suggestions. You can leave it off while you configure the other options. Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
 2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
 3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
-4. **Insights and appearance** — Choose whether to keep [session metrics](../performance/index.md) in memory or display the active model ID in the status bar.
+4. **Insights and appearance** — Choose whether to keep [session metrics and recent activity](../performance/index.md#recent-activity) in memory or display the active model ID in the status bar.
 
-Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the entire draft. On **Review changes**, select a change to edit it or choose **Apply changes** to save to User Settings.
+Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the draft.
 
-![Guided Setup in VS Code steps through four screens, enables Additional Languages including Rust, then reviews and applies seven changes.](../assets/guided-setup.gif){ loading=lazy width=1152 height=720 }
+On **Review changes**, select a change to edit it. If autocomplete is on and an enabled language has no model, select the warning to return to step 3. A language override works even without a default model.
 
-The walkthrough works offline and cannot enable remote access. It does not check model IDs against your server. To browse available models, use [Quick Settings](#quick-settings). Applying settings with **Warm Up Model** enabled can immediately send a one-token request, even in manual mode.
+- **Apply changes** saves to User Settings without checking the server.
+- **Apply and check connection** saves first, then requests the model list from the displayed host. With no edits, choose **Check connection**. The check sends no file contents and works with autocomplete off. Your changes stay saved if the check fails.
 
-OpenInline offers setup once per profile after installation or upgrade. Closing the invitation leaves your settings unchanged. If a [Markdown setting needs migration](#migrating-a-markdown-selection), that reminder takes priority. Guided Setup stays available from the Command Palette.
+![Guided Setup starts with Autocomplete off. The user selects Autocomplete and six other options, reviews them and applies the changes.](../assets/guided-setup.gif){ loading=lazy width=1152 height=720 }
+
+Guided Setup cannot enable remote access. To browse available models, use [Quick Settings](#quick-settings). With **Autocomplete** and **Warm Up Model** enabled, either save option can trigger a separate one-token FIM warm-up, even in manual mode.
+
+## Startup notifications
+
+OpenInline shows at most one notice per launch. A due [Markdown migration reminder](#migrating-a-markdown-selection) takes priority, followed by Guided Setup and then What’s New.
+
+- **Guided Setup** appears even with autocomplete off if you haven’t already opened setup or received the invitation. Choose **Not Now** to see it again on the first eligible launch at least seven days later. Opening setup manually cancels the reminder. Closing the invitation or choosing **Don't Show Again** ends reminders for this profile. The command stays available.
+- **What’s New** offers to open the bundled [changelog](../CHANGELOG.md) inside VS Code on minor upgrades. Closing the notice skips that release. **Don't Show Again** turns off future release notices. To restore them, enable `openInline.showWhatsNew` in User Settings. Fresh installs and patch updates get no separate release notice.
+
+Version tracking starts in 0.10.0. On a direct upgrade from 0.9.0, OpenInline recognizes profiles that already received the Guided Setup invitation, even if you dismissed it. With autocomplete paused, 0.9.0 may have left no invitation record. In that case, look for **View Changelog** on the setup invitation itself.
+
+Dismissing one type of notice leaves the others unchanged.
 
 ## Quick settings
 
@@ -59,7 +73,7 @@ In **User Settings (JSON)**, put the default ID in `openInline.model` and any ov
 Use the exact model IDs from your server. If it has no `/models` endpoint, enter the IDs manually and skip the connection check. All models share the endpoint, credentials and API mode. In FIM mode they also share a template. If a selected model is unavailable, OpenInline reports the error without retrying on another model.
 
 - **Language IDs** come from VS Code. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never [enables a language](#languages-and-file-types).
-- **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. Check Connection validates the assigned models and skips the blank default.
+- **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. **Check Connection** checks the assigned IDs and lists enabled languages without a model. You can leave those languages unassigned.
 - **Reset** a language by choosing **Use default model** in its picker. To skip model discovery, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first. With `openInline.warmUpModel` on, switching the active file to a different FIM model can trigger a one-token warm-up.
 
 ### Tune generation by language
@@ -346,9 +360,9 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
-| Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
+| Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) and [recent attempts](../performance/index.md#recent-activity) |
 | Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |
-| Reset Session Statistics… | `openInline.resetStats` | Clear the counters without disabling metrics |
+| Reset Session Statistics… | `openInline.resetStats` | Clear counters and activity without disabling metrics |
 | Export Anonymous Statistics… | `openInline.exportStats` | Save a [JSON report](../performance/index.md#manage-session-statistics) without model or language names |
 
 ## Keyboard shortcuts

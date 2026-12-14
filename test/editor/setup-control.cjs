@@ -17,6 +17,7 @@ module.exports = async function setupControl({ scenario, waitForEditor, send, se
     await press({ key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   }
 
+  await choose("Performance and responsiveness", "Autocomplete");
   await choose("Performance and responsiveness", "Resume Partial Completions");
   await choose("Performance and responsiveness", "Next");
   await choose("Go context", "Go Related Types");
@@ -29,6 +30,9 @@ module.exports = async function setupControl({ scenario, waitForEditor, send, se
     await choose("Review changes");
     await press({ key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   } else {
-    await choose("Review changes", "Apply changes");
+    await choose(
+      "Review changes",
+      scenario === "check" ? "Apply and check connection" : "Apply changes",
+    );
   }
 };

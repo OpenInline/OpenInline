@@ -19,6 +19,11 @@ interface Option {
 // In particular, it cannot grant remote access or change the destination.
 export function setupOptions(cfg: Settings, remote: boolean) {
   return {
+    enabled: {
+      step: 0,
+      label: "Autocomplete",
+      detail: "Turn off to pause suggestions and warm-up for all languages.",
+    },
     completionCache: {
       step: 0,
       label: "Completion Cache",
@@ -84,7 +89,7 @@ export function setupOptions(cfg: Settings, remote: boolean) {
     metrics: {
       step: 3,
       label: "Performance Dashboard",
-      detail: "Keep session stats in memory without prompts. Turn off to clear.",
+      detail: "Keep stats and recent activity in memory without prompts. Turn off to clear.",
     },
     showModelInStatusBar: {
       step: 3,

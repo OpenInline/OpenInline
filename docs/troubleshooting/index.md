@@ -6,7 +6,13 @@ With valid settings, the report checks whether the active file can receive sugge
 
 An **inactive** setting is saved but currently has no effect. Diagnostics flags language overrides for disabled languages, reuse options when **Completion Cache** is off and both Go context options when **Definitions** is off. You can leave them inactive.
 
+## No setup invitation after updating
+
+Run **OpenInline: Guided Setup…** from the Command Palette. You can review your configuration without turning on suggestions. Starting in 0.10.0, the invitation also appears with autocomplete off. **Not Now** defers it for seven days. Closing the invitation dismisses it for this profile. See [startup notifications](../configuration/index.md#startup-notifications) for details.
+
 ## Inspect the last completion
+
+To review several attempts, enable `openInline.metrics`, run **OpenInline: Show Performance Dashboard** and choose [Recent Activity](../performance/index.md#recent-activity). Select **Show cancelled** if fast typing leaves gaps in the list. The **Diagnostics** tab shows session totals for each stopping reason.
 
 Run **OpenInline: Show Last Completion Details** just after a missing or unexpected suggestion. The notification shows the latest request handled by the provider, its source, any stopping rule and elapsed time. It works with metrics off and makes no server request.
 
@@ -49,7 +55,7 @@ Generation errors follow the active model. If you use separate models for code a
 
 ## No suggestions after switching models
 
-Run **OpenInline: Run Diagnostics**. An **inactive** selection is saved, but a language setting prevents suggestions. The report names the relevant settings even if the server is offline. For example, Python needs both **Code** and **Additional Languages**. Markdown has its own switch. **Check Connection** checks only models for enabled languages.
+Run **OpenInline: Run Diagnostics**. An **inactive** selection is saved, but a language setting prevents suggestions. The report names the relevant settings even if the server is offline. For example, Python needs both **Code** and **Additional Languages**. Markdown has its own switch. **Check Connection** checks only models for enabled languages. If some languages have no model, you can assign one in Quick Settings or leave them without suggestions. **Run Diagnostics** also identifies these gaps offline.
 
 If only one language fails, check its exact VS Code language ID and the corresponding entry in [`openInline.languageModels`](../configuration/index.md#choose-a-model-by-language). The model must be available on the same server and support the same [template](../models/index.md#match-the-template). OpenInline does not retry a failed request with another model.
 

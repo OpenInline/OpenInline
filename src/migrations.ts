@@ -86,10 +86,10 @@ export async function migrateDeprecatedSettings() {
 
 export async function offerMigration(state: vs.Memento) {
   const plan = inspectMigration();
-  if (!plan || plan.issue) return;
+  if (!plan || plan.issue) return false;
   const reminder = state.get<number | "dismissed">(reminderKey);
   const now = Date.now();
-  if (reminder === "dismissed" || (reminder && now < reminder)) return;
+  if (reminder === "dismissed" || (reminder && now < reminder)) return false;
 
   try {
     // Record the cooldown before showing the notification so even closing
@@ -111,11 +111,12 @@ export async function offerMigration(state: vs.Memento) {
         void vs.window.showInformationMessage(
           "Markdown settings changed. Run OpenInline: Migrate Deprecated Settings to review the current settings.",
         );
-        return;
+        return true;
       }
       await migrateDeprecatedSettings();
     }
   } catch {
     // Notification storage is optional. The command and diagnostics still work.
   }
+  return true;
 }

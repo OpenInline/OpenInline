@@ -1,3 +1,4 @@
+import type { ActivityHistory, ActivityRow } from "./activity";
 import type { Metrics } from "./metrics";
 import type { SessionPrice } from "./pricing";
 
@@ -19,6 +20,7 @@ function label(value: string) {
 }
 
 export const sortModes = [
+  "Most recently used",
   "First used",
   "Model name",
   "Most offers",
@@ -28,12 +30,13 @@ export const sortModes = [
 export type SortMode = (typeof sortModes)[number];
 
 function comparisons(stats: Metrics, sort: SortMode) {
-  if (!stats.routes.length) return "";
-
   const routes = [...stats.routes];
   const medians = new Map(routes.map((route) => [route, route.percentile(0.5)]));
 
   switch (sort) {
+    case "Most recently used":
+      routes.sort((a, b) => b.lastCall - a.lastCall);
+      break;
     case "Model name":
       routes.sort((a, b) => a.model.localeCompare(b.model) || a.language.localeCompare(b.language));
       break;
@@ -86,10 +89,11 @@ function comparisons(stats: Metrics, sort: SortMode) {
     </section>`;
   });
 
-  return `<h2>By model and language</h2>
+  return `<div class="tools"><h2>By model and language</h2>
+    <a href="command:openInline.sortStats">Sort · ${sort}</a></div>
     <p>Median, P95 and deadline percentages include reused offers. New and first text show medians.
     Costs exclude warm-ups.</p>
-    ${cards.join("")}`;
+    ${cards.join("") || "<p>Request a suggestion to start comparing models.</p>"}`;
 }
 
 function measures(rows: (string | number)[][]) {
@@ -97,7 +101,7 @@ function measures(rows: (string | number)[][]) {
   return `<dl>${cards.join("")}</dl>`;
 }
 
-function report(stats: Metrics, sort: SortMode) {
+function overview(stats: Metrics) {
   const rows = [
     ["First text from server (median)", latency(stats.percentile(0.5, "first"))],
     ["New suggestion (median)", latency(stats.percentile(0.5, "fresh"))],
@@ -117,32 +121,13 @@ function report(stats: Metrics, sort: SortMode) {
     ["New requests", stats.fresh],
     ["Cache hits", stats.cache],
     ["Reused streams", stats.stream],
-    ["Cancelled during typing delay", stats.debounced],
-    ["Cancellations after eligibility checks", stats.cancelled],
-    ["Eligible cancellation rate", percent(stats.cancelled, stats.calls)],
-    ["Errors", stats.errors],
-    ["Request timeouts", stats.timeouts],
-    ["Authentication errors", stats.authErrors],
-    ["Other HTTP errors", stats.httpErrors],
-    ["Invalid responses", stats.invalidResponses],
-    ["Aborted before first text", stats.abortedBeforeText],
-    ["Aborted after first text", stats.abortedAfterText],
-    ["Definition cache hits", stats.lookupHits],
-    ["Lookup timeouts", stats.lookupTimeouts],
     ["Generated characters", stats.generatedChars],
     ["Offered characters", stats.offeredChars],
-    ...stats.stopCounts().map(([key, n]) => ["Stop · " + key, n]),
-    ["With definitions", stats.withDefinitions],
-    ["Prompt bytes", stats.bytes],
-    ["Total context time", Math.round(stats.contextMs) + " ms"],
-    ["Total request time", Math.round(stats.networkMs) + " ms"],
   ];
 
-  return `<nav>
-      <a href="command:openInline.sortStats">Sort · ${sort}</a>
-      <a href="command:openInline.exportStats">Export anonymous JSON</a>
-      <a href="command:openInline.resetStats">Reset session</a>
-    </nav>
+  return `<h2>Session</h2>
+    ${measures(rows)}
+    <p>Latency includes typing delay. First text starts at the server request. Each timing uses up to 100 recent samples. VS Code may hide some offers.</p>
     <h2>Reuse and partial edits</h2>
     ${measures([
       ["Cache and stream matches", stats.cache + stats.stream],
@@ -156,16 +141,142 @@ function report(stats: Metrics, sort: SortMode) {
       ["Already typed or accepted", stats.exhausted],
     ])}
     <p>Wait saved uses the median of at least three fresh offers for the same model and language.
-    Prefix matches can include typing and paste. They are excluded from confirmed acceptances.</p>
-    ${comparisons(stats, sort)}<h2>Session</h2>
-    <p>Suggestion latency includes typing delay. First text starts at the server request.
-    Each timing uses up to 100 recent samples. Session totals include suggestions VS Code may hide.</p>
-    ${measures(rows)}`;
+    Prefix matches can include typing and paste. They are excluded from confirmed acceptances.</p>`;
 }
 
-export function dashboardHtml(stats?: Metrics, sort: SortMode = "First used") {
+function diagnostics(stats: Metrics) {
+  return `<h2>Cancellations and errors</h2>
+    ${measures([
+      ["Cancelled during typing delay", stats.debounced],
+      ["Cancellations after eligibility checks", stats.cancelled],
+      ["Eligible cancellation rate", percent(stats.cancelled, stats.calls)],
+      ["Errors", stats.errors],
+      ["Request timeouts", stats.timeouts],
+      ["Authentication errors", stats.authErrors],
+      ["Other HTTP errors", stats.httpErrors],
+      ["Invalid responses", stats.invalidResponses],
+      ["Aborted before first text", stats.abortedBeforeText],
+      ["Aborted after first text", stats.abortedAfterText],
+    ])}
+    <h2>Stopping reasons</h2>
+    ${measures(stats.stopCounts().map(([key, n]) => ["Stop · " + key, n]))}
+    <h2>Context and requests</h2>
+    ${measures([
+      ["Definition cache hits", stats.lookupHits],
+      ["Lookup timeouts", stats.lookupTimeouts],
+      ["With definitions", stats.withDefinitions],
+      ["Prompt bytes", stats.bytes],
+      ["Total context time", Math.round(stats.contextMs) + " ms"],
+      ["Total request time", Math.round(stats.networkMs) + " ms"],
+    ])}`;
+}
+
+export const tabs = ["Overview", "Recent Activity", "Models & Languages", "Diagnostics"] as const;
+
+export class DashboardView {
+  tab: (typeof tabs)[number] = "Overview";
+  sort: SortMode = sortModes[0];
+  showCancelled = false;
+
+  select(action: unknown, history: ActivityHistory) {
+    const tab = tabs.find((name) => name === action);
+    if (tab) {
+      this.tab = tab;
+      return;
+    }
+
+    if (this.tab !== "Recent Activity") return;
+    switch (action) {
+      case "pause":
+        history.pause();
+        break;
+      case "resume":
+        history.resume();
+        break;
+      case "toggleCancelled":
+        this.showCancelled = !this.showCancelled;
+        break;
+      case "clear":
+        history.clear();
+        break;
+    }
+  }
+}
+
+type Action = DashboardView["tab"] | "pause" | "resume" | "toggleCancelled" | "clear";
+
+function link(action: Action, text: string, current = false) {
+  const args = encodeURIComponent(JSON.stringify([action]));
+  return `<a href="command:openInline.dashboardAction?${args}"${current ? ' aria-current="page"' : ""}>${label(text)}</a>`;
+}
+
+function outcomeClass(outcome: ActivityRow["outcome"]) {
+  switch (outcome) {
+    case "Offered":
+      return "ok";
+    case "Pending":
+      return "pending";
+    case "No insertion":
+      return "skipped";
+    case "Cancelled":
+    case "File ineligible":
+    case "Guard choices reused":
+      return "muted";
+    default:
+      return "error";
+  }
+}
+
+function activityRow(row: ActivityRow) {
+  const time = new Date(row.started).toTimeString().slice(0, 8);
+  const detail = [row.source, row.reason].filter(Boolean).join(" · ");
+  return `<li class="${outcomeClass(row.outcome)}">
+    <time>${time}</time>
+    <div><strong>${label(row.outcome)}</strong>
+      <span class="model"><bdi>${label(row.model)}</bdi> · <bdi>${label(row.language)}</bdi></span>
+      ${detail ? `<div class="reason">${label(detail)}</div>` : ""}
+    </div>
+    <span class="duration">${row.elapsed} ms</span>
+  </li>`;
+}
+
+function activity(stats: Metrics, showCancelled: boolean) {
+  const history = stats.activity;
+  const rows = history.rows();
+  const visible = showCancelled ? rows : rows.filter((row) => row.outcome !== "Cancelled");
+  const hidden = rows.length - visible.length;
+  const status = history.paused ? "Paused · collection continues" : "Live · newest first";
+  const filter = showCancelled
+    ? "Hide cancelled"
+    : "Show cancelled" + (hidden ? " (" + hidden + ")" : "");
+  const empty = hidden ? "All recent attempts were cancelled." : "No recent attempts.";
+  return `<div class="tools">
+    <h2>${status}</h2>
+    ${history.paused ? link("resume", "Resume updates") : link("pause", "Pause updates")}
+    ${link("toggleCancelled", filter)}
+    ${link("clear", "Clear history")}
+    </div>
+    ${visible.length ? `<ol>${visible.map(activityRow).join("")}</ol>` : `<p>${empty}</p>`}
+    <p>Times are local to the extension host. Offered means returned to VS Code, which may hide the suggestion.</p>`;
+}
+
+function page(stats: Metrics, view: DashboardView) {
+  switch (view.tab) {
+    case "Overview":
+      return overview(stats);
+    case "Recent Activity":
+      return activity(stats, view.showCancelled);
+    case "Models & Languages":
+      return comparisons(stats, view.sort);
+    case "Diagnostics":
+      return diagnostics(stats);
+  }
+}
+
+export function dashboardHtml(stats?: Metrics, view = new DashboardView()) {
   const content = stats
-    ? report(stats, sort)
+    ? `<nav aria-label="Performance views">${tabs.map((tab) => link(tab, tab, tab === view.tab)).join("")}</nav>
+      <main>${page(stats, view)}</main>`
     : "<p>Enable <code>openInline.metrics</code> in User Settings to collect session statistics.</p>";
 
   return `<!doctype html>
@@ -175,7 +286,32 @@ export function dashboardHtml(stats?: Metrics, sort: SortMode = "First used") {
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
   <style>
     body { padding: 1rem 2rem; max-width: 64rem; margin: auto }
-    nav { display: flex; flex-wrap: wrap; gap: .6em 1.5em }
+    header, nav, .tools { display: flex; align-items: center; flex-wrap: wrap; gap: .7em 1.25em }
+    header { margin-bottom: 1em }
+    h1, h2 { margin: 0 auto 0 0 }
+    h1 { font-size: 1.55em }
+    h2 { font-size: 1.15em }
+    main > h2, .tools { margin-top: 1.4em }
+    .tools { margin-bottom: 1em }
+    nav { border-bottom: 1px solid var(--vscode-panel-border) }
+    nav a { padding: .6em 0; border-bottom: 2px solid transparent; color: var(--vscode-descriptionForeground); text-decoration: none }
+    nav a[aria-current] { color: var(--vscode-foreground); border-color: var(--vscode-focusBorder); font-weight: 600 }
+    a:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px }
+    ol { padding: 0; list-style: none; border-top: 1px solid var(--vscode-panel-border) }
+    li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1em; padding: .9em 0;
+      line-height: 1.5; border-bottom: 1px solid var(--vscode-panel-border); overflow-wrap: anywhere }
+    time, .duration { font-variant-numeric: tabular-nums }
+    time, .reason, .muted strong, p { color: var(--vscode-descriptionForeground) }
+    .model { margin-left: .8em }
+    .ok strong { color: var(--vscode-testing-iconPassed) }
+    .pending strong { color: var(--vscode-textLink-foreground) }
+    .skipped strong { color: var(--vscode-editorWarning-foreground) }
+    .error strong { color: var(--vscode-errorForeground) }
+    @media(max-width: 460px) {
+      li { gap: .5em }
+      .model { display: block; margin: 0 }
+      nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .6em }
+    }
     section { padding: 1em; border: 1px solid var(--vscode-panel-border);
       border-radius: 6px; margin-bottom: 1em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
     h3 { margin: 0 }
@@ -195,7 +331,14 @@ export function dashboardHtml(stats?: Metrics, sort: SortMode = "First used") {
   </style>
 </head>
 <body>
-  <h1>OpenInline performance</h1>
+  <header><h1>OpenInline performance</h1>
+    ${
+      stats
+        ? `<a href="command:openInline.exportStats">Export anonymous JSON</a>
+      <a href="command:openInline.resetStats">Reset session</a>`
+        : ""
+    }
+  </header>
   ${content}
 </body>
 </html>`;

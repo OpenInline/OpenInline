@@ -152,6 +152,10 @@ export function modelLanguages(cfg: Models) {
   return [...languages];
 }
 
+export function languagesWithoutModel(cfg: Models & LanguageOptions) {
+  return languageIds(cfg).filter((language) => !modelFor(cfg, language));
+}
+
 export function activeRoutes(cfg: Models & LanguageOptions) {
   const routes = new Map<string, string>();
   for (const language of languageIds(cfg)) {

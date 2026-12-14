@@ -12,6 +12,8 @@ function host(storage = new Map()) {
   const inputs = [];
   const subscriptions = [];
   const vs = {
+    Uri: { joinPath: (root, name) => new URL(name, root) },
+    env: {},
     ConfigurationTarget: { Global: 1 },
     StatusBarAlignment: { Right: 2 },
     QuickPickItemKind: { Separator: -1 },
@@ -49,7 +51,8 @@ function host(storage = new Map()) {
     },
   };
   const ctx = {
-    extension: { id: "test.openinline" },
+    extensionUri: new URL("file:///extensions/openinline/"),
+    extension: { id: "test.openinline", packageJSON: manifest },
     subscriptions,
     globalState: {
       get: (key, fallback) => storage.get(key) ?? fallback,
@@ -70,6 +73,12 @@ function host(storage = new Map()) {
     "./quickSettings": load("quickSettings", { vscode: vs }),
   };
   const setup = load("guidedSetup", shared);
+  const notifications = load("notifications", {
+    vscode: vs,
+    "./settings": settings,
+    "./guidedSetup": setup,
+    "./migrations": migrations,
+  });
   const { registerCommands } = load("commands", {
     ...shared,
     "./migrations": migrations,
@@ -86,6 +95,7 @@ function host(storage = new Map()) {
     discovery,
     migrations,
     setup,
+    notifications,
     registerCommands,
     register(overrides = {}) {
       registerCommands(ctx, {
