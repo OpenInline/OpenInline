@@ -13,6 +13,8 @@ Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided 
 
 Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the entire draft. On **Review changes**, select a change to edit it or choose **Apply changes** to save to User Settings.
 
+![Guided Setup in VS Code steps through four screens, enables Additional Languages including Rust, then reviews and applies seven changes.](../assets/guided-setup.gif){ loading=lazy width=1152 height=720 }
+
 The walkthrough works offline and cannot enable remote access. It does not check model IDs against your server. To browse available models, use [Quick Settings](#quick-settings). Applying settings with **Warm Up Model** enabled can immediately send a one-token request, even in manual mode.
 
 OpenInline offers setup once per profile after installation or upgrade. Closing the invitation leaves your settings unchanged. If a [Markdown setting needs migration](#migrating-a-markdown-selection), that reminder takes priority. Guided Setup stays available from the Command Palette.
