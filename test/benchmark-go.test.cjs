@@ -305,7 +305,8 @@ test("0.8.1 Go scores include passing alternatives and account for all 107 cases
 test("0.9.0 benchmarks separate eligible partial edits from synthetic Go selectors", () => {
   const report = fs.readFileSync("benchmarks/preview-0.9/README.md", "utf8");
   const guide = fs.readFileSync("docs/performance/insights.md", "utf8");
-  const models = tableRows(tableContaining(report, "Qwen2.5-Coder 1.5B 8-bit")).slice(2);
+  const models = tableRows(tableContaining(report, "Model")).slice(2);
+  const live = tableRows(tableContaining(report, "Model or timing")).slice(2, 2 + models.length);
   const selectors = tableRows(tableContaining(report, "Two typed characters")).slice(2);
   const markdown = models.filter((row) => row[3] !== "—");
   assert.equal(models.length, 4);
@@ -333,8 +334,17 @@ test("0.9.0 benchmarks separate eligible partial edits from synthetic Go selecto
     total(markdown, 4, 78),
   ]);
   const perGroup = 12 * models.length;
+  const perModel = 12 * selectors.length;
   const contexts = ["Type definition alone", "Definition and simple getters", "Go Related Types"];
   for (const [i, label] of contexts.entries()) {
-    checkRow(guide, [label, total(selectors, i + 1, perGroup) + "/" + perGroup * selectors.length]);
+    const matches = total(selectors, i + 1, perGroup);
+    const liveTotal = live.reduce((sum, row) => {
+      const [count, trials] = row[i + 1].split("/").map(Number);
+      assert.equal(trials, perModel);
+      assert.ok(Number.isInteger(count) && count >= 0 && count <= trials);
+      return sum + count;
+    }, 0);
+    assert.equal(liveTotal, matches);
+    checkRow(guide, [label, matches + "/" + perGroup * selectors.length]);
   }
 });
