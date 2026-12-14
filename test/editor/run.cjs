@@ -251,7 +251,7 @@ async function run() {
     // Drive keys and input boxes only in this temporary workbench.
     const handled = new Set();
     for (let i = 0; i < 500 && !has("passed") && host.exitCode === null; i++) {
-      for (const scenario of ["cancel", "apply"]) {
+      for (const scenario of ["cancel", "apply", "check"]) {
         const marker = "setup-" + scenario;
         if (!has(marker) || handled.has(marker)) continue;
         await require("./setup-control.cjs")({ scenario, waitForEditor, send, sessionId, press });

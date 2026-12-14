@@ -2,8 +2,8 @@ import * as vs from "vscode";
 import { discoverModels } from "./discovery";
 import {
   activeRoutes,
-  languageIds,
   languageSupportIssue,
+  languagesWithoutModel,
   modelFallback,
   modelRoute,
 } from "./languages";
@@ -205,7 +205,8 @@ export function createModelCommands(
     const { ids } = result;
     const cfg = settings();
     const routes = activeRoutes(cfg);
-    if (!routes.size && languageIds(cfg).length) {
+    const missing = languagesWithoutModel(cfg);
+    if (!routes.size && missing.length) {
       void vs.window.showWarningMessage(
         "Connected. Choose a model for an enabled language or run OpenInline: Select Model to set a default.",
       );
@@ -235,7 +236,9 @@ export function createModelCommands(
         "The configured model is listed.",
         "Both configured models are listed.",
       ][count] ?? "All configured models are listed.";
-    void vs.window.showInformationMessage("OpenInline connected. " + message);
+    // A blank default can be intentional when only specific languages have models.
+    const coverage = missing.length ? " No model selected for " + missing.join(", ") + "." : "";
+    void vs.window.showInformationMessage("OpenInline connected. " + message + coverage);
   }
 
   return {

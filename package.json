@@ -377,7 +377,7 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Show a one-time link to the changelog when you upgrade to a new minor version. Patch updates stay quiet."
+          "description": "Offer to open the bundled changelog in VS Code when you upgrade to a new minor version. Patch updates stay quiet."
         },
         "openInline.showModelInStatusBar": {
           "type": "boolean",

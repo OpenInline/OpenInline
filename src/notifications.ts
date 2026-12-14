@@ -26,7 +26,26 @@ async function enteredNewMinor(state: vs.Memento, version: string) {
   return sameMajor;
 }
 
-export async function showStartupNotice(state: vs.Memento, version: string, cfg?: Settings) {
+async function openChangelog(root: vs.Uri) {
+  // VSCE lowercases the filename in the VSIX. Source checkouts use CHANGELOG.md.
+  let document: vs.TextDocument;
+  try {
+    document = await vs.workspace.openTextDocument(vs.Uri.joinPath(root, "changelog.md"));
+  } catch {
+    document = await vs.workspace.openTextDocument(vs.Uri.joinPath(root, "CHANGELOG.md"));
+  }
+
+  try {
+    await vs.commands.executeCommand("markdown.showPreview", document.uri);
+  } catch {
+    // Markdown preview can be disabled in the user's profile.
+    await vs.window.showTextDocument(document, { preview: true });
+  }
+}
+
+export async function showStartupNotice(ctx: vs.ExtensionContext, cfg?: Settings) {
+  const state = ctx.globalState;
+  const version = ctx.extension.packageJSON.version;
   try {
     const newMinor = await enteredNewMinor(state, version);
     if (await offerMigration(state)) return;
@@ -40,7 +59,11 @@ export async function showStartupNotice(state: vs.Memento, version: string, cfg?
       "Don't Show Again",
     );
     if (choice === "View Changelog") {
-      await vs.env.openExternal(vs.Uri.parse("https://docs.openinline.dev/CHANGELOG/"));
+      try {
+        await openChangelog(ctx.extensionUri);
+      } catch {
+        void vs.window.showErrorMessage("OpenInline couldn’t open the bundled changelog.");
+      }
     } else if (choice === "Don't Show Again") {
       try {
         await updateUserSetting("showWhatsNew", false);

@@ -2,8 +2,9 @@
 
 ## 0.9.1 (preview)
 
-- [Guided Setup](https://docs.openinline.dev/configuration/#guided-setup) now offers its one-time invitation even when autocomplete is off. You can configure suggestions while paused and choose when to enable them.
-- A new [What’s New notification](https://docs.openinline.dev/configuration/#startup-notifications) links to the changelog on minor upgrades. Patch updates stay quiet. Choose **Don't Show Again** to turn off future release notices.
+- [Guided Setup](https://docs.openinline.dev/configuration/#guided-setup) now appears even with autocomplete off. Choose **Not Now** for a reminder in seven days.
+- Setup flags enabled languages without a model when autocomplete is on. You can save offline or check the server’s model list after saving. Diagnostics now identifies missing selections even when the server is offline.
+- [What’s New](https://docs.openinline.dev/configuration/#startup-notifications) offers to open the bundled changelog in VS Code on minor upgrades. Patch updates stay quiet. Choose **Don't Show Again** to turn off future release notices.
 
 ## 0.9.0 (preview)
 

@@ -12,7 +12,7 @@ function host(storage = new Map()) {
   const inputs = [];
   const subscriptions = [];
   const vs = {
-    Uri: { parse: (value) => new URL(value) },
+    Uri: { joinPath: (root, name) => new URL(name, root) },
     env: {},
     ConfigurationTarget: { Global: 1 },
     StatusBarAlignment: { Right: 2 },
@@ -51,6 +51,7 @@ function host(storage = new Map()) {
     },
   };
   const ctx = {
+    extensionUri: new URL("file:///extensions/openinline/"),
     extension: { id: "test.openinline", packageJSON: manifest },
     subscriptions,
     globalState: {

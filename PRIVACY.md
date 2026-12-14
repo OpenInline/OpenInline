@@ -45,12 +45,14 @@ VS Code SecretStorage keeps a separate key for each normalized API base. To remo
 
 ## Guided Setup
 
-Guided Setup reads User Settings and keeps your draft in memory. The walkthrough makes no server requests and cannot change your endpoint, credentials or remote access permission. Applying changes enables normal extension behavior. If autocomplete and FIM warm-up are both on, the active model may receive a one-token warm-up request immediately.
+Guided Setup keeps your draft in memory and cannot change your endpoint, credentials or remote access permission. Reviewing settings and choosing **Apply changes** require no server check. **Apply and check connection** and **Check connection** request `GET /models` from the displayed host using the saved API key, if present. This check sends no prompts or file contents.
+
+Saving settings resumes normal extension behavior. If autocomplete and FIM warm-up are both on, the active model may receive a separate one-token warm-up request immediately.
 
 ## Local storage
 
-- OpenInline stores the highest major and minor version seen in your VS Code profile to avoid repeated release notices. It uses the installed version without checking for updates. **View Changelog** opens the public documentation in your browser. **Don't Show Again** turns off `openInline.showWhatsNew` in User Settings.
-- VS Code remembers whether it offered Guided Setup or you dismissed the invitation in this profile. You can reopen the command at any time.
+- OpenInline stores the highest major and minor version seen in your VS Code profile to avoid repeated release notices. It uses the installed version without checking for updates. **View Changelog** opens the bundled file inside VS Code. **Don't Show Again** turns off `openInline.showWhatsNew` in User Settings.
+- VS Code remembers the Guided Setup invitation status in your profile. **Not Now** stores a reminder time seven days ahead. Opening setup manually clears a pending reminder.
 - VS Code stores the next reminder time or dismissal for the Markdown settings migration in your profile. You can still run the migration command after dismissing the reminder.
 - VS Code stores the last 32 model changes made through the model pickers and switch command in your profile. IDs entered in Guided Setup do not enter this history. Each record contains model IDs, the language or default selection, whether the previous choice was inherited, and a hash of the endpoint and API mode. OpenInline does not add API keys, prompts or document paths to this history. OpenInline does not sync it through Settings Sync.
 - **Show Last Completion Details** keeps only the latest outcome, reuse and stop labels, elapsed time and any HTTP status in memory. It works independently of metrics. It records no filenames, prompts, generated text, server messages or model names.

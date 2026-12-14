@@ -118,7 +118,7 @@ export function activate(ctx: vs.ExtensionContext) {
     { dispose: reset },
   );
 
-  void showStartupNotice(ctx.globalState, ctx.extension.packageJSON.version, runtime.config);
+  void showStartupNotice(ctx, runtime.config);
 
   return Object.freeze({
     metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),

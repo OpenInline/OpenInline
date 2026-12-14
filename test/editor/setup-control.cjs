@@ -30,6 +30,9 @@ module.exports = async function setupControl({ scenario, waitForEditor, send, se
     await choose("Review changes");
     await press({ key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   } else {
-    await choose("Review changes", "Apply changes");
+    await choose(
+      "Review changes",
+      scenario === "check" ? "Apply and check connection" : "Apply changes",
+    );
   }
 };

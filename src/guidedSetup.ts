@@ -1,12 +1,20 @@
 import * as vs from "vscode";
 import { isDeepStrictEqual } from "node:util";
-import { languageIds, languageSupportIssue, modelRoute, modelLanguages } from "./languages";
+import {
+  languageIds,
+  languageSupportIssue,
+  languagesWithoutModel,
+  modelLanguages,
+  modelRoute,
+} from "./languages";
 import { supportsDefinitions } from "./request";
 import { read, settings, type Settings, updateUserSetting } from "./settings";
 import { setupOptions, steps, type Options, type Switch } from "./setupOptions";
 import { isLoopback, validModelId } from "./transport";
 
 const welcomeKey = "guidedSetup.invitation";
+const reminderDelay = 7 * 24 * 60 * 60 * 1000;
+type Invitation = "offered" | "dismissed" | "opened" | number;
 let running = false;
 let saving = false;
 
@@ -16,7 +24,11 @@ export function savingSetup() {
 
 export async function offerSetup(state: vs.Memento) {
   try {
-    if (state.get(welcomeKey)) return false;
+    if (running) return true;
+    const invitation = state.get<Invitation>(welcomeKey);
+    if (invitation !== undefined && (typeof invitation !== "number" || invitation > Date.now())) {
+      return false;
+    }
     // A dismissed notification must not come back on each launch or update.
     await state.update(welcomeKey, "offered");
     if (running) return true;
@@ -26,7 +38,10 @@ export async function offerSetup(state: vs.Memento) {
       "Not Now",
       "Don't Show Again",
     );
+    // Opening the wizard manually while the notification is visible wins.
+    if (running || state.get(welcomeKey) !== "offered") return true;
     if (action === "Guided Setup") await vs.commands.executeCommand("openInline.guidedSetup");
+    if (action === "Not Now") await state.update(welcomeKey, Date.now() + reminderDelay);
     if (action === "Don't Show Again") await state.update(welcomeKey, "dismissed");
   } catch {
     // Profile storage is optional. The command remains available.
@@ -34,12 +49,23 @@ export async function offerSetup(state: vs.Memento) {
   return true;
 }
 
+async function rememberSetup(state: vs.Memento) {
+  try {
+    const invitation = state.get<Invitation>(welcomeKey);
+    if (invitation !== "dismissed" && invitation !== "opened") {
+      await state.update(welcomeKey, "opened");
+    }
+  } catch {
+    // A profile write failure must not block manual setup.
+  }
+}
+
 type Action = "next" | "back" | "skip" | "models";
 interface Row extends vs.QuickPickItem {
   action: Action | Switch;
 }
 interface ReviewRow extends vs.QuickPickItem {
-  action: "apply" | "finish" | "back" | number;
+  action: "apply" | "check" | "finish" | "back" | number;
 }
 
 function switches(options: Options) {
@@ -157,7 +183,17 @@ function reviewRows(original: Settings, draft: Settings, options: Options) {
       detail: modelLabel(original, language) + " → " + modelLabel(draft, language),
     });
   }
-  if (rows.length) {
+  const hasChanges = rows.length > 0;
+  const missing = languagesWithoutModel(draft);
+  if (draft.enabled && missing.length) {
+    rows.unshift({
+      label: "$(warning) No model selected for " + missing.join(", "),
+      detail: "Choose a default or language model in step 3. Suggestions need a model.",
+      action: 2,
+    });
+  }
+
+  if (hasChanges) {
     rows.push({
       label: "Apply changes",
       action: "apply",
@@ -170,6 +206,12 @@ function reviewRows(original: Settings, draft: Settings, options: Options) {
   } else {
     rows.push({ label: "Finish", action: "finish", description: "No changes" });
   }
+  rows.push({
+    label: hasChanges ? "Apply and check connection" : "Check connection",
+    detail:
+      "Request the model list from " + new URL(draft.base).host + " without sending file contents.",
+    action: "check",
+  });
   rows.push({ label: "Back", action: "back" });
   return rows;
 }
@@ -287,15 +329,11 @@ function editStep(
   });
 }
 
-async function rememberSetup(state: vs.Memento) {
-  try {
-    if (!state.get(welcomeKey)) await state.update(welcomeKey, "offered");
-  } catch {
-    // A profile write failure must not block manual setup.
-  }
-}
-
-export async function guidedSetup(state: vs.Memento, onSaved: () => void) {
+export async function guidedSetup(
+  state: vs.Memento,
+  onSaved: () => void,
+  checkConnection: () => Promise<void>,
+) {
   if (running) return;
   running = true;
   try {
@@ -308,19 +346,37 @@ export async function guidedSetup(state: vs.Memento, onSaved: () => void) {
     // Opening setup manually also counts if the invitation was deferred.
     void rememberSetup(state);
 
+    async function review() {
+      const choice = await vs.window.showQuickPick(reviewRows(original, draft, options), {
+        title: "OpenInline · Review changes · " + destination,
+        placeHolder: "Select a change to revisit it, or press Esc to discard",
+      });
+      if (!choice || choice.action === "finish") return;
+      if (choice.action === "back") return steps.length - 1;
+      if (typeof choice.action === "number") return choice.action;
+
+      if (!isDeepStrictEqual(original, draft)) {
+        if (!(await save(original, draft, options))) return;
+        onSaved();
+      }
+      if (choice.action !== "check") return;
+
+      // A different endpoint may have been selected while reviewing an unchanged draft.
+      if (!isDeepStrictEqual(settings(), draft)) {
+        void vs.window.showWarningMessage(
+          "OpenInline settings changed. Review them before checking the connection.",
+        );
+        return;
+      }
+      await checkConnection();
+    }
+
     let step = 0;
     while (true) {
       if (step === steps.length) {
-        const choice = await vs.window.showQuickPick(reviewRows(original, draft, options), {
-          title: "OpenInline · Review changes · " + destination,
-          placeHolder: "Select a change to revisit it, or press Esc to discard",
-        });
-        if (!choice || choice.action === "finish") return;
-        if (choice.action === "apply") {
-          if (await save(original, draft, options)) onSaved();
-          return;
-        }
-        step = typeof choice.action === "number" ? choice.action : step - 1;
+        const revisit = await review();
+        if (revisit === undefined) return;
+        step = revisit;
         continue;
       }
 

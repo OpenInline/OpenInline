@@ -139,7 +139,7 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   assert.doesNotMatch(offline, /private-|openInline.markdownModel is inactive/);
 });
 
-test("diagnostics allow a blank default only when an enabled language has a model", async (t) => {
+test("diagnostics identify gaps in model coverage even when other languages have a model", async (t) => {
   const h = host();
   h.ctx.extension.packageJSON = { version: "test" };
   h.vs.window.activeTextEditor = undefined;
@@ -149,7 +149,9 @@ test("diagnostics allow a blank default only when an enabled language has a mode
     "./discovery": h.discovery,
     "./migrations": h.migrations,
   });
-  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [{ id: "py" }] }));
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "py" }] }),
+  );
   const report = () =>
     diagnosticReport(h.ctx, {
       ...h.runtime,
@@ -161,7 +163,14 @@ test("diagnostics allow a blank default only when an enabled language has a mode
   h.global.additionalLanguages = true;
   const listed = await report();
   assert.match(listed, /languageModels.python is listed/);
-  assert.doesNotMatch(listed, /is empty|Select a model|is absent/);
+  assert.match(listed, /No model selected for go, .*rust\./);
+  assert.doesNotMatch(listed, /is empty|is absent|No model selected for .*python/);
+  fetch.mock.mockImplementationOnce(async () => {
+    throw Error("offline");
+  });
+  const offline = await report();
+  assert.match(offline, /GET \/models failed/);
+  assert.match(offline, /No model selected for go, .*rust\./);
   h.global.model = "missing";
   assert.match(await report(), /openInline.model is absent/);
 });

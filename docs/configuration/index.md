@@ -11,18 +11,23 @@ Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided 
 3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
 4. **Insights and appearance** — Choose whether to keep [session metrics](../performance/index.md) in memory or display the active model ID in the status bar.
 
-Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the entire draft. On **Review changes**, select a change to edit it or choose **Apply changes** to save to User Settings.
+Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the draft.
+
+On **Review changes**, select a change to edit it. If autocomplete is on and an enabled language has no model, select the warning to return to step 3. A language override works even without a default model.
+
+- **Apply changes** saves to User Settings without checking the server.
+- **Apply and check connection** saves first, then requests the model list from the displayed host. With no edits, choose **Check connection**. The check sends no file contents and works with autocomplete off. Your changes stay saved if the check fails.
 
 ![Guided Setup starts with Autocomplete off. The user selects Autocomplete and six other options, reviews them and applies the changes.](../assets/guided-setup.gif){ loading=lazy width=1152 height=720 }
 
-The walkthrough works offline and cannot enable remote access. It does not check model IDs against your server. To browse available models, use [Quick Settings](#quick-settings). Applying settings with both **Autocomplete** and **Warm Up Model** enabled can immediately send a one-token request, even in manual mode.
+Guided Setup cannot enable remote access. To browse available models, use [Quick Settings](#quick-settings). With **Autocomplete** and **Warm Up Model** enabled, either save option can trigger a separate one-token FIM warm-up, even in manual mode.
 
 ## Startup notifications
 
 OpenInline shows at most one notice per launch. A due [Markdown migration reminder](#migrating-a-markdown-selection) takes priority, followed by Guided Setup and then What’s New.
 
-- **Guided Setup** is offered once per profile, even when autocomplete is off. Closing the invitation leaves autocomplete as you set it. If you missed the invitation in 0.9.0 because autocomplete was off, 0.9.1 offers it on your next eligible launch. You can always open the walkthrough from the Command Palette.
-- **What’s New** links to the [changelog](../CHANGELOG.md) when you first upgrade to a newer minor version, such as 0.9.1 to 0.10.0. Tracking starts with 0.9.1. A first installation or patch within the same minor version does not trigger release news. Closing the notice skips that release. **Don't Show Again** turns off future release notices. To restore them, enable `openInline.showWhatsNew` in User Settings.
+- **Guided Setup** appears even with autocomplete off if you haven’t already opened setup or received the invitation. Choose **Not Now** to see it again on the first eligible launch at least seven days later. Opening setup manually cancels the reminder. Closing the invitation or choosing **Don't Show Again** ends reminders for this profile. The command stays available.
+- **What’s New** appears when you upgrade to a newer minor version, such as 0.9.1 to 0.10.0. **View Changelog** opens the bundled [changelog](../CHANGELOG.md) inside VS Code. Tracking starts with 0.9.1. First installs and patch updates stay quiet. Closing the notice skips that release. **Don't Show Again** turns off future release notices. To restore them, enable `openInline.showWhatsNew` in User Settings.
 
 Dismissing one type of notice leaves the others unchanged.
 
@@ -66,7 +71,7 @@ In **User Settings (JSON)**, put the default ID in `openInline.model` and any ov
 Use the exact model IDs from your server. If it has no `/models` endpoint, enter the IDs manually and skip the connection check. All models share the endpoint, credentials and API mode. In FIM mode they also share a template. If a selected model is unavailable, OpenInline reports the error without retrying on another model.
 
 - **Language IDs** come from VS Code. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never [enables a language](#languages-and-file-types).
-- **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. Check Connection validates the assigned models and skips the blank default.
+- **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. **Check Connection** checks the assigned IDs and lists enabled languages without a model. You can leave those languages unassigned.
 - **Reset** a language by choosing **Use default model** in its picker. To skip model discovery, choose **Reset language model…** in Quick Settings and select the language. The list shows which model will take over. If you still have a [legacy Markdown selection](#migrating-a-markdown-selection), removing the Markdown override restores that selection first. With `openInline.warmUpModel` on, switching the active file to a different FIM model can trigger a one-token warm-up.
 
 ### Tune generation by language

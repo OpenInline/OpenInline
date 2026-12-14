@@ -14,12 +14,14 @@ function profile(initial = {}, storage = new Map()) {
     async launch(version, answer, changes = {}) {
       const h = host(storage);
       Object.assign(h.global, prefs, changes);
-      h.vs.env = { openExternal: async (uri) => links.push(uri.href) };
+      h.ctx.extension.packageJSON = { version };
+      h.vs.workspace.openTextDocument = async (uri) => ({ uri });
       h.vs.window.showInformationMessage = async (text, ...actions) => {
         messages.push({ text, actions });
         return answer;
       };
-      await h.notifications.showStartupNotice(h.ctx.globalState, version, h.settings.settings());
+      await h.notifications.showStartupNotice(h.ctx, h.settings.settings());
+      for (const [cmd, uri] of h.calls) if (cmd === "markdown.showPreview") links.push(uri.href);
       prefs = h.global;
       return h;
     },
@@ -51,7 +53,7 @@ test("0.9.0 invitation markers survive the patch and stay separate from minor re
     assert.equal(p.messages.length, 1);
     assert.match(p.messages[0].text, /What’s new.*0\.10\.0/);
     assert.deepEqual(p.messages[0].actions, ["View Changelog", "Don't Show Again"]);
-    assert.deepEqual(p.links, ["https://docs.openinline.dev/CHANGELOG/"]);
+    assert.deepEqual(p.links, ["file:///extensions/openinline/changelog.md"]);
     assert.equal(p.storage.get("guidedSetup.invitation"), marker);
   }
 });
@@ -103,11 +105,12 @@ test("only due migrations take priority and notices never stack on one launch", 
 
 test("invalid preferences and unavailable profile storage do not break activation", async () => {
   const h = host();
-  await h.notifications.showStartupNotice(h.ctx.globalState, "0.9.1", undefined);
+  await h.notifications.showStartupNotice(h.ctx, undefined);
   h.ctx.globalState.update = async () => {
     throw Error("private failure");
   };
-  await h.notifications.showStartupNotice(h.ctx.globalState, "0.10.0", h.settings.settings());
+  h.ctx.extension.packageJSON = { version: "0.10.0" };
+  await h.notifications.showStartupNotice(h.ctx, h.settings.settings());
   assert.deepEqual(h.messages, []);
   assert.deepEqual(h.calls, []);
 });
@@ -126,14 +129,57 @@ test("opting out of release news never suppresses setup or migration reminders",
 test("failed permanent dismissal explains how to disable release notices manually", async () => {
   const h = host();
   const cfg = h.settings.settings();
-  await h.notifications.showStartupNotice(h.ctx.globalState, "0.9.1", cfg);
+  await h.notifications.showStartupNotice(h.ctx, cfg);
   const config = h.vs.workspace.getConfiguration("openInline");
   config.update = async () => {
     throw Error("private failure");
   };
   h.vs.workspace.getConfiguration = () => config;
   h.vs.window.showInformationMessage = async () => "Don't Show Again";
-  await h.notifications.showStartupNotice(h.ctx.globalState, "0.10.0", cfg);
+  h.ctx.extension.packageJSON = { version: "0.10.0" };
+  await h.notifications.showStartupNotice(h.ctx, cfg);
   assert.match(h.messages.at(-1), /openInline.showWhatsNew/);
   assert.doesNotMatch(h.messages.at(-1), /private failure/);
+});
+
+test("View Changelog falls back to the local source file and text editor without Markdown preview", async () => {
+  const h = host(
+    new Map([
+      ["guidedSetup.invitation", "offered"],
+      ["notifications.latestMinor", "0.9"],
+    ]),
+  );
+  h.ctx.extension.packageJSON = { version: "0.10.0" };
+  h.vs.window.showInformationMessage = async () => "View Changelog";
+  h.vs.workspace.openTextDocument = async (uri) => {
+    if (uri.pathname.endsWith("changelog.md")) throw Error("not packaged");
+    return { uri };
+  };
+  h.vs.commands.executeCommand = async () => {
+    throw Error("Markdown disabled");
+  };
+  let opened;
+  h.vs.window.showTextDocument = async (doc) => {
+    opened = doc.uri.href;
+  };
+  await h.notifications.showStartupNotice(h.ctx, h.settings.settings());
+  assert.equal(opened, "file:///extensions/openinline/CHANGELOG.md");
+});
+
+test("Not Now waits seven days from the response, then closing the reminder ends it", async (t) => {
+  let now = 1000;
+  const week = 7 * 24 * 60 * 60 * 1000;
+  t.mock.method(Date, "now", () => now);
+  const p = profile({ enabled: false });
+  await p.launch("0.9.1", "Not Now");
+  now += week - 1;
+  await p.launch("0.9.2");
+  assert.equal(p.messages.length, 1);
+  now++;
+  await p.launch("0.9.2");
+  assert.equal(p.messages.length, 2);
+  assert.match(p.messages[1].text, /Guided Setup/);
+  now += week * 3;
+  await p.launch("0.9.3");
+  assert.equal(p.messages.length, 2);
 });

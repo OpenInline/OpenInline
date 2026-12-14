@@ -215,7 +215,9 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   command("completeWithInstructions", () => completeOnce());
   command("completeWithAnotherModel", () => completeOnce(models.chooseOnce));
   command("toggle", () => updateUserSetting("enabled", !read<boolean>("enabled")));
-  command("guidedSetup", () => guidedSetup(ctx.globalState, actions.setupSaved));
+  command("guidedSetup", () =>
+    guidedSetup(ctx.globalState, actions.setupSaved, models.checkConnection),
+  );
   command("quickSettings", () => openQuickSettings(models));
   command("switchToPreviousModel", models.switchToPreviousModel);
   command("selectModel", () => models.selectModel());
