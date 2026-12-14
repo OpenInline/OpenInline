@@ -47,7 +47,7 @@ hf download mlx-community/Qwen2.5-Coder-1.5B-8bit --local-dir "$HOME/Models/Qwen
 
 To use the fused model for Go only, download the unadapted base alongside it. In [User Settings](../configuration/index.md#choose-a-model-by-language), set the base as the default and assign the fused model to `go`. This works with the standard oMLX 0.8.5 release and two model folders.
 
-If you want a [separate model for Markdown](../configuration/index.md#use-a-different-model-for-writing), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside your chosen 1.5B model. The same server can serve both folders.
+For [Markdown with an unadapted model](../configuration/index.md#two-base-models-on-omlx), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside your chosen 1.5B model. The same server can serve both folders.
 
 ```sh
 hf download mlx-community/Qwen2.5-Coder-7B-4bit --local-dir "$HOME/Models/Qwen2.5-Coder-7B-4bit"

@@ -1,0 +1,36 @@
+{
+  "base": {
+    "useful": 91,
+    "proseAndPassages": 38,
+    "structure": 28,
+    "facts": 25
+  },
+  "adapter": {
+    "useful": 100,
+    "proseAndPassages": 47,
+    "structure": 27,
+    "facts": 26
+  },
+  "fused8": {
+    "useful": 99,
+    "proseAndPassages": 47
+  },
+  "fused4": {
+    "useful": 99,
+    "proseAndPassages": 46
+  },
+  "paired": {
+    "adapterOnly": 14,
+    "baseOnly": 5
+  },
+  "unresolved": {
+    "missing": {
+      "prompts": 36,
+      "silent": 2
+    },
+    "conflict": {
+      "prompts": 36,
+      "silent": 2
+    }
+  }
+}

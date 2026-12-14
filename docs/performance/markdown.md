@@ -1,12 +1,12 @@
 # Markdown and model switching
 
-If you mostly write code, start with Qwen2.5-Coder 1.5B for both code and Markdown. For frequent work on notes and reports, try [1.5B for code and 7B 4-bit for Markdown](../configuration/index.md#use-a-different-model-for-writing). On our Mac, the larger model helped with some factual details and added 44 ms to median Markdown latency. Once both models were loaded, switching between them added little delay.
+If you mostly write code, start with Qwen2.5-Coder 1.5B for both code and Markdown. For frequent work on notes and reports, try [1.5B for code and 7B 4-bit for Markdown](../configuration/index.md#two-base-models-on-omlx). On our Mac, the larger model helped with some factual details and added 44 ms to median Markdown latency. Once both models were loaded, switching between them added little delay.
 
 ## Markdown FIM 7B
 
 [OpenInline Markdown FIM 7B v0.1.0-rc1](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-7b-6b20529447368bb50a6228ff) is an optional model for drafting English documentation, notes and reports. [Select it for Markdown](../configuration/index.md#use-a-different-model-for-writing) to keep your coding model unchanged.
 
-In a separate comparison, the 7B adapter improved prose and passages. It tied the base on structure and facts. One AI reviewer scored visible suggestions without seeing model names. A partial suggestion counted if it fit without edits. Silence earned no credit.
+The Markdown LoRA helped most with prose and longer passages. Against the base model, it gained 14 useful completions and lost 5. The combined score for structure and facts stayed the same. Structure fell from 28/33 to 27/33, while facts rose from 25/33 to 26/33.
 
 | Model | Useful / 120 | Prose and passages / 54 | Structure and facts / 66 |
 | --- | ---: | ---: | ---: |
@@ -17,7 +17,9 @@ In a separate comparison, the 7B adapter improved prose and passages. It tied th
 
 **Check the evidence before accepting.** In one report, the model reused May’s electricity figure for June even though June was marked unmeasured. On a separate set of missing or conflicting facts, the adapter offered text on 68 of 72 prompts where silence was appropriate.
 
-We used the OpenInline 0.10.0 completion filters with greedy decoding and a 24-token limit. These development results helped select the checkpoint. They cannot predict user acceptance. The examples, latency and memory measurements below come from earlier base-model tests.
+We used OpenInline 0.10.0 with greedy decoding and a 24-token limit. One AI reviewer scored the visible suggestions with model names hidden. Useful partial insertions counted if they fit without edits. Silence earned no credit. These development prompts helped select the checkpoint, so the scores do not measure user acceptance. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
+
+The following examples, latency and memory measurements come from earlier base-model tests.
 
 ## Completion examples
 
