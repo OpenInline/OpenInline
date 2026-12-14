@@ -43,3 +43,28 @@ For the real-source check, we indexed 2,122 exported methods in 235 Go 1.27.5 st
 ## Offline checks
 
 After `npm run build`, run `node --test test/scope.test.cjs test/context.test.cjs test/session.test.cjs test/document.test.cjs`. These tests cover competing prefixes, recent names, Unicode, permission changes, read-window shifts, cancellations and expiry. The [isolated editor suite](../../CONTRIBUTING.md#editor-tests) checks the outgoing prompt and accepts the restored remainder in VS Code using a local mock server.
+
+## Repeat the Go selector benchmark
+
+Use Node.js 22 or 24 and Go 1.22 or later. Run the following from the repository root.
+
+```sh
+npm run build
+node benchmarks/preview-0.9/live.cjs --check
+```
+
+This offline check verifies every reference, a valid but incorrect field and an unknown method. It compiles the [checker](check.go) locally. The checker parses and type-checks candidate text without executing it.
+
+To measure a **live** model, start an isolated loopback server with one generation slot and prompt caching disabled. Choose a Qwen FIM model listed by the server. Save each run outside the checkout.
+
+```sh
+node benchmarks/preview-0.9/live.cjs --live http://127.0.0.1:8000/v1 "$MODEL_ID" > "$D/selectors.json"
+```
+
+The runner uses synthetic code, sends no API key and refuses remote endpoints. It makes one warm-up request followed by 420 serial requests, rotating mode order within each group. The report omits source and generated text. It includes prompt and insertion hashes, prompt bytes, individual verdicts and timings in milliseconds. Times start with generation and exclude context lookup, snippet extraction, grading and display. Errors stop the run.
+
+- **Main panel** compares definitions, simple getters and expanded context on the same 96 tasks per mode. The result is in `totals`.
+- **Misleading earlier call** adds 12 tasks per mode. Check that an earlier call does not hide another useful method.
+- **Crowded names** adds 12 exact-name tasks and 12 longer-name tasks per mode. A fourth mode, `prefixOnly`, restores the original ranking tie for this synthetic list without changing the cursor text. The longer target rotates through the first four slots. Giving the exact name priority can displace the fourth candidate. Compare both groups before judging that tradeoff.
+
+The follow-up groups appear under `controls`. They stay outside the original 96-task score. With all 2,122 standard-library method names typed in full, the exact-name rule raised signature coverage from 1,931 to 1,934. This is an offline retrieval check. The crowded-name controls still need live model measurements.
