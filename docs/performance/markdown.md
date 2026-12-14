@@ -1,12 +1,50 @@
 # Markdown and model switching
 
-If you mostly write code, start with Qwen2.5-Coder 1.5B for both code and Markdown. For frequent work on notes and reports, try [1.5B for code and 7B 4-bit for Markdown](../configuration/index.md#two-base-models-on-omlx). On our Mac, the larger model helped with some factual details and added 44 ms to median Markdown latency. Once both models were loaded, switching between them added little delay.
+If you write Markdown occasionally, try your existing FIM model first. For English notes, reports and documentation, you can [select a separate writing model](../configuration/index.md#use-a-different-model-for-writing) without changing your coding model.
+
+## Markdown FIM 1.5B
+
+For a smaller download, start with [OpenInline Markdown FIM 1.5B 8-bit](../providers/omlx.md#markdown-fim-15b) on Apple silicon. With llama.cpp, try [GGUF Q8_0](../providers/llama-cpp.md#markdown-fim-15b). The 4-bit MLX build used 0.75 GB less peak server memory than the 8-bit build. It tied the unadapted 1.5B base on new writing prompts. If you have room for a larger model, the [7B adapter](#markdown-fim-7b) gave more useful suggestions and made fewer factual errors.
+
+### Writing quality across both sizes
+
+We compared the [1.5B prerelease](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-15b-6b206dce1e60ed0d4456d1e2) and 7B prerelease, both v0.1.0-rc1, on 108 new English gaps after checkpoint selection. One AI reviewer scored anonymized insertions after OpenInline 0.10.0 filtering. Useful partial suggestions counted. Silence earned no credit. The sample is small and some source projects recur.
+
+| Model | Useful / 108 | Factual errors / 108 |
+| --- | ---: | ---: |
+| Qwen2.5-Coder 1.5B Base, MLX 8-bit | 45 | 25 |
+| 1.5B Base with Markdown LoRA | 52 | 26 |
+| Markdown FIM 1.5B 8-bit | 54 | 26 |
+| Markdown FIM 1.5B 4-bit | 45 | 25 |
+| 7B Base with Markdown LoRA | 69 | 18 |
+
+**Check numbers, dates and instructions.** The fused 1.5B 8-bit model offered text on all 72 separate prompts with missing or conflicting facts. In VS Code, it suggested 24 zeros in a row on one of 12 numeric stress prompts, even with the default 24-token limit.
+
+Two examples from the 8-bit build show why context matters. The <mark>highlighted text</mark> is the suggestion.
+
+- The notes moved keyboard navigation to the next sprint and kept color contrast in this one. The model correctly filled in “Deferred: <mark>keyboard navigation</mark>.”
+- Outages fell from four to two. The model wrote “The number of outages <mark>per month is the same</mark> from May to June.”
+
+### Speed and memory in VS Code
+
+We ran 90 public Markdown gaps twice per model in VS Code with OpenInline 0.10.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio. One AI reviewer assessed the visible suggestions on these previously used development prompts. Timings include all warm requests, even when OpenInline returned no suggestion. They exclude typing delay and rendering.
+
+| Model | Useful / 90 | Median | p95 | Peak server memory |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder 1.5B Base, MLX 8-bit | 62 | 29.9 ms | 64.8 ms | 2.42 GB |
+| 1.5B Base with Markdown LoRA | 73 | 38.5 ms | 60.7 ms | 2.51 GB |
+| Markdown FIM 1.5B 8-bit | 72 | 33.0 ms | 59.2 ms | 2.45 GB |
+| Markdown FIM 1.5B 4-bit | 62 | 33.7 ms | 56.1 ms | 1.70 GB |
+
+With the fused 1.5B 8-bit Go and Markdown models on one server, the first call to each took about a second. The next ten alternating requests took 21–42 ms each. The server peaked at 4.24 GB with both loaded. [Test setup, model revisions and results](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-1.5b.md)
 
 ## Markdown FIM 7B
 
-[OpenInline Markdown FIM 7B v0.1.0-rc1](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-7b-6b20529447368bb50a6228ff) is an optional model for drafting English documentation, notes and reports. [Select it for Markdown](../configuration/index.md#use-a-different-model-for-writing) to keep your coding model unchanged.
+[OpenInline Markdown FIM 7B v0.1.0-rc1](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-7b-6b20529447368bb50a6228ff) is an optional model for drafting English documentation, notes and reports. [Select it for Markdown](../configuration/index.md#use-a-different-model-for-writing) to keep your coding model unchanged. See the [oMLX](../providers/omlx.md#markdown-fim-7b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-7b) setup instructions.
 
-The Markdown LoRA helped most with prose and longer passages. Against the base model, it gained 14 useful completions and lost 5. The combined score for structure and facts stayed the same. Structure fell from 28/33 to 27/33, while facts rose from 25/33 to 26/33.
+On the [108 new writing prompts](#writing-quality-across-both-sizes), the 7B adapter produced 69 useful suggestions, compared with 52 for the 1.5B adapter. We tested the two adapters on their respective 8-bit bases.
+
+On the earlier 120 development prompts, the 7B Markdown LoRA helped most with prose and longer passages. Against the base model, it gained 14 useful completions and lost 5. The combined score for structure and facts stayed the same. Structure fell from 28/33 to 27/33, while facts rose from 25/33 to 26/33.
 
 | Model | Useful / 120 | Prose and passages / 54 | Structure and facts / 66 |
 | --- | ---: | ---: | ---: |
@@ -98,7 +136,7 @@ Qwen2.5-Coder 14B matched three more references than 7B, but both produced 42 us
 
 ## How long should a suggestion be?
 
-Start with the default 24 tokens. With 7B 4-bit, raising the limit to 32, 48, 96 or 128 returned the same text on all 120 examples. For longer commands and repeated passages, try 48 tokens. On 12 examples written to test longer insertions, exact matches rose from 5 at 24 tokens to 9 at 32 and 10 at 48. Higher limits added no matches.
+Start with the default 24 tokens. With the unadapted Qwen2.5-Coder 7B 4-bit model, raising the limit to 32, 48, 96 or 128 returned the same text on all 120 examples. For longer commands and repeated passages, try 48 tokens. On 12 examples written to test longer insertions, exact matches rose from 5 at 24 tokens to 9 at 32 and 10 at 48. Higher limits added no matches.
 
 We also tried letting the model continue past the first sentence. At 128 tokens, P95 latency rose from 144 ms to 354 ms on the original set. Some suggestions repeated the surrounding text. The [revised stopping rules](../configuration/index.md#markdown) kept the 144 ms P95 and let suggestions continue past abbreviations such as `Dr.` and periods in fenced commands.
 
@@ -106,7 +144,7 @@ In one command example, the model kept repeating flags. At 128 tokens OpenInline
 
 ## Switching between Go and Markdown
 
-We kept both models on one oMLX server and compared switching languages with opening another file of the same language. Each row covers 64 fresh requests on 32 distinct gaps, tested in both opening orders.
+This earlier test used Qwen2.5-Coder 1.5B Base 8-bit for Go and 7B Base 4-bit for Markdown. We kept both on one oMLX server and compared switching languages with opening another file of the same language. For the two fine-tuned 1.5B models, see the [OpenInline 0.10.0 switching results](#speed-and-memory-in-vs-code). Each row covers 64 fresh requests on 32 distinct gaps, tested in both opening orders.
 
 | Tab change | Median | P95 |
 | --- | ---: | ---: |
@@ -127,6 +165,6 @@ These figures cover the oMLX process alone. Leave room for macOS, VS Code and ot
 
 ## Test setup
 
-We used a local OpenInline preview build, VS Code 1.148.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio with 256 GB of memory. We used responsive context, temperature zero, one request slot, ordinary decoding and no paged cache. Go had a 128-token limit. Markdown used 24 tokens except in the length and stopping trials. Provider timings include empty results and exclude tab activation and rendering. Memory is the sampled macOS physical footprint in decimal GB.
+For the earlier base-model tests, we used a local OpenInline preview build, VS Code 1.148.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio with 256 GB of memory. We used responsive context, temperature zero, one request slot, ordinary decoding and no paged cache. Go had a 128-token limit. Markdown used 24 tokens except in the length and stopping trials. Provider timings include empty results and exclude tab activation and rendering. Memory is the sampled macOS physical footprint in decimal GB.
 
 See the [Markdown examples and scores](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/qwen7.md) and [switching measurements](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/switching.md) for checkpoint revisions, timings and methods.

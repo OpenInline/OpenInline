@@ -1,0 +1,119 @@
+{
+  "extension": "0.10.0",
+  "modelRelease": "v0.1.0-rc1",
+  "step": 52,
+  "writing108": {
+    "base": {
+      "natural": 28,
+      "authored": 17,
+      "useful": 45,
+      "factualFlags": 25,
+      "unresolvedOffers": 71
+    },
+    "LoRA": {
+      "natural": 33,
+      "authored": 19,
+      "useful": 52,
+      "factualFlags": 26,
+      "unresolvedOffers": 72
+    },
+    "MLX-8bit": {
+      "natural": 35,
+      "authored": 19,
+      "useful": 54,
+      "factualFlags": 26,
+      "unresolvedOffers": 72
+    },
+    "MLX-4bit": {
+      "natural": 30,
+      "authored": 15,
+      "useful": 45,
+      "factualFlags": 25,
+      "unresolvedOffers": 71
+    },
+    "seven": {
+      "natural": 43,
+      "authored": 26,
+      "useful": 69,
+      "factualFlags": 18,
+      "unresolvedOffers": 68
+    }
+  },
+  "editor90": {
+    "base": {
+      "useful": 62,
+      "exact": 41,
+      "offers": 88,
+      "first": [17.7, 20.8],
+      "firstN": 180,
+      "provider": [29.9, 64.8],
+      "offeredMs": [29.6, 64.2],
+      "peak": 2.42,
+      "steady": 2.33,
+      "cold": [797, 763],
+      "startup": [1.69, 1.68],
+      "agreement": 46,
+      "loops": 7,
+      "guesses": 8
+    },
+    "LoRA": {
+      "useful": 73,
+      "exact": 45,
+      "offers": 86,
+      "first": [25.2, 31.8],
+      "firstN": 174,
+      "provider": [38.5, 60.7],
+      "offeredMs": [38.7, 67.2],
+      "peak": 2.51,
+      "steady": 2.37,
+      "cold": [795, 790],
+      "startup": [1.68, 1.68],
+      "agreement": 90,
+      "loops": 1,
+      "guesses": 6
+    },
+    "MLX-8bit": {
+      "useful": 72,
+      "exact": 45,
+      "offers": 86,
+      "first": [19.3, 24.8],
+      "firstN": 174,
+      "provider": [33.0, 59.2],
+      "offeredMs": [33.2, 59.7],
+      "peak": 2.45,
+      "steady": 2.33,
+      "cold": [999, 987],
+      "startup": [1.69, 1.67],
+      "agreement": 84,
+      "loops": 1,
+      "guesses": 6
+    },
+    "MLX-4bit": {
+      "useful": 62,
+      "exact": 44,
+      "offers": 85,
+      "first": [21.3, 25.3],
+      "firstN": 174,
+      "provider": [33.7, 56.1],
+      "offeredMs": [34.4, 58.0],
+      "peak": 1.7,
+      "steady": 1.56,
+      "cold": [924, 907],
+      "startup": [1.68, 1.69],
+      "agreement": 56,
+      "loops": 1,
+      "guesses": 5
+    }
+  },
+  "switching": {
+    "peak": 4.24,
+    "cold": [980, 903],
+    "warm": [22, 24, 28, 21, 26, 35, 33, 42, 33, 28]
+  },
+  "development120": {
+    "baseUseful": 78,
+    "adapterUseful": 94,
+    "adapterOnly": 23,
+    "baseOnly": 7
+  }
+}

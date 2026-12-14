@@ -57,13 +57,13 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 **Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
-**Writing in English?** Try [Markdown FIM 7B v0.1.0-rc1](https://docs.openinline.dev/performance/markdown/#markdown-fim-7b) for notes and reports. Review suggested facts before accepting.
+**Writing in English?** Compare [Markdown FIM 1.5B and 7B](https://docs.openinline.dev/performance/markdown/#writing-quality-across-both-sizes) for notes and reports. Both are v0.1.0-rc1 prereleases. Review suggested facts before accepting.
 
 [Setup walkthrough](https://docs.openinline.dev/getting-started/) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
 
 ## Performance
 
-Among the fused models, the [1.5B v0.1.0](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0) prerelease delivered the most correct suggestions within 250 ms. At 400 ms, [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.1.0-rc1) led. Both 7B checkpoints are from the **v0.1.0-rc1** prerelease.
+Among the fused Go models, the [1.5B v0.1.0](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0) prerelease delivered the most correct suggestions within 250 ms. At 400 ms, [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.1.0-rc1) led. Both 7B checkpoints are from the **v0.1.0-rc1** prerelease.
 
 | OpenInline Go FIM (fused) | Correct / 107 | Correct ≤250 ms | Correct ≤400 ms | Median |
 | --- | ---: | ---: | ---: | ---: |

@@ -14,7 +14,7 @@ Use the [Go functional suite](go-functional/README.md) to score alternative impl
 
 See the [0.4.0 context experiments](context/README.md) for one-time hints, file outlines and cached summaries.
 
-See [Markdown model comparisons](markdown/qwen7.md) and [switching between Go and Markdown](markdown/switching.md) for writing tasks.
+For writing, compare [Markdown FIM 1.5B](markdown/fim-1.5b.md) and [Markdown FIM 7B](markdown/fim-7b.md). Earlier tests cover [unadapted models](markdown/qwen7.md) and [switching between Go and Markdown](markdown/switching.md).
 
 OpenInline 0.2.0 compares [base models](#base-models-for-go-completion), [stock servers and prompt caching](#stock-servers-and-prompt-caching), [Go stopping modes](#go-stopping-modes) and [llama.cpp memory and drafting](#llamacpp-memory-and-n-gram-drafting). The original oMLX benchmarks below used OpenInline 0.1.1 and two sets of Go source files. The first measures a single request with the current file as context. The second measures the completion provider inside VS Code, including Go definition lookup. The two sets have no repositories in common. The rapid typing replay revisits 48 of the editor cases.
 

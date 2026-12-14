@@ -50,7 +50,7 @@ No. The fused model includes the Go tuning. A LoRA is a small set of extra weigh
 
 ### Can I use a different model for Markdown?
 
-Yes. Turn on **Markdown** in Quick Settings and choose **Markdown model**. OpenInline saves the selection under `markdown` in `openInline.languageModels`. See the [two-model example](configuration/index.md#use-a-different-model-for-writing), [upgrade instructions](configuration/index.md#migrating-a-markdown-selection) and [memory and latency results](performance/markdown.md).
+Yes. Turn on **Markdown** in Quick Settings and choose **Markdown model**. OpenInline saves the selection under `markdown` in `openInline.languageModels`. Both models must be available at the same endpoint. [Compare Markdown FIM 1.5B and 7B](performance/markdown.md#writing-quality-across-both-sizes), then follow the [setup example](configuration/index.md#use-a-different-model-for-writing) or [migrate a saved selection](configuration/index.md#migrating-a-markdown-selection).
 
 ### Does OpenInline support speculative decoding?
 

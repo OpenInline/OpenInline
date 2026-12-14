@@ -1,5 +1,6 @@
 # Markdown completion benchmarks
 
+- [Markdown FIM 1.5B v0.1.0-rc1](fim-1.5b.md) covers 108 new writing prompts and a separate VS Code benchmark on 90 public gaps.
 - [Markdown FIM 7B v0.1.0-rc1](fim-7b.md) compares the writing adapter and fused MLX builds with the unadapted 7B model.
 - [Qwen 1.5B vs. 7B](qwen7.md) compares speed, memory and suggestion quality in Markdown mode.
 - [Switching between Go and Markdown](switching.md) covers first use, warm-up and repeated tab changes.

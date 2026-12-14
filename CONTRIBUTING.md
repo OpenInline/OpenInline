@@ -26,7 +26,9 @@ The editor test installs the VSIX into a temporary profile and opens a sample Go
 - For the optional billable OpenAI editor test, follow the [Responses pilot instructions](benchmarks/openai/README.md#packaged-vs-code-pilot).
 - To refresh the screenshots, set `OPENINLINE_SCREENSHOT` and `OPENINLINE_DASHBOARD` to temporary PNG paths. Review the captures before copying them to `assets/`.
 
-CI builds and checks the VSIX even for documentation changes because the README and changelog ship in it. On pull requests and pushes to main, CI skips opening VS Code on all platforms when the only changes are under `docs/`, Markdown guides under `benchmarks/` or the [listed root documents](scripts/editor-scope.cjs). Tags, mixed changes and incomplete diffs run the full editor suite.
+CI runs the Node tests and verifies the VSIX on every pull request and push to main. The README and changelog ship in the package.
+
+CI skips opening VS Code when every change is under `docs/`, a Markdown guide under `benchmarks/`, or one of the [listed root documents, published results and documentation tests](scripts/editor-scope.cjs). Keep that list limited to files that document results or check them against the guides. Changes to benchmark inputs, editor fixtures, runtime code or CI still run the full editor matrix. Tags and incomplete diffs do too.
 
 The driver allows two minutes for startup and keeps answering editor prompts for up to four minutes after the dashboard check. If a wait expires, the log identifies the expected marker and last scenario. Individual assertions and interaction timeouts still apply.
 
