@@ -9,7 +9,7 @@ Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided 
 1. **Performance and responsiveness** — Use **Autocomplete** to pause or resume all suggestions. You can leave it off while you configure the other options. Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
 2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
 3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
-4. **Insights and appearance** — Choose whether to keep [session metrics](../performance/index.md) in memory or display the active model ID in the status bar.
+4. **Insights and appearance** — Choose whether to keep [session metrics and recent activity](../performance/index.md#recent-activity) in memory or display the active model ID in the status bar.
 
 Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the draft.
 
@@ -360,9 +360,9 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
-| Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) |
+| Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) and [recent attempts](../performance/index.md#recent-activity) |
 | Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |
-| Reset Session Statistics… | `openInline.resetStats` | Clear the counters without disabling metrics |
+| Reset Session Statistics… | `openInline.resetStats` | Clear counters and activity without disabling metrics |
 | Export Anonymous Statistics… | `openInline.exportStats` | Save a [JSON report](../performance/index.md#manage-session-statistics) without model or language names |
 
 ## Keyboard shortcuts

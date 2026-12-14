@@ -1,8 +1,31 @@
 # Understand latency
 
-Enable `openInline.metrics` in User Settings and run **OpenInline: Show Performance Dashboard**. Type in a file you work on regularly. Compare new suggestions with reused ones. Turning metrics off clears the session data.
+Enable `openInline.metrics` in User Settings and run **OpenInline: Show Performance Dashboard**. The dashboard opens beside your editor and remembers the selected tab for the current session.
 
-![OpenInline dashboard showing reuse and partial edits in an isolated test session with mock responses.](../assets/dashboard.png)
+| Tab | Use it to |
+| --- | --- |
+| **Overview** | Check latency, acceptance, [reuse](#reuse-and-partial-edits) and [estimated cost](#estimate-session-cost). |
+| **Recent Activity** | [Find a missing suggestion](#recent-activity) without interrupting your typing. |
+| **Models & Languages** | [Compare models](#compare-models-and-languages) on your own files. |
+| **Diagnostics** | Inspect cancellations, errors, stopping reasons and context lookups. For settings and connection issues, use [Run Diagnostics](../troubleshooting/index.md). |
+
+![Overview tab in VS Code showing latency and session totals from a local mock server.](../assets/dashboard.png)
+
+## Recent activity
+
+Keep typing, then open **Recent Activity**. Each row shows when the attempt started, the model and language, elapsed time and the [outcome](../troubleshooting/index.md#inspect-the-last-completion). When available, it also shows the source and why generation stopped. A pending attempt updates in place. Times use the extension host’s clock.
+
+![Recent Activity showing a cached Go offer, two suppressed Markdown suggestions and a timeout in a local mock session.](../assets/recent-activity.png)
+
+In this example, **No insertion** on the Markdown request means the suggested text overlapped the document after the cursor. **Timed out** on the Go request means the server missed the deadline. The timings come from a mock server.
+
+OpenInline keeps the newest **10 attempts** in memory by default. Set `openInline.metricsHistorySize` to a whole number from **1 to 100**. Lowering it immediately trims the live and paused lists. Increasing it only affects future attempts.
+
+- **Show cancelled** reveals cancellations hidden by default. They count toward the limit, so you may see fewer rows while typing quickly.
+- **Pause updates** freezes this list while collection continues. **Resume updates** returns to the latest attempts. Closing the dashboard releases the paused copy.
+- **Clear history** removes both lists and resumes updates. It keeps the session totals and model comparisons.
+
+With metrics off, [Show Last Completion Details](../troubleshooting/index.md#inspect-the-last-completion) still explains the latest attempt.
 
 ## Compare models and languages
 
@@ -23,13 +46,13 @@ If two servers use the same model ID, their results for the same language share 
 
 ## Manage session statistics
 
-The dashboard refreshes once a second while visible. Switching to another tab pauses those refreshes. OpenInline keeps collecting metrics and shows the latest totals when you return.
+The visible dashboard refreshes once a second. Hiding the panel pauses rendering while collection continues. Turning off metrics clears session data.
 
 The most recently used model and language appear first. Each completion request moves its card to the top, including cache hits. Choose **Sort** to switch to first use, model name, offer count, median latency or acceptance rate.
 
-**Reset session** clears the counters after confirmation and leaves metrics on. Reset before each trial if you change checkpoints under the same model ID.
+**Reset session** clears the counters and activity history after confirmation and leaves metrics on. Reset before each trial if you change checkpoints under the same model ID.
 
-**Export anonymous JSON** opens a save dialog. The file contains session totals, elapsed seconds, stop counts and a group for each comparison card in first-use order. It omits model and language IDs, document paths, prompts, completions and endpoint details. Review the numbers before sharing them. Small samples and request costs can still reveal usage patterns.
+**Export anonymous JSON** opens a save dialog. The file contains session totals, elapsed seconds, stop counts and a group for each comparison card in first-use order. It omits individual attempts, timestamps, model and language IDs, document paths, prompts, completions and endpoint details. Review the numbers before sharing them. Small samples and request costs can still reveal usage patterns.
 
 ## Read the dashboard
 

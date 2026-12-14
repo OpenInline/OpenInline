@@ -12,6 +12,8 @@ Run **OpenInline: Guided Setup…** from the Command Palette. You can review you
 
 ## Inspect the last completion
 
+To review several attempts, enable `openInline.metrics`, run **OpenInline: Show Performance Dashboard** and choose [Recent Activity](../performance/index.md#recent-activity). Select **Show cancelled** if fast typing leaves gaps in the list. The **Diagnostics** tab shows session totals for each stopping reason.
+
 Run **OpenInline: Show Last Completion Details** just after a missing or unexpected suggestion. The notification shows the latest request handled by the provider, its source, any stopping rule and elapsed time. It works with metrics off and makes no server request.
 
 - **Offered** means OpenInline returned text to VS Code. The editor can still hide it.

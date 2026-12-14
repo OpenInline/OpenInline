@@ -15,7 +15,7 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 | Generate | `transport.ts`, `generation.ts` | Validate the destination, send the request with its endpoint key, parse responses and enforce timeouts. |
 | Process text | `completion.ts`, `fim.ts`, `markdown.ts`, `rust.ts` | Apply language rules as the response streams in. |
 | Offer text | `adjacent.ts`, `syntax.ts`, `provider.ts` | Suppress copies of adjacent text, preserve closing delimiters and offer the insertion if the cursor and document still match. |
-| Observe | `details.ts`, `metrics.ts`, `pricing.ts`, `dashboard.ts` | Explain the latest attempt. Track session counts, rolling timings and estimated cost from token receipts when metrics are enabled. |
+| Observe | `details.ts`, `activity.ts`, `metrics.ts`, `pricing.ts`, `dashboard.ts` | Explain the latest attempt. With metrics enabled, track [recent activity](../performance/index.md#recent-activity), counts, timings and estimated cost from token receipts. |
 
 The provider checks document versions and cancellation before returning a result. With reuse enabled, a cancelled stream can stay available for 12 ms before the first visible text or 80 ms afterward. The optional `streamHandoff` setting lets the next automatic request wait up to 8 ms within that first window. The editor and Responses benchmarks use the same stream processor for cursor markers, output limits and stopping decisions.
 
