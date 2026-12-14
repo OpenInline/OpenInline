@@ -4,27 +4,38 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 export type Power = "battery" | "ac" | "unknown";
+
 export function parsePower(platform: string, raw: string): Power {
   const text = raw.trim();
   if (platform === "darwin") {
     if (text.startsWith("Now drawing from 'Battery Power'")) return "battery";
     if (text.startsWith("Now drawing from 'AC Power'")) return "ac";
   }
-  if (platform === "win32")
-    return text === "Online" ? "ac" : text === "Offline" ? "battery" : "unknown";
+
+  if (platform === "win32") {
+    if (text === "Online") return "ac";
+    if (text === "Offline") return "battery";
+  }
+
   return "unknown";
 }
+
 export async function linuxPower(root: string): Promise<Power> {
   const states: string[] = [];
+
   for (const entry of await readdir(root)) {
     const path = join(root, entry);
     if ((await readFile(join(path, "type"), "utf8")).trim() !== "Battery") continue;
     if ((await readFile(join(path, "scope"), "utf8").catch(() => "")).trim() === "Device") continue;
     states.push((await readFile(join(path, "status"), "utf8")).trim());
   }
+
   if (states.includes("Discharging")) return "battery";
-  return states.every((s) => ["Charging", "Full", "Not charging"].includes(s)) ? "ac" : "unknown";
+  return states.every((status) => ["Charging", "Full", "Not charging"].includes(status))
+    ? "ac"
+    : "unknown";
 }
+
 export async function readPower(): Promise<Power> {
   try {
     if (process.platform === "linux") return await linuxPower("/sys/class/power_supply");

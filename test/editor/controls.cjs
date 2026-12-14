@@ -199,25 +199,32 @@ async function migration(test) {
 
 async function editorRevisit(test) {
   const { requests, offer, focus, metrics, change } = test;
-  const prefix = "package demo\nfunc Sum(a,b int) int {\n\treturn a +";
+  const prefix =
+    "package demo\n" + "// padding\n".repeat(950) + "func Sum(a,b int) int {\n\treturn ";
   const first = await test.open("revisit.go", prefix + "\n}\n");
   const second = await test.open("revisit_test.go", "package demo\n");
-  async function ask() {
+  async function ask(offset) {
     const editor = await vs.window.showTextDocument(first.doc, { preview: false });
-    await focus(editor, first.doc.positionAt(prefix.length));
+    await focus(editor, first.doc.positionAt(offset));
     await offer(() => cmd("openInline.trigger"), "offer on revisit");
     await cmd("editor.action.inlineSuggest.hide");
   }
-  await ask();
+  // Force a new suggestion after moving the bounded read across a line.
+  // Returning resets the reader, but must preserve that suggestion's anchor.
+  await ask(prefix.length);
+  const typed = "a + a + a +";
+  await cmd("type", { text: typed });
+  const cursor = prefix.length + typed.length;
+  await ask(cursor);
   const issued = requests.length,
     hits = metrics().cache;
   await vs.window.showTextDocument(second.doc, { preview: false });
-  await ask();
+  await ask(cursor);
   assert.equal(requests.length, issued);
   assert.equal(metrics().cache, hits + 1);
   await vs.window.showTextDocument(second.doc, { preview: false });
   await change("model", "replacement");
-  await ask();
+  await ask(cursor);
   assert.equal(requests.length, issued + 1);
   assert.equal(requests.at(-1).model, "replacement");
 }

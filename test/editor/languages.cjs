@@ -77,6 +77,9 @@ async function go(test) {
       await change("prefixCharacters", 0);
     }
     await change("multiline", "auto");
+    if (extension.packageJSON.version === require("../../package.json").version) {
+      await sample("inline.go", "go", goSamples["inline.go"], "a + b // sum\n}", "a + b");
+    }
   }
   await sample("repeat.go", "go", goSamples["repeat.go"], "drawFrame()\n}", null);
 
@@ -119,6 +122,9 @@ async function markdown(test) {
       "test ./... -count=1",
       "test ./... -count=1",
     );
+    const longFence = "outside-window\n~~~sh\n" + "# padding\n".repeat(1000) + "git |";
+    await sample("script.md", "markdown", longFence, "add . && git status", "add . && git status");
+    assert.ok(!requests.at(-1).prompt.includes("outside-window"));
   }
   await sample("outline.md", "markdown", "## Field notes\n\n## |", "Field notes", null);
   await sample("recap.md", "markdown", "Bring |\n\nBring a compass.", "a compass.", null);

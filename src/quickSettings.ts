@@ -23,6 +23,7 @@ type Action =
   | "diagnostics"
   | "stats"
   | "settings";
+
 interface Row extends vs.QuickPickItem {
   toggle?: Switch;
   action?: Action;

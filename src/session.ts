@@ -15,6 +15,13 @@ type Generate = (
   markDispatched: () => void,
 ) => Promise<string>;
 
+const historyLimit = 4;
+const suggestionLifetimeMs = 15_000;
+const prefixWaitMs = 8;
+const prefixCooldownMs = 300;
+const firstTextGraceMs = 12;
+const streamingGraceMs = 80;
+
 interface Job {
   reusable: boolean;
   origin: Snapshot;
@@ -77,6 +84,13 @@ export class Session {
     }
   }
 
+  // Restore the read boundary only. A fresh read must still match both
+  // sides of the cached insertion after switching editors.
+  revisitPrefixLength(key: string) {
+    const hit = this.recent.find((job) => job.detached && job.origin.revisitKey === key);
+    return hit?.origin.left.length;
+  }
+
   discardDetached() {
     for (const job of [...this.recent]) {
       if (job.detached) this.remove(job);
@@ -97,7 +111,7 @@ export class Session {
   }
 
   private start(origin: Snapshot, generate: Generate, reusable: boolean) {
-    if (this.recent.length >= 4) this.remove(this.recent[3]!);
+    if (this.recent.length >= historyLimit) this.remove(this.recent[historyLimit - 1]!);
 
     const job: Job = {
       reusable,
@@ -132,7 +146,7 @@ export class Session {
       job.preview = result;
       job.settled = true;
       if (this.job === job) {
-        job.expiry = setTimeout(() => this.remove(job), 15_000);
+        job.expiry = setTimeout(() => this.remove(job), suggestionLifetimeMs);
         job.expiry.unref();
       }
       return result;
@@ -148,21 +162,22 @@ export class Session {
 
   // The previous caller has already cancelled. Never prolong its orphan timer,
   // delay a known mismatch or start new work while waiting for the first chunk.
-  waitForPrefix(now: Snapshot, caller: AbortSignal, time = performance.now()) {
+  waitForPrefix(current: Snapshot, caller: AbortSignal, time = performance.now()) {
     const job = this.job;
-    if (!job?.handoffTimer || job.wakePrefixWait || job.preview || job.settled || caller.aborted)
+    if (!job?.handoffTimer || job.wakePrefixWait || job.preview || job.settled || caller.aborted) {
       return;
-    const old = job.origin;
+    }
+    const origin = job.origin;
     if (
-      old.scope !== now.scope ||
-      old.right !== now.right ||
-      now.left.length !== old.left.length + 1 ||
-      !now.left.startsWith(old.left)
+      origin.scope !== current.scope ||
+      origin.right !== current.right ||
+      current.left.length !== origin.left.length + 1 ||
+      !current.left.startsWith(origin.left)
     ) {
       return;
     }
 
-    if (time - this.lastHandoffWait < 300) return;
+    if (time - this.lastHandoffWait < prefixCooldownMs) return;
     this.lastHandoffWait = time;
     return new Promise<void>((resolve) => {
       const finish = () => {
@@ -171,43 +186,43 @@ export class Session {
         job.wakePrefixWait = undefined;
         resolve();
       };
-      const timer = setTimeout(finish, 8);
+      const timer = setTimeout(finish, prefixWaitMs);
       job.wakePrefixWait = finish;
       caller.addEventListener("abort", finish, { once: true });
     });
   }
 
-  matches(now: Snapshot) {
-    return this.compatible(now) || !!this.previous(now);
+  matches(current: Snapshot) {
+    return this.compatible(current) || !!this.previous(current);
   }
 
-  private previous(now: Snapshot) {
+  private previous(current: Snapshot) {
     return this.recent.find(
       ({ origin, detached }) =>
         (detached
-          ? !!now.revisitKey && origin.revisitKey === now.revisitKey
-          : origin.historyVersion === now.historyVersion && origin.scope === now.scope) &&
-        origin.left === now.left &&
-        origin.right === now.right,
+          ? !!current.revisitKey && origin.revisitKey === current.revisitKey
+          : origin.historyVersion === current.historyVersion && origin.scope === current.scope) &&
+        origin.left === current.left &&
+        origin.right === current.right,
     );
   }
 
-  private compatible(now: Snapshot) {
+  private compatible(current: Snapshot) {
     const job = this.job;
     if (!job?.reusable) return false;
-    const old = job.origin;
-    const typed = now.left.slice(old.left.length);
+    const origin = job.origin;
+    const typed = current.left.slice(origin.left.length);
     return (
-      now.scope === old.scope &&
-      now.right === old.right &&
-      now.left.startsWith(old.left) &&
+      current.scope === origin.scope &&
+      current.right === origin.right &&
+      current.left.startsWith(origin.left) &&
       job.preview.startsWith(typed) &&
       !(job.settled && typed === job.preview)
     );
   }
 
   async suggest(
-    now: Snapshot,
+    current: Snapshot,
     caller: AbortSignal,
     generate: Generate,
     record: (kind: Reuse) => void = () => {},
@@ -215,23 +230,23 @@ export class Session {
   ): Promise<string> {
     if (caller.aborted) return "";
     if (!reuse) this.clear();
-    if (!this.compatible(now)) {
+    if (!this.compatible(current)) {
       this.move();
-      const hit = this.previous(now);
+      const hit = this.previous(current);
       if (hit) {
         this.recent.splice(this.recent.indexOf(hit), 1);
-        if (hit.detached) hit.origin = now;
+        if (hit.detached) hit.origin = current;
         hit.detached = false;
         this.job = hit;
       }
     }
 
     const job = this.job;
-    const typed = job ? now.left.slice(job.origin.left.length) : "";
+    const typed = job ? current.left.slice(job.origin.left.length) : "";
     const kind = job?.settled ? "cache" : "stream";
     record(job ? kind : "fresh");
 
-    const active = job ?? this.start(now, generate, reuse);
+    const active = job ?? this.start(current, generate, reuse);
     clearTimeout(active.handoffTimer);
     active.handoffTimer = undefined;
     const lease = ++this.lease;
@@ -259,7 +274,7 @@ export class Session {
           () => {
             if (lease === this.lease) this.move();
           },
-          active.preview ? 80 : 12,
+          active.preview ? streamingGraceMs : firstTextGraceMs,
         );
       };
       if (signal.aborted) stop();

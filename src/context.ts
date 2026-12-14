@@ -53,6 +53,7 @@ type Source = {
   document: vs.TextDocument;
   version: number;
   text: string;
+  excerpt?: { line: number; snippet?: Snippet };
 };
 
 function fresh({ document, version }: Source) {
@@ -128,7 +129,19 @@ class GoContext {
   }
 
   private candidate(source: Source, line: number) {
-    const snippet = relatedSource(source.document.fileName, source.text, line, this.includeMethods);
+    // The visible fallback and provider often find the same declaration.
+    // Only share the extraction within this request's checked snapshot.
+    if (source.excerpt?.line !== line) {
+      const snippet = relatedSource(
+        source.document.fileName,
+        source.text,
+        line,
+        this.includeMethods,
+      );
+      source.excerpt = { line, snippet };
+    }
+
+    const { snippet } = source.excerpt;
     if (snippet && !this.left.includes(snippet.text)) return { source, snippet };
   }
 
@@ -355,7 +368,8 @@ export class ContextIndex {
 
     // A lookup on the member itself can change as its spelling changes.
     // Only the receiver and earlier anchors are independent of that spelling.
-    const memberEnd = selector && offsets.every((n) => n <= offsets[0]!) ? offset : -1;
+    const memberEnd =
+      selector && offsets.every((anchorOffset) => anchorOffset <= offsets[0]!) ? offset : -1;
     const links = this.resolve(doc, offsets, key, memberEnd, stats);
 
     // Prepare a visible fallback in parallel so a slow provider cannot consume

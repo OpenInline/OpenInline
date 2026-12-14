@@ -10,7 +10,6 @@ from pathlib import Path
 
 import wasmtime as wasm
 from packages import check_package
-from regions import REGIONS
 
 HERE = Path(__file__).resolve().parent
 
@@ -52,7 +51,7 @@ def expand(rows, verdicts, tests, index=None):
         pin = dict(pin, tests=frozen.get(row["id"], []))
         alt = row["text"]
         key = hashlib.sha256(alt.encode()).hexdigest()
-        branch = REGIONS.get(row["id"])
+        branch = tests.suite.REGIONS.get(row["id"])
         evidence = []
         for native in (
             [False, True]

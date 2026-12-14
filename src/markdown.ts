@@ -100,6 +100,28 @@ function closingOverlap(text: string, closer: string) {
   return -1;
 }
 
+// Wait one more delta before treating a trailing backtick as a closer.
+// The next chunk may extend a single backtick into a literal run.
+function markdownOverlap(text: string, tail: string) {
+  if (tail.startsWith("`")) {
+    const delimiter = /^`+/.exec(tail)![0];
+    for (const run of text.matchAll(/`+/g)) {
+      if (run[0] === delimiter) {
+        return { index: run.index, pending: run.index + delimiter.length === text.length };
+      }
+    }
+    return;
+  }
+
+  if (/^[\])}]/.test(tail)) {
+    const index = closingOverlap(text, tail[0]!);
+    if (index >= 0) return { index, pending: false };
+  } else if (tail.length > 1) {
+    const index = text.indexOf(tail);
+    if (index >= 0) return { index, pending: false };
+  }
+}
+
 function sentenceBoundary(text: string, before: string) {
   const line = before + text;
   // The opening delimiter may be in the editor or in a previous delta.
@@ -133,30 +155,39 @@ function sentenceBoundary(text: string, before: string) {
   }
 }
 
+export interface Fence {
+  marker: string;
+  width: number;
+  tabular: boolean;
+}
+
 // A shorter run, or a different delimiter inside a fence, is literal content.
-function openFence(left: string) {
-  let opening: RegExpMatchArray | undefined;
+export function scanFence(left: string, initial: Fence | null = null) {
+  let opening = initial;
   for (const line of left.matchAll(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)/gm)) {
     const run = line[1]!;
     const info = line[2]!;
     if (opening) {
-      if (run.startsWith(opening[1]!) && !info.trim()) opening = undefined;
-    } else if (run[0] !== "`" || !info.includes("`")) opening = line;
+      if (run[0] === opening.marker && run.length >= opening.width && !info.trim()) opening = null;
+    } else if (run[0] !== "`" || !info.includes("`")) {
+      opening = { marker: run[0]!, width: run.length, tabular: /^[ \t]*(?:csv|tsv)\b/i.test(info) };
+    }
   }
-  return opening?.[0];
+  return opening;
 }
 
 export function markdownContext(gap: Gap) {
-  return { ...adjacentContext(gap), fence: openFence(gap.left) };
+  const fence = gap.markdownFence === undefined ? scanFence(gap.left) : gap.markdownFence;
+  return { ...adjacentContext(gap), fence };
 }
 
 // A Markdown suggestion stays on one line, even with multiline code enabled.
 export function processMarkdown(gap: Gap, raw: string, context = markdownContext(gap)) {
   const { before, tail, fence } = context;
   let { text, reason } = boundedOutput(raw);
-  const cut = (end: number, why: StopReason) => {
+  const cut = (end: number, stopReason: StopReason) => {
     text = text.slice(0, end);
-    reason = why;
+    reason = stopReason;
   };
 
   const newline = text.search(/[\r\n]/);
@@ -179,27 +210,12 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
   }
 
   if (tail.trim()) {
-    let overlap = -1;
-    if (tail.startsWith("`")) {
-      // A single backtick can be literal inside a double-backtick span.
-      const delimiter = /^`+/.exec(tail)![0];
-      for (const run of text.matchAll(/`+/g)) {
-        if (run[0] !== delimiter) continue;
-        if (!reason && run.index + delimiter.length === text.length) {
-          // Hide a possible closer without ending the stream. The next
-          // chunk may extend the run into literal backticks.
-          text = text.slice(0, run.index);
-        } else {
-          overlap = run.index;
-        }
-        break;
-      }
-    } else if (/^[\])}]/.test(tail)) {
-      overlap = closingOverlap(text, tail[0]!);
-    } else if (tail.length > 1) {
-      overlap = text.indexOf(tail);
+    const overlap = markdownOverlap(text, tail);
+    if (overlap) {
+      if (overlap.pending && !reason) text = text.slice(0, overlap.index);
+      else cut(overlap.index, "suffix");
     }
-    if (overlap >= 0) cut(overlap, "suffix");
+
     if (/\p{L}$/u.test(before) && /^[\s.,;:!?)]/.test(tail)) {
       const word = text.match(/^\p{L}+(?=[\s.,;:!?])/u);
       if (word) cut(word[0].length, "suffix");
@@ -233,10 +249,7 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
 
   if (
     text &&
-    ((fence &&
-      /^\s*(?:`{3,}|~{3,})[ \t]*(?:csv|tsv)\b/i.test(fence) &&
-      !/^(?:`+|~+)$/.test(text.trim())) ||
-      novelLink(gap, before, text, tail))
+    ((fence?.tabular && !/^(?:`+|~+)$/.test(text.trim())) || novelLink(gap, before, text, tail))
   ) {
     text = "";
   }

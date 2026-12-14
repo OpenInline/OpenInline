@@ -16,6 +16,8 @@ If two servers use the same model ID, their results for the same language share 
 
 ## Manage session statistics
 
+The dashboard refreshes once a second while visible. Switching to another tab pauses those refreshes. OpenInline keeps collecting metrics and shows the latest totals when you return.
+
 Choose **Sort** to order cards by first use, model name, offer count, median latency or acceptance rate. **Reset session** clears the counters after confirmation and leaves metrics on. Reset before each trial if you change checkpoints under the same model ID.
 
 **Export anonymous JSON** opens a save dialog. The file contains session totals, elapsed seconds, stop counts and a group for each comparison card in first-use order. It omits model and language IDs, document paths, prompts, completions and endpoint details. Review the numbers before sharing them. Small samples and request costs can still reveal usage patterns.
@@ -77,14 +79,14 @@ With `openInline.completionCache` enabled, typing the start of a suggestion can 
 
 Two experimental options require this cache. Both default to off.
 
-- `openInline.crossEditorCache` lets you return to the same cursor in an unchanged file without starting another request. Only completed suggestions without related definitions qualify. Switching editors still cancels active generation. Closing documents or changing Go dependencies can discard saved results.
+- `openInline.crossEditorCache` lets you return to the same cursor in an unchanged file without starting another request. Only completed suggestions without related definitions qualify. In large files, OpenInline checks the same window of text it used for the original suggestion. Switching editors still cancels active generation. Closing documents or changing Go dependencies can discard saved results.
 - `openInline.streamHandoff` gives a pending stream up to 8 ms to catch up when you type one character before its first visible text arrives. It can save a request if that character matches. A wrong guess can delay a fresh request. The extra wait applies at most once every 300 ms and never delays a manual request.
 
 This setting controls reuse in VS Code. The server can also cache previous prompts. See the separate controls for [oMLX](../providers/omlx.md#prompt-caching) and [llama.cpp](../providers/llama-cpp.md#optional-server-tuning).
 
 ## Benchmark results
 
-- [OpenInline 0.8.0 versus 0.7.1](reuse.md) measures editor revisits, typing delay, request counts and Go completion quality.
+- [OpenInline 0.8.x benchmarks](reuse.md) measure editor revisits, typing delay, request counts and Go completion quality.
 - [OpenInline Go FIM on oMLX](go-fim.md) compares 1.5B and 7B checkpoints, LoRAs and unadapted bases at several latency targets.
 - [OpenInline 0.6.0 versus 0.5.2](editor.md) covers latency, CPU time, memory, large Go files and rapid typing.
 - [Four extensions in VS Code](extensions.md) compares OpenInline, Continue, Twinny and llama.vscode with the same model.

@@ -72,20 +72,29 @@ async function followUps(rows, trial) {
 async function main() {
   const rows = JSON.parse(fs.readFileSync(0, "utf8"));
   const flags = process.argv.slice(4);
-  const frozen = flags.includes("--correctness-v1");
+  const v1 = flags.includes("--correctness-v1");
+  const v2 = flags.includes("--correctness-v2");
+  if (v1 && v2) throw Error("Choose one Go correctness suite");
+  const frozen = v1 || v2;
+  const scoreKey = v2 ? "correctnessV2" : "correctnessV1";
   const timeoutMs = frozen ? 3000 : 1500;
   if (
     rows.length !== 512 ||
     !process.argv[3] ||
     flags.some(
       (f) =>
-        !["--adaptive", "--follow-ups", "--starcoder", "--behavior", "--correctness-v1"].includes(
-          f,
-        ),
+        ![
+          "--adaptive",
+          "--follow-ups",
+          "--starcoder",
+          "--behavior",
+          "--correctness-v1",
+          "--correctness-v2",
+        ].includes(f),
     )
   )
     throw Error(
-      "Expected 512 cases, a loopback API base, a model ID and optional --adaptive, --follow-ups, --starcoder or --behavior / --correctness-v1",
+      "Expected 512 cases, a loopback API base, a model ID and optional --adaptive, --follow-ups, --starcoder or --behavior / --correctness-v1 / --correctness-v2",
     );
   const server = { base: endpoint(process.argv[2]), key: process.env.OPENINLINE_BENCH_KEY };
   const customTemplate = process.env.OPENINLINE_BENCH_FIM_TEMPLATE;
@@ -134,13 +143,13 @@ async function main() {
   const samples = [];
   for (const row of rows) samples.push(await trial(row, timeoutMs));
   const followUpSamples = flags.includes("--follow-ups") ? await followUps(rows, trial) : undefined;
-  let verdicts, correctnessV1;
+  let verdicts, score;
   if (flags.includes("--behavior") || frozen) {
     const result = spawnSync(
       process.env.OPENINLINE_BENCH_PYTHON || "python3",
       [
         require("node:path").join(__dirname, "behavior", "grade.py"),
-        ...(frozen ? ["--frozen-v1"] : []),
+        ...(frozen ? [v2 ? "--frozen-v2" : "--frozen-v1"] : []),
         ...(flags.includes("--behavior") ? ["--all-gaps"] : []),
       ],
       {
@@ -154,7 +163,11 @@ async function main() {
     if (result.status !== 0)
       throw Error("Behavior grader failed: " + (result.stderr || result.error));
     const parsed = JSON.parse(result.stdout);
-    correctnessV1 = frozen ? parsed.correctnessV1 : undefined;
+    if (frozen) {
+      score = parsed[scoreKey];
+      const suite = v2 ? "go-correctness-v2" : "go-correctness-v1";
+      if (score?.suite !== suite) throw Error("Unexpected Go correctness suite");
+    }
     const grades = frozen ? parsed.verdicts : parsed;
     verdicts = new Map(grades.map((v) => [v.id, v.verdict]));
     if (
@@ -199,8 +212,7 @@ async function main() {
         multiline: opts.multiline,
         summary,
         byKind,
-        correctnessV1,
-        ...(frozen && { temperature: opts.temperature, timeoutMs }),
+        ...(frozen && { [scoreKey]: score, temperature: opts.temperature, timeoutMs }),
         verdicts: Object.fromEntries(
           [...new Set(samples.map((r) => r.verdict))].map((k) => [
             k,
@@ -214,7 +226,7 @@ async function main() {
       2,
     ),
   );
-  if (summary.error || correctnessV1?.unresolved.length || followUpSamples?.some((r) => r.error))
+  if (summary.error || score?.unresolved.length || followUpSamples?.some((r) => r.error))
     process.exitCode = 1;
 }
 main().catch((e) => {

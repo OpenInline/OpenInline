@@ -13,8 +13,9 @@ export function validateGuidance(text: string) {
     /[\x00-\x1f\x7f\u2028\u2029]|<\||<fim_|<file_sep>|<\/s>|<\[fim-|<\[(?:begin|end)▁of▁sentence\]>|--!?>|<!--/i.test(
       text,
     )
-  )
+  ) {
     return "Use one line without model markers or HTML comment delimiters.";
+  }
 }
 
 // Modify only the prompt. Stopping and suffix matching use the real editor buffer.

@@ -9,18 +9,21 @@ export function endpoint(input: string, allowRemote = false): string {
   } catch {
     throw new EndpointError("enter a complete HTTP or HTTPS API base URL.");
   }
-  if (/[?#]/.test(input) || url.username || url.password)
+  if (/[?#]/.test(input) || url.username || url.password) {
     throw new EndpointError(
       "remove credentials, query strings and fragments from the API base URL.",
     );
-  if (!["http:", "https:"].includes(url.protocol))
+  }
+  if (!["http:", "https:"].includes(url.protocol)) {
     throw new EndpointError("use an HTTP or HTTPS API base URL.");
+  }
   if (!["127.0.0.1", "[::1]", "localhost"].includes(url.hostname)) {
     if (url.protocol !== "https:") throw new EndpointError("remote endpoints require HTTPS.");
-    if (allowRemote !== true)
+    if (allowRemote !== true) {
       throw new EndpointError(
         "this remote address requires openInline.allowRemoteEndpoint. Enable it only for a server you intend to use.",
       );
+    }
   }
   return url.href.replace(/\/+$/, "");
 }
@@ -35,6 +38,7 @@ export interface Server {
 
 export class ResponseError extends Error {}
 export class CredentialError extends Error {}
+
 export class HttpError extends Error {
   constructor(readonly status: number) {
     super(`Server returned HTTP ${status}`);
@@ -72,9 +76,13 @@ async function request(server: Server, path: string, signal: AbortSignal, body?:
 }
 
 // Bound both list responses and SSE streams, even for a misconfigured server.
+const maxResponseBytes = 1024 * 1024;
+const receiptGraceMs = 75;
+
 async function* chunks(stream: ReadableStream<Uint8Array>) {
   const reader = stream.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
+
   function decode(value?: Uint8Array) {
     try {
       return decoder.decode(value, { stream: value !== undefined });
@@ -82,12 +90,14 @@ async function* chunks(stream: ReadableStream<Uint8Array>) {
       throw new ResponseError("Invalid UTF-8 response");
     }
   }
+
   let bytes = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      if ((bytes += value.length) > 1024 * 1024) throw new ResponseError("Response too large");
+      bytes += value.length;
+      if (bytes > maxResponseBytes) throw new ResponseError("Response too large");
       yield decode(value);
     }
     yield decode();
@@ -154,8 +164,9 @@ export async function models(server: Server, signal: AbortSignal): Promise<strin
 
 function responseDelta(data: string, usage?: UsageObserver): { text: string; done: boolean } {
   const event = JSON.parse(data);
-  if (["response.completed", "response.incomplete", "response.failed"].includes(event?.type))
+  if (["response.completed", "response.incomplete", "response.failed"].includes(event?.type)) {
     usage?.(event.response?.usage);
+  }
   switch (event?.type) {
     case "response.output_text.delta":
       if (typeof event.delta !== "string") throw new ResponseError("Invalid text delta");
@@ -163,8 +174,9 @@ function responseDelta(data: string, usage?: UsageObserver): { text: string; don
     case "response.completed":
       return { text: "", done: true };
     case "response.incomplete":
-      if (event.response?.incomplete_details?.reason === "max_output_tokens")
+      if (event.response?.incomplete_details?.reason === "max_output_tokens") {
         return { text: "", done: true };
+      }
       throw new ResponseError("Incomplete response");
     case "error":
     case "response.failed":
@@ -257,7 +269,7 @@ export async function* complete(
 
       // FIM generation has finished. Allow a short grace period for a
       // separate usage frame without letting accounting fail the insertion.
-      receiptTimer ??= setTimeout(() => receipt.abort(), 75);
+      receiptTimer ??= setTimeout(() => receipt.abort(), receiptGraceMs);
     }
   } catch (error) {
     if (!receiptTimer || (signal.aborted && signal.reason?.name !== "TimeoutError")) throw error;
@@ -284,6 +296,7 @@ export async function warmUp(
       temperature: 0,
     },
     usage,
-  ))
+  )) {
     if (part && !usage) break;
+  }
 }

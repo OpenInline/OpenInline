@@ -47,6 +47,7 @@ async function tuneLanguage(runtime: ModelRuntime) {
     void vs.window.showInformationMessage("Open a supported file to tune its language settings.");
     return;
   }
+
   const signal = runtime.configurationSignal;
   const current = () => !signal.aborted && activeLanguage() === language;
   const markdown = language === "markdown";
@@ -66,14 +67,17 @@ async function tuneLanguage(runtime: ModelRuntime) {
         description: overrides[key]?.toString() ?? "Inherited · " + inherited,
       };
     });
+
   const choice = await vs.window.showQuickPick(choices, {
     title: "Tune suggestions for " + language,
   });
   if (!choice || !current()) return;
+
   const { key, inherited } = choice;
   const spec = optionSpec(key);
   const title = language + " · " + key;
   let value: number | string | undefined;
+
   if (spec.enum) {
     const pick = await vs.window.showQuickPick(
       [
@@ -95,14 +99,15 @@ async function tuneLanguage(runtime: ModelRuntime) {
       ".";
     const validateInput = (text: string) => {
       if (!text.trim()) return;
-      const n = Number(text);
+      const numericValue = Number(text);
       if (
-        !Number.isFinite(n) ||
-        n < spec.minimum! ||
-        n > spec.maximum! ||
-        (spec.type === "integer" && !Number.isInteger(n))
-      )
+        !Number.isFinite(numericValue) ||
+        numericValue < spec.minimum! ||
+        numericValue > spec.maximum! ||
+        (spec.type === "integer" && !Number.isInteger(numericValue))
+      ) {
         return prompt;
+      }
     };
     const input = await vs.window.showInputBox({
       title,
@@ -113,7 +118,9 @@ async function tuneLanguage(runtime: ModelRuntime) {
     if (input === undefined || validateInput(input)) return;
     if (input.trim()) value = Number(input);
   }
+
   if (!current()) return;
+
   const next = { ...settings().languageSettings };
   const updated = { ...next[language], [key]: value };
   if (value === undefined) delete updated[key];
@@ -152,8 +159,9 @@ async function openQuickSettings(models: ReturnType<typeof createModelCommands>)
       if (language) await models.selectModel(language);
       return;
     case "tuneLanguage":
-      if (language === activeLanguage())
+      if (language === activeLanguage()) {
         await vs.commands.executeCommand(section + ".tuneLanguage");
+      }
       return;
     case "resetModel":
       return models.resetModel();

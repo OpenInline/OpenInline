@@ -51,6 +51,39 @@ async function debounce(ms: number, signal: AbortSignal, stats?: Metrics) {
   }
 }
 
+// SecretStorage reads cannot be cancelled. Share one read, but let each
+// cancelled worker release its document and snippets while storage is busy.
+function sharedCredential(read: Promise<string | undefined>) {
+  const waiting = new Set<() => void>();
+  let settled = false;
+
+  const notify = () => {
+    settled = true;
+    for (const ready of waiting) ready();
+    waiting.clear();
+  };
+  read.then(notify, notify);
+
+  return (signal: AbortSignal) => {
+    if (settled) return read;
+
+    return new Promise<string | undefined>((resolve, reject) => {
+      const ready = () => {
+        signal.removeEventListener("abort", cancel);
+        resolve(read);
+      };
+      const cancel = () => {
+        waiting.delete(ready);
+        reject(signal.reason);
+      };
+
+      signal.throwIfAborted();
+      waiting.add(ready);
+      signal.addEventListener("abort", cancel, { once: true });
+    });
+  };
+}
+
 export class Provider implements vs.InlineCompletionItemProvider {
   readonly instructions = new Instructions();
   readonly runtime: Runtime;
@@ -59,7 +92,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   private readonly session = new Session();
   private readonly index = new ContextIndex();
   private revision = 0;
-  private credential?: Thenable<string | undefined>;
+  private credential?: ReturnType<typeof sharedCredential>;
   private activeUri?: string;
   private cursor?: { version: number; pos: vs.Position };
   private guardChoices?: vs.InlineCompletionItem[];
@@ -71,15 +104,16 @@ export class Provider implements vs.InlineCompletionItemProvider {
     });
   }
 
-  private apiKey(base: string) {
+  private apiKey(base: string, signal: AbortSignal) {
     if (!this.credential) {
-      const pending = readCredential(this.secrets, base);
-      this.credential = pending;
-      pending.then(undefined, () => {
-        if (this.credential === pending) this.credential = undefined;
+      const read = readCredential(this.secrets, base);
+      const lookup = sharedCredential(read);
+      this.credential = lookup;
+      read.catch(() => {
+        if (this.credential === lookup) this.credential = undefined;
       });
     }
-    return this.credential;
+    return this.credential(signal);
   }
 
   cancelPending() {
@@ -189,7 +223,24 @@ export class Provider implements vs.InlineCompletionItemProvider {
     // path and permission check before we can return anything to the editor.
     if (!mayReuse && (!(await authorized()) || !current())) return;
 
-    const view = this.reader.read(doc, range, cfg.prefixCharacters, cfg.suffixCharacters);
+    const revisitKey =
+      cfg.crossEditorCache && plan.reuse && plan.selectedText === undefined
+        ? JSON.stringify([
+            folder.uri.toString(),
+            doc.uri.toString(),
+            doc.version,
+            doc.languageId,
+            cfg.model,
+            doc.offsetAt(range.start),
+          ])
+        : undefined;
+    const view = this.reader.read(
+      doc,
+      range,
+      cfg.prefixCharacters,
+      cfg.suffixCharacters,
+      revisitKey && mayReuse ? this.session.revisitPrefixLength(revisitKey) : undefined,
+    );
     if (!view) return;
 
     const snapshot = snapshotFor(
@@ -203,16 +254,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       plan.selectedText,
     );
 
-    if (cfg.crossEditorCache && plan.reuse && plan.selectedText === undefined) {
-      snapshot.revisitKey = JSON.stringify([
-        folder.uri.toString(),
-        doc.uri.toString(),
-        doc.version,
-        doc.languageId,
-        cfg.model,
-        view.cursor,
-      ]);
-    }
+    if (revisitKey) snapshot.revisitKey = revisitKey;
 
     if (mayReuse) {
       if (!request.manual && cfg.streamHandoff && !this.session.matches(snapshot)) {
@@ -266,7 +308,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const [snippets, key] = await Promise.all([
       plan.lookup ? this.index.gather(doc, folder, gap.left, offset, cfg, stats) : [],
-      this.apiKey(cfg.base),
+      this.apiKey(cfg.base, signal),
     ]);
     signal.throwIfAborted();
     if (doc.isClosed || doc.version !== version) return "";

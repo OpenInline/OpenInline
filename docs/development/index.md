@@ -13,12 +13,13 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 | Plan the request | `request.ts`, `session.ts` | Resolve the language's model and generation settings. Check for a matching stream or a recent suggestion, including optional [editor revisits](../performance/index.md#context-and-reuse). |
 | Build a prompt | `fim.ts`, `infill.ts`, `context.ts` | Trim the context window, look up optional Go declarations and build the FIM or Responses prompt. |
 | Generate | `transport.ts`, `generation.ts` | Validate the destination, send the request with its endpoint key, parse responses and enforce timeouts. |
-| Offer text | `completion.ts`, `adjacent.ts`, `fim.ts`, `markdown.ts`, `provider.ts` | Apply language rules, suppress copies of adjacent text and offer the insertion if the cursor and document still match. |
+| Process text | `completion.ts`, `fim.ts`, `markdown.ts`, `rust.ts` | Apply language rules as the response streams in. |
+| Offer text | `adjacent.ts`, `syntax.ts`, `provider.ts` | Suppress copies of adjacent text, preserve closing delimiters and offer the insertion if the cursor and document still match. |
 | Observe | `metrics.ts`, `pricing.ts`, `dashboard.ts` | Track session counts, rolling timings and estimated cost from token receipts when metrics are enabled. |
 
 The provider checks document versions and cancellation before returning a result. With reuse enabled, a cancelled stream can stay available for 12 ms before the first visible text or 80 ms afterward. The optional `streamHandoff` setting lets the next automatic request wait up to 8 ms within that first window. The editor and Responses benchmarks use the same stream processor for cursor markers, output limits and stopping decisions.
 
-Go definition lookup and the visible-editor fallback share source reads within a single request. A later request can reuse a definition location, but it checks permissions again and reads the current document. The lookup budget includes the visible-editor scan. A synchronous VS Code read can finish after the deadline, in which case OpenInline discards the late result. See [Privacy](../PRIVACY.md) for lifetimes and content boundaries.
+Go definition lookup and the visible-editor fallback share source reads within a single request. When both find the same declaration line, they also share its extracted snippet. A later request can reuse a definition location, but it checks permissions again and reads the current document. The lookup budget includes the visible-editor scan. A synchronous VS Code read can finish after the deadline, in which case OpenInline discards the late result. See [Privacy](../PRIVACY.md) for lifetimes and content boundaries.
 
 ## Develop in VS Code
 

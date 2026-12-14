@@ -36,7 +36,7 @@ def gap_digest(row):
     ).hexdigest()
 
 
-def oracle_digests(ids):
+def oracle_digests(ids, *, regions=REGIONS, support=SUPPORT):
     upstream = defaultdict(list)
     with (HERE / "package-tests.tsv").open() as source:
         for record in csv.DictReader(source, delimiter="\t"):
@@ -46,9 +46,9 @@ def oracle_digests(ids):
         contract = HERE / "contracts" / str(i) / "contract_test.go"
         checks = [
             CASES.get(i),
-            SUPPORT.get(i),
+            support.get(i),
             sorted(FILE_IMPORTS.get(i, ())),
-            asdict(REGIONS[i]) if i in REGIONS else None,
+            asdict(regions[i]) if i in regions else None,
             WRONG.get(i),
             contract.read_text() if contract.is_file() else None,
             sorted(upstream[i]),
@@ -81,14 +81,14 @@ def select(rows):
     return selected
 
 
-def summarize(selected, verdicts):
+def summarize(selected, verdicts, *, version="v1"):
     grades = {r["id"]: r["verdict"] for r in verdicts}
     if len(grades) != len(verdicts):
         raise ValueError("Duplicate grade ID")
     tally = Counter(grades[r["id"]] for r in selected)
     incomplete = sorted(r["id"] for r in selected if grades[r["id"]] not in PASS | MISS)
     return {
-        "suite": "go-correctness-v1",
+        "suite": f"go-correctness-{version}",
         "cases": len(selected),
         "passed": None if incomplete else sum(tally[k] for k in PASS),
         "unresolved": incomplete,

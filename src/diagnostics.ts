@@ -119,8 +119,9 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   }
   for (const language of Object.keys(cfg.languageSettings)) {
     const issue = languageSupportIssue(language, cfg);
-    if (issue)
+    if (issue) {
       lines.push("openInline.languageSettings." + language + " is inactive. " + issue.hint);
+    }
   }
 
   if (!vs.workspace.isTrusted) {
@@ -163,8 +164,9 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
             : " is absent from the list. Verify the configured ID with the server."),
       );
     }
-    if (routes.size)
+    if (routes.size) {
       lines.push("To test generation, run OpenInline: Trigger Completion in a configured file.");
+    }
   } else {
     const status = failureStatus(result.error);
     const hint =

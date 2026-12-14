@@ -1,8 +1,32 @@
-# OpenInline 0.8.0 completion checks
+# OpenInline 0.8.x completion checks
 
 Run `npm run build` first. Only the [live probes](#live-probes) need a model. CI runs the offline regression cases with `npm test`.
 
 [Editor and model results](https://docs.openinline.dev/performance/reuse/) cover the 0.7.1 release and 0.8.0 preview. The primary Go and Markdown runs used the completion code at `47c3dd8`. We replayed all 5,826 captured requests, including tuning trials and controls, through the later code to check prompt hashes and resulting insertions. Rust-specific rules and Go method signatures were tested separately.
+
+## Go correctness in 0.8.1
+
+We compared 0.8.0 and 0.8.1 with one warm request per version per gap, alternating the order. All 512 Go insertions per checkpoint matched. The 107 graded gaps and the remaining 405 timing cases ran in separate sessions. The [v2 grader](../heldout/behavior/README.md#go-correctness-suite-v2) rescored the three revised fixtures from saved insertions. The other 104 verdicts carry over for identical answers. All 428 model and gap pairs have a verdict.
+
+| Model | Reference matches | Passing alternatives | Misses | Correct ≤250 ms | Median | P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder 1.5B 8-bit | 18 | 30 | 59 | 48 | 91.3 ms | 437.8 ms |
+| Qwen2.5-Coder 7B 4-bit | 26 | 30 | 51 | 31 | 228.7 ms | 741.3 ms |
+| OpenInline Go FIM 1.5B 8-bit | 26 | 29 | 52 | 55 | 81.1 ms | 177.4 ms |
+| OpenInline Go FIM 7B 4-bit | 39 | 26 | 42 | 42 | 214.9 ms | 354.0 ms |
+
+Times are for 0.8.1 on official oMLX 0.8.5. Median and P95 include all 512 gaps. The deadline counts correct answers in the graded subset. We used the fused Go FIM 1.5B v0.1.0 and 7B v0.1.0-rc1 prereleases. For 1.5B, v2 resolved three previously ungraded answers. Gap 289 passed. Gaps 382 and 475 failed their assertions.
+
+### Original 0.7.1 and 0.8.0 timings
+
+These are the separate runs used for the first version of the editor comparison. The insertions matched on all 512 Go gaps per checkpoint.
+
+| Model | 0.7.1 median | 0.8.0 median | 0.8.0 P95 |
+| --- | ---: | ---: | ---: |
+| Qwen2.5-Coder 1.5B 8-bit | 91 ms | 91 ms | 439 ms |
+| Qwen2.5-Coder 7B 4-bit | 231 ms | 231 ms | 740 ms |
+| OpenInline Go FIM 1.5B 8-bit | 81 ms | 82 ms | 179 ms |
+| OpenInline Go FIM 7B 4-bit | 217 ms | 215 ms | 355 ms |
 
 ## Unwanted suggestions
 
@@ -89,9 +113,10 @@ We regenerated the 85 changed prompts, the 41 Go gaps on lines beginning with `r
 | --- | ---: | ---: | ---: | ---: |
 | Qwen2.5-Coder 1.5B 8-bit | 48 | 46 | 49 | 46 |
 | Qwen2.5-Coder 7B 4-bit | 56 | 56 | 57 | 51 |
+| Go FIM 1.5B 8-bit v0.1.0 | 55 | 54 | 55 | 54 |
 | Go FIM 7B 4-bit v0.1.0-rc1 | 65 | 65 | 65 | 63 |
 
-We withheld the Go FIM 1.5B 8-bit v0.1.0 score. Three answers compiled with the pinned source but referenced names the fixtures lack. We checked gap 289 with its identifier, 382 with the eviction cache and 475 with the viewport height restored. Each original reference and alternative still passed, and each negative control still failed. Only the first model answer passed these supplemental checks. No fixture or assertion in frozen v1 changed.
+This table uses the 0.8.0 tuning captures rescored with v2. The three revised fixtures changed only the fused 1.5B results.
 
 Shorter context reduced median latency on the 85 affected stock 7B prompts from 197 to 147 ms. On stock 1.5B, the median fell from 73 to 60 ms, but p95 rose from 225 to 427 ms. The 32-token cap reduced p95 on the 107 stock 7B cases from 529 to 365 ms at the cost of five passes.
 

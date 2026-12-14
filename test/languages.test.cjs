@@ -237,3 +237,52 @@ test("Rust preserves nested propagation and drops only copied closing syntax", (
     }
   }
 });
+
+test("Go and Rust line comments cannot consume a closing delimiter after the cursor", () => {
+  const { completionStream } = require("../out/completion");
+  for (const language of ["go", "rust"]) {
+    for (const [before, tail, raw, expected] of [
+      ["return ", " }", "a + b // sum\n}", "a + b"],
+      ["call(", ");", "x) // ignored", "x"],
+      ["call(", ")", "x // ignored", "x"],
+      ["return ", " }", '"https://example.test"', '"https://example.test"'],
+      ["return ", " }", '"/" /* // */', '"/" /* // */'],
+      ["return ", " }", '"//" // note', '"//"'],
+      ["return ", "\n}", "x // keep", "x // keep"],
+      ["// existing ", " }", "comment", "comment"],
+    ]) {
+      for (const parts of [[raw], [...raw]]) {
+        const append = completionStream({ left: before, right: tail }, "auto", language);
+        let result;
+        for (const part of parts) result = append(part);
+        assert.equal(result.text, expected, language + " " + raw);
+      }
+    }
+  }
+});
+
+test("inline Rust bodies and consecutive Go and Rust comments preserve the editor's brace", () => {
+  const { completionStream } = require("../out/completion");
+  for (const [language, left, mode, code] of [
+    ["rust", "fn f() -> i32 { ", "auto", "let n = 2; // keep\n    n"],
+    ["rust", "fn f() -> i32 { ", "auto", "if ready { 1 } else { 2 }"],
+    ["go", "func f() int { ", "multiline", "return 2"],
+    ["rust", "fn f() -> i32 { ", "multiline", "2"],
+  ]) {
+    const raw = code + " // result\n    // detail\n}";
+    for (let split = 0; split <= raw.length; split++) {
+      const append = completionStream({ left, right: " }" }, mode, language);
+      append(raw.slice(0, split));
+      assert.equal(append(raw.slice(split)).text, code, language + " split at " + split);
+    }
+  }
+});
+
+test("Rust lifetime and raw string syntax distinguish a trailing comment from literal slashes", () => {
+  const prefix = "fn length(s: &'static str) -> usize { ";
+  const check = (text) => complete("rust", prefix, " }", text).text;
+  assert.equal(check("s.len() // length"), "s.len()");
+  const raw = 'r#"a" // b"#.len()';
+  assert.equal(check(raw), raw);
+  assert.equal(check(raw + " // length"), raw);
+});

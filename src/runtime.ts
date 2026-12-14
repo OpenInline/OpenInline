@@ -174,19 +174,29 @@ export class Runtime {
         this.panel = undefined;
         clearInterval(this.refresh);
       });
-      this.refresh = setInterval(() => this.updatePanel(), 1000);
+      this.panel.onDidChangeViewState(() => this.refreshDashboard());
     } else {
       this.panel.reveal(undefined, true);
     }
 
+    this.refreshDashboard();
+  }
+
+  private refreshDashboard() {
+    clearInterval(this.refresh);
+    if (!this.panel?.visible) return;
+
     this.updatePanel();
+    this.refresh = setInterval(() => this.updatePanel(), 1000);
   }
 
   private updatePanel() {
-    if (this.panel) {
-      const html = dashboardHtml(this.config?.metrics ? this.stats : undefined, this.sort);
-      if (this.panel.webview.html !== html) this.panel.webview.html = html;
-    }
+    if (!this.panel) return;
+
+    const html = this.panel.visible
+      ? dashboardHtml(this.config?.metrics ? this.stats : undefined, this.sort)
+      : "";
+    if (this.panel.webview.html !== html) this.panel.webview.html = html;
   }
 
   async manageStats(action: "sort" | "reset" | "export") {
@@ -197,12 +207,15 @@ export class Runtime {
       return;
     }
     const current = this.stats;
+    const signal = this.configurationSignal;
+    const stillCurrent = () => !signal.aborted && current === this.stats;
+
     if (action === "sort") {
       const choice = await vs.window.showQuickPick(sortModes, {
         title: "Sort model and language comparisons",
       });
       const sort = sortModes.find((mode) => mode === choice);
-      if (sort && current === this.stats) {
+      if (sort && stillCurrent()) {
         this.sort = sort;
         this.dashboard();
       }
@@ -212,7 +225,7 @@ export class Runtime {
         { modal: true },
         "Reset",
       );
-      if (confirmed === "Reset" && current === this.stats) {
+      if (confirmed === "Reset" && stillCurrent()) {
         this.stats = new Metrics();
         this.updatePanel();
       }
@@ -222,7 +235,7 @@ export class Runtime {
         filters: { JSON: ["json"] },
         saveLabel: "Export statistics",
       });
-      if (!target || current !== this.stats || !this.config?.metrics) return;
+      if (!target || !stillCurrent() || !this.config?.metrics) return;
       await vs.workspace.fs.writeFile(
         target,
         Buffer.from(JSON.stringify(current.anonymized(), null, 2) + "\n"),
@@ -401,6 +414,7 @@ export class Runtime {
     clearInterval(this.powerTimer);
     clearInterval(this.refresh);
     this.warm?.controller.abort();
+    this.warm = undefined;
     this.panel?.dispose();
     this.modelBar?.dispose();
     this.bar.dispose();
