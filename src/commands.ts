@@ -1,4 +1,5 @@
 import * as vs from "vscode";
+import { guidedSetup } from "./guidedSetup";
 import { migrateDeprecatedSettings } from "./migrations";
 import { activeLanguage, createModelCommands, type ModelRuntime } from "./modelCommands";
 import { quickSettings } from "./quickSettings";
@@ -19,6 +20,7 @@ import { HttpError } from "./transport";
 
 interface CommandActions {
   runtime: ModelRuntime;
+  setupSaved: () => void;
   stats: () => void;
   manageStats: (action: "sort" | "reset" | "export") => unknown;
   completeOnce: (chooseModel?: (current: string) => Promise<string | undefined>) => unknown;
@@ -213,6 +215,7 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   command("completeWithInstructions", () => completeOnce());
   command("completeWithAnotherModel", () => completeOnce(models.chooseOnce));
   command("toggle", () => updateUserSetting("enabled", !read<boolean>("enabled")));
+  command("guidedSetup", () => guidedSetup(ctx.globalState, actions.setupSaved));
   command("quickSettings", () => openQuickSettings(models));
   command("switchToPreviousModel", models.switchToPreviousModel);
   command("selectModel", () => models.selectModel());

@@ -2,9 +2,24 @@
 
 Run **OpenInline: Open Settings** or paste the keys you need into **Preferences: Open User Settings (JSON)**. OpenInline ignores workspace overrides for `openInline.*`.
 
+## Guided setup
+
+Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided Setup…** in Quick Settings. The walkthrough starts with your saved preferences and shows the destination host. **Recommended** is a suggestion. You decide which switches to turn on.
+
+1. **Performance and responsiveness** — Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
+2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
+3. **Languages and models** — Decide whether to send Markdown or additional programming languages to the same server. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
+4. **Insights and appearance** — Choose whether to keep [session metrics](../performance/index.md) in memory or display the active model ID in the status bar.
+
+Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the entire draft. On **Review changes**, select a change to edit it or choose **Apply changes** to save to User Settings.
+
+The walkthrough works offline and cannot enable remote access. It does not check model IDs against your server. To browse available models, use [Quick Settings](#quick-settings). Applying settings with **Warm Up Model** enabled can immediately send a one-token request, even in manual mode.
+
+OpenInline offers setup once per profile after installation or upgrade. Closing the invitation leaves your settings unchanged. If a [Markdown setting needs migration](#migrating-a-markdown-selection), that reminder takes priority. Guided Setup stays available from the Command Palette.
+
 ## Quick settings
 
-Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Changes take effect immediately. The menu stays open while you toggle switches. Press ++esc++ to close the menu.
+Click **OpenInline** in the status bar or run **OpenInline: Quick Settings**. Quick Settings switches take effect immediately. The menu stays open while you toggle switches. Press ++esc++ to close the menu.
 
 - **Autocomplete** pauses or resumes all suggestions without changing your language choices.
 - **Code** controls Go and any additional programming languages you enabled. For writing only, turn off **Code** and turn on **Markdown**.
@@ -94,7 +109,7 @@ Each successful switch shows a **three-second confirmation** in the status bar, 
 - **Default changes** affect all languages that use the default. To switch the default back, use the command with no editor open or in a language that followed the default change.
 - **Availability** is checked before switching. If the server no longer lists the previous ID, your settings stay unchanged.
 
-History follows the endpoint and API mode in your VS Code profile. OpenInline records changes made through its pickers and switch command. Editing JSON directly does not add history. You can [assign a keyboard shortcut](#keyboard-shortcuts) for repeated comparisons.
+History follows the endpoint and API mode in your VS Code profile. OpenInline records changes made through its pickers and switch command. Entering IDs in Guided Setup or editing JSON directly does not add history. You can [assign a keyboard shortcut](#keyboard-shortcuts) for repeated comparisons.
 
 ### Quick Settings demos
 
@@ -310,6 +325,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 
 | Command | ID | Use it to |
 | --- | --- | --- |
+| Guided Setup… | `openInline.guidedSetup` | [Review optional settings](#guided-setup) before saving |
 | Quick Settings | `openInline.quickSettings` | Open the [status bar menu](#quick-settings) |
 | Tune Language Settings… | `openInline.tuneLanguage` | [Adjust generation for the active language](#tune-generation-by-language) |
 | Open Settings | `openInline.settings` | Inspect user preferences |

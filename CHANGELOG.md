@@ -2,6 +2,7 @@
 
 ## 0.9.0 (preview)
 
+- Run **OpenInline: Guided Setup…** to [review optional settings](https://docs.openinline.dev/configuration/#guided-setup) for performance, Go context, languages and privacy before saving.
 - Run **OpenInline: Show Last Completion Details** to see whether a request returned a suggestion, stopped, was cancelled or failed. It distinguishes an empty reply from a suggestion you already typed and works with metrics off.
 - Enable **Resume Partial Completions** to restore a previously offered remainder when you return to the same position in one editor.
 - Try **Go Related Types** to include method signatures and a related struct or interface. Type two characters after the dot to narrow the signatures. An exact method name ranks first. [See the benchmark results](https://docs.openinline.dev/performance/insights/).

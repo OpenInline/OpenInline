@@ -3,7 +3,8 @@ import { basename } from "node:path";
 import { registerCommands } from "./commands";
 import { diagnosticReport } from "./diagnostics";
 import { languageIds } from "./languages";
-import { offerMigration } from "./migrations";
+import { offerSetup, savingSetup } from "./guidedSetup";
+import { migrationHint, offerMigration } from "./migrations";
 import { Provider } from "./provider";
 
 export function activate(ctx: vs.ExtensionContext) {
@@ -17,6 +18,7 @@ export function activate(ctx: vs.ExtensionContext) {
 
   registerCommands(ctx, {
     runtime,
+    setupSaved: () => runtime.focus(),
     stats: () => runtime.dashboard(),
     manageStats: (action) => runtime.manageStats(action),
     completeOnce: (chooseModel) =>
@@ -89,7 +91,8 @@ export function activate(ctx: vs.ExtensionContext) {
     vs.workspace.onDidCloseTextDocument((doc) => provider.closed(doc)),
     vs.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("openInline")) {
-        runtime.reload();
+        // Wait for the final model and language selections before warming.
+        runtime.reload(false, !savingSetup());
         register();
       } else if (
         e.affectsConfiguration("files.exclude") ||
@@ -115,7 +118,9 @@ export function activate(ctx: vs.ExtensionContext) {
     { dispose: reset },
   );
 
-  void offerMigration(ctx.globalState);
+  // Never stack onboarding on top of a settings migration.
+  if (migrationHint()) void offerMigration(ctx.globalState);
+  else if (runtime.config?.enabled) void offerSetup(ctx.globalState);
 
   return Object.freeze({
     metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),

@@ -43,10 +43,15 @@ Remote HTTPS requires `openInline.allowRemoteEndpoint` in User Settings. Workspa
 
 VS Code SecretStorage keeps a separate key for each normalized API base. To remove a key, select that endpoint and submit an empty value in **OpenInline: Set or Clear API Key** before disabling remote access or uninstalling.
 
+## Guided Setup
+
+Guided Setup reads User Settings and keeps your draft in memory. The walkthrough makes no server requests and cannot change your endpoint, credentials or remote access permission. Applying changes enables normal extension behavior. If FIM warm-up is on, the active model may receive a one-token warm-up request immediately.
+
 ## Local storage
 
+- VS Code remembers whether it offered Guided Setup or you dismissed the invitation in this profile. You can reopen the command at any time.
 - VS Code stores the next reminder time or dismissal for the Markdown settings migration in your profile. You can still run the migration command after dismissing the reminder.
-- VS Code stores the last 32 model changes made through OpenInline in your profile. Each record contains model IDs, the language or default selection, whether the previous choice was inherited, and a hash of the endpoint and API mode. OpenInline does not add API keys, prompts or document paths to this history. OpenInline does not sync it through Settings Sync.
+- VS Code stores the last 32 model changes made through the model pickers and switch command in your profile. IDs entered in Guided Setup do not enter this history. Each record contains model IDs, the language or default selection, whether the previous choice was inherited, and a hash of the endpoint and API mode. OpenInline does not add API keys, prompts or document paths to this history. OpenInline does not sync it through Settings Sync.
 - **Show Last Completion Details** keeps only the latest outcome, reuse and stop labels, elapsed time and any HTTP status in memory. It works independently of metrics. It records no filenames, prompts, generated text, server messages or model names.
 - The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them unless you enable `openInline.crossEditorCache`. That option keeps only finished current-file results for an exact revisit. OpenInline rechecks permissions before reuse. With `openInline.resumePartialCompletions` enabled, the cache also remembers the cursor position and prefix length for the latest offered remainder in that editor. Partial reads also retain the document version. Disable `openInline.completionCache` to prevent reuse.
 - OpenInline can reuse definition locations for up to 15 seconds while you type or correct a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.

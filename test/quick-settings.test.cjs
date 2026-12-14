@@ -476,3 +476,13 @@ test("a missing previous ID or a changed editor never applies a stale switch", a
   await h.invoke("switchToPreviousModel");
   assert.equal(h.global.languageModels.go, "alternate");
 });
+
+test("Quick Settings closes before launching Guided Setup without changing preferences", async () => {
+  const h = menuHost();
+  const menu = h.open();
+  await menu.choose("guidedSetup");
+  await menu.done;
+  assert.equal(menu.closed, true);
+  assert.deepEqual(h.calls, [["openInline.guidedSetup"]]);
+  assert.deepEqual(h.global, {});
+});

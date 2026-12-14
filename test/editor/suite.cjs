@@ -60,6 +60,7 @@ exports.run = async () => {
     await run(debounce, { debounceMs: 450 });
     await run(diagnostics, manual);
     await run(dashboard, manual);
+    if (!replay) await run(require("./setup.cjs"), manual);
     if (!replay) await run(migration, manual);
     if (!replay)
       await run(editorRevisit, { ...manual, definitions: false, crossEditorCache: true });

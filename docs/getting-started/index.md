@@ -49,7 +49,9 @@ Place the cursor immediately after `+` and run **OpenInline: Trigger Completion*
 
 **No suggestion?** Run **OpenInline: Run Diagnostics** with the file open and check [status messages and connection failures](../troubleshooting/index.md).
 
-## 5. Add another language (optional)
+## 5. Explore optional settings
+
+Run **OpenInline: Guided Setup…** to [review optional settings](../configuration/index.md#guided-setup) for reuse, Go context, languages and session metrics. You can skip any step and review your changes before saving.
 
 Go works with the default model. For writing, turn on **Markdown** in Quick Settings. For Python, Java, TypeScript and JavaScript, turn on **Additional Languages** in User Settings. For [Rust](../configuration/index.md#languages-and-file-types), also add `rust` to **Generic Languages**. You can use the same model for all of them.
 

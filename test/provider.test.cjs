@@ -103,6 +103,7 @@ function fixture(t, settings = {}) {
     "./commands": { registerCommands: h.registerCommands },
     "./diagnostics": {},
     "./migrations": h.migrations,
+    "./guidedSetup": h.setup,
     "./provider": { Provider },
   });
   const requests = [];
@@ -456,4 +457,16 @@ test("typing through the entire stream counts the consumed suggestion separately
   assert.equal(totals.suppressed, 0);
   assert.equal(totals.exhausted, 1);
   assert.match(await h.invoke("lastCompletion"), /Reused stream.*Already typed/);
+});
+
+test("activation offers setup once eligible and prioritizes migration over the invitation", async (t) => {
+  const enabled = fixture(t);
+  const disabled = fixture(t, { enabled: false });
+  const legacy = fixture(t, { markdownModel: "old" });
+  await settle();
+  assert.match(enabled.h.messages.join(" "), /Guided Setup/);
+  assert.deepEqual(disabled.h.messages, []);
+  assert.equal(legacy.h.messages.length, 1);
+  assert.match(legacy.h.messages[0], /legacy/);
+  assert.doesNotMatch(legacy.h.messages[0], /Guided Setup/);
 });

@@ -63,6 +63,11 @@
         "category": "OpenInline"
       },
       {
+        "command": "openInline.guidedSetup",
+        "title": "Guided Setup…",
+        "category": "OpenInline"
+      },
+      {
         "command": "openInline.selectModel",
         "title": "Select Model",
         "category": "OpenInline"

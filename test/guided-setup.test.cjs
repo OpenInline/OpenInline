@@ -1,0 +1,306 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { setImmediate: settle } = require("node:timers/promises");
+const { host } = require("./host.cjs");
+
+function wizard(initial = {}) {
+  const h = host();
+  Object.assign(h.global, initial);
+  let pick;
+  let saved = 0;
+  const reviews = [];
+  const modelChoices = [];
+  const actions = [];
+  h.vs.window.createQuickPick = () =>
+    (pick = {
+      selectedItems: [],
+      onDidHide(fn) {
+        this.hide = fn;
+      },
+      onDidAccept(fn) {
+        this.accept = fn;
+      },
+      show() {},
+      dispose() {
+        this.closed = true;
+      },
+    });
+  h.vs.window.showQuickPick = async (items, options) => {
+    if (options.title.includes("Review changes")) {
+      reviews.push(items);
+      const action = actions.shift();
+      if (action === undefined) return;
+      const row = items.find((r) => r.action === action);
+      assert.ok(row, String(action));
+      return row;
+    }
+    const name = modelChoices.shift();
+    return items.find((r) => r.label === name);
+  };
+  h.vs.window.showInputBox = async ({ validateInput }) => {
+    assert.ok(validateInput("bad\nid"));
+    return h.inputs.shift();
+  };
+  h.register({ setupSaved: () => saved++ });
+  const run = h.invoke("guidedSetup");
+  async function choose(...keys) {
+    for (const key of keys) {
+      assert.ok(pick && !pick.closed, "no visible picker for " + key);
+      const row = pick.items.find((r) => r.action === key);
+      assert.ok(row, "missing row " + key);
+      pick.selectedItems = [row];
+      pick.accept();
+      await settle();
+    }
+  }
+  return {
+    ...h,
+    run,
+    choose,
+    reviews,
+    actions,
+    modelChoices,
+    picker: () => pick,
+    saved: () => saved,
+  };
+}
+
+test("setup stages explicit changes, restores skipped steps and preserves existing preferences", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw Error("unexpected network");
+  });
+  const h = wizard({
+    metrics: true,
+    crossEditorCache: true,
+    model: "base",
+    languageModels: { go: "fast" },
+  });
+  h.workspace.markdown = true;
+  assert.equal(h.picker().totalSteps, 4);
+  assert.match(h.picker().title, /Loopback/);
+  assert.match(
+    h.picker().items.find((r) => r.action === "resumePartialCompletions").description,
+    /Off.*Recommended/,
+  );
+  await h.choose(
+    "resumePartialCompletions",
+    "streamHandoff",
+    "next",
+    "definitions",
+    "skip",
+    "markdown",
+    "next",
+    "showModelInStatusBar",
+  );
+  assert.equal(h.picker().step, 4);
+  assert.equal(h.global.markdown, undefined);
+  assert.equal(h.global.resumePartialCompletions, undefined);
+  h.actions.push(0, "apply");
+  await h.choose("next");
+  assert.equal(h.picker().step, 1);
+  await h.choose("streamHandoff", "next", "next", "next", "next");
+  await h.run;
+  assert.deepEqual(
+    h.reviews[1].map((r) => r.label),
+    ["Resume Partial Completions", "Markdown", "Show Model in Status Bar", "Apply changes", "Back"],
+  );
+  assert.deepEqual(h.global, {
+    metrics: true,
+    crossEditorCache: true,
+    model: "base",
+    languageModels: { go: "fast" },
+    resumePartialCompletions: true,
+    markdown: true,
+    showModelInStatusBar: true,
+  });
+  assert.equal(h.saved(), 1);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("Esc during a page, model entry or review discards all pending edits", async () => {
+  for (const stop of ["page", "model", "review"]) {
+    const h = wizard();
+    await h.choose("warmUpModel", "next", "goRelatedTypes", "next", "markdown");
+    if (stop === "page") h.picker().hide();
+    if (stop === "review") await h.choose("next", "next");
+    if (stop === "model") {
+      h.modelChoices.push("Model for markdown");
+      await h.choose("models");
+    }
+    await h.run;
+    assert.deepEqual(h.global, {});
+    assert.deepEqual(h.messages, []);
+    assert.equal(h.saved(), 0);
+  }
+});
+
+test("prerequisites hide dependents without turning them on or clearing saved choices", async () => {
+  const h = wizard({
+    definitions: false,
+    completionCache: false,
+    streamHandoff: true,
+    code: false,
+    apiMode: "responses",
+  });
+  const has = (key) => h.picker().items.some((row) => row.action === key);
+  assert.ok(!has("resumePartialCompletions") && !has("warmUpModel"));
+  await h.choose("completionCache", "resumePartialCompletions", "completionCache", "next");
+  assert.ok(!has("goRelatedTypes"));
+  await h.choose("next");
+  assert.ok(!has("additionalLanguages"));
+  h.actions.push("finish");
+  await h.choose("next", "next");
+  await h.run;
+  assert.deepEqual(
+    h.reviews[0].map((r) => r.action),
+    ["finish", "back"],
+  );
+  assert.equal(h.global.streamHandoff, true);
+  assert.equal(h.saved(), 0);
+});
+
+test("remote setup shows only the host, grants no access and makes Go context an explicit choice", async () => {
+  const h = wizard({
+    endpoint: "https://example.org/private/api",
+    allowRemoteEndpoint: true,
+    definitions: false,
+  });
+  await h.choose("next", "definitions");
+  assert.match(h.picker().title, /Remote HTTPS.*example.org/);
+  assert.doesNotMatch(h.picker().title, /private/);
+  for (const row of h.picker().items) assert.doesNotMatch(row.description ?? "", /Recommended/);
+  assert.match(h.picker().items[0].detail, /remote server/);
+  await h.choose("goRelatedTypes", "back", "next", "skip", "skip", "skip");
+  await h.run;
+  assert.deepEqual(h.global, {
+    endpoint: "https://example.org/private/api",
+    allowRemoteEndpoint: true,
+    definitions: false,
+  });
+});
+
+test("offline model choices preserve unrelated routes and never enable a language", async (t) => {
+  const h = wizard({
+    model: "base",
+    markdownModel: "legacy",
+    languageModels: { markdown: "writer", go: " fast " },
+  });
+  const fetch = t.mock.method(globalThis, "fetch", () => {
+    throw Error("no server");
+  });
+  h.modelChoices.push("Model for markdown", "Model for python", "Default model");
+  h.inputs.push("", " python-id ", "new-default");
+  h.actions.push("apply");
+  await h.choose("skip", "skip", "models", "models", "models", "next", "next");
+  await h.run;
+  assert.deepEqual(h.global, {
+    model: "new-default",
+    markdownModel: "legacy",
+    languageModels: { go: " fast ", python: "python-id" },
+  });
+  const markdown = h.reviews[0].find((row) => row.label === "Model for markdown");
+  assert.equal(markdown.detail, "writer → Legacy · legacy");
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("a different server or a concurrent edit stops writes and reports the conflict", async () => {
+  for (const during of [false, true]) {
+    const h = wizard();
+    await h.choose("resumePartialCompletions", "warmUpModel", "next", "next", "markdown", "next");
+    const config = h.vs.workspace.getConfiguration("openInline");
+    const update = config.update;
+    h.vs.workspace.getConfiguration = () => config;
+    if (during)
+      config.update = async (...args) => {
+        assert.equal(h.setup.savingSetup(), true);
+        await update(...args);
+        h.global.markdown = false;
+      };
+    else h.global.endpoint = "http://localhost:9000/v1";
+    h.actions.push("apply");
+    await h.choose("next");
+    await h.run;
+    assert.equal(h.global.resumePartialCompletions, during ? true : undefined);
+    assert.equal(h.global.markdown, during ? false : undefined);
+    assert.equal(h.global.warmUpModel, undefined);
+    assert.match(h.messages.at(-1), /settings changed/);
+    assert.equal(h.setup.savingSetup(), false);
+    assert.equal(h.saved(), 0);
+  }
+});
+
+test("a rejected settings write never reports success or leaks the exception", async () => {
+  const h = wizard();
+  const config = h.vs.workspace.getConfiguration("openInline");
+  config.update = async () => {
+    throw Error("private");
+  };
+  h.vs.workspace.getConfiguration = () => config;
+  h.actions.push("apply");
+  await h.choose("skip", "skip", "skip", "metrics", "next");
+  await h.run;
+  assert.match(h.messages[0], /couldn’t save/);
+  assert.doesNotMatch(h.messages[0], /private/);
+  assert.equal(h.saved(), 0);
+});
+
+test("the invitation appears once per profile and only an explicit choice opens setup", async () => {
+  for (const action of [undefined, "Not Now", "Don't Show Again", "Guided Setup"]) {
+    const storage = new Map();
+    const h = host(storage);
+    h.vs.window.showInformationMessage = async (text, ...options) => {
+      h.messages.push(text);
+      assert.ok(options.includes("Guided Setup"));
+      return action;
+    };
+    await h.setup.offerSetup(h.ctx.globalState);
+    const next = host(storage);
+    await next.setup.offerSetup(next.ctx.globalState);
+    assert.equal(h.messages.length, 1);
+    assert.equal(next.messages.length, 0);
+    assert.deepEqual(h.calls, action === "Guided Setup" ? [["openInline.guidedSetup"]] : []);
+    assert.deepEqual(h.global, {});
+  }
+});
+
+test("custom templates without a context slot explain why Go options are unavailable", async () => {
+  const h = wizard({ template: "custom", customTemplate: "{{prefix}}{{suffix}}" });
+  await h.choose("next");
+  assert.match(h.picker().placeholder, /\{\{context\}\}/);
+  assert.ok(
+    !h.picker().items.some(({ action }) => action === "definitions" || action === "goRelatedTypes"),
+  );
+  h.picker().hide();
+  await h.run;
+});
+
+test("a skipped language page discards model edits and never enables remote access", async () => {
+  const h = wizard({ model: "original" });
+  h.modelChoices.push("Default model", "Model for go");
+  h.inputs.push("unused", "other");
+  h.actions.push("apply");
+  await h.choose("skip", "next", "markdown", "models", "models", "skip", "metrics", "next");
+  await h.run;
+  assert.deepEqual(h.global, { model: "original", metrics: true });
+});
+
+test("warm-up is enabled last and only after the selected routes are saved", async () => {
+  const h = wizard();
+  const config = h.vs.workspace.getConfiguration("openInline");
+  const update = config.update;
+  const writes = [];
+  config.update = async (key, ...rest) => {
+    assert.equal(h.setup.savingSetup(), true);
+    writes.push(key);
+    await update(key, ...rest);
+  };
+  h.vs.workspace.getConfiguration = () => config;
+  h.modelChoices.push("Model for markdown");
+  h.inputs.push("writer");
+  h.actions.push("apply");
+  await h.choose("warmUpModel", "next", "next", "markdown", "models", "next", "next");
+  await h.run;
+  assert.deepEqual(writes, ["languageModels", "markdown", "warmUpModel"]);
+  assert.equal(h.saved(), 1);
+  assert.equal(h.setup.savingSetup(), false);
+});

@@ -8,6 +8,14 @@ import type { Settings } from "./settings";
 
 type View = NonNullable<ReturnType<DocumentReader["read"]>>;
 
+export function supportsDefinitions(cfg: Settings) {
+  return (
+    cfg.apiMode === "responses" ||
+    cfg.template !== "custom" ||
+    cfg.customTemplate.includes("{{context}}")
+  );
+}
+
 export function planRequest(
   cfg: Settings,
   language: string,
@@ -33,7 +41,6 @@ export function planRequest(
       ? cfg
       : { ...cfg, ...overrides, model, maxTokens };
   const template = cfg.apiMode === "responses" ? "responses" : cfg.template;
-  const supportsContext = template !== "custom" || cfg.customTemplate.includes("{{context}}");
   const selected = selectedText !== undefined;
 
   return {
@@ -41,7 +48,7 @@ export function planRequest(
     options,
     selectedText,
     reuse: cfg.completionCache && !guidance && !oneTimeModel,
-    lookup: rules === "go" && cfg.definitions && !selected && supportsContext,
+    lookup: rules === "go" && cfg.definitions && !selected && supportsDefinitions(cfg),
     offerGuard: rules === "go" && !selected,
 
     // Guidance changes the prompt only. Keep the real gap for stopping and deduplication.
