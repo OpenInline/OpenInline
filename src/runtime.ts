@@ -207,12 +207,15 @@ export class Runtime {
       return;
     }
     const current = this.stats;
+    const signal = this.configurationSignal;
+    const stillCurrent = () => !signal.aborted && current === this.stats;
+
     if (action === "sort") {
       const choice = await vs.window.showQuickPick(sortModes, {
         title: "Sort model and language comparisons",
       });
       const sort = sortModes.find((mode) => mode === choice);
-      if (sort && current === this.stats) {
+      if (sort && stillCurrent()) {
         this.sort = sort;
         this.dashboard();
       }
@@ -222,7 +225,7 @@ export class Runtime {
         { modal: true },
         "Reset",
       );
-      if (confirmed === "Reset" && current === this.stats) {
+      if (confirmed === "Reset" && stillCurrent()) {
         this.stats = new Metrics();
         this.updatePanel();
       }
@@ -232,7 +235,7 @@ export class Runtime {
         filters: { JSON: ["json"] },
         saveLabel: "Export statistics",
       });
-      if (!target || current !== this.stats || !this.config?.metrics) return;
+      if (!target || !stillCurrent() || !this.config?.metrics) return;
       await vs.workspace.fs.writeFile(
         target,
         Buffer.from(JSON.stringify(current.anonymized(), null, 2) + "\n"),
@@ -411,6 +414,7 @@ export class Runtime {
     clearInterval(this.powerTimer);
     clearInterval(this.refresh);
     this.warm?.controller.abort();
+    this.warm = undefined;
     this.panel?.dispose();
     this.modelBar?.dispose();
     this.bar.dispose();

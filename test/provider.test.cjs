@@ -115,16 +115,17 @@ function fixture(t, settings = {}) {
     for (const entry of ctx.subscriptions) entry?.dispose?.();
   });
   const controller = new AbortController();
-  const token = {
-    get isCancellationRequested() {
-      return controller.signal.aborted;
-    },
-    onCancellationRequested(listener) {
-      controller.signal.addEventListener("abort", listener);
-      return { dispose: () => controller.signal.removeEventListener("abort", listener) };
-    },
-  };
-  function suggest(selectedCompletionInfo, target = doc) {
+
+  function suggest(selectedCompletionInfo, target = doc, signal = controller.signal) {
+    const token = {
+      get isCancellationRequested() {
+        return signal.aborted;
+      },
+      onCancellationRequested(listener) {
+        signal.addEventListener("abort", listener);
+        return { dispose: () => signal.removeEventListener("abort", listener) };
+      },
+    };
     return provider.provideInlineCompletionItems(
       target,
       cursor,
@@ -132,7 +133,7 @@ function fixture(t, settings = {}) {
       token,
     );
   }
-  return { h, api, doc, cursor, edits, events, access, controller, requests, suggest };
+  return { h, api, doc, cursor, edits, events, access, controller, requests, suggest, provider };
 }
 
 test("accepted suggestions keep the original route and cached offers do not start a request", async (t) => {
@@ -178,6 +179,35 @@ test("the provider rechecks cancellation and document freshness after reading a 
       change,
     );
   }
+});
+
+test("cancelled workers detach from a pending key read while the next request shares it", async (t) => {
+  const { h, suggest, provider, requests, controller } = fixture(t);
+  const key = Promise.withResolvers();
+  const read = t.mock.method(h.ctx.secrets, "get", () => key.promise);
+  const generate = t.mock.method(provider, "generate");
+
+  const first = suggest();
+  await settle();
+  controller.abort();
+  assert.deepEqual(await first, []);
+
+  const second = suggest(undefined, undefined, new AbortController().signal);
+  await settle();
+  assert.equal(read.mock.callCount(), 1);
+  assert.equal(generate.mock.callCount(), 2);
+  assert.equal(requests.length, 0);
+
+  const worker = generate.mock.calls[0].result;
+  const outcome = await Promise.race([worker.catch((error) => error.name), settle()]);
+  assert.equal(outcome, "AbortError", "worker should stop before credential storage responds");
+
+  key.resolve("test-key");
+  assert.equal((await second)[0].insertText, "value");
+  assert.deepEqual(
+    requests.map((request) => request.auth),
+    ["Bearer test-key"],
+  );
 });
 
 test("a credential read failure skips dispatch and retries on the next completion", async (t) => {

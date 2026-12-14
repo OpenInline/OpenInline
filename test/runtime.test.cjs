@@ -50,6 +50,34 @@ test("a failed warm-up credential read is distinct from a network error", async 
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test("deactivation retires pending dashboard actions and warm-up callbacks", async (t) => {
+  const h = host();
+  Object.assign(h.global, { model: "coder", warmUpModel: true, metrics: true });
+  const key = Promise.withResolvers();
+  h.ctx.secrets.get = () => key.promise;
+  const sort = Promise.withResolvers();
+  h.vs.window.showQuickPick = () => sort.promise;
+  const destination = Promise.withResolvers();
+  h.vs.window.showSaveDialog = () => destination.promise;
+  h.vs.workspace.fs = { writeFile: () => assert.fail("export after disposal") };
+
+  const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
+  const rt = new Runtime(h.ctx.secrets, () => {});
+  const sorting = rt.manageStats("sort");
+  const exporting = rt.manageStats("export");
+  rt.dispose();
+
+  const dashboard = t.mock.method(rt, "dashboard", () => {});
+  const render = t.mock.method(rt, "render", () => {});
+  key.resolve(undefined);
+  sort.resolve("Model name");
+  destination.resolve({ scheme: "file" });
+  await Promise.all([sorting, exporting]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(dashboard.mock.callCount(), 0);
+  assert.equal(render.mock.callCount(), 0);
+});
+
 test("late warm-up results cannot overwrite a newer generation outcome", async (t) => {
   const h = host();
   Object.assign(h.global, { model: "coder", warmUpModel: true });
