@@ -2,9 +2,25 @@ import type { StopReason } from "./fim";
 import { SessionPrice } from "./pricing";
 import type { Reuse } from "./session";
 
-function push(samples: number[], ms: number) {
-  samples.push(ms);
-  if (samples.length > 100) samples.shift();
+const sampleLimit = 100;
+
+// Keep insertion order for expiry. All quantiles share a sorted view until
+// this particular timing changes, even across dashboard refreshes.
+class TimingWindow {
+  private readonly samples: number[] = [];
+  private ordered?: number[];
+
+  record(ms: number) {
+    this.samples.push(ms);
+    if (this.samples.length > sampleLimit) this.samples.shift();
+    this.ordered = undefined;
+  }
+
+  percentile(fraction: number) {
+    if (!this.samples.length) return;
+    this.ordered ??= [...this.samples].sort((a, b) => a - b);
+    return this.ordered[Math.ceil(this.ordered.length * fraction) - 1];
+  }
 }
 
 class SuggestionStats {
@@ -20,29 +36,28 @@ class SuggestionStats {
   acceptedChars = 0;
   offeredChars = 0;
 
-  private readonly samples: number[] = [];
+  private readonly offers = new TimingWindow();
   private readonly timings = {
-    fresh: [] as number[],
-    cache: [] as number[],
-    stream: [] as number[],
-    first: [] as number[],
+    fresh: new TimingWindow(),
+    cache: new TimingWindow(),
+    stream: new TimingWindow(),
+    first: new TimingWindow(),
   };
 
   first(ms: number) {
-    push(this.timings.first, ms);
+    this.timings.first.record(ms);
   }
 
   offer(ms: number, kind: Reuse = "fresh", chars = 0) {
     this.offered++;
     this.offeredChars += chars;
-    push(this.samples, ms);
-    push(this.timings[kind], ms);
+    this.offers.record(ms);
+    this.timings[kind].record(ms);
   }
 
   percentile(fraction: number, kind?: Reuse | "first") {
-    const values = kind ? this.timings[kind] : this.samples;
-    const ordered = [...values].sort((a, b) => a - b);
-    return ordered[Math.ceil(ordered.length * fraction) - 1];
+    const window = kind ? this.timings[kind] : this.offers;
+    return window.percentile(fraction);
   }
 
   accept(chars: number) {

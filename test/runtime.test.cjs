@@ -306,7 +306,17 @@ test("the performance panel renders session totals, refreshes and clears disable
   h.global.metrics = true;
   h.vs.ViewColumn = { Beside: 2 };
   const webview = {};
-  h.vs.window.createWebviewPanel = () => ({ webview, onDidDispose() {}, dispose() {} });
+  let visibilityChanged;
+  const panel = {
+    visible: true,
+    webview,
+    onDidChangeViewState(listener) {
+      visibilityChanged = listener;
+    },
+    onDidDispose() {},
+    dispose() {},
+  };
+  h.vs.window.createWebviewPanel = () => panel;
   const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
   const rt = new Runtime(h.ctx.secrets, () => {});
   t.after(() => rt.dispose());
@@ -317,8 +327,23 @@ test("the performance panel renders session totals, refreshes and clears disable
   rt.stats.cache++;
   t.mock.timers.tick(1000);
   assert.match(webview.html, /Cache hits<\/dt><dd>3</);
+  panel.visible = false;
+  visibilityChanged();
+  const refresh = t.mock.method(rt, "updatePanel");
+  rt.stats.cache++;
+  t.mock.timers.tick(3000);
+  assert.equal(refresh.mock.callCount(), 0);
+  assert.match(webview.html, /Cache hits<\/dt><dd>3</);
+  panel.visible = true;
+  visibilityChanged();
+  assert.match(webview.html, /Cache hits<\/dt><dd>4</);
+  panel.visible = false;
+  visibilityChanged();
   h.global.metrics = false;
   rt.reload();
+  assert.equal(webview.html, "");
+  panel.visible = true;
+  visibilityChanged();
   assert.doesNotMatch(webview.html, /Cache hits/);
   assert.match(webview.html, /openInline.metrics/);
 });
@@ -421,7 +446,14 @@ test("dashboard management honors cancellation and never exports a reset session
       "openInline.resetStats",
       "openInline.exportStats",
     ]);
-    return { webview, onDidDispose() {}, dispose() {}, reveal() {} };
+    return {
+      webview,
+      visible: true,
+      onDidChangeViewState() {},
+      onDidDispose() {},
+      dispose() {},
+      reveal() {},
+    };
   };
   const { Runtime } = load("runtime", { vscode: h.vs, "./settings": h.settings });
   const rt = new Runtime(h.ctx.secrets, () => {});

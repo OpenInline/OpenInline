@@ -232,7 +232,7 @@ function previousBlockEnd(left: string, text: string) {
 
 // A comment or opening line alone cannot identify a copied statement. Compare
 // through the first complete block, allowing a later delta to add "} else {".
-function goSuffixMatch(candidate: string, right: string) {
+function goSuffixStatement(right: string) {
   const next = right.trimStart();
   const block = next.replace(/^(?:(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)\s*)+/, "");
   const header = block.split("\n", 1)[0]!;
@@ -251,11 +251,9 @@ function goSuffixMatch(candidate: string, right: string) {
     }
     // The suffix window may end before the closing brace. A shared header
     // alone isn't enough to suppress a different body outside that window.
-    if (depth > 0) return next.startsWith(candidate.trimEnd()) ? "pending" : undefined;
+    if (depth > 0) return { text: next, complete: false };
   }
-  const expected = next.slice(0, length).trimEnd();
-  if (candidate.startsWith(expected + "\n")) return "copy";
-  if (expected.startsWith(candidate.trimEnd())) return "pending";
+  return { text: next.slice(0, length).trimEnd(), complete: true };
 }
 
 function endsBeforeTail(first: string, left: string, tail: string) {
@@ -277,6 +275,8 @@ export function codeContext(gap: Gap, go = true) {
   const inMultiline = go
     ? (gap.goMultiline ?? inGoMultilineToken(gap.left))
     : gap.left.includes("`");
+  let statement: ReturnType<typeof goSuffixStatement> | undefined;
+
   return {
     right,
     tail,
@@ -284,6 +284,13 @@ export function codeContext(gap: Gap, go = true) {
     indent: indentation(gap.left),
     adjacent: adjacentContext(gap),
     inMultiline,
+    // Parse a possible copied statement only on a matching line, then
+    // reuse it across deltas. The right side stays fixed during generation.
+    matchGoSuffix(candidate: string) {
+      statement ??= goSuffixStatement(right);
+      if (statement.complete && candidate.startsWith(statement.text + "\n")) return "copy";
+      if (statement.text.startsWith(candidate.trimEnd())) return "pending";
+    },
   };
 }
 
@@ -361,7 +368,7 @@ function trimGoSuffix(
       const line =
         body === text ? adjacent.before + restoreSpacing(gap, first, inMultiline) : first;
       if (line.trim() === code) {
-        const match = goSuffixMatch(code + body.slice(first.length), right);
+        const match = context.matchGoSuffix(code + body.slice(first.length));
         if (match) {
           return { text: "", stop: match === "copy" || !!reason, reason: "suffix" as const };
         }
@@ -373,7 +380,7 @@ function trimGoSuffix(
       overlap >= 0;
       overlap = text.indexOf(repeated, overlap + 1)
     ) {
-      const match = goSuffixMatch(text.slice(overlap).trimStart(), right);
+      const match = context.matchGoSuffix(text.slice(overlap).trimStart());
       if (!match) continue;
       // A truncated prefix can omit the enclosing function. Don't consume
       // a closing brace needed by a block opened in the suggestion itself.

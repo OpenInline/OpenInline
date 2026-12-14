@@ -53,6 +53,7 @@ type Source = {
   document: vs.TextDocument;
   version: number;
   text: string;
+  excerpt?: { line: number; snippet?: Snippet };
 };
 
 function fresh({ document, version }: Source) {
@@ -128,7 +129,19 @@ class GoContext {
   }
 
   private candidate(source: Source, line: number) {
-    const snippet = relatedSource(source.document.fileName, source.text, line, this.includeMethods);
+    // The visible fallback and provider often find the same declaration.
+    // Only share the extraction within this request's checked snapshot.
+    if (source.excerpt?.line !== line) {
+      const snippet = relatedSource(
+        source.document.fileName,
+        source.text,
+        line,
+        this.includeMethods,
+      );
+      source.excerpt = { line, snippet };
+    }
+
+    const { snippet } = source.excerpt;
     if (snippet && !this.left.includes(snippet.text)) return { source, snippet };
   }
 

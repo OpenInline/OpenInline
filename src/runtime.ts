@@ -174,19 +174,29 @@ export class Runtime {
         this.panel = undefined;
         clearInterval(this.refresh);
       });
-      this.refresh = setInterval(() => this.updatePanel(), 1000);
+      this.panel.onDidChangeViewState(() => this.refreshDashboard());
     } else {
       this.panel.reveal(undefined, true);
     }
 
+    this.refreshDashboard();
+  }
+
+  private refreshDashboard() {
+    clearInterval(this.refresh);
+    if (!this.panel?.visible) return;
+
     this.updatePanel();
+    this.refresh = setInterval(() => this.updatePanel(), 1000);
   }
 
   private updatePanel() {
-    if (this.panel) {
-      const html = dashboardHtml(this.config?.metrics ? this.stats : undefined, this.sort);
-      if (this.panel.webview.html !== html) this.panel.webview.html = html;
-    }
+    if (!this.panel) return;
+
+    const html = this.panel.visible
+      ? dashboardHtml(this.config?.metrics ? this.stats : undefined, this.sort)
+      : "";
+    if (this.panel.webview.html !== html) this.panel.webview.html = html;
   }
 
   async manageStats(action: "sort" | "reset" | "export") {

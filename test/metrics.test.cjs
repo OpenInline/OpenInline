@@ -132,3 +132,26 @@ test("accepted character rate uses elapsed session time after a full minute", (t
   now = 120000;
   assert.equal(stats.acceptedPerMinute, 60);
 });
+
+test("sorting the dashboard reads each median once and new samples refresh only the affected timings", (t) => {
+  const metrics = new Metrics();
+  const routes = Array.from({ length: 12 }, (_, index) => metrics.route("model-" + index, "go"));
+  const calls = routes.map((route) => t.mock.method(route, "percentile"));
+  for (const [index, route] of routes.entries()) {
+    route.offer(100 - index);
+    route.first(20);
+  }
+  const html = dashboardHtml(metrics, "Lowest median latency");
+  for (const spy of calls) {
+    assert.equal(spy.mock.calls.filter(({ arguments: [q, kind] }) => q === 0.5 && !kind).length, 1);
+  }
+  assert.equal(dashboardHtml(metrics, "Lowest median latency"), html);
+  routes[0].offer(1, "cache");
+  assert.equal(routes[0].percentile(0.5), 1);
+  assert.equal(routes[0].percentile(0.95), 100);
+  assert.equal(routes[0].percentile(0.5, "fresh"), 100);
+  assert.equal(routes[0].percentile(0.5, "cache"), 1);
+  assert.equal(routes[0].percentile(0.5, "first"), 20);
+  const updated = dashboardHtml(metrics, "Lowest median latency");
+  assert.ok(updated.indexOf(">model-0<") < updated.indexOf(">model-11<"));
+});

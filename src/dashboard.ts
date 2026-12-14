@@ -31,6 +31,8 @@ function comparisons(stats: Metrics, sort: SortMode) {
   if (!stats.routes.length) return "";
 
   const routes = [...stats.routes];
+  const medians = new Map(routes.map((route) => [route, route.percentile(0.5)]));
+
   switch (sort) {
     case "Model name":
       routes.sort((a, b) => a.model.localeCompare(b.model) || a.language.localeCompare(b.language));
@@ -39,7 +41,7 @@ function comparisons(stats: Metrics, sort: SortMode) {
       routes.sort((a, b) => b.offered - a.offered);
       break;
     case "Lowest median latency":
-      routes.sort((a, b) => (a.percentile(0.5) ?? Infinity) - (b.percentile(0.5) ?? Infinity));
+      routes.sort((a, b) => (medians.get(a) ?? Infinity) - (medians.get(b) ?? Infinity));
       break;
     case "Highest acceptance":
       routes.sort(
@@ -57,7 +59,7 @@ function comparisons(stats: Metrics, sort: SortMode) {
     const rows = [
       ["Offers", route.offered],
       ["Accepted", percent(route.accepted, route.offered)],
-      ["Median", latency(route.percentile(0.5))],
+      ["Median", latency(medians.get(route))],
       ["P95", latency(route.percentile(0.95))],
       ["New", latency(route.percentile(0.5, "fresh"))],
       ["First text", latency(route.percentile(0.5, "first"))],

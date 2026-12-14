@@ -21,7 +21,7 @@ function fixture() {
   const doc = document("f.go", "package demo\nfunc f(v Row) { v.");
   const target = document("types.go", "package demo\ntype Row struct { Field int }");
   const location = { uri: target.uri, range: { start: { line: 1 } } };
-  const host = { permitted: true, calls: 0, provide: () => [location] };
+  const host = { permitted: true, calls: 0, extractions: 0, provide: () => [location] };
   const vs = {
     commands: {
       executeCommand() {
@@ -36,9 +36,17 @@ function fixture() {
     },
     window: { visibleTextEditors: [] },
   };
+  const scope = require("../out/scope");
   const { ContextIndex } = load("context", {
     vscode: vs,
-    "./scope": { ...require("../out/scope"), permitted: async () => host.permitted },
+    "./scope": {
+      ...scope,
+      permitted: async () => host.permitted,
+      relatedSource(...args) {
+        host.extractions++;
+        return scope.relatedSource(...args);
+      },
+    },
   });
   const index = new ContextIndex();
   const counts = { lookupHits: 0, lookupTimeouts: 0 };
@@ -189,6 +197,7 @@ test("visible and definition paths share only this request's source, even on loc
 
   assert.match((await ask())[0].text, /Field int/);
   assert.equal(sibling.mock.callCount(), 1);
+  assert.equal(host.extractions, 1);
 
   target.version++;
   sibling.mock.mockImplementation(() => "package demo\ntype Row struct { Name string }");
@@ -197,10 +206,12 @@ test("visible and definition paths share only this request's source, even on loc
   assert.equal(host.calls, 4);
   assert.equal(active.mock.callCount(), 0);
   assert.equal(sibling.mock.callCount(), 2);
+  assert.equal(host.extractions, 2);
 
   host.permitted = false;
   assert.deepEqual(await ask(), []);
   assert.equal(sibling.mock.callCount(), 2);
+  assert.equal(host.extractions, 2);
 });
 
 test("a slow provider leaves time for one read of a large visible sibling", async (t) => {
