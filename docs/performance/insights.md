@@ -31,7 +31,7 @@ Across the four Go checkpoints, restoring the suggestion helped on 37 trials and
 
 ## Go Related Types
 
-With [Definitions enabled](../configuration/index.md#go-context-across-files), set `openInline.goRelatedTypes` to `true`. For example, typing `order.Fi` narrows the added method signatures to names such as `Find` and `Filter`. An earlier call can influence their order.
+With [Definitions enabled](../configuration/index.md#go-context-across-files), set `openInline.goRelatedTypes` to `true`. For example, typing `order.Fi` narrows the added method signatures to names such as `Find` and `Filter`. A complete method name ranks first. Earlier calls help order the other matches.
 
 On 96 synthetic Go tasks per checkpoint, we checked that the returned expression compiled and used the intended field or method. We replayed saved responses only when the prompt matched exactly.
 
@@ -43,7 +43,7 @@ On 96 synthetic Go tasks per checkpoint, we checked that the returned expression
 
 Extra context can mislead the model. When the right call already appeared nearby, the expanded list reduced matches from 44 to 32 out of 48. In a separate test where a nearby call was misleading, keeping other methods available recovered 37 matches that a recent-names-only filter missed.
 
-On 2,122 methods in the Go standard library, narrowing the list after two typed characters reduced the median prompt addition from 443 to 374 bytes. The target signature appeared in the same 1,854 cases. This measures what the prompt contained. A model can still choose the wrong method, especially when more than four names match.
+On 2,122 methods in the Go standard library, narrowing the list after two typed characters reduced the median prompt addition from 443 to 374 bytes. The target signature appeared in the same 1,854 cases. With the entire method name typed, giving exact matches priority recovered three more signatures, including `Set` on both `big.Float` and `big.Rat`. This measures what the prompt contained. A model can still choose the wrong method, especially when more than four names match.
 
 ## Test setup
 

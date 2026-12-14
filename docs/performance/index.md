@@ -10,16 +10,16 @@ Use [Switch to Previous Model](../configuration/index.md#compare-two-models) to 
 
 - **Median** and **P95** include reused suggestions. Compare **New** for the median wait on fresh offers. **First text** measures median time to the first chunk from the server.
 - **≤150 ms**, **≤250 ms** and **≤500 ms** show the share of offers returned within each deadline. Empty results and cancelled requests are excluded. These percentages measure speed, not correctness.
-- **Accepted** shows the share of offers accepted in full. An acceptance counts toward the model that produced the offer. Each card also shows reuse, cancellations, timeouts and estimated cost for priced completion requests. Warm-ups count only toward the session estimate.
+- **Accepted** includes full suggestions and explicit first-guard choices. An acceptance counts toward the model that produced the offer. Each card also shows reuse, cancellations, timeouts and estimated cost for priced completion requests. Warm-ups count only toward the session estimate.
 
 If two servers use the same model ID, their results for the same language share a card. Reset the session to start a separate comparison.
 
 ## Reuse and partial edits
 
-- **Requests avoided by reuse** counts cache and stream matches. **Reused offers** is the share of nonempty suggestions returned through those paths.
+- **Cache and stream matches** counts callbacks that found reusable work, even if later cancelled. **Reused offers** is the share of nonempty suggestions returned through those paths.
 - **Estimated wait saved** adds up the difference between each reused offer’s latency and the recent median for fresh offers on that model and language. It requires three prior fresh offers and excludes the overflow group. Slower hits reduce the estimate. **Offers in estimate** shows how many comparisons contributed.
-- **First guard only** counts confirmed selections of the shorter Go alternative. **Matching prefix edits** counts multi-character insertions matching the start of a longer cached suggestion. These can include native word acceptance, typing or paste. Single-character edits and replacements are excluded. These counts stay separate from confirmed acceptances.
-- **Suppressed suggestions** counts requests where a local rule left no insertion. **Empty responses** counts completions that finished without usable text or a local stop. For one request, use [Show Last Completion Details](../troubleshooting/index.md#inspect-the-last-completion).
+- **First guard only** counts confirmed selections of the shorter Go alternative. **Matching prefix edits** shows the number and total length of multi-character insertions matching the start of a longer cached suggestion. These can include native word acceptance, typing or paste. Single-character edits and replacements are excluded. These counts stay separate from confirmed acceptances.
+- **Suppressed suggestions** counts results withheld by a local rule, including a changed prefix. **Empty responses** counts replies with no usable text and no local stop. **Already typed or accepted** means you entered the whole suggestion before the stream finished. It does not count as a confirmed acceptance. For one request, use [Show Last Completion Details](../troubleshooting/index.md#inspect-the-last-completion).
 
 ## Manage session statistics
 

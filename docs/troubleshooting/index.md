@@ -11,7 +11,8 @@ An **inactive** setting is saved but currently has no effect. Diagnostics flags 
 Run **OpenInline: Show Last Completion Details** just after a missing or unexpected suggestion. The notification shows the latest request handled by the provider, its source, any stopping rule and elapsed time. It works with metrics off and makes no server request.
 
 - **Offered** means OpenInline returned text to VS Code. The editor can still hide it.
-- **No insertion** can mean the server returned no usable text, a filter removed the result or the suggestion repeated nearby code. **Overlap** refers to text after the cursor.
+- **No insertion** means there was nothing to offer. **Server returned no usable text** indicates an empty or whitespace-only response. **Overlap** means the result repeated text after the cursor.
+- **Already typed or accepted** means you entered the remaining text before the stream finished. If the final suggestion changed while you were typing, you may see **Suggestion no longer matches the typed prefix** instead.
 - **Cancelled** can follow another edit or a cursor move. **Timed out** means generation reached the configured deadline.
 - **Cached suggestion** or **Reused stream** identifies where the result came from. A stopping rule can also appear on a useful offer that was shortened.
 
