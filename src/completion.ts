@@ -2,6 +2,7 @@ import { boundedOutput, outputLimit } from "./output";
 import {
   codeContext,
   processGo,
+  protectClosingSyntax,
   restoreSpacing,
   tailOverlap,
   type Gap,
@@ -307,10 +308,14 @@ function processCode(
       reason = "block";
     }
   }
+  if (rules === "rust") text = protectClosingSyntax(text, tail, before);
   const overlap =
     rules === "rust"
       ? rustOverlap(text, tail, gap.left)
       : tailOverlap(text, tail, gap.left, rules === "python");
-  if (overlap) text = text.slice(0, -overlap).trimEnd();
+  if (overlap) {
+    text = text.slice(0, -overlap).trimEnd();
+    if (rules === "rust") text = protectClosingSyntax(text, tail, before);
+  }
   return { text: restoreSpacing(gap, text, context.inMultiline), stop: !!reason, reason };
 }

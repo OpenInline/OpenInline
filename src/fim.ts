@@ -1,6 +1,7 @@
 import { boundedOutput } from "./output";
 import { adjacentContext, guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
+import { scanFence, type Fence } from "./markdown";
 export { special } from "./output";
 
 export type Template = "qwen" | "starcoder" | "custom";
@@ -12,6 +13,7 @@ export interface Gap {
   right: string;
   // Local stopping state only. Never carry discarded source into the prompt.
   goMultiline?: boolean;
+  markdownFence?: Fence | null;
 }
 
 export interface Snippet {
@@ -51,6 +53,10 @@ export function windowFor(
     (gap.left.includes("`") || gap.left.includes("/*"))
   ) {
     window.goMultiline = inGoMultilineToken(gap.left);
+  }
+  if (rules === "markdown") {
+    window.markdownFence =
+      gap.markdownFence === undefined ? scanFence(gap.left) : gap.markdownFence;
   }
   return window;
 }
@@ -104,6 +110,21 @@ function balance(source: string, open: string, close: string) {
 }
 
 export const braceDepth = (source: string) => balance(source, "{", "}");
+
+// A generated line comment must not swallow a closing delimiter supplied by
+// the editor. Ignore markers in literals and comments already at the cursor.
+export function protectClosingSyntax(text: string, tail: string, before: string) {
+  if (!text.includes("//") || !/^[ \t]*[)}\],;]/.test(tail)) return text;
+
+  const line = before + text;
+  for (const match of line.matchAll(tokens)) {
+    if (match.index < before.length || !match[0].startsWith("//")) continue;
+    if (match.index + match[0].length === line.length) {
+      return text.slice(0, match.index - before.length).trimEnd();
+    }
+  }
+  return text;
+}
 
 // Keep source offsets and line breaks while hiding comments and literals.
 export function maskGoLiterals(source: string) {
@@ -420,8 +441,12 @@ export function processGo(
     }
   }
   text = text.trimEnd();
+  if (!inMultiline) text = protectClosingSyntax(text, tail, adjacent.before);
   const overlap = tailOverlap(text, tail, gap.left);
-  if (overlap) text = text.slice(0, -overlap).trimEnd();
+  if (overlap) {
+    text = text.slice(0, -overlap).trimEnd();
+    if (!inMultiline) text = protectClosingSyntax(text, tail, adjacent.before);
+  }
   return guardAdjacent(
     adjacent,
     { text: restoreSpacing(gap, text, inMultiline), stop: !!reason, reason },

@@ -77,6 +77,13 @@ export class Session {
     }
   }
 
+  // Restore the read boundary only. A fresh read must still match both
+  // sides of the cached insertion after switching editors.
+  revisitPrefixLength(key: string) {
+    const hit = this.recent.find((job) => job.detached && job.origin.revisitKey === key);
+    return hit?.origin.left.length;
+  }
+
   discardDetached() {
     for (const job of [...this.recent]) {
       if (job.detached) this.remove(job);

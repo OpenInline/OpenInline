@@ -189,7 +189,24 @@ export class Provider implements vs.InlineCompletionItemProvider {
     // path and permission check before we can return anything to the editor.
     if (!mayReuse && (!(await authorized()) || !current())) return;
 
-    const view = this.reader.read(doc, range, cfg.prefixCharacters, cfg.suffixCharacters);
+    const revisitKey =
+      cfg.crossEditorCache && plan.reuse && plan.selectedText === undefined
+        ? JSON.stringify([
+            folder.uri.toString(),
+            doc.uri.toString(),
+            doc.version,
+            doc.languageId,
+            cfg.model,
+            doc.offsetAt(range.start),
+          ])
+        : undefined;
+    const view = this.reader.read(
+      doc,
+      range,
+      cfg.prefixCharacters,
+      cfg.suffixCharacters,
+      revisitKey && mayReuse ? this.session.revisitPrefixLength(revisitKey) : undefined,
+    );
     if (!view) return;
 
     const snapshot = snapshotFor(
@@ -203,16 +220,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       plan.selectedText,
     );
 
-    if (cfg.crossEditorCache && plan.reuse && plan.selectedText === undefined) {
-      snapshot.revisitKey = JSON.stringify([
-        folder.uri.toString(),
-        doc.uri.toString(),
-        doc.version,
-        doc.languageId,
-        cfg.model,
-        view.cursor,
-      ]);
-    }
+    if (revisitKey) snapshot.revisitKey = revisitKey;
 
     if (mayReuse) {
       if (!request.manual && cfg.streamHandoff && !this.session.matches(snapshot)) {

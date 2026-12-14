@@ -82,6 +82,7 @@ export function snapshotFor(
     scope,
     left: view.left + (selectedText ?? ""),
     right: view.right,
+    markdownFence: view.markdownFence,
     historyVersion: selected ? undefined : historyVersion,
   };
 }

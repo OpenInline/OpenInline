@@ -133,21 +133,30 @@ function sentenceBoundary(text: string, before: string) {
   }
 }
 
+export interface Fence {
+  marker: string;
+  width: number;
+  tabular: boolean;
+}
+
 // A shorter run, or a different delimiter inside a fence, is literal content.
-function openFence(left: string) {
-  let opening: RegExpMatchArray | undefined;
+export function scanFence(left: string, initial: Fence | null = null) {
+  let opening = initial;
   for (const line of left.matchAll(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)/gm)) {
     const run = line[1]!;
     const info = line[2]!;
     if (opening) {
-      if (run.startsWith(opening[1]!) && !info.trim()) opening = undefined;
-    } else if (run[0] !== "`" || !info.includes("`")) opening = line;
+      if (run[0] === opening.marker && run.length >= opening.width && !info.trim()) opening = null;
+    } else if (run[0] !== "`" || !info.includes("`")) {
+      opening = { marker: run[0]!, width: run.length, tabular: /^[ \t]*(?:csv|tsv)\b/i.test(info) };
+    }
   }
-  return opening?.[0];
+  return opening;
 }
 
 export function markdownContext(gap: Gap) {
-  return { ...adjacentContext(gap), fence: openFence(gap.left) };
+  const fence = gap.markdownFence === undefined ? scanFence(gap.left) : gap.markdownFence;
+  return { ...adjacentContext(gap), fence };
 }
 
 // A Markdown suggestion stays on one line, even with multiline code enabled.
@@ -233,10 +242,7 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
 
   if (
     text &&
-    ((fence &&
-      /^\s*(?:`{3,}|~{3,})[ \t]*(?:csv|tsv)\b/i.test(fence) &&
-      !/^(?:`+|~+)$/.test(text.trim())) ||
-      novelLink(gap, before, text, tail))
+    ((fence?.tabular && !/^(?:`+|~+)$/.test(text.trim())) || novelLink(gap, before, text, tail))
   ) {
     text = "";
   }
