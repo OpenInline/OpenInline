@@ -2,6 +2,7 @@
 
 ## 0.8.1 (preview)
 
+- The [Go benchmarks](https://docs.openinline.dev/performance/reuse/#fresh-requests) now grade all 107 cases for each of four checkpoints, including Go FIM 1.5B 8-bit.
 - Go and Rust suggestions drop trailing line comments that would hide a closing delimiter after the cursor.
 - Markdown keeps commands intact when the opening code fence falls outside the prompt.
 - **Cross Editor Cache** can reuse a finished suggestion after you type in a large file, switch tabs and return to the same cursor.

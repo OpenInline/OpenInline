@@ -11,7 +11,9 @@ from contextlib import nullcontext
 from pathlib import Path
 
 import wasmtime as wasm
-from cases import CASES, FILE_IMPORTS, SUPPORT
+import correctness_v1
+import correctness_v2
+from cases import CASES, FILE_IMPORTS
 
 
 def format_file(source):
@@ -24,7 +26,8 @@ def format_file(source):
 
 
 class Tests:
-    def __init__(self, directory):
+    def __init__(self, directory, suite=correctness_v1):
+        self.suite = suite
         self.directory = Path(directory)
         config = wasm.Config()
         config.consume_fuel = True
@@ -33,7 +36,7 @@ class Tests:
         self.linker.define_wasi()
 
     def check(self, row, insertion, region=None):
-        support = SUPPORT.get(row["id"], "")
+        support = self.suite.SUPPORT.get(row["id"], "")
         if region:
             imports, checks = region.imports.split(), region.checks
             before, after = region.template.split("§")
@@ -190,7 +193,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--controls", action="store_true", help="also verify all negative controls"
     )
-    parser.add_argument("--frozen-v1", action="store_true")
+    frozen = parser.add_mutually_exclusive_group()
+    frozen.add_argument("--frozen-v1", dest="version", action="store_const", const="v1")
+    frozen.add_argument("--frozen-v2", dest="version", action="store_const", const="v2")
     parser.add_argument("--all-gaps", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
@@ -198,23 +203,22 @@ if __name__ == "__main__":
 
         rows = json.load(sys.stdin)
         index = os.environ.get("OPENINLINE_GO_PACKAGES")
-        if args.frozen_v1:
-            from correctness_v1 import select, summarize
-
-            selected = select(rows)
+        suite = correctness_v2 if args.version == "v2" else correctness_v1
+        if args.version:
+            selected = suite.select(rows)
             if not index or not {r["id"] for r in selected} <= {
                 p["id"] for p in json.loads(Path(index).read_text())
             }:
                 raise ValueError(
-                    "Correctness v1 requires the prepared Go package index"
+                    f"Correctness {args.version} requires the prepared Go package index"
                 )
             if not args.all_gaps:
                 rows = selected
-        tests = Tests(directory)
+        tests = Tests(directory, suite)
         verdicts = expand(rows, list(grade(rows, tests, args.controls)), tests, index)
-        result = (
-            {"verdicts": verdicts, "correctnessV1": summarize(selected, verdicts)}
-            if args.frozen_v1
-            else verdicts
-        )
-        json.dump(result, sys.stdout)
+        if args.version:
+            summary = correctness_v1.summarize(selected, verdicts, version=args.version)
+            key = "correctness" + args.version.upper()
+            json.dump({"verdicts": verdicts, key: summary}, sys.stdout)
+        else:
+            json.dump(verdicts, sys.stdout)

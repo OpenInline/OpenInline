@@ -2,6 +2,18 @@
 
 We graded the text OpenInline would insert for each of the original 512 gaps. We kept the recorded Qwen2.5-Coder 14B 4-bit suggestions and replayed the same prompts with 1.5B 8-bit and 7B 4-bit on oMLX. All three used greedy decoding and a three-second request deadline. A different implementation earns credit when it passes the available assertions.
 
+## Go correctness suite v2
+
+Use v2 for new comparisons. It keeps the same 107 gaps, source hashes, assertions and scoring rules as v1. Three isolated tests now expose identifiers that already exist in the original packages. The [revised fixtures](correctness_v2.py) pin the three changed checks separately. The [v1 manifest](correctness-v1.json) remains the source of gap IDs and controls.
+
+| Gap | Additional context | What the test requires |
+| --- | --- | --- |
+| 289 | The identifier behind the field name | The error identifies the missing field. |
+| 382 | The eviction cache and its recording method | Adding a pod must invalidate its eviction cache entry. Recording an eviction alone fails. |
+| 475 | The original viewport height | The thumb position accounts for both the thumb size and the scrollable range. |
+
+The [0.8.1 comparison](../../preview-0.8/README.md#go-correctness-in-081) uses v2. The original results below use v1. An unresolved answer still prevents either suite from reporting a complete score.
+
 ## Frozen Go correctness suite v1
 
 See the [eight-checkpoint Go comparison](model-comparison.md) for Qwen2.5-Coder, Qwen3.5 Base, Mellum and Seed-Coder results on this suite.
@@ -62,13 +74,15 @@ export OPENINLINE_GO_PACKAGES="$D/go-packages/index.json"
 
 Append `--behavior` to the held-out runner command. The package index enables offline compiler and package checks. Without it the grader still runs the isolated function fixtures and the Go-token check. Package tests run inside Wasmtime with bounded resources. The comparison above used the three-second model replay deadline. The historical 512-case runner defaults to a shorter deadline.
 
-For a v1 run, use Go 1.25 or newer for `testing/synctest` (this comparison used Go 1.27.5). From the repository root, set `DATA` to the downloaded dataset directory and use the package index and interpreter prepared above.
+For either frozen suite, use Go 1.25 or newer for `testing/synctest` (this comparison used Go 1.27.5). From the repository root, set `DATA` to the downloaded dataset directory and use the package index and interpreter prepared above.
 
 ~~~sh
 "$DATA/venv/bin/python" benchmarks/heldout/reconstruct.py "$DATA" > "$D/go-gaps.json"
-"$OPENINLINE_BENCH_PYTHON" benchmarks/heldout/behavior/validate_v1.py < "$D/go-gaps.json"
-node benchmarks/heldout/run.cjs http://127.0.0.1:8000/v1 "$MODEL_ID" --correctness-v1 < "$D/go-gaps.json" > "$D/go-result.json"
-node -p 'JSON.stringify(require(process.argv[1]).correctnessV1)' "$D/go-result.json"
+"$OPENINLINE_BENCH_PYTHON" benchmarks/heldout/behavior/validate_v2.py < "$D/go-gaps.json"
+node benchmarks/heldout/run.cjs http://127.0.0.1:8000/v1 "$MODEL_ID" --correctness-v2 < "$D/go-gaps.json" > "$D/go-result.json"
+node -p 'JSON.stringify(require(process.argv[1]).correctnessV2)' "$D/go-result.json"
 ~~~
 
-Validate the controls once per environment. The v1 command uses greedy decoding and a three-second generation deadline, retains timings for all 512 requests and grades after inference. Add `--behavior` to also run the exploratory checks outside v1. The unflagged runner keeps its historical decoding and timeout settings.
+Validate the controls once per environment. Both versions use greedy decoding and a three-second deadline. The runner records all 512 timings and grades the 107 selected cases after inference. Add `--behavior` to also check the remaining gaps. The unflagged runner keeps its historical decoding and timeout settings.
+
+For historical runs, use `validate_v1.py`, `--correctness-v1` and the `correctnessV1` result field. When grading saved insertions directly, pass `--frozen-v2` or `--frozen-v1` to [grade.py](grade.py). Supply all 512 source rows with the recorded insertion in `text` and any request failure in `error`. Keep cached verdicts separate by suite version.
