@@ -19,6 +19,11 @@ interface Option {
 // In particular, it cannot grant remote access or change the destination.
 export function setupOptions(cfg: Settings, remote: boolean) {
   return {
+    enabled: {
+      step: 0,
+      label: "Autocomplete",
+      detail: "Turn off to pause suggestions and warm-up for all languages.",
+    },
     completionCache: {
       step: 0,
       label: "Completion Cache",

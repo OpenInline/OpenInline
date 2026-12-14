@@ -102,7 +102,7 @@ function fixture(t, settings = {}) {
     vscode: vs,
     "./commands": { registerCommands: h.registerCommands },
     "./diagnostics": {},
-    "./migrations": h.migrations,
+    "./notifications": h.notifications,
     "./guidedSetup": h.setup,
     "./provider": { Provider },
   });
@@ -459,13 +459,15 @@ test("typing through the entire stream counts the consumed suggestion separately
   assert.match(await h.invoke("lastCompletion"), /Reused stream.*Already typed/);
 });
 
-test("activation offers setup once eligible and prioritizes migration over the invitation", async (t) => {
+test("activation offers setup with autocomplete on or off and prioritizes a due migration", async (t) => {
   const enabled = fixture(t);
   const disabled = fixture(t, { enabled: false });
-  const legacy = fixture(t, { markdownModel: "old" });
+  const legacy = fixture(t, { markdownModel: "old", enabled: false });
   await settle();
   assert.match(enabled.h.messages.join(" "), /Guided Setup/);
-  assert.deepEqual(disabled.h.messages, []);
+  assert.match(disabled.h.messages.join(" "), /Guided Setup/);
+  assert.equal(disabled.h.global.enabled, false);
+  assert.deepEqual(disabled.requests, []);
   assert.equal(legacy.h.messages.length, 1);
   assert.match(legacy.h.messages[0], /legacy/);
   assert.doesNotMatch(legacy.h.messages[0], /Guided Setup/);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 (preview)
+
+- [Guided Setup](https://docs.openinline.dev/configuration/#guided-setup) now offers its one-time invitation even when autocomplete is off. You can configure suggestions while paused and choose when to enable them.
+- A new [What’s New notification](https://docs.openinline.dev/configuration/#startup-notifications) links to the changelog on minor upgrades. Patch updates stay quiet. Choose **Don't Show Again** to turn off future release notices.
+
 ## 0.9.0 (preview)
 
 - **Additional Languages** now includes Rust. If you already enabled this group, suggestions in `.rs` files can send nearby code to your server after the upgrade. Add `**/*.rs` to `openInline.exclude` to skip Rust files while keeping the other languages.

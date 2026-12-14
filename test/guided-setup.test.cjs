@@ -330,3 +330,65 @@ test("Rust uses the shared language switch and preserves the generic list", asyn
     assert.match(h.reviews[0].find((row) => row.label === "Additional Languages").detail, /Rust/);
   }
 });
+
+test("settings can be prepared with Autocomplete off without re-enabling suggestions or warm-up", async () => {
+  const h = wizard({ enabled: false, warmUpModel: true });
+  assert.equal(h.picker().items[0].action, "enabled");
+  assert.equal(h.picker().items[0].description, "Off");
+  h.actions.push("apply");
+  await h.choose("next", "goRelatedTypes", "next", "markdown", "next", "next");
+  await h.run;
+  assert.deepEqual(h.global, {
+    enabled: false,
+    warmUpModel: true,
+    goRelatedTypes: true,
+    markdown: true,
+  });
+  assert.equal(h.reviews[0].find((r) => r.action === "apply").detail, undefined);
+});
+
+test("Autocomplete turns off first and on last, after route and privacy settings are saved", async () => {
+  for (const enabled of [true, false]) {
+    const h = wizard({ enabled });
+    const config = h.vs.workspace.getConfiguration("openInline");
+    const update = config.update;
+    const writes = [];
+    config.update = async (key, ...args) => {
+      writes.push(key);
+      await update(key, ...args);
+    };
+    h.vs.workspace.getConfiguration = () => config;
+    h.actions.push("apply");
+    await h.choose(
+      "enabled",
+      "warmUpModel",
+      "next",
+      "definitions",
+      "next",
+      "markdown",
+      "next",
+      "next",
+    );
+    await h.run;
+    assert.equal(h.global.enabled, !enabled);
+    assert.equal(h.reviews[0][0].label, "Autocomplete");
+    assert.equal(h.reviews[0][0].description, enabled ? "On → Off" : "Off → On");
+    assert.equal(writes.at(enabled ? 0 : -1), "enabled");
+  }
+});
+
+test("failed saves cannot enable a paused profile before review choices are written", async () => {
+  const h = wizard({ enabled: false });
+  const config = h.vs.workspace.getConfiguration("openInline");
+  const update = config.update;
+  config.update = async (key, ...args) => {
+    if (key === "markdown") throw Error("storage unavailable");
+    await update(key, ...args);
+  };
+  h.vs.workspace.getConfiguration = () => config;
+  h.actions.push("apply");
+  await h.choose("enabled", "next", "next", "markdown", "next", "next");
+  await h.run;
+  assert.deepEqual(h.global, { enabled: false });
+  assert.match(h.messages.at(-1), /couldn’t save/);
+});

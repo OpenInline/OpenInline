@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -372,6 +372,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "openInline.showWhatsNew": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Show a one-time link to the changelog when you upgrade to a new minor version. Patch updates stay quiet."
         },
         "openInline.showModelInStatusBar": {
           "type": "boolean",

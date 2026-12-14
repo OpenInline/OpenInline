@@ -6,18 +6,25 @@ Run **OpenInline: Open Settings** or paste the keys you need into **Preferences:
 
 Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided Setup…** in Quick Settings. The walkthrough starts with your saved preferences and shows the destination host. **Recommended** is a suggestion. You decide which switches to turn on.
 
-1. **Performance and responsiveness** — Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
+1. **Performance and responsiveness** — Use **Autocomplete** to pause or resume all suggestions. You can leave it off while you configure the other options. Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
 2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
 3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
 4. **Insights and appearance** — Choose whether to keep [session metrics](../performance/index.md) in memory or display the active model ID in the status bar.
 
 Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the entire draft. On **Review changes**, select a change to edit it or choose **Apply changes** to save to User Settings.
 
-![Guided Setup in VS Code steps through four screens, enables Additional Languages including Rust, then reviews and applies seven changes.](../assets/guided-setup.gif){ loading=lazy width=1152 height=720 }
+![Guided Setup starts with Autocomplete off. The user selects Autocomplete and six other options, reviews them and applies the changes.](../assets/guided-setup.gif){ loading=lazy width=1152 height=720 }
 
-The walkthrough works offline and cannot enable remote access. It does not check model IDs against your server. To browse available models, use [Quick Settings](#quick-settings). Applying settings with **Warm Up Model** enabled can immediately send a one-token request, even in manual mode.
+The walkthrough works offline and cannot enable remote access. It does not check model IDs against your server. To browse available models, use [Quick Settings](#quick-settings). Applying settings with both **Autocomplete** and **Warm Up Model** enabled can immediately send a one-token request, even in manual mode.
 
-OpenInline offers setup once per profile after installation or upgrade. Closing the invitation leaves your settings unchanged. If a [Markdown setting needs migration](#migrating-a-markdown-selection), that reminder takes priority. Guided Setup stays available from the Command Palette.
+## Startup notifications
+
+OpenInline shows at most one notice per launch. A due [Markdown migration reminder](#migrating-a-markdown-selection) takes priority, followed by Guided Setup and then What’s New.
+
+- **Guided Setup** is offered once per profile, even when autocomplete is off. Closing the invitation leaves autocomplete as you set it. If you missed the invitation in 0.9.0 because autocomplete was off, 0.9.1 offers it on your next eligible launch. You can always open the walkthrough from the Command Palette.
+- **What’s New** links to the [changelog](../CHANGELOG.md) when you first upgrade to a newer minor version, such as 0.9.1 to 0.10.0. Tracking starts with 0.9.1. A first installation or patch within the same minor version does not trigger release news. Closing the notice skips that release. **Don't Show Again** turns off future release notices. To restore them, enable `openInline.showWhatsNew` in User Settings.
+
+Dismissing one type of notice leaves the others unchanged.
 
 ## Quick settings
 

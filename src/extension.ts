@@ -3,8 +3,8 @@ import { basename } from "node:path";
 import { registerCommands } from "./commands";
 import { diagnosticReport } from "./diagnostics";
 import { languageIds } from "./languages";
-import { offerSetup, savingSetup } from "./guidedSetup";
-import { migrationHint, offerMigration } from "./migrations";
+import { savingSetup } from "./guidedSetup";
+import { showStartupNotice } from "./notifications";
 import { Provider } from "./provider";
 
 export function activate(ctx: vs.ExtensionContext) {
@@ -118,9 +118,7 @@ export function activate(ctx: vs.ExtensionContext) {
     { dispose: reset },
   );
 
-  // Never stack onboarding on top of a settings migration.
-  if (migrationHint()) void offerMigration(ctx.globalState);
-  else if (runtime.config?.enabled) void offerSetup(ctx.globalState);
+  void showStartupNotice(ctx.globalState, ctx.extension.packageJSON.version, runtime.config);
 
   return Object.freeze({
     metrics: () => (runtime.config?.metrics ? runtime.stats.summary() : "off"),

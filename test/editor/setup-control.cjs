@@ -17,6 +17,7 @@ module.exports = async function setupControl({ scenario, waitForEditor, send, se
     await press({ key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   }
 
+  await choose("Performance and responsiveness", "Autocomplete");
   await choose("Performance and responsiveness", "Resume Partial Completions");
   await choose("Performance and responsiveness", "Next");
   await choose("Go context", "Go Related Types");

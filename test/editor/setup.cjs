@@ -3,6 +3,7 @@ const { cmd, config, mark } = require("./fixture.cjs");
 
 module.exports = async function setup(test) {
   const switches = [
+    "enabled",
     "resumePartialCompletions",
     "goRelatedTypes",
     "markdown",

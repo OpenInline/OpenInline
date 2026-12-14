@@ -6,6 +6,10 @@ With valid settings, the report checks whether the active file can receive sugge
 
 An **inactive** setting is saved but currently has no effect. Diagnostics flags language overrides for disabled languages, reuse options when **Completion Cache** is off and both Go context options when **Definitions** is off. You can leave them inactive.
 
+## No setup invitation after updating
+
+Run **OpenInline: Guided Setup…** from the Command Palette. You can review your configuration without turning on suggestions. Starting in 0.9.1, the invitation also appears with autocomplete off if you haven’t already opened setup or received the invitation. See [startup notifications](../configuration/index.md#startup-notifications) for when reminders and release news appear.
+
 ## Inspect the last completion
 
 Run **OpenInline: Show Last Completion Details** just after a missing or unexpected suggestion. The notification shows the latest request handled by the provider, its source, any stopping rule and elapsed time. It works with metrics off and makes no server request.

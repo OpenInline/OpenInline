@@ -51,7 +51,7 @@ Place the cursor immediately after `+` and run **OpenInline: Trigger Completion*
 
 ## 5. Explore optional settings
 
-Run **OpenInline: Guided Setup…** to [review optional settings](../configuration/index.md#guided-setup) for reuse, Go context, languages and session metrics. You can skip any step and review your changes before saving.
+Run **OpenInline: Guided Setup…** to [review optional settings](../configuration/index.md#guided-setup) for reuse, Go context, languages and session metrics. You can leave **Autocomplete** off in the first step, skip any step and review your changes before saving.
 
 Go works with the default model. For writing, turn on **Markdown** in Quick Settings. For Rust, Python, Java, TypeScript, JavaScript, JSX and TSX, turn on [Additional Languages](../configuration/index.md#languages-and-file-types). You can use the same model for all of them.
 

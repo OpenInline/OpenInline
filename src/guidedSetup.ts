@@ -16,10 +16,10 @@ export function savingSetup() {
 
 export async function offerSetup(state: vs.Memento) {
   try {
-    if (state.get(welcomeKey)) return;
+    if (state.get(welcomeKey)) return false;
     // A dismissed notification must not come back on each launch or update.
     await state.update(welcomeKey, "offered");
-    if (running) return;
+    if (running) return true;
     const action = await vs.window.showInformationMessage(
       "OpenInline has optional settings for performance, languages and privacy. Review them in Guided Setup.",
       "Guided Setup",
@@ -31,6 +31,7 @@ export async function offerSetup(state: vs.Memento) {
   } catch {
     // Profile storage is optional. The command remains available.
   }
+  return true;
 }
 
 type Action = "next" | "back" | "skip" | "models";
@@ -162,7 +163,7 @@ function reviewRows(original: Settings, draft: Settings, options: Options) {
       action: "apply",
       description: "Save to User Settings",
       detail:
-        draft.apiMode === "fim" && draft.warmUpModel
+        draft.enabled && draft.apiMode === "fim" && draft.warmUpModel
           ? "Applying may warm the active model immediately."
           : undefined,
     });
@@ -187,15 +188,18 @@ function updatedModels(original: Settings, draft: Settings) {
 async function save(original: Settings, draft: Settings, options: Options) {
   const expected = { ...original };
   const changed = switches(options).filter((key) => original[key] !== draft[key]);
-  // Turn off warm-up before a route change. Enable it only once the final
-  // language and model settings are in place.
-  const keys: (Switch | "model" | "languageModels")[] = changed.filter((key) => !draft[key]);
+  // Disable autocomplete first or enable it last. A partial save must
+  // never start requests with a model or privacy setting still pending.
+  const keys: (Switch | "model" | "languageModels")[] = [];
+  if (original.enabled && !draft.enabled) keys.push("enabled");
+  keys.push(...changed.filter((key) => key !== "enabled" && !draft[key]));
   if (original.model !== draft.model) keys.push("model");
   if (!isDeepStrictEqual(original.languageModels, draft.languageModels)) {
     keys.push("languageModels");
   }
-  keys.push(...changed.filter((key) => draft[key] && key !== "warmUpModel"));
+  keys.push(...changed.filter((key) => draft[key] && key !== "warmUpModel" && key !== "enabled"));
   if (draft.warmUpModel && !original.warmUpModel) keys.push("warmUpModel");
+  if (draft.enabled && !original.enabled) keys.push("enabled");
 
   saving = true;
   try {

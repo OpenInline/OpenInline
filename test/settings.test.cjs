@@ -34,6 +34,7 @@ test("every contributed option is machine-scoped and uses the schema default", (
     genericLanguages: ["rust"],
     allowRemoteEndpoint: true,
     metrics: true,
+    showWhatsNew: false,
     showModelInStatusBar: true,
     model: "x",
   });
