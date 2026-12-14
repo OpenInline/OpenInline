@@ -1,5 +1,5 @@
 import * as vs from "vscode";
-import { offerSetup } from "./guidedSetup";
+import { hasSetupMarker, offerSetup } from "./guidedSetup";
 import { offerMigration } from "./migrations";
 import { type Settings, updateUserSetting } from "./settings";
 
@@ -13,17 +13,21 @@ function releaseLine(version: unknown) {
 
 // Record the highest release line even if another notice takes priority.
 // Downgrading and returning to the same version must not repeat a notice.
-async function enteredNewMinor(state: vs.Memento, version: string) {
+async function recordRelease(state: vs.Memento, version: string) {
   const current = releaseLine(version);
-  if (!current) return false;
+  if (!current) return;
 
   const previous = releaseLine(state.get(releaseKey));
-  if (previous && previous.major > current.major) return false;
+  if (previous && previous.major > current.major) return;
   const sameMajor = previous?.major === current.major;
-  if (sameMajor && previous.minor >= current.minor) return false;
+  if (sameMajor && previous.minor >= current.minor) return;
 
   await state.update(releaseKey, current.major + "." + current.minor);
-  return sameMajor;
+  if (!previous) {
+    if (current.major === 0 && current.minor >= 10 && hasSetupMarker(state)) return "upgrade";
+    return "first";
+  }
+  if (sameMajor) return "upgrade";
 }
 
 async function openChangelog(root: vs.Uri) {
@@ -47,11 +51,23 @@ export async function showStartupNotice(ctx: vs.ExtensionContext, cfg?: Settings
   const state = ctx.globalState;
   const version = ctx.extension.packageJSON.version;
   try {
-    const newMinor = await enteredNewMinor(state, version);
+    const release = await recordRelease(state, version);
     if (await offerMigration(state)) return;
     if (!cfg) return;
-    if (await offerSetup(state)) return;
-    if (!newMinor || !cfg.showWhatsNew) return;
+
+    const viewChangelog = async () => {
+      try {
+        await openChangelog(ctx.extensionUri);
+      } catch {
+        void vs.window.showErrorMessage("OpenInline couldn’t open the bundled changelog.");
+      }
+    };
+
+    // Paused 0.9.0 profiles may have no marker at all. Give them one
+    // invitation with both actions without assuming this is an upgrade.
+    const combined = release === "first" && !cfg.enabled && cfg.showWhatsNew;
+    if (await offerSetup(state, combined ? viewChangelog : undefined)) return;
+    if (release !== "upgrade" || !cfg.showWhatsNew) return;
 
     const choice = await vs.window.showInformationMessage(
       "What’s new in OpenInline " + version + "? See the latest features and settings changes.",
@@ -59,11 +75,7 @@ export async function showStartupNotice(ctx: vs.ExtensionContext, cfg?: Settings
       "Don't Show Again",
     );
     if (choice === "View Changelog") {
-      try {
-        await openChangelog(ctx.extensionUri);
-      } catch {
-        void vs.window.showErrorMessage("OpenInline couldn’t open the bundled changelog.");
-      }
+      await viewChangelog();
     } else if (choice === "Don't Show Again") {
       try {
         await updateUserSetting("showWhatsNew", false);

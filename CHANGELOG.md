@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.1 (preview)
+## 0.10.0 (preview)
 
 - The performance dashboard shows the most recently used model and language first. Choose **Sort** → **First used** for the previous order.
 - [Guided Setup](https://docs.openinline.dev/configuration/#guided-setup) now appears even with autocomplete off. Choose **Not Now** for a reminder in seven days.

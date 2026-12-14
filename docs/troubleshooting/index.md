@@ -8,7 +8,7 @@ An **inactive** setting is saved but currently has no effect. Diagnostics flags 
 
 ## No setup invitation after updating
 
-Run **OpenInline: Guided Setup…** from the Command Palette. You can review your configuration without turning on suggestions. Starting in 0.9.1, the invitation also appears with autocomplete off. **Not Now** defers it for seven days. Closing the invitation dismisses it for this profile. See [startup notifications](../configuration/index.md#startup-notifications) for details.
+Run **OpenInline: Guided Setup…** from the Command Palette. You can review your configuration without turning on suggestions. Starting in 0.10.0, the invitation also appears with autocomplete off. **Not Now** defers it for seven days. Closing the invitation dismisses it for this profile. See [startup notifications](../configuration/index.md#startup-notifications) for details.
 
 ## Inspect the last completion
 

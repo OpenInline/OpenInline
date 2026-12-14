@@ -22,7 +22,13 @@ export function savingSetup() {
   return saving;
 }
 
-export async function offerSetup(state: vs.Memento) {
+// 0.9.0 stored an invitation marker before version tracking existed.
+export function hasSetupMarker(state: vs.Memento) {
+  const marker = state.get<Invitation>(welcomeKey);
+  return marker === "offered" || marker === "dismissed" || marker === "opened";
+}
+
+export async function offerSetup(state: vs.Memento, viewChangelog?: () => Promise<void>) {
   try {
     if (running) return true;
     const invitation = state.get<Invitation>(welcomeKey);
@@ -33,14 +39,18 @@ export async function offerSetup(state: vs.Memento) {
     await state.update(welcomeKey, "offered");
     if (running) return true;
     const action = await vs.window.showInformationMessage(
-      "OpenInline has optional settings for performance, languages and privacy. Review them in Guided Setup.",
+      viewChangelog
+        ? "Autocomplete is paused. Review optional settings in Guided Setup or see what’s new in OpenInline."
+        : "OpenInline has optional settings for performance, languages and privacy. Review them in Guided Setup.",
       "Guided Setup",
+      ...(viewChangelog ? ["View Changelog"] : []),
       "Not Now",
       "Don't Show Again",
     );
     // Opening the wizard manually while the notification is visible wins.
     if (running || state.get(welcomeKey) !== "offered") return true;
     if (action === "Guided Setup") await vs.commands.executeCommand("openInline.guidedSetup");
+    if (action === "View Changelog") await viewChangelog?.();
     if (action === "Not Now") await state.update(welcomeKey, Date.now() + reminderDelay);
     if (action === "Don't Show Again") await state.update(welcomeKey, "dismissed");
   } catch {

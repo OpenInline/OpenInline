@@ -27,7 +27,9 @@ Guided Setup cannot enable remote access. To browse available models, use [Quick
 OpenInline shows at most one notice per launch. A due [Markdown migration reminder](#migrating-a-markdown-selection) takes priority, followed by Guided Setup and then What’s New.
 
 - **Guided Setup** appears even with autocomplete off if you haven’t already opened setup or received the invitation. Choose **Not Now** to see it again on the first eligible launch at least seven days later. Opening setup manually cancels the reminder. Closing the invitation or choosing **Don't Show Again** ends reminders for this profile. The command stays available.
-- **What’s New** appears when you upgrade to a newer minor version, such as 0.9.1 to 0.10.0. **View Changelog** opens the bundled [changelog](../CHANGELOG.md) inside VS Code. Tracking starts with 0.9.1. First installs and patch updates stay quiet. Closing the notice skips that release. **Don't Show Again** turns off future release notices. To restore them, enable `openInline.showWhatsNew` in User Settings.
+- **What’s New** offers to open the bundled [changelog](../CHANGELOG.md) inside VS Code on minor upgrades. Closing the notice skips that release. **Don't Show Again** turns off future release notices. To restore them, enable `openInline.showWhatsNew` in User Settings. Fresh installs and patch updates get no separate release notice.
+
+Version tracking starts in 0.10.0. On a direct upgrade from 0.9.0, OpenInline recognizes profiles that already received the Guided Setup invitation, even if you dismissed it. With autocomplete paused, 0.9.0 may have left no invitation record. In that case, look for **View Changelog** on the setup invitation itself.
 
 Dismissing one type of notice leaves the others unchanged.
 

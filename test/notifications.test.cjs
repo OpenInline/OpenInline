@@ -28,23 +28,22 @@ function profile(initial = {}, storage = new Map()) {
   };
 }
 
-test("a fresh install offers setup only, including on a patch with autocomplete off", async () => {
-  const p = profile({ enabled: false });
-  const first = await p.launch("0.9.1", "Guided Setup");
+test("a fresh install offers setup without announcing an upgrade", async () => {
+  const p = profile();
+  const first = await p.launch("0.10.0", "Guided Setup");
   assert.deepEqual(first.calls, [["openInline.guidedSetup"]]);
-  assert.deepEqual(first.global, { enabled: false });
-  await p.launch("0.9.1");
-  await p.launch("0.9.2");
+  assert.deepEqual(first.global, {});
+  assert.ok(!p.messages[0].actions.includes("View Changelog"));
+  await p.launch("0.10.0");
+  await p.launch("0.10.1");
   assert.equal(p.messages.length, 1);
   assert.match(p.messages[0].text, /Guided Setup/);
   assert.deepEqual(p.links, []);
 });
 
-test("0.9.0 invitation markers survive the patch and stay separate from minor release notices", async () => {
+test("0.9.0 setup markers trigger release news once on direct upgrade without a version record", async () => {
   for (const marker of ["offered", "dismissed"]) {
     const p = profile({ enabled: false }, new Map([["guidedSetup.invitation", marker]]));
-    await p.launch("0.9.1");
-    assert.deepEqual(p.messages, []);
     await p.launch("0.10.0", "View Changelog");
     await p.launch("0.10.0");
     await p.launch("0.10.2");
@@ -136,7 +135,7 @@ test("failed permanent dismissal explains how to disable release notices manuall
   };
   h.vs.workspace.getConfiguration = () => config;
   h.vs.window.showInformationMessage = async () => "Don't Show Again";
-  h.ctx.extension.packageJSON = { version: "0.10.0" };
+  h.ctx.extension.packageJSON = { version: "0.11.0" };
   await h.notifications.showStartupNotice(h.ctx, cfg);
   assert.match(h.messages.at(-1), /openInline.showWhatsNew/);
   assert.doesNotMatch(h.messages.at(-1), /private failure/);
@@ -182,4 +181,28 @@ test("Not Now waits seven days from the response, then closing the reminder ends
   now += week * 3;
   await p.launch("0.9.3");
   assert.equal(p.messages.length, 2);
+});
+
+test("paused profiles without a marker can open release notes from the setup invitation", async () => {
+  const p = profile({ enabled: false });
+  await p.launch("0.10.0", "View Changelog");
+  await p.launch("0.10.1");
+  assert.equal(p.messages.length, 1);
+  assert.match(p.messages[0].text, /paused.*Guided Setup/);
+  assert.ok(p.messages[0].actions.includes("View Changelog"));
+  assert.deepEqual(p.links, ["file:///extensions/openinline/changelog.md"]);
+
+  const muted = profile({ enabled: false, showWhatsNew: false });
+  await muted.launch("0.10.0");
+  assert.ok(!muted.messages[0].actions.includes("View Changelog"));
+});
+
+test("a 0.9.0 upgrade honors opt-out and migration priority without repeating news", async () => {
+  for (const prefs of [{ showWhatsNew: false }, { markdownModel: "old" }]) {
+    const p = profile(prefs, new Map([["guidedSetup.invitation", "offered"]]));
+    await p.launch("0.10.0", "Don't Show Again");
+    await p.launch("0.10.1", undefined, { showWhatsNew: true });
+    assert.equal(p.messages.length, prefs.markdownModel ? 1 : 0);
+    assert.ok(!p.messages.some(({ text }) => text.includes("What’s new")));
+  }
 });
