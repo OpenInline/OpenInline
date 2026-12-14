@@ -58,7 +58,7 @@ test("recent activity hides cancellations, escapes IDs and stays outside session
   const before = stats.anonymized();
   const add = (outcome, stop) => {
     const details = new CompletionDetails();
-    activity.start("private<&>", "lang<script>", details);
+    activity.start("private<&>", "lang<ScRiPt>", details);
     details.outcome = outcome;
     details.stop = stop;
     details.finish();
@@ -73,9 +73,9 @@ test("recent activity hides cancellations, escapes IDs and stays outside session
   add("HTTP 429");
   const html = render();
   assert.match(html, /Show cancelled \(1\)/);
-  assert.doesNotMatch(html, /<strong>Cancelled|<script|private</);
-  assert.match(html, /private&lt;&amp;&gt;/);
-  assert.match(html, /lang&lt;script&gt;/);
+  assert.doesNotMatch(html, /<strong>Cancelled|<script|private</i);
+  assert.ok(html.includes("<bdi>private&lt;&amp;&gt;</bdi>"));
+  assert.ok(html.includes("<bdi>lang&lt;ScRiPt&gt;</bdi>"));
   assert.match(html, /HTTP 429/);
   assert.match(html, /Server returned no usable text/);
   assert.match(html, /Overlap with text after the cursor/);
@@ -83,7 +83,7 @@ test("recent activity hides cancellations, escapes IDs and stays outside session
   assert.deepEqual(stats.anonymized().totals, before.totals);
   assert.doesNotMatch(
     JSON.stringify([stats.snapshot(), stats.anonymized(), stats.summary()]),
-    /private|script|429|started|activity|Overlap with text/,
+    /private|script|429|started|activity|Overlap with text/i,
   );
   activity.pause();
   activity.clear();
