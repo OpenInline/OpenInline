@@ -261,6 +261,23 @@ test("Go and Rust line comments cannot consume a closing delimiter after the cur
   }
 });
 
+test("inline Rust bodies and consecutive Go and Rust comments preserve the editor's brace", () => {
+  const { completionStream } = require("../out/completion");
+  for (const [language, left, mode, code] of [
+    ["rust", "fn f() -> i32 { ", "auto", "let n = 2; // keep\n    n"],
+    ["rust", "fn f() -> i32 { ", "auto", "if ready { 1 } else { 2 }"],
+    ["go", "func f() int { ", "multiline", "return 2"],
+    ["rust", "fn f() -> i32 { ", "multiline", "2"],
+  ]) {
+    const raw = code + " // result\n    // detail\n}";
+    for (let split = 0; split <= raw.length; split++) {
+      const append = completionStream({ left, right: " }" }, mode, language);
+      append(raw.slice(0, split));
+      assert.equal(append(raw.slice(split)).text, code, language + " split at " + split);
+    }
+  }
+});
+
 test("Rust lifetime and raw string syntax distinguish a trailing comment from literal slashes", () => {
   const prefix = "fn length(s: &'static str) -> usize { ";
   const check = (text) => complete("rust", prefix, " }", text).text;

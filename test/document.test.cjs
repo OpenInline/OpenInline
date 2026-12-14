@@ -88,6 +88,26 @@ test("large-file byte accounting handles distant edits, split surrogate pairs an
   assert.ok(fixture("a".repeat(maxFileBytes)).read(12));
 });
 
+test("the byte limit survives overwrites, repeated rejections and a return to the same file", () => {
+  const file = fixture("a".repeat(maxFileBytes), "go");
+  const cursor = maxFileBytes - 12;
+  assert.ok(file.read(cursor));
+  for (let i = 0; i < 20; i++) {
+    file.edit(cursor, 1, "b");
+    assert.ok(file.read(cursor + 1));
+  }
+  assert.equal(file.scans(), 1);
+
+  file.edit(cursor, 1, "字");
+  for (let i = 0; i < 10; i++) assert.equal(file.read(cursor), undefined);
+  assert.equal(file.scans(), 2);
+  file.edit(cursor, 1, "a");
+  assert.ok(file.read(cursor));
+  file.reader.reset();
+  assert.ok(file.read(cursor));
+  assert.equal(file.scans(), 3);
+});
+
 test("typed continuations can reuse a window but remote changes cannot", () => {
   const { read, edit, scans, doc, reader } = fixture("a".repeat(420000));
   const v = read(250000);

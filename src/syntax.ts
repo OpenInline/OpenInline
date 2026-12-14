@@ -78,13 +78,17 @@ function protectClosingSyntax(text: string, before: string, tokens: RegExp) {
   if (!text.includes("//")) return text;
 
   const line = before + text;
+  let commentStart = 0;
+  let commentEnd = 0;
   for (const match of line.matchAll(tokens)) {
     if (match.index < before.length || !match[0].startsWith("//")) continue;
-    if (match.index + match[0].length === line.length) {
-      return text.slice(0, match.index - before.length).trimEnd();
-    }
+
+    // Removing just the last comment can expose another one after trimEnd.
+    if (!commentEnd || line.slice(commentEnd, match.index).trim()) commentStart = match.index;
+    commentEnd = match.index + match[0].length;
   }
-  return text;
+  if (commentEnd !== line.length) return text;
+  return text.slice(0, commentStart - before.length).trimEnd();
 }
 
 // Removing an echoed delimiter can expose a comment on the preceding line.

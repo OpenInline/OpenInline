@@ -7,6 +7,7 @@
 - **Cross Editor Cache** can reuse a finished suggestion after you type in a large file, switch tabs and return to the same cursor.
 - Go completions reuse parsed declarations and code blocks within each request.
 - The performance dashboard reuses calculated timings and pauses refreshes while hidden. Session counts keep updating.
+- Cancelled completions release their document context while VS Code retrieves credentials. Large files near the 512 KiB limit need fewer full reads.
 
 ## 0.8.0 (preview)
 

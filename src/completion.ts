@@ -198,7 +198,13 @@ function processCode(
 
   if (rules === "rust" && mode === "auto" && /\{\s*$/.test(before) && /^\s*}/.test(tail)) {
     const body = rustBody(text);
-    if (body.complete) return { text: body.text, stop: true, reason: "block" as const };
+    if (body.complete) {
+      return {
+        text: trimRustTail(body.text, tail, gap.left),
+        stop: true,
+        reason: "block" as const,
+      };
+    }
 
     text = body.text;
     if (body.multiline) mode = "multiline";

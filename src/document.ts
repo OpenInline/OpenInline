@@ -64,6 +64,10 @@ export class DocumentReader {
   private state?: State;
   private generation = 0;
 
+  // Keep only exact measurements across editor switches. A closed document
+  // can be collected and a reopened URI starts with a different object.
+  private readonly measured = new WeakMap<vs.TextDocument, { version: number; bytes: number }>();
+
   reset() {
     this.state = undefined;
     this.generation++;
@@ -90,12 +94,14 @@ export class DocumentReader {
       state.checkpoint = undefined;
     }
     state.cursor = edit.rangeOffset + edit.text.length;
+
+    // An ASCII buffer cannot contain a surrogate pair. For other buffers,
+    // inserting between its halves can cost two extra UTF-8 bytes. Each
+    // replaced UTF-16 unit removes at least one byte.
+    const splitAllowance = state.bytes === state.units ? 0 : 2;
+    state.bytes += Buffer.byteLength(edit.text) - edit.rangeLength + splitAllowance;
     state.units += edit.text.length - edit.rangeLength;
     state.version = doc.version;
-
-    // Keep a conservative bound until near the limit. Splitting a surrogate
-    // pair can add two bytes even before counting the inserted text.
-    state.bytes += Buffer.byteLength(edit.text) + 2;
   }
 
   read(
@@ -123,7 +129,13 @@ export class DocumentReader {
     // Every UTF-16 code unit occupies at most three UTF-8 bytes.
     let bytes = Math.min(units * 3, this.state?.bytes ?? Infinity);
     if (bytes > maxFileBytes) {
-      bytes = Buffer.byteLength(doc.getText());
+      const measured = this.measured.get(doc);
+      if (measured?.version === doc.version) {
+        bytes = measured.bytes;
+      } else {
+        bytes = Buffer.byteLength(doc.getText());
+        this.measured.set(doc, { version: doc.version, bytes });
+      }
       if (bytes > maxFileBytes) return;
     }
 
