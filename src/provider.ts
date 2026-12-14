@@ -271,23 +271,32 @@ export class Provider implements vs.InlineCompletionItemProvider {
     // path and permission check before we can return anything to the editor.
     if (!mayReuse && (!(await authorized()) || !current())) return;
 
-    const revisitKey =
-      cfg.crossEditorCache && plan.reuse && plan.selectedText === undefined
-        ? JSON.stringify([
-            folder.uri.toString(),
-            doc.uri.toString(),
-            doc.version,
-            doc.languageId,
-            cfg.model,
-            doc.offsetAt(range.start),
-          ])
-        : undefined;
+    let revisitKey: string | undefined;
+    let prefixLength: number | undefined;
+    const resume = mayReuse && cfg.resumePartialCompletions;
+    if (plan.reuse && plan.selectedText === undefined && (cfg.crossEditorCache || resume)) {
+      const cursor = doc.offsetAt(range.start);
+      if (cfg.crossEditorCache) {
+        revisitKey = JSON.stringify([
+          folder.uri.toString(),
+          doc.uri.toString(),
+          doc.version,
+          doc.languageId,
+          cfg.model,
+          cursor,
+        ]);
+        if (mayReuse) prefixLength = this.session.revisitPrefixLength(revisitKey);
+      }
+
+      if (resume) prefixLength ??= this.session.resumePrefixLength(cursor, doc.version);
+    }
+
     const view = this.reader.read(
       doc,
       range,
       cfg.prefixCharacters,
       cfg.suffixCharacters,
-      revisitKey && mayReuse ? this.session.revisitPrefixLength(revisitKey) : undefined,
+      prefixLength,
     );
     if (!view) return;
 
@@ -494,7 +503,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
       details.outcome = "Offered";
       const { items, guardLength } = completionItems(request, snapshot, suggestion);
-      if (cfg.resumePartialCompletions) this.session.offered(snapshot);
+      if (cfg.resumePartialCompletions) this.session.offered(snapshot, prepared.offset);
       if (stats && request.route && details.source) {
         stats.recordOffer(request.route, details.elapsedMs, details.source, suggestion.length);
         if (plan.reuse && !selected) {

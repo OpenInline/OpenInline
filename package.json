@@ -339,7 +339,7 @@
         "openInline.goRelatedTypes": {
           "type": "boolean",
           "default": false,
-          "description": "Experimental. Rank exported Go receiver methods and related types in existing definition excerpts using the selector and nearby symbols. Requires Definitions.",
+          "description": "Experimental. Add Go method signatures and one related type to existing definition excerpts. After two characters following the dot, include only signatures matching that prefix. Requires Definitions.",
           "scope": "machine"
         },
         "openInline.lookupMs": {

@@ -352,8 +352,11 @@ test("resume keeps only the most recently offered remainder within the original 
     const ask = (view) => session.suggest(view, fresh().signal, noRequest);
     await session.suggest(original, fresh().signal, async () => "hello");
     assert.equal(await ask(part), "llo");
-    session.offered(part);
+    session.offered(part, part.left.length);
+    session.offered({ ...part, right: "stale" }, 999);
     session.move();
+    assert.equal(session.resumePrefixLength(999, 6), undefined);
+    assert.equal(session.resumePrefixLength(part.left.length, 6), part.left.length);
     assert.equal(session.matches({ ...part, scope: "elsewhere" }), false);
     assert.equal(session.matches({ ...part, right: "changed" }), false);
     assert.equal(session.matches({ ...part, left: "return hel" }), false);
@@ -362,7 +365,7 @@ test("resume keeps only the most recently offered remainder within the original 
     assert.equal(await ask(part), "llo");
     const later = { ...part, left: "return hel", historyVersion: whole ? 0 : 7 };
     assert.equal(await ask(later), "lo");
-    session.offered(later);
+    session.offered(later, later.left.length);
     session.move();
     assert.equal(session.matches(part), false);
     t.mock.timers.tick(14999);
@@ -379,12 +382,48 @@ test("a partial position cannot cross tabs or attach to a stale stream", async (
   const part = { ...original, left: gap.left + "he", revisitKey: "after" };
   await session.suggest(original, fresh().signal, async () => "hello");
   await session.suggest(part, fresh().signal, () => assert.fail());
-  session.offered(part);
+  session.offered(part, part.left.length);
   session.switchEditor();
+  assert.equal(session.resumePrefixLength(part.left.length, 1), undefined);
   assert.equal(session.matches(part), false);
   assert.ok(session.matches(original));
   await session.suggest(original, fresh().signal, () => assert.fail());
   session.move();
   assert.equal(session.matches(part), false);
   session.clear();
+});
+
+test("deleting a dispatched typo can restore a whole-file offer but not a changed window", async () => {
+  for (const whole of [true, false]) {
+    const session = new Session();
+    const snapshot = (text, version) => ({
+      ...gap,
+      left: gap.left + text,
+      historyVersion: whole ? 0 : version,
+    });
+    const part = snapshot("he", 2);
+    await session.suggest(snapshot("", 1), fresh().signal, async () => "hello");
+    assert.equal(await session.suggest(part, fresh().signal, () => assert.fail()), "llo");
+    session.offered(part, part.left.length);
+
+    const typo = fresh();
+    const worker = Promise.withResolvers();
+    const pending = session.suggest(snapshot("hex", 3), typo.signal, (_, _progress, dispatch) => {
+      dispatch();
+      return worker.promise;
+    });
+    typo.abort();
+    assert.equal(await pending, "");
+    const kinds = [];
+    const back = await session.suggest(
+      snapshot("he", 4),
+      fresh().signal,
+      async () => "recomputed",
+      (kind) => kinds.push(kind),
+    );
+    assert.equal(back, whole ? "llo" : "recomputed");
+    assert.deepEqual(kinds, [whole ? "cache" : "fresh"]);
+    worker.resolve("late answer");
+    session.clear();
+  }
 });

@@ -18,16 +18,17 @@ async function definitions(test) {
     { provideTypeDefinition: () => [new vs.Location(target, new vs.Position(2, 5))] },
   );
 
-  async function ask() {
+  async function ask(member = "") {
     await cmd("editor.action.inlineSuggest.hide");
-    if (doc.lineAt(3).text.endsWith(".")) {
-      await editor.edit((e) => e.delete(new vs.Range(pos, pos.translate(0, 1))));
+    const end = doc.lineAt(3).range.end;
+    if (!end.isEqual(pos)) {
+      await editor.edit((e) => e.delete(new vs.Range(pos, end)));
     }
     await test.focus(editor, pos);
     const start = requests.length;
-    await offer(() => cmd("type", { text: "." }), "receiver context");
+    await offer(() => cmd("type", { text: "." + member }), "receiver context");
     const answer = () =>
-      requests.slice(start).find((r) => r.prompt.includes("return v.<|fim_suffix|>"));
+      requests.slice(start).find((r) => r.prompt.includes("return v." + member + "<|fim_suffix|>"));
     await until(answer, "receiver prompt");
     return answer().prompt;
   }
@@ -64,6 +65,10 @@ async function definitions(test) {
       assert.match(expanded, /Lookup\(key string\) \(Reader, error\)/);
       assert.match(expanded, /type Reader interface/);
       assert.doesNotMatch(expanded, /body-marker|return nil, nil/);
+      const narrowed = await ask("Lo");
+      assert.match(narrowed, /Lookup\(key string\) \(Reader, error\)/);
+      assert.match(narrowed, /type Reader interface/);
+      assert.doesNotMatch(narrowed, /Label\(\)|body-marker|return nil, nil/);
     }
     await change("exclude", ["**/types.go"]);
     assert.doesNotMatch(await ask(), /types\.go|type Row struct|Label\(\)/);
@@ -244,6 +249,31 @@ async function resumePartial(test) {
   await test.commit(doc);
   assert.match(doc.lineAt(3).text, /return a \+ bytes \+ extra$/);
   assert.equal(requests.length, count);
+
+  // Request another suggestion far enough away to shift the read window.
+  // A plain cursor move would leave the original window in place.
+  const earlier = "package demo\nfunc First() int { return ";
+  const prefix = earlier + "\n}\n" + "// padding\n".repeat(950) + "func Last() int { return ";
+  const large = await open("resume_large.go", prefix + "\n}\n");
+  await focus(large.editor, large.doc.positionAt(prefix.length));
+  mock.reply = "subtotalAmount + tax";
+  await ask();
+  await cmd("type", { text: "subtotalAmount" });
+  await ask();
+  const partial = large.editor.selection.active;
+  const beforeMove = requests.length;
+  await focus(large.editor, large.doc.positionAt(earlier.length));
+  mock.reply = "42";
+  await ask();
+  const afterMove = requests.length;
+  assert.equal(afterMove, beforeMove + 1);
+  await focus(large.editor, partial);
+  await ask();
+  assert.equal(requests.length, afterMove);
+  await cmd("openInline.trigger");
+  await test.commit(large.doc);
+  assert.ok(large.doc.getText().includes("return subtotalAmount + tax"));
+  assert.equal(requests.length, afterMove);
 
   const duplicate = await open("repeat.go");
   const line = duplicate.doc.getText().indexOf("\n\n\tdrawFrame()");

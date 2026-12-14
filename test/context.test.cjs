@@ -357,6 +357,7 @@ test("expanded selectors rerank on location hits and recheck the same file befor
   const typed = (await ask("Fi", 150, false, true))[0].text;
   assert.match(typed, /Find\(id int\) error/);
   assert.match(typed, /type Reader interface/);
+  assert.doesNotMatch(typed, /Alpha|Beta|Gamma|Delta/);
   assert.equal(counts.lookupHits, 1);
   assert.doesNotMatch((await ask("Fi"))[0].text, /Find|interface/);
   host.permitted = false;

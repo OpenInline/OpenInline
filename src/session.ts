@@ -36,7 +36,7 @@ interface Job {
   wakePrefixWait?: () => void;
   detached?: boolean;
   stopReason?: StopReason;
-  resume?: { typed: number; version: number };
+  resume?: { typed: number; version: number; cursor: number };
 }
 
 export type Reuse = "fresh" | "stream" | "cache";
@@ -90,12 +90,22 @@ export class Session {
 
   // Remember only a position that actually received a nonempty offer. Use
   // the existing job's lifetime and text, never a second copy of the file.
-  offered(current: Snapshot) {
+  offered(current: Snapshot, cursor: number) {
     const job = this.job;
     if (!job?.settled || !job.reusable || current.historyVersion === undefined) return;
     const typed = current.left.length - job.origin.left.length;
-    if (typed > 0 && typed < job.preview.length) {
-      job.resume = { typed, version: current.historyVersion };
+    if (typed <= 0 || typed >= job.preview.length || !this.compatible(current)) return;
+
+    job.resume = { typed, version: current.historyVersion, cursor };
+  }
+
+  // A request at another cursor can shift the reader's start. Restore the
+  // boundary only. The new snapshot still has to match before we reuse text.
+  resumePrefixLength(cursor: number, version: number) {
+    for (const { origin, resume } of this.recent) {
+      if (resume?.cursor === cursor && (resume.version === 0 || resume.version === version)) {
+        return origin.left.length + resume.typed;
+      }
     }
   }
 

@@ -39,12 +39,18 @@ const receiver =
 const declaration = /^type ([\p{L}_][\p{L}\p{N}_]*) (?:struct|interface) \{/gmu;
 
 function methods(code: string, type: string, hint: SelectorHint, budget: number) {
+  // A nearby call can refer to a different method. Only narrow the list
+  // when the user has typed at least two Unicode characters after the dot.
+  const narrow = /^.{2}/u.test(hint.prefix);
   const candidates: { text: string; score: number }[] = [];
   for (const match of code.matchAll(receiver)) {
     if (match[1] !== type) continue;
+
+    const name = match[2]!;
+    if (narrow && !name.startsWith(hint.prefix)) continue;
     const text = match[0].slice(0, -2).trimEnd();
     if (text.length > budget || /\b(?:struct|interface)$/.test(text)) continue;
-    candidates.push({ text, score: priority(match[2]!, hint) });
+    candidates.push({ text, score: priority(name, hint) });
   }
 
   const chosen: string[] = [];
