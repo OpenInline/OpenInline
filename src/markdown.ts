@@ -30,6 +30,21 @@ function novelLink(gap: Gap, before: string, text: string, tail: string) {
   return false;
 }
 
+// A bare number can consume the entire output budget. Count only generated
+// digits and leave room for any 64-bit integer (at most 20 decimal digits).
+function numericLoop(gap: Gap, before: string, text: string, tail: string) {
+  if (text.length <= 20) return false;
+
+  // Allow one leading digit before the run, as in 1000… at the token limit.
+  const digits = /^(\d?(\d)\2{20,})\.?$/.exec(text.trim())?.[1];
+  if (!digits) return false;
+
+  // Prefer a possible literal, table cell or identifier over a false positive.
+  if (/[`|]/.test(before + tail) || /^(?: {4}| {0,3}\t)/.test(before + text)) return false;
+  if (/[\p{L}_#]\d*$/u.test(before) || /^[\p{L}\d_]/u.test(tail)) return false;
+  return !gap.left.includes(digits) && !gap.right.includes(digits);
+}
+
 // Match consecutive runs in generated text only. Table cells, numeric columns
 // and punctuation-only separators can legitimately repeat.
 function repetition(text: string, inFence: boolean) {
@@ -230,6 +245,12 @@ export function processMarkdown(gap: Gap, raw: string, context = markdownContext
     // At a chunk boundary punctuation may start an image, query or decimal.
     if (end < text.length || reason) cut(end - Number(duplicate), "sentence");
     else if (duplicate) text = text.slice(0, -1);
+  }
+
+  // Keep reading until a boundary. Another digit or a unit can disambiguate
+  // the value, even if the previous chunk ended on a decimal point.
+  if (!fence && numericLoop(gap, before, text, tail)) {
+    return { text: "", stop: !!reason, reason: "repetition" as const };
   }
 
   // Discard a looping suggestion instead of leaving a partial command.

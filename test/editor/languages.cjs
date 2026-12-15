@@ -122,6 +122,10 @@ async function markdown(test) {
       "test ./... -count=1",
       "test ./... -count=1",
     );
+    const zeros = "0".repeat(24);
+    await sample("counter.md", "markdown", "The new limit is 2|", zeros, null);
+    await sample("literal.md", "markdown", "Mask: `|`", zeros, zeros);
+
     const longFence = "outside-window\n~~~sh\n" + "# padding\n".repeat(1000) + "git |";
     await sample("script.md", "markdown", longFence, "add . && git status", "add . && git status");
     assert.ok(!requests.at(-1).prompt.includes("outside-window"));

@@ -172,6 +172,69 @@ test("Markdown withholds looping phrases and repeated command switches", () => {
   assert.equal(md("Keep ", "this. again again again again").text, "this.");
 });
 
+test("Markdown withholds bare digit loops even when the server ends without a newline", () => {
+  const zeros = "0".repeat(24);
+  for (const [left, raw] of [
+    ["The new limit is 2", zeros],
+    ["Total bytes: ", "1" + zeros.slice(1)],
+    ["Batch ID: 99", "9".repeat(21)],
+    ["Estimate: ", " " + zeros + "."],
+  ]) {
+    for (const end of ["", "\n", "<|endoftext|>"]) {
+      const output = raw + end;
+      for (let split = 0; split <= output.length; split++) {
+        const append = completionStream({ left, right: "\n\n## Notes" }, "auto", "markdown");
+        append(output.slice(0, split));
+        assert.deepEqual(append(output.slice(split)), {
+          text: "",
+          stop: !!end,
+          reason: "repetition",
+        });
+      }
+    }
+  }
+});
+
+test("a changing number or a unit can resolve an apparent Markdown loop", () => {
+  const zeros = "0".repeat(24);
+  for (const ending of ["1", ".25", " ms", "e-12"]) {
+    const append = completionStream({ left: "Scale: ", right: "" }, "auto", "markdown");
+    assert.deepEqual(append(zeros), { text: "", stop: false, reason: "repetition" });
+    for (const char of ending) append(char);
+    assert.equal(append("\n").text, zeros + ending);
+  }
+});
+
+test("the digit guard leaves ordinary numbers, known values and code alone", () => {
+  const zeros = "0".repeat(24);
+  for (const [left, raw, right = ""] of [
+    ["Counter: ", "9".repeat(20)],
+    ["Limit: ", "18446744073709551615"],
+    ["Precision: ", "0." + zeros + "1"],
+    ["Total: ", "1,000,000,000,000,000,000,000,000"],
+    ["Order: ", "123456789012345678901234"],
+    ["Version: ", "1" + zeros + "2"],
+    ["Reference: " + zeros + "\n\nRepeat: ", zeros],
+    ["Reference: ", zeros, "\n\nSource: " + zeros],
+    ["Code: `", zeros, "`"],
+    ["Use ``a ` b ", zeros, "`` here"],
+    ["~~~java\nlong value = ", zeros, ";\n~~~"],
+    ["    mask = ", zeros],
+    ["| Mask | ", zeros, " |"],
+    ["Mask | ", zeros, " |"],
+    ["ID: abc", zeros],
+    ["Token: ", zeros, "ff"],
+  ]) {
+    assert.equal(md(left, raw, right).text, raw, left);
+  }
+  for (const rules of ["java", "go", "python", "rust", "typescript", "javascript", "generic"]) {
+    assert.equal(
+      processCompletion({ left: "value = ", right: "" }, zeros, "auto", rules).text,
+      zeros,
+    );
+  }
+});
+
 test("Markdown preserves intentional repetitions, regular columns and distinct arguments", () => {
   for (const [left, raw] of [
     ["It was ", "very very quiet."],

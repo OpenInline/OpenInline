@@ -78,6 +78,8 @@ If **Switch to Previous Model** reports no previous model, select two different 
 
 Enable `openInline.markdown` in User Settings and check the [file type and language mode](../configuration/index.md#languages-and-file-types). Additional Languages alone does not enable Markdown. OpenInline may withhold new URLs, mentions, CSV rows or repetitive suggestions. With metrics enabled, **Stop · repetition** in the performance dashboard counts detected loops. Increase `openInline.markdownMaxTokens` if a suggestion ends mid-word. Markdown always stops at the first line break.
 
+A model can fill the entire suggestion with zeros. In Markdown prose, OpenInline withholds a number made up of 21 or more copies of the same digit, optionally after one leading digit. If you are writing a literal value, put it in inline code or a fenced block. This check does not apply to source files.
+
 ## Enabled but no suggestion
 
 Check `editor.inlineSuggest.enabled` and temporarily disable competing inline providers. You can keep another assistant’s chat features enabled while disabling its inline suggestions. Save the file inside the workspace and check its language mode. Hidden paths, symlink aliases, vendor directories and [excluded paths](../PRIVACY.md#which-files-can-contribute-code) can suppress requests. The file on disk and the current buffer, including unsaved edits, must each fit within 512 KiB. An empty or whitespace-only answer yields no offer.
