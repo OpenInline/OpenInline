@@ -55,12 +55,24 @@ const delimiters = new Map([
 // Find the delimiter supplied by the editor, even when the server sends
 // the end of the expression and the next statement in the same chunk.
 export function outerDelimiter(text: string, close: string, tokens: Tokens) {
-  if (!text.includes(close)) return;
+  if (close !== ";" && !text.includes(close)) return;
   const stack: string[] = [];
   for (const match of scan(text, tokens)) {
     const token = match[0];
     if (token.length !== 1) continue;
     if (!stack.length && token === close) return match.index;
+    // Java can leave the final semicolon to the editor. A leading dot on
+    // the next line continues the chain, even after a multiline lambda.
+    if (token === "\n") {
+      if (
+        !stack.length &&
+        /\)\s*$/.test(text.slice(0, match.index)) &&
+        /^\s*[^.\s]/.test(text.slice(match.index + 1))
+      ) {
+        return match.index;
+      }
+      continue;
+    }
     const opener = delimiters.get(token);
     if (opener) {
       if (stack.pop() !== opener) return;
@@ -134,6 +146,50 @@ function protectClosingSyntax(text: string, before: string, tokens: Tokens, mark
   }
   if (commentEnd !== line.length) return text;
   return text.slice(0, commentStart - before.length).trimEnd();
+}
+
+// Preserve the editor's arguments, including when only the last part of
+// a selector is missing. Keep a receiver like Factory() in Factory().Find.
+export function selectorCompletion(before: string, tail: string, text: string, tokens: Tokens) {
+  if (!/^\s*\(\s*[^)\s]/.test(tail)) return;
+  const prefix = /\.([$\p{L}_][$\p{L}\p{N}_]*)?$/u.exec(before);
+  if (!prefix) return;
+  for (const match of scan(before, tokens)) {
+    if (match.index + match[0].length > prefix.index) return;
+  }
+
+  const marker = tokens === pythonTokens ? "#" : "//";
+  const code = protectClosingSyntax(text.trimEnd(), before, tokens, marker);
+  const identifier = /^[$\p{L}_][$\p{L}\p{N}_]*$/u;
+  if (identifier.test(code)) return { text: code, complete: false };
+
+  let depth = 0;
+  let start = 0;
+  let nameEnd = 0;
+  for (const match of scan(code, tokens)) {
+    if (match[0] === "(") {
+      if (depth === 0) {
+        const name = code.slice(start, match.index).trimEnd();
+        if (!identifier.test(name)) return;
+        nameEnd = start + name.length;
+      }
+      depth++;
+    }
+    if (match[0] !== ")") continue;
+    depth--;
+    if (depth < 0) return;
+    if (depth) continue;
+
+    const end = match.index + 1;
+    if (code[end] === ".") {
+      start = end + 1;
+      continue;
+    }
+    // A later chunk may still add another call to this chain.
+    const rest = code.slice(end);
+    if (!/^[ \t]*(?:;|\n|$)/.test(rest) && !rest.trimStart().startsWith(marker)) return;
+    return { text: code.slice(0, nameEnd), complete: /[;\n]/.test(text.slice(end)) };
+  }
 }
 
 // Removing an echoed delimiter can expose a comment on the preceding line.

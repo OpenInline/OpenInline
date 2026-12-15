@@ -22,7 +22,7 @@ node benchmarks/languages/check.cjs --python
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --python
 ```
 
-Single-language runs send only the code around each gap, with temperature zero, a 128-token limit and a three-second timeout. The runner reports time to first text (`firstMs`) and completion time (`ms`) after a warm-up. Report the cases prefixed with `stopping-` separately. Exact matches are one way to pass. Review other insertions before grading them.
+Single-language runs send only the code around each gap, with temperature zero, a 128-token limit and a three-second timeout. The runner reports time to first text (`firstMs`) and completion time (`ms`) after a warm-up. Report the cases prefixed with `stopping-` separately. They target specific editing boundaries, and the surrounding code can admit several reasonable implementations. Exact matches are one way to pass. Review other insertions before grading them.
 
 ## OpenInline 0.5.0
 

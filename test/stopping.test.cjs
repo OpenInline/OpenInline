@@ -1,4 +1,5 @@
 const { test } = require("node:test");
+const assert = require("node:assert/strict");
 const check = require("./check-stream.cjs");
 const java = require("../benchmarks/languages/java-stopping.json");
 const scripts = require("../benchmarks/languages/stopping.json");
@@ -6,6 +7,7 @@ const scripts = require("../benchmarks/languages/stopping.json");
 for (const { lang = "java", id, source, answer, extra } of [...java, ...scripts]) {
   test(lang + " stopping across stream boundaries: " + id, () => {
     const [left, right] = source.split("<gap>");
+    assert.ok(left.trim() || right.trim(), "A live FIM prompt needs context");
     check(lang === "nodejs" ? "javascript" : lang, left, right, answer + extra, answer);
   });
 }

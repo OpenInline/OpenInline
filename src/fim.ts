@@ -1,4 +1,10 @@
-import { goTokens, outerDelimiter, tailOverlap, trimClosingSyntax } from "./syntax";
+import {
+  goTokens,
+  outerDelimiter,
+  selectorCompletion,
+  tailOverlap,
+  trimClosingSyntax,
+} from "./syntax";
 import { boundedOutput } from "./output";
 import { adjacentContext, guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
@@ -302,33 +308,6 @@ export function codeContext(gap: Gap, go = true) {
   };
 }
 
-// Keep a call's existing arguments when completing the selector. A
-// returned receiver like Factory().Lookup must be allowed to keep growing.
-function goSelector(text: string) {
-  const line = text.trimEnd();
-  if (!line.endsWith(")")) return;
-  let depth = 0;
-  let receiverEnd = 0;
-  let nameEnd = 0;
-  for (const match of line.matchAll(goTokens)) {
-    if (match[0] === "(") {
-      if (depth === 0) {
-        const name = line.slice(receiverEnd, match.index).trimEnd();
-        if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name)) return;
-        nameEnd = receiverEnd + name.length;
-      }
-      depth++;
-    }
-    if (match[0] !== ")") continue;
-    depth--;
-    if (depth < 0) return;
-    if (depth) continue;
-    if (match.index === line.length - 1) return line.slice(0, nameEnd);
-    if (line[match.index + 1] !== ".") return;
-    receiverEnd = match.index + 2;
-  }
-}
-
 export function processGo(
   gap: Gap,
   raw: string,
@@ -339,17 +318,11 @@ export function processGo(
   let { text, reason } = boundedOutput(raw);
   text = text.replace(/\r\n?/g, "\n");
   const before = context.adjacent.before;
-  if (
-    !inMultiline &&
-    before.endsWith(".") &&
-    /^\s*\(\s*[^)\s]/.test(tail) &&
-    maskGoLiterals(before).endsWith(".")
-  ) {
-    const newline = text.indexOf("\n");
-    const selector = goSelector(newline < 0 ? text : text.slice(0, newline));
+  if (!inMultiline) {
+    const selector = selectorCompletion(before, tail, text, goTokens);
     if (selector) {
-      text = selector;
-      if (newline >= 0) reason = "suffix";
+      text = selector.text;
+      if (selector.complete) reason = "suffix";
     }
   }
 

@@ -10,7 +10,7 @@
   {
     "lang": "nodejs",
     "id": "destructured-arrow",
-    "source": "<gap>\n",
+    "source": "// Display a user’s name without surrounding whitespace.\n<gap>\nconst displayName = label({name: \"  Sam  \"});\n",
     "answer": "const label = ({ name }) => {\n  return name.trim();\n};",
     "extra": "\nconst unrelated = 1;",
     "check": "label({ name: ' Ada ' }) === 'Ada'"
@@ -26,7 +26,7 @@
   {
     "lang": "nodejs",
     "id": "function-expression",
-    "source": "<gap>\n",
+    "source": "// Advance a counter by one.\n<gap>\nconst nextPage = inc(4);\n",
     "answer": "const inc = function (n) {\n  return n + 1;\n};",
     "extra": "\nconst other = 0;",
     "check": "inc(1) === 2"
@@ -42,7 +42,7 @@
   {
     "lang": "typescript",
     "id": "default-export",
-    "source": "<gap>\n",
+    "source": "// Default export for reading the name field of a user.\n<gap>\nconst displayName = nameOf({name: \"Alex\"});\n",
     "answer": "export default function nameOf({name}: {name: string}) {\n  return name;\n}",
     "extra": "\nexport function other() {}",
     "check": "nameOf({name:'Jo'}) === 'Jo'"
@@ -50,7 +50,7 @@
   {
     "lang": "typescript",
     "id": "typed-arrow",
-    "source": "<gap>\n",
+    "source": "// Count the characters in the text field.\n<gap>\nconst lengthInChars = size({text: \"draft\"});\n",
     "answer": "const size = (item: { text: string }): number => {\n  return item.text.length;\n};",
     "extra": "\nsize({text:'unused'});",
     "check": "size({text:'cat'}) === 3"
@@ -114,7 +114,7 @@
   {
     "lang": "python",
     "id": "multiline-header",
-    "source": "<gap>\n",
+    "source": "# Add two integers.\n<gap>\nsubtotal = add(7, 8)\n",
     "answer": "def add(\n    a: int,\n    b: int,\n) -> int:\n    return a + b",
     "extra": "\n\nprint('done')",
     "check": "add(4, 3) == 7"
@@ -122,7 +122,7 @@
   {
     "lang": "python",
     "id": "literal",
-    "source": "<gap>\n",
+    "source": "# Return the words first, second and last on separate lines.\n<gap>\nlines = message().splitlines()\n",
     "answer": "def message():\n    return \"\"\"first\nsecond\nlast\"\"\"",
     "extra": "\n\ndef extra(): pass",
     "check": "message() == 'first\\nsecond\\nlast'"

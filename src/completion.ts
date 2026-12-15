@@ -1,8 +1,9 @@
 import {
   blockEnd,
   javaTokens,
-  outerDelimiter,
   jsTokens,
+  outerDelimiter,
+  selectorCompletion,
   pythonTokens,
   tailOverlap,
   trimClosingSyntax,
@@ -125,8 +126,6 @@ export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker
 
 const controlBlock = /^(?:for|if|while|switch|try|do)\b/;
 
-const methodCall = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\((?:[^()\n]|\([^()\n]*\))*\)\s*;?$/u;
-
 function isScript(rules: Rules) {
   return rules === "javascript" || rules === "typescript";
 }
@@ -182,11 +181,11 @@ function codeTokens(rules: Rules) {
   return jsTokens;
 }
 
-const javaStatements = new RegExp(javaTokens.source + "|;", "g");
+const javaStatements = new RegExp(javaTokens.source + "|;|\\n", "g");
 
 // A newline inside a generated expression doesn't end the insertion.
-// The closing punctuation after the cursor still belongs to the editor.
-function inlineExpression(
+// Wait until the server echoes the editor's delimiter or starts a sibling.
+function inlineExpressionEnd(
   rules: Rules,
   before: string,
   tail: string,
@@ -194,19 +193,28 @@ function inlineExpression(
   newline: number,
 ) {
   if (rules === "python" && /\[\s*$/.test(before) && /^\s*\]/.test(tail)) {
-    if (listContinuation(text, newline)) return { close: "]", tokens: pythonTokens };
+    const first = text.search(/\S/);
+    if (first < 0) return "pending";
+    const next = text.indexOf("\n", first);
+    if (next >= 0 && !listContinuation(text, next)) return next;
+    return outerDelimiter(text, "]", pythonTokens) ?? "pending";
   }
   if (rules === "java" && /\.\s*$/.test(before) && /^\s*;/.test(tail)) {
-    if (/^\s*(?:\.|$)/.test(text.slice(newline + 1))) return { close: ";", tokens: javaStatements };
+    if (/^\s*(?:\.|$)/.test(text.slice(newline + 1))) {
+      return outerDelimiter(text, ";", javaStatements) ?? "pending";
+    }
   }
   if (!/[,(]\s*$/.test(before) || !/^\s*\)/.test(tail)) return;
-  if (rules === "rust" && rustClosure(text)) return { close: ")", tokens: rustTokens };
+  if (rules === "rust" && rustClosure(text))
+    return outerDelimiter(text, ")", rustTokens) ?? "pending";
   if (!isScript(rules)) return;
 
-  if (/=>\s*\(\s*$/.test(text.slice(0, newline))) return { close: ")", tokens: jsTokens };
   const block = scriptBlock(text);
-  if (block && (block.callback || /^\s*(?:async\s+)?function\b/.test(text))) {
-    return { close: ")", tokens: jsTokens };
+  if (
+    /=>\s*\(\s*$/.test(text.slice(0, newline)) ||
+    (block && (block.callback || /^\s*(?:async\s+)?function\b/.test(text)))
+  ) {
+    return outerDelimiter(text, ")", jsTokens) ?? "pending";
   }
 }
 
@@ -259,6 +267,14 @@ function processCode(
   const { before } = adjacent;
   const blank = !before.trim();
 
+  if (rules !== "generic") {
+    const selector = selectorCompletion(before, tail, text, codeTokens(rules));
+    if (selector) {
+      if (selector.complete) reason = "suffix";
+      return { text: selector.text, stop: !!reason, reason };
+    }
+  }
+
   if (rules === "rust" && mode === "auto" && /\{\s*$/.test(before) && /^\s*}/.test(tail)) {
     const body = rustBody(text);
     if (body.complete) {
@@ -275,10 +291,9 @@ function processCode(
 
   const firstBreak = text.indexOf("\n");
   if (firstBreak >= 0 && mode === "auto" && !blank) {
-    const expression = inlineExpression(rules, before, tail, text, firstBreak);
-    if (expression) {
-      const end = outerDelimiter(text, expression.close, expression.tokens);
-      if (end !== undefined) {
+    const end = inlineExpressionEnd(rules, before, tail, text, firstBreak);
+    if (end !== undefined) {
+      if (end !== "pending") {
         text = text.slice(0, end);
         reason = "suffix";
       }
@@ -324,17 +339,6 @@ function processCode(
   }
 
   text = lines.join("\n").trimEnd();
-
-  // Keep arguments the user has already supplied. Empty parentheses can
-  // belong to the last call of a chain, so let suffix matching handle those.
-  if (rules !== "generic" && /\.$/.test(before) && /^\s*\(\s*[^\s)]/.test(tail)) {
-    // Allow a nested argument such as str(x), without consuming a chain.
-    const name = methodCall.exec(text);
-    if (name) {
-      if (text.endsWith(";")) reason = "suffix";
-      return { text: name[1]!, stop: !!reason, reason };
-    }
-  }
 
   if (mode === "auto" && blank) {
     const end = automaticBlockEnd(text, rules);

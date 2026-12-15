@@ -242,7 +242,7 @@ In the [Go sample](../getting-started/index.md#4-fill-a-gap), `adaptive` can sto
 
 In `auto` mode, OpenInline uses the file’s language to decide where to stop.
 
-- **Go** keeps arguments already in the editor. If you type `slices.` before `(values)` and the model suggests `Sort(items)`, accepting inserts only `Sort`.
+- **Go** keeps arguments already in the editor. If you type `slices.So` before `(values)` and the model suggests `rt(items)`, accepting produces `slices.Sort(values)`.
 - **Python** keeps list comprehensions, multiline return expressions, decorators and triple-quoted strings together. A block can end when the next statement returns to the original indentation.
 - **JavaScript and TypeScript** can fill a multiline callback inside `items.map()` and keep the closing parenthesis already in the file. In JSX and TSX, a suggestion can return a parenthesized element without duplicating the closing tag after the cursor.
 - **Java** keeps multiline stream chains together and recognizes methods, synchronized blocks and block lambdas. For example, a suggestion that fills in `items.forEach(item -> { … });` on a blank line can stop before the next statement.

@@ -100,3 +100,53 @@ test("Java stream chains keep intermediate calls but leave the semicolon in the 
   check("java", "return items.stream().", ";", mapped + ";", mapped);
   check("java", "return items.", ";", "size()\nnext();", "size()");
 });
+
+test("Go selectors can start before the gap and use multiline arguments", () => {
+  check("go", "slices.So", "(values)", "rt(items)", "rt");
+  check("go", "slices.So", "(values)", "rt(\n\titems,\n)", "rt");
+  check("go", "store.Lo", "(key)", 'okup(keyFrom(")")) // result', "okup");
+  check("go", "store.Lo", "(key)", "okup(new)\nother()", "okup");
+  check("go", "store.Lo", "", "okup(new)", "okup(new)");
+  check("go", "// store.Lo", "(key)", "okup(new)", "okup(new)");
+  check("go", 'msg := "store.Lo', '(key)"', "okup(new)", "okup(new)");
+});
+
+test("a trailing comment cannot hide arguments already supplied by the editor", () => {
+  for (const rule of ["go", "java", "typescript", "javascript", "python", "rust"]) {
+    const comment = rule === "python" ? " # fallback" : " // fallback";
+    check(rule, "store.", "(key)", "get(other)" + comment, "get");
+    check(rule, "store.", "(key)", "get(other)" + comment + "\nother()", "get");
+    check(rule, "store.", "(key)", "get" + comment, "get");
+    check(rule, "store.", "(key)", 'get("' + comment + '")' + comment, "get");
+    check(rule, "store.", "(key)", "get(other).find(key)" + comment, "get(other).find");
+    check(rule, "store.", "", "get(key)" + comment, "get(key)" + comment);
+    check(rule, comment + " store.", "(key)", "get(other)" + comment, "get(other)" + comment);
+  }
+  check("java", "return Math.", "(a, b);", "max(x,y); // larger", "max");
+  check("python", "return s.", "(key)", "get(key, None) # fallback", "get");
+});
+
+test("Python lists can begin with a newline before the first element", () => {
+  const body = "\n        f(x)\n        for x in values\n        if x[0] != ']'";
+  check("python", "    return [", "]", body + "\n    ]\nother()", body);
+  check("python", "    return [", "]", body, body);
+  check("python", "    return [", "]", body, "", "singleLine");
+  check("python", "    return [", "]", "\n    f(n)\nother()", "\n    f(n)");
+});
+
+test("Java ends a stream at the last complete call when the editor supplies the semicolon", () => {
+  const chain = "filter(Objects::nonNull)\n        .map(String::trim)\n        .toList()";
+  check("java", "return items.stream().", ";", chain + "\nother();", chain);
+  check("java", "return items.stream().", ";", chain + "\n}", chain);
+  const lambda =
+    "filter(Objects::nonNull)\n        .map(x -> {\n            log(x);\n            return x;\n        })\n        .toList()";
+  check("java", "return items.stream().", ";", lambda + "\nextra();", lambda);
+  check(
+    "java",
+    "return items.stream().",
+    ";",
+    chain + "\nother()",
+    chain + "\nother()",
+    "multiline",
+  );
+});
