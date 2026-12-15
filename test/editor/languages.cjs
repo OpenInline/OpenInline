@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { setTimeout: sleep } = require("node:timers/promises");
+const { EndOfLine } = require("vscode");
 const { cmd } = require("./fixture.cjs");
 const goSamples = require("./go-samples.cjs");
 
@@ -11,6 +12,7 @@ function samples(test) {
     const [left, right] = source.split("|");
     const seeded = Object.hasOwn(goSamples, name);
     const { doc, editor } = await test.open(name, seeded ? undefined : left + right);
+    const eol = doc.eol === EndOfLine.CRLF ? "\r\n" : "\n";
     assert.equal(doc.languageId, language);
     await test.focus(editor, doc.positionAt(left.length));
     const prior = metrics().offered;
@@ -36,7 +38,8 @@ function samples(test) {
     await until(() => metrics().offered > prior, name + " offer");
     assert.ok(!requests.at(-1).prompt.includes("<|file_sep|>"));
     await test.commit(doc);
-    assert.equal(doc.getText(), left + expected + right, name);
+    const insertion = expected.replace(/\r?\n/g, eol);
+    assert.equal(doc.getText(), left + insertion + right, name);
     await cmd("undo");
     await until(() => doc.getText() === left + right, name + " undo");
     await cmd("editor.action.inlineSuggest.hide");
@@ -235,7 +238,7 @@ async function additionalLanguages(test) {
     await sample(
       "list.tsx",
       "typescriptreact",
-      "const list = items.map(|);",
+      "const list = items.map(|);\r\n",
       render + ");",
       render,
     );
