@@ -72,3 +72,19 @@ export function pythonStop(before: string, text: string) {
     return { end: line.start - before.length, reason: "block" as const };
   }
 }
+
+// The next chunk after a list element may be the start of "for" or
+// "async for". Don't stop at the newline before that keyword arrives.
+export function listContinuation(text: string, newline: number) {
+  const first = text.slice(0, newline);
+  if (/\bfor\b/.test(first.replace(pythonTokens, " "))) return true;
+  const following = text
+    .slice(newline + 1)
+    .trimStart()
+    .replace(/^async[ \t]+/, "async ");
+  return (
+    /^(?:async\s+)?for\b/.test(following) ||
+    "for".startsWith(following) ||
+    "async for".startsWith(following)
+  );
+}

@@ -1,14 +1,15 @@
 import {
   blockEnd,
   javaTokens,
+  outerDelimiter,
   jsTokens,
   pythonTokens,
   tailOverlap,
   trimClosingSyntax,
 } from "./syntax";
-import { scriptBlock, scriptReturnEnd } from "./javascript";
-import { inPythonString, pythonStop } from "./python";
-import { rustBody, rustTokens, startsRustBlock, trimRustTail } from "./rust";
+import { jsxClosingTag, scriptBlock, scriptReturnEnd } from "./javascript";
+import { inPythonString, listContinuation, pythonStop } from "./python";
+import { rustBody, rustClosure, rustTokens, startsRustBlock, trimRustTail } from "./rust";
 import { boundedOutput, outputLimit } from "./output";
 import { codeContext, processGo, restoreSpacing, type Gap, type Multiline } from "./fim";
 import { markdownContext, processMarkdown } from "./markdown";
@@ -181,6 +182,34 @@ function codeTokens(rules: Rules) {
   return jsTokens;
 }
 
+const javaStatements = new RegExp(javaTokens.source + "|;", "g");
+
+// A newline inside a generated expression doesn't end the insertion.
+// The closing punctuation after the cursor still belongs to the editor.
+function inlineExpression(
+  rules: Rules,
+  before: string,
+  tail: string,
+  text: string,
+  newline: number,
+) {
+  if (rules === "python" && /\[\s*$/.test(before) && /^\s*\]/.test(tail)) {
+    if (listContinuation(text, newline)) return { close: "]", tokens: pythonTokens };
+  }
+  if (rules === "java" && /\.\s*$/.test(before) && /^\s*;/.test(tail)) {
+    if (/^\s*(?:\.|$)/.test(text.slice(newline + 1))) return { close: ";", tokens: javaStatements };
+  }
+  if (!/[,(]\s*$/.test(before) || !/^\s*\)/.test(tail)) return;
+  if (rules === "rust" && rustClosure(text)) return { close: ")", tokens: rustTokens };
+  if (!isScript(rules)) return;
+
+  if (/=>\s*\(\s*$/.test(text.slice(0, newline))) return { close: ")", tokens: jsTokens };
+  const block = scriptBlock(text);
+  if (block && (block.callback || /^\s*(?:async\s+)?function\b/.test(text))) {
+    return { close: ")", tokens: jsTokens };
+  }
+}
+
 function repeatedSuffix(
   lines: string[],
   statement: string[],
@@ -245,19 +274,16 @@ function processCode(
   }
 
   const firstBreak = text.indexOf("\n");
-  if (firstBreak >= 0 && mode === "auto" && isScript(rules)) {
-    // In map(|), the editor already owns the closing parenthesis. Keep
-    // reading the callback body instead of stopping at its opening brace.
-    if (/[,(]\s*$/.test(before) && /^\s*\)/.test(tail)) {
-      const block = scriptBlock(text);
-      if (block && (block.callback || /^\s*(?:async\s+)?function\b/.test(text))) {
-        if (block.end && /^\s*\)/.test(text.slice(block.end)) && !block.nested) {
-          return { text: text.slice(0, block.end), stop: true, reason: "block" as const };
-        }
-        mode = "multiline";
+  if (firstBreak >= 0 && mode === "auto" && !blank) {
+    const expression = inlineExpression(rules, before, tail, text, firstBreak);
+    if (expression) {
+      const end = outerDelimiter(text, expression.close, expression.tokens);
+      if (end !== undefined) {
+        text = text.slice(0, end);
+        reason = "suffix";
       }
-    }
-    if (!tail.trim()) {
+      mode = "multiline";
+    } else if (isScript(rules) && !tail.trim()) {
       const end = scriptReturnEnd(before, text);
       if (end !== undefined) {
         text = text.slice(0, end);
@@ -318,7 +344,13 @@ function processCode(
     }
   }
 
-  if (rules === "rust") {
+  if (isScript(rules) && /^\s*<\//.test(tail)) {
+    const end = jsxClosingTag(text, tail);
+    if (end !== undefined) {
+      text = text.slice(0, end).trimEnd();
+      reason = "suffix";
+    }
+  } else if (rules === "rust") {
     text = trimRustTail(text, tail, gap.left);
   } else if (rules === "generic") {
     const overlap = tailOverlap(text, tail, gap.left);

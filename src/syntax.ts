@@ -24,10 +24,16 @@ export const javaTokens = tokensWith(comments, textBlock);
 const tripleQuoted = /("""|''')(?:\\[\s\S]|(?!\1)[^\\])*(?:\1|\\?$)/;
 export const pythonTokens = tokensWith(/#[^\n]*/, tripleQuoted);
 
+type Tokens = RegExp | ((source: string) => Iterable<RegExpExecArray>);
+
+function scan(source: string, tokens: Tokens) {
+  return typeof tokens === "function" ? tokens(source) : source.matchAll(tokens);
+}
+
 // Count braces in generated code only. Quoted strings and comments can contain '}'.
-export function blockEnd(text: string, tokens: RegExp) {
+export function blockEnd(text: string, tokens: Tokens) {
   let depth = 0;
-  for (const token of text.matchAll(tokens)) {
+  for (const token of scan(text, tokens)) {
     if (token[0] === "{") depth++;
     if (token[0] !== "}") continue;
     depth--;
@@ -46,9 +52,30 @@ const delimiters = new Map([
   ["}", "{"],
 ]);
 
+// Find the delimiter supplied by the editor, even when the server sends
+// the end of the expression and the next statement in the same chunk.
+export function outerDelimiter(text: string, close: string, tokens: Tokens) {
+  if (!text.includes(close)) return;
+  const stack: string[] = [];
+  for (const match of scan(text, tokens)) {
+    const token = match[0];
+    if (token.length !== 1) continue;
+    if (!stack.length && token === close) return match.index;
+    const opener = delimiters.get(token);
+    if (opener) {
+      if (stack.pop() !== opener) return;
+    } else if (token !== ";") stack.push(token);
+  }
+}
+
 // A model can echo all or just part of a run like "])". Only remove
 // trailing closers that have no matching opener in the insertion.
-export function tailOverlap(text: string, tail: string, left: string, tokens = goTokens): number {
+export function tailOverlap(
+  text: string,
+  tail: string,
+  left: string,
+  tokens: Tokens = goTokens,
+): number {
   const suffix = tail.trim();
   if (!suffix || !text) return 0;
   if (!/^[)\]}]+;?$/.test(suffix)) return text.endsWith(tail) ? tail.length : 0;
@@ -63,7 +90,7 @@ export function tailOverlap(text: string, tail: string, left: string, tokens = g
   let unmatchedEnd = -1;
   let balancedEnd = -1;
 
-  for (const match of (before + code).matchAll(tokens)) {
+  for (const match of scan(before + code, tokens)) {
     const token = match[0];
     const offset = match.index - before.length;
     if (offset < 0 || token.length !== 1) continue;
@@ -92,13 +119,13 @@ export function tailOverlap(text: string, tail: string, left: string, tokens = g
 
 // A generated line comment must not swallow a closing delimiter supplied by
 // the editor. Ignore markers in literals and comments already at the cursor.
-function protectClosingSyntax(text: string, before: string, tokens: RegExp, marker: string) {
+function protectClosingSyntax(text: string, before: string, tokens: Tokens, marker: string) {
   if (!text.includes(marker)) return text;
 
   const line = before + text;
   let commentStart = 0;
   let commentEnd = 0;
-  for (const match of line.matchAll(tokens)) {
+  for (const match of scan(line, tokens)) {
     if (match.index < before.length || !match[0].startsWith(marker)) continue;
 
     // Removing just the last comment can expose another one after trimEnd.
@@ -115,7 +142,7 @@ export function trimClosingSyntax(
   text: string,
   tail: string,
   left: string,
-  tokens = goTokens,
+  tokens: Tokens = goTokens,
   overlapLength = tailOverlap,
 ) {
   if (!tail) return text;

@@ -1,4 +1,4 @@
-import { goTokens, tailOverlap, trimClosingSyntax } from "./syntax";
+import { goTokens, outerDelimiter, tailOverlap, trimClosingSyntax } from "./syntax";
 import { boundedOutput } from "./output";
 import { adjacentContext, guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
@@ -302,6 +302,33 @@ export function codeContext(gap: Gap, go = true) {
   };
 }
 
+// Keep a call's existing arguments when completing the selector. A
+// returned receiver like Factory().Lookup must be allowed to keep growing.
+function goSelector(text: string) {
+  const line = text.trimEnd();
+  if (!line.endsWith(")")) return;
+  let depth = 0;
+  let receiverEnd = 0;
+  let nameEnd = 0;
+  for (const match of line.matchAll(goTokens)) {
+    if (match[0] === "(") {
+      if (depth === 0) {
+        const name = line.slice(receiverEnd, match.index).trimEnd();
+        if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(name)) return;
+        nameEnd = receiverEnd + name.length;
+      }
+      depth++;
+    }
+    if (match[0] !== ")") continue;
+    depth--;
+    if (depth < 0) return;
+    if (depth) continue;
+    if (match.index === line.length - 1) return line.slice(0, nameEnd);
+    if (line[match.index + 1] !== ".") return;
+    receiverEnd = match.index + 2;
+  }
+}
+
 export function processGo(
   gap: Gap,
   raw: string,
@@ -311,6 +338,35 @@ export function processGo(
   const { right, tail, indent, inMultiline } = context;
   let { text, reason } = boundedOutput(raw);
   text = text.replace(/\r\n?/g, "\n");
+  const before = context.adjacent.before;
+  if (
+    !inMultiline &&
+    before.endsWith(".") &&
+    /^\s*\(\s*[^)\s]/.test(tail) &&
+    maskGoLiterals(before).endsWith(".")
+  ) {
+    const newline = text.indexOf("\n");
+    const selector = goSelector(newline < 0 ? text : text.slice(0, newline));
+    if (selector) {
+      text = selector;
+      if (newline >= 0) reason = "suffix";
+    }
+  }
+
+  if (
+    mode !== "singleLine" &&
+    !inMultiline &&
+    /[,(]\s*$/.test(before) &&
+    /^\s*\)/.test(tail) &&
+    /^\s*func\s*\(/.test(text)
+  ) {
+    const end = outerDelimiter(text, ")", goTokens);
+    if (end !== undefined) {
+      text = text.slice(0, end);
+      reason = "suffix";
+    }
+  }
+
   const newline = text.indexOf("\n");
   if (mode === "adaptive") {
     mode =
@@ -341,15 +397,15 @@ export function processGo(
       return { text: "", stop: complete, reason: "repetition" as const };
     }
   }
-  if (mode === "auto" && !right.trim()) {
+  if (mode === "auto" && !inMultiline && !right.trim()) {
     const end = topLevelEnd(gap.left, text);
     if (end !== undefined) {
       text = text.slice(0, end);
       reason = "block";
     }
   }
-  if (right.trim()) {
-    const declaration = text.search(/(?<=\n})\n+func\s/);
+  if (!inMultiline && right.trim() && text.includes("\nfunc")) {
+    const declaration = maskGoLiterals(text).search(/(?<=\n})\n+func\s/);
     if (declaration >= 0) {
       text = text.slice(0, declaration);
       reason = "block";

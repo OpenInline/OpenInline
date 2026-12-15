@@ -78,6 +78,7 @@ async function go(test) {
     }
     await change("multiline", "auto");
     if (extension.packageJSON.version === require("../../package.json").version) {
+      await sample("sort.go", "go", goSamples["sort.go"], "Sort(items)", "Sort");
       await sample("inline.go", "go", goSamples["inline.go"], "a + b // sum\n}", "a + b");
     }
   }
@@ -223,6 +224,39 @@ async function additionalLanguages(test) {
       "n * 2\n\ndef extra(): pass",
       "n * 2",
     );
+    await sample(
+      "label.tsx",
+      "typescriptreact",
+      "const title = <p>|</p>;",
+      "{label}</p>",
+      "{label}",
+    );
+    const render = "item => (\n  <li>{item.name}</li>\n)";
+    await sample(
+      "list.tsx",
+      "typescriptreact",
+      "const list = items.map(|);",
+      render + ");",
+      render,
+    );
+    const closure = "|x| {\n    x + 1\n}";
+    await sample(
+      "map.rs",
+      "rust",
+      "let out = xs.iter().map(|).collect::<Vec<_>>();",
+      closure + ")",
+      closure,
+    );
+    const comprehension = "x * x\n        for x in xs\n        if x > 0";
+    await sample(
+      "positive.py",
+      "python",
+      "def squares(xs):\n    return [|]\n",
+      comprehension + "]",
+      comprehension,
+    );
+    const chain = "filter(Objects::nonNull)\n        .toList()";
+    await sample("Stream.java", "java", "return items.stream().|;", chain + ";", chain);
     const rust = "fn run() { call(|)?; }";
     await sample("active.rs", "rust", rust, "item)?", "item");
     await change("exclude", ["**/*.rs"]);

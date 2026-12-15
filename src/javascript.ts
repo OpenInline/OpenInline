@@ -42,7 +42,6 @@ export function scriptBlock(text: string) {
     return {
       end: size === undefined ? undefined : match.index + size,
       callback: arrow || parens > 0,
-      nested: parens > 0,
     };
   }
 }
@@ -64,5 +63,29 @@ export function scriptReturnEnd(before: string, text: string) {
     }
     depth += "([{".includes(token) ? 1 : -1;
     if (depth < 0) return;
+  }
+}
+
+// Only a tag at the insertion's outer level can echo the editor's closing
+// tag. Keep nested elements and ignore strings and markup inside expressions.
+export function jsxClosingTag(text: string, tail: string) {
+  const closing = /^\s*<\/([\w$.:-]*)\s*>/.exec(tail);
+  if (!closing || !text.includes("</")) return;
+
+  const tags = /\{|<(\/?)([\w$.:-]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+  let depth = 0;
+  let match;
+  while ((match = tags.exec(text))) {
+    if (match[0] === "{") {
+      const end = blockEnd(text.slice(match.index), jsTokens);
+      if (!end) return;
+      tags.lastIndex = match.index + end;
+      continue;
+    }
+
+    if (match[2] !== closing[1] || (!match[1] && match[0].endsWith("/>"))) continue;
+    if (!match[1]) depth++;
+    else if (depth) depth--;
+    else return match.index;
   }
 }

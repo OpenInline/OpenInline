@@ -2,11 +2,13 @@
 
 ## 0.10.1 (preview)
 
+- Go keeps existing arguments when completing a method or package function, stops at the end of a callback and preserves example functions inside raw strings.
+- Rust keeps multiline iterator closures, recognizes scoped visibility and `let … else`, and ignores braces inside nested comments.
+- JavaScript and TypeScript keep multiline callbacks and handle destructured parameters and inline object types. JSX and TSX avoid repeating closing tags.
+- Python preserves list comprehensions, multiline returns and triple-quoted strings. It recognizes decorators and multiline headers.
+- Java keeps stream chains together and stops after methods, synchronized blocks and block lambdas. Braces in text blocks no longer end a suggestion early.
+- Java, JavaScript, TypeScript and Python drop trailing comments that would hide a closing delimiter already in the editor.
 - Markdown hides long runs of the same digit in prose while preserving code, tables and values already in context.
-- Automatic completions in Java, JavaScript and TypeScript stop before unrelated code after a method or block callback. Java also recognizes synchronized blocks and ignores braces inside text blocks.
-- JavaScript and TypeScript keep multiline callbacks inside an existing call and handle destructured parameters and inline object types.
-- Python keeps multiline returns and triple-quoted strings together. It recognizes decorators, multiline headers and headers with trailing comments.
-- Java, JavaScript, TypeScript and Python suggestions drop trailing comments that would hide a closing delimiter already in the editor.
 
 ## 0.10.0 (preview)
 
