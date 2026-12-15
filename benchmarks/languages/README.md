@@ -2,7 +2,27 @@
 
 Each case has one `<gap>` in `source`, a reference insertion in `answer` and a separate assertion in `check`. Only the code around the gap goes into the prompt.
 
-The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The [0.5.0 validation set](validation.json) adds six more per language. The checker compiles or runs all 108 reference programs, 27 per language.
+The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The [0.5.0 validation set](validation.json) adds six more per language. The original benchmark includes 108 reference programs, 27 per language. The Node.js sets reuse the same hostname prompt with two different assertions. We kept both for comparison with earlier runs.
+
+## Stopping checks
+
+These cases test what happens when the model keeps writing after a valid insertion. The checker streams the reference and the `extra` text through OpenInline, checks the insertion, then runs only the checked-in reference program. The stopping cases are separate from the historical scores below.
+
+| Language | Flag | Original | Stopping | Total |
+| --- | --- | ---: | ---: | ---: |
+| [Node.js JavaScript](stopping.json) | `--nodejs` | 27 | 5 | 32 |
+| [TypeScript](stopping.json) | `--typescript` | 27 | 5 | 32 |
+| [Python](stopping.json) | `--python` | 27 | 6 | 33 |
+| [Java](java-stopping.json) | `--java` | 27 | 10 | 37 |
+
+After [building](#run-the-samples), use a language flag to check one set or collect suggestions from a local FIM server. For example, to test Python, substitute your model ID and loopback API base below.
+
+```sh
+node benchmarks/languages/check.cjs --python
+node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --python
+```
+
+Single-language runs send only the code around each gap, with temperature zero, a 128-token limit and a three-second timeout. The runner reports time to first text (`firstMs`) and completion time (`ms`) after a warm-up. Report the cases prefixed with `stopping-` separately. They target specific editing boundaries, and the surrounding code can admit several reasonable implementations. Exact matches are one way to pass. Review other insertions before grading them.
 
 ## OpenInline 0.5.0
 
@@ -56,7 +76,7 @@ In a separate VS Code run with the packaged extension and additional languages e
 
 ## Run the samples
 
-From the repository root, use Node.js 22+, Python 3 and a JDK with `java` and `javac` on the path.
+From the repository root, use Node.js 22+, Python 3 and JDK 17 or newer with `java` and `javac` on the path.
 
 ```sh
 npm ci --ignore-scripts
@@ -64,7 +84,7 @@ npm run build
 node benchmarks/languages/check.cjs
 ```
 
-The checker runs only the reference answers. To collect suggestions, substitute your loopback API base and model ID below. Set `OPENINLINE_BENCH_KEY` if required.
+The checker verifies all 134 reference insertions one character at a time and runs only the checked-in programs. To collect suggestions, substitute your loopback API base and model ID below. Set `OPENINLINE_BENCH_KEY` if required.
 
 ```sh
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare

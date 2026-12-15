@@ -2,13 +2,37 @@ import { blockEnd, tailOverlap, trimClosingSyntax } from "./syntax";
 
 // Lifetimes such as 'static aren't character literals. A raw string can
 // contain quotes and comment markers until the matching number of hashes.
-export const rustTokens =
-  /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|r(#{0,255})"[\s\S]*?(?:"\1|$)|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\\n])'|[{}()\[\]]/gu;
+export function* rustTokens(source: string) {
+  const tokens =
+    /\/\/[^\n]*|\/\*|r(#{0,255})"[\s\S]*?(?:"\1|$)|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\\n])'|[{}()\[\]]/gu;
+  let match;
+  while ((match = tokens.exec(source))) {
+    if (match[0] === "/*") {
+      // Block comments nest in Rust. Strings and line comments inside
+      // them have no special meaning until the outer comment closes.
+      const markers = /\/\*|\*\//g;
+      markers.lastIndex = tokens.lastIndex;
+      let depth = 1;
+      while (depth) {
+        const marker = markers.exec(source);
+        if (!marker) return;
+        depth += marker[0] === "/*" ? 1 : -1;
+      }
+      tokens.lastIndex = markers.lastIndex;
+    } else {
+      yield match;
+    }
+  }
+}
 
-const rustBlock = /^(?:match|loop|(?:pub\s+)?(?:async\s+)?fn)\b/;
+const rustBlock = /^(?:match|loop|(?:pub(?:\([^()\n]+\))?\s+)?(?:async\s+)?fn)\b/;
 
 export function startsRustBlock(text: string) {
-  return rustBlock.test(text);
+  return rustBlock.test(text) || /^let\s+[^;{}=]+=[^;{}]+\belse\s*\{/.test(text);
+}
+
+export function rustClosure(text: string) {
+  return /^\s*(?:move\s+)?\|[^|\n]*\|\s*(?:->\s*[^\n{]+)?\{/.test(text);
 }
 
 // Some models start an inline body with a newline. Skip leading comments
@@ -29,15 +53,6 @@ export function rustBody(text: string) {
   const end = blockEnd("{" + text, rustTokens);
   if (end === undefined) return { text, multiline };
   return { text: text.slice(0, end - 2).trimEnd(), multiline, complete: true };
-}
-
-// A match can close at the same indentation as the surrounding function.
-export function closesRustBlock(lines: string[], index: number, left: string) {
-  const throughBrace = lines
-    .slice(0, index + 1)
-    .join("\n")
-    .trimEnd();
-  return !tailOverlap(throughBrace, "}", left, rustTokens);
 }
 
 // In Rust, the editor may already contain the propagation operator after

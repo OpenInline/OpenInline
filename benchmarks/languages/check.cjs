@@ -4,6 +4,8 @@ const { mkdtempSync, writeFileSync, rmSync } = require("node:fs");
 const { dirname, join } = require("node:path");
 const { tmpdir } = require("node:os");
 const assert = require("node:assert/strict");
+const { casesFor } = require("./cases.cjs");
+const { completionStream } = require("../../out/completion");
 
 // TypeScript 7 exposes its package manifest but no longer exports the bin/tsc subpath.
 const manifest = require.resolve("typescript/package.json");
@@ -11,8 +13,16 @@ const compiler = join(dirname(manifest), require(manifest).bin.tsc);
 
 function check(language, example) {
   const { source, answer, check } = example;
-  assert.equal(source.split("<gap>").length, 2);
-  const code = source.replace("<gap>", () => answer);
+  const parts = source.split("<gap>");
+  assert.equal(parts.length, 2);
+  const [left, right] = parts;
+  const rule = language === "nodejs" ? "javascript" : language;
+  const append = completionStream({ left, right }, "auto", rule);
+  let result;
+  for (const char of answer + (example.extra ?? "")) result = append(char);
+  assert.equal(result.text, answer, "Stream changed the reference insertion");
+
+  const code = left + answer + right;
   const dir = mkdtempSync(join(tmpdir(), "openinline-case-"));
   const write = (name, value) => writeFileSync(join(dir, name), value);
   const run = (cmd, ...args) =>
@@ -58,19 +68,16 @@ function check(language, example) {
   }
 }
 
-for (const language of ["typescript", "nodejs", "python", "java"]) {
-  const cases = [
-    ...require("./" + language + ".json"),
-    ...require("./expanded.json")
-      .filter((c) => c.lang === language)
-      .map((c) => ({ ...c, id: "expanded-" + c.id })),
-    ...require("./validation.json")
-      .filter((c) => c.lang === language)
-      .map((c) => ({ ...c, id: "validation-" + c.id })),
-    ...require("./holdout.json")
-      .filter((c) => c.lang === language)
-      .map((c) => ({ ...c, id: "extra-" + c.id })),
-  ];
+const languages = ["typescript", "nodejs", "python", "java"];
+const [flag, ...extra] = process.argv.slice(2);
+if (extra.length || (flag && !languages.some((language) => flag === "--" + language))) {
+  throw Error(
+    "Usage: node benchmarks/languages/check.cjs [--java | --nodejs | --typescript | --python]",
+  );
+}
+for (const language of languages) {
+  if (flag && flag !== "--" + language) continue;
+  const cases = casesFor(language);
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
   for (const sample of cases) {
     try {

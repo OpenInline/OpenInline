@@ -1,0 +1,72 @@
+[
+  {
+    "id": "method",
+    "source": "class Demo {\n    private final int[] items = {2, 3};\n    <gap>\n}\n",
+    "answer": "public int size() {\n        return items.length;\n    }",
+    "extra": "\n    public void clear() {}",
+    "check": "new Demo().size() == 2"
+  },
+  {
+    "id": "monitor",
+    "source": "class Demo {\n    int count;\n    void increment() {\n        <gap>\n    }\n    static int once() { Demo d = new Demo(); d.increment(); return d.count; }\n}\n",
+    "answer": "synchronized (this) {\n            count++;\n        }",
+    "extra": "\n        count++;",
+    "check": "once() == 1"
+  },
+  {
+    "id": "lambda",
+    "source": "class Demo {\n    static String join(java.util.List<String> values) {\n        StringBuilder out = new StringBuilder();\n        <gap>\n        return out.toString();\n    }\n}\n",
+    "answer": "values.forEach(value -> {\n            out.append(value);\n        });",
+    "extra": "\n        out.append(\"!\");",
+    "check": "join(java.util.List.of(\"a\", \"b\")).equals(\"ab\")"
+  },
+  {
+    "id": "text-block",
+    "source": "class Demo {\n    static String sample(boolean enabled) {\n        <gap>\n        return \"\";\n    }\n}\n",
+    "answer": "if (enabled) {\n            return \"\"\"\n                }\n                example\n                \"\"\";\n        }",
+    "extra": "\n        log();",
+    "check": "sample(true).equals(\"}\\nexample\\n\") && sample(false).isEmpty()"
+  },
+  {
+    "id": "comment",
+    "source": "class Demo {\n    static int twice(int n) {\n        return <gap>;\n    }\n}\n",
+    "answer": "2 * n",
+    "extra": " // double it",
+    "check": "twice(3) == 6 && twice(-2) == -4"
+  },
+  {
+    "id": "try-catch",
+    "source": "class Demo {\n    static int parse(String value) {\n        <gap>\n    }\n}\n",
+    "answer": "try {\n            return Integer.parseInt(value);\n        }\n        catch (NumberFormatException e) {\n            return -1;\n        }",
+    "extra": "\n        log();",
+    "check": "parse(\"42\") == 42 && parse(\"oops\") == -1"
+  },
+  {
+    "id": "switch",
+    "source": "class Demo {\n    static int sign(int n) {\n        <gap>\n    }\n}\n",
+    "answer": "switch (Integer.signum(n)) {\n            case -1 -> { return -1; }\n            case 0 -> { return 0; }\n            default -> { return 1; }\n        }",
+    "extra": "\n        log();",
+    "check": "sign(-3) == -1 && sign(0) == 0 && sign(8) == 1"
+  },
+  {
+    "id": "method-reference",
+    "source": "class Demo {\n    static int total(java.util.List<String> values) {\n        return values.stream().mapToInt(<gap>).sum();\n    }\n}\n",
+    "answer": "String::length",
+    "extra": ").sum();",
+    "check": "total(java.util.List.of(\"abc\", \"de\")) == 5"
+  },
+  {
+    "id": "arguments",
+    "source": "class Demo {\n    static int smaller(int a, int b) {\n        return Math.<gap>(a, b);\n    }\n}\n",
+    "answer": "min",
+    "extra": "(0, b);",
+    "check": "smaller(5, 1) == 1 && smaller(-3, -1) == -3"
+  },
+  {
+    "id": "stream-chain",
+    "source": "class Demo {\n    static java.util.List<String> clean(java.util.List<String> values) {\n        return values.stream().<gap>;\n    }\n}\n",
+    "answer": "filter(v -> v != null).toList()",
+    "extra": ";",
+    "check": "clean(java.util.Arrays.asList(\"abc\", null, \"def\")).equals(java.util.List.of(\"abc\", \"def\"))"
+  }
+]

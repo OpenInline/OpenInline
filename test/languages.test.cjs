@@ -287,3 +287,57 @@ test("Rust lifetime and raw string syntax distinguish a trailing comment from li
   assert.equal(check(raw), raw);
   assert.equal(check(raw + " // length"), raw);
 });
+
+test("Java and JS callbacks keep their closing call but leave the next statement out", () => {
+  const { completionStream } = require("../out/completion");
+  for (const rule of ["java", "javascript", "typescript"]) {
+    const arrow = rule === "java" ? "->" : "=>";
+    const body = "items.forEach(x " + arrow + " {\n    log(x);\n});";
+    for (const tail of ["", "\n}"]) {
+      const append = completionStream({ left: "    ", right: tail }, "auto", rule);
+      for (const char of body) assert.equal(append(char).stop, false);
+      assert.deepEqual(append("\nnext();"), { text: body, stop: true, reason: "block" });
+    }
+    const chain = "items.map(x " + arrow + " {\n    return x;\n})\n  .filter(valid);";
+    assert.equal(complete(rule, "    ", "", chain).text, chain);
+  }
+});
+
+test("JS and TypeScript methods keep braces inside regexes and template strings", () => {
+  for (const rule of ["javascript", "typescript"]) {
+    const header = rule === "typescript" ? "size(): number" : "size()";
+    const method = header + " {\n    const closing = /}/;\n    return `}`.length;\n}";
+    assert.equal(complete(rule, "  ", "\n}", method + "\nclear() {}").text, method);
+    for (const regex of [String.raw`/https?:\/\//`, "/[//]/"]) {
+      assert.equal(complete(rule, "test(", ")", regex + " // note").text, regex);
+    }
+    const callback = "items.forEach(x => {\n  log(x)\n})";
+    assert.equal(complete(rule, "  ", "", callback + "\nother()").text, callback);
+  }
+});
+
+test("trailing comments cannot hide existing punctuation in Java, JS, TS or Python", () => {
+  const { completionStream } = require("../out/completion");
+  for (const rule of ["java", "javascript", "typescript", "python"]) {
+    const marker = rule === "python" ? "#" : "//";
+    for (const [left, right, raw, expected] of [
+      ["call(", ")", "x) " + marker + " note", "x"],
+      ["x = ", "; }", "n; " + marker + " note", "n"],
+      ["call(", "); }", "x); " + marker + " note", "x"],
+      ["xs[", "]", "index " + marker + " note", "index"],
+      ["call(", ", other)", "x " + marker + " note", "x"],
+      ["call(", ")", '"' + marker + '" ' + marker + " note", '"' + marker + '"'],
+      ["return ", "\n}", "x " + marker + " keep", "x " + marker + " keep"],
+      [marker + " existing ", ")", "x " + marker + " keep", "x " + marker + " keep"],
+    ]) {
+      const append = completionStream({ left, right }, "auto", rule);
+      let out;
+      for (const char of raw) out = append(char);
+      assert.equal(out.text, expected, rule + " " + raw);
+    }
+  }
+  assert.equal(complete("python", "f(", ")", "n // 2 # half").text, "n // 2");
+  const literal = '"""hello " # world"""';
+  assert.equal(complete("python", "f(", ")", literal).text, literal);
+  assert.equal(complete("generic", "f(", ")", "x // keep").text, "x // keep");
+});

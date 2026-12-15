@@ -464,3 +464,16 @@ test("a closing delimiter removed at EOF is filtered rather than counted as an e
     assert.equal(events.at(-1), expected);
   }
 });
+
+test("a model cursor placeholder suppresses the unfinished body across chunk splits", () => {
+  for (const [rule, raw] of [
+    ["java", "if (enabled) {<|cursor|>\n}"],
+    ["typescript", "constructor() {<|cursor|>\n}"],
+  ]) {
+    for (let i = 0; i <= raw.length; i++) {
+      const append = completionStream({ left: "    ", right: "\n}" }, "auto", rule);
+      append(raw.slice(0, i));
+      assert.deepEqual(append(raw.slice(i)), { text: "", stop: true, reason: "marker" });
+    }
+  }
+});

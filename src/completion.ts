@@ -1,5 +1,16 @@
-import { blockEnd, pythonTokens, tailOverlap } from "./syntax";
-import { closesRustBlock, rustBody, rustTokens, startsRustBlock, trimRustTail } from "./rust";
+import {
+  blockEnd,
+  javaTokens,
+  jsTokens,
+  outerDelimiter,
+  selectorCompletion,
+  pythonTokens,
+  tailOverlap,
+  trimClosingSyntax,
+} from "./syntax";
+import { jsxClosingTag, scriptBlock, scriptReturnEnd } from "./javascript";
+import { inPythonString, listContinuation, pythonStop } from "./python";
+import { rustBody, rustClosure, rustTokens, startsRustBlock, trimRustTail } from "./rust";
 import { boundedOutput, outputLimit } from "./output";
 import { codeContext, processGo, restoreSpacing, type Gap, type Multiline } from "./fim";
 import { markdownContext, processMarkdown } from "./markdown";
@@ -7,38 +18,6 @@ import { guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
 
 const indent = (line: string) => /^[ \t]*/.exec(line)![0];
-
-function pythonEnd(lines: string[], base: string) {
-  if (!lines[0]?.trimEnd().endsWith(":")) return;
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i]!;
-    if (!line.trim() || indent(line).length > base.length) continue;
-    if (/^\s*(?:else|elif|except|finally)\b/.test(line)) continue;
-    // A stream may end partway through an "else" or "except" token.
-    if (
-      i === lines.length - 1 &&
-      ["else", "elif", "except", "finally"].some((word) => word.startsWith(line.trim()))
-    ) {
-      continue;
-    }
-    return i;
-  }
-}
-
-// Python continues a return expression across lines inside brackets or after
-// a backslash. Leave multiline strings and incomplete literals on the normal path.
-function endsPythonReturn(left: string, before: string, first: string) {
-  if (!/^[ \t]+return\b/.test(before)) return false;
-  if (/"{3}|'{3}/.test(left) || /"{3}|'{3}/.test(first)) return false;
-  const code = (before + first).replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#.*$/g, "");
-  if (/['"]|\\\s*$/.test(code)) return false;
-  let depth = 0;
-  for (const delimiter of code.match(/[()[\]{}]/g) ?? []) {
-    depth += "([{".includes(delimiter) ? 1 : -1;
-    if (depth < 0) return false;
-  }
-  return depth === 0;
-}
 
 const branchStart = /^(?:}\s*)?(?:else|elif|except|finally|catch)\b/;
 
@@ -109,6 +88,9 @@ function processor(gap: Gap, mode: Multiline, rules: Rules) {
   const context = codeContext(gap, rules === "go");
   if (rules === "go") return (raw: string) => processGo(gap, raw, mode, context);
 
+  if (rules === "python" && (mode === "auto" || mode === "adaptive") && inPythonString(gap.left)) {
+    mode = "multiline";
+  }
   const statement = context.next ? suffixStatement(context.adjacent.next) : [];
   return (raw: string) => {
     const result = processCode(gap, raw, mode, rules, context, statement);
@@ -142,15 +124,98 @@ export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker
   };
 }
 
-const blockHeader = /^(?:for|if|while|switch|try|do|function|class)\b/;
-const jsFunction = /^(?:export\s+)?(?:async\s+function\b|(?:const|let)\s+\w+[^\n]*=>\s*\{)/;
-const methodCall = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\((?:[^()\n]|\([^()\n]*\))*\)\s*;?$/u;
+const controlBlock = /^(?:for|if|while|switch|try|do)\b/;
 
-function startsBlock(text: string, rules: Rules) {
-  if (rules === "generic" || rules === "python") return false;
-  if (blockHeader.test(text)) return true;
-  if (rules === "rust") return startsRustBlock(text);
-  return (rules === "typescript" || rules === "javascript") && jsFunction.test(text);
+function isScript(rules: Rules) {
+  return rules === "javascript" || rules === "typescript";
+}
+
+function generatedBlock(text: string, rules: Rules) {
+  if (rules === "generic" || rules === "python") return;
+  if (controlBlock.test(text)) {
+    return { end: blockEnd(text, codeTokens(rules)), callback: false };
+  }
+  if (isScript(rules)) return scriptBlock(text);
+  if (rules === "rust") {
+    if (!startsRustBlock(text)) return;
+    return { end: blockEnd(text, rustTokens), callback: false };
+  }
+
+  const header = text.slice(0, text.indexOf("{")).trimEnd();
+  if (header.includes(";")) return;
+  const callback = header.endsWith("->");
+  if (!callback && !/^class\b/.test(header)) {
+    if (!header.includes("(") || header.includes("=")) return;
+    if (/^(?:new|return|throw)\b/.test(header)) return;
+    if (!/\)(?:\s+throws\s+[\w$., ]+)?$/.test(header)) return;
+  }
+  return { end: blockEnd(text, javaTokens), callback };
+}
+
+function automaticBlockEnd(text: string, rules: Rules) {
+  if (!text.includes("{") || !text.includes("}")) return;
+  const block = generatedBlock(text, rules);
+  if (!block?.end) return;
+  const { end, callback } = block;
+  const rest = text.slice(end);
+
+  // Include the closing call syntax. A callback may be one argument in
+  // a longer expression, or a step in a stream pipeline.
+  if (callback) {
+    const closing = /^\)*;?/.exec(rest)![0];
+    if (rules === "java" && !closing.endsWith(";")) return;
+    if (!/^[ \t]*\n\s*[\w$]/.test(rest.slice(closing.length))) return;
+    return end + closing.length;
+  }
+
+  if (!/^;?[ \t]*\n\s*\S/.test(rest)) return;
+  if (/^\s*(else|catch|finally|while)\b/.test(rest)) return;
+  if (["else", "catch", "finally", "while"].some((word) => word.startsWith(rest.trim()))) return;
+  return text[end] === ";" ? end + 1 : end;
+}
+
+function codeTokens(rules: Rules) {
+  if (rules === "rust") return rustTokens;
+  if (rules === "java") return javaTokens;
+  if (rules === "python") return pythonTokens;
+  return jsTokens;
+}
+
+const javaStatements = new RegExp(javaTokens.source + "|;|\\n", "g");
+
+// A newline inside a generated expression doesn't end the insertion.
+// Wait until the server echoes the editor's delimiter or starts a sibling.
+function inlineExpressionEnd(
+  rules: Rules,
+  before: string,
+  tail: string,
+  text: string,
+  newline: number,
+) {
+  if (rules === "python" && /\[\s*$/.test(before) && /^\s*\]/.test(tail)) {
+    const first = text.search(/\S/);
+    if (first < 0) return "pending";
+    const next = text.indexOf("\n", first);
+    if (next >= 0 && !listContinuation(text, next)) return next;
+    return outerDelimiter(text, "]", pythonTokens) ?? "pending";
+  }
+  if (rules === "java" && /\.\s*$/.test(before) && /^\s*;/.test(tail)) {
+    if (/^\s*(?:\.|$)/.test(text.slice(newline + 1))) {
+      return outerDelimiter(text, ";", javaStatements) ?? "pending";
+    }
+  }
+  if (!/[,(]\s*$/.test(before) || !/^\s*\)/.test(tail)) return;
+  if (rules === "rust" && rustClosure(text))
+    return outerDelimiter(text, ")", rustTokens) ?? "pending";
+  if (!isScript(rules)) return;
+
+  const block = scriptBlock(text);
+  if (
+    /=>\s*\(\s*$/.test(text.slice(0, newline)) ||
+    (block && (block.callback || /^\s*(?:async\s+)?function\b/.test(text)))
+  ) {
+    return outerDelimiter(text, ")", jsTokens) ?? "pending";
+  }
 }
 
 function repeatedSuffix(
@@ -169,8 +234,14 @@ function repeatedSuffix(
 
   for (let index = 1; index < lines.length; index++) {
     if (lines[index]!.trimEnd() !== next) continue;
-    if (rules === "rust" && next.trim() === "}" && closesRustBlock(lines, index, left)) {
-      continue;
+
+    // An unindented brace may still belong to the generated block.
+    if (rules !== "generic" && rules !== "python" && next.trim() === "}") {
+      const throughBrace = lines
+        .slice(0, index + 1)
+        .join("\n")
+        .trimEnd();
+      if (!tailOverlap(throughBrace, "}", left, codeTokens(rules))) continue;
     }
 
     const match = suffixMatch(lines, index, statement);
@@ -196,6 +267,14 @@ function processCode(
   const { before } = adjacent;
   const blank = !before.trim();
 
+  if (rules !== "generic") {
+    const selector = selectorCompletion(before, tail, text, codeTokens(rules));
+    if (selector) {
+      if (selector.complete) reason = "suffix";
+      return { text: selector.text, stop: !!reason, reason };
+    }
+  }
+
   if (rules === "rust" && mode === "auto" && /\{\s*$/.test(before) && /^\s*}/.test(tail)) {
     const body = rustBody(text);
     if (body.complete) {
@@ -211,18 +290,33 @@ function processCode(
   }
 
   const firstBreak = text.indexOf("\n");
+  if (firstBreak >= 0 && mode === "auto" && !blank) {
+    const end = inlineExpressionEnd(rules, before, tail, text, firstBreak);
+    if (end !== undefined) {
+      if (end !== "pending") {
+        text = text.slice(0, end);
+        reason = "suffix";
+      }
+      mode = "multiline";
+    } else if (isScript(rules) && !tail.trim()) {
+      const end = scriptReturnEnd(before, text);
+      if (end !== undefined) {
+        text = text.slice(0, end);
+        reason = "line";
+      }
+    }
+  }
+
   if (firstBreak >= 0 && (mode === "singleLine" || (mode === "auto" && !blank && tail.trim()))) {
     text = text.slice(0, firstBreak);
     reason = "line";
   }
-  if (
-    firstBreak >= 0 &&
-    mode === "auto" &&
-    rules === "python" &&
-    endsPythonReturn(gap.left, before, text.slice(0, firstBreak))
-  ) {
-    text = text.slice(0, firstBreak);
-    reason = "line";
+  if (firstBreak >= 0 && mode === "auto" && rules === "python") {
+    const stop = pythonStop(before, text);
+    if (stop) {
+      text = text.slice(0, stop.end);
+      reason = stop.reason;
+    }
   }
 
   if (blank && mode !== "singleLine") text = text.replace(/^(?:[ \t]*\n)+/, "");
@@ -238,14 +332,6 @@ function processCode(
     }
   }
 
-  if (mode === "auto" && rules === "python" && blank) {
-    const end = pythonEnd(lines, before);
-    if (end !== undefined) {
-      lines.length = end;
-      reason = "block";
-    }
-  }
-
   const repeated = repeatedSuffix(lines, statement, rules, gap.left, context);
   if (repeated) {
     if (repeated.confirmed) reason = "suffix";
@@ -254,40 +340,27 @@ function processCode(
 
   text = lines.join("\n").trimEnd();
 
-  // Keep arguments the user has already supplied. Empty parentheses can
-  // belong to the last call of a chain, so let suffix matching handle those.
-  if (rules !== "generic" && /\.$/.test(before) && /^\s*\(\s*[^\s)]/.test(tail)) {
-    // Allow a nested argument such as str(x), without consuming a chain.
-    const name = methodCall.exec(text);
-    if (name) {
-      if (text.endsWith(";")) reason = "suffix";
-      return { text: name[1]!, stop: !!reason, reason };
-    }
-  }
-
-  if (mode === "auto" && blank && startsBlock(text, rules)) {
-    const end = blockEnd(text, rules === "rust" ? rustTokens : undefined);
-    if (
-      end &&
-      /^;?[ \t]*\n\s*\S/.test(text.slice(end)) &&
-      !/^\s*(else|catch|finally|while)\b/.test(text.slice(end)) &&
-      !["else", "catch", "finally", "while"].some((word) => word.startsWith(text.slice(end).trim()))
-    ) {
-      text = text.slice(0, text[end] === ";" ? end + 1 : end);
+  if (mode === "auto" && blank) {
+    const end = automaticBlockEnd(text, rules);
+    if (end !== undefined) {
+      text = text.slice(0, end);
       reason = "block";
     }
   }
 
-  if (rules === "rust") {
+  if (isScript(rules) && /^\s*<\//.test(tail)) {
+    const end = jsxClosingTag(text, tail);
+    if (end !== undefined) {
+      text = text.slice(0, end).trimEnd();
+      reason = "suffix";
+    }
+  } else if (rules === "rust") {
     text = trimRustTail(text, tail, gap.left);
-  } else {
-    const overlap = tailOverlap(
-      text,
-      tail,
-      gap.left,
-      rules === "python" ? pythonTokens : undefined,
-    );
+  } else if (rules === "generic") {
+    const overlap = tailOverlap(text, tail, gap.left);
     if (overlap) text = text.slice(0, -overlap).trimEnd();
+  } else {
+    text = trimClosingSyntax(text, tail, gap.left, codeTokens(rules));
   }
 
   return { text: restoreSpacing(gap, text, context.inMultiline), stop: !!reason, reason };

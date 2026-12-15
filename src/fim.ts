@@ -1,4 +1,10 @@
-import { goTokens, tailOverlap, trimClosingSyntax } from "./syntax";
+import {
+  goTokens,
+  outerDelimiter,
+  selectorCompletion,
+  tailOverlap,
+  trimClosingSyntax,
+} from "./syntax";
 import { boundedOutput } from "./output";
 import { adjacentContext, guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
@@ -311,6 +317,29 @@ export function processGo(
   const { right, tail, indent, inMultiline } = context;
   let { text, reason } = boundedOutput(raw);
   text = text.replace(/\r\n?/g, "\n");
+  const before = context.adjacent.before;
+  if (!inMultiline) {
+    const selector = selectorCompletion(before, tail, text, goTokens);
+    if (selector) {
+      text = selector.text;
+      if (selector.complete) reason = "suffix";
+    }
+  }
+
+  if (
+    mode !== "singleLine" &&
+    !inMultiline &&
+    /[,(]\s*$/.test(before) &&
+    /^\s*\)/.test(tail) &&
+    /^\s*func\s*\(/.test(text)
+  ) {
+    const end = outerDelimiter(text, ")", goTokens);
+    if (end !== undefined) {
+      text = text.slice(0, end);
+      reason = "suffix";
+    }
+  }
+
   const newline = text.indexOf("\n");
   if (mode === "adaptive") {
     mode =
@@ -341,15 +370,15 @@ export function processGo(
       return { text: "", stop: complete, reason: "repetition" as const };
     }
   }
-  if (mode === "auto" && !right.trim()) {
+  if (mode === "auto" && !inMultiline && !right.trim()) {
     const end = topLevelEnd(gap.left, text);
     if (end !== undefined) {
       text = text.slice(0, end);
       reason = "block";
     }
   }
-  if (right.trim()) {
-    const declaration = text.search(/(?<=\n})\n+func\s/);
+  if (!inMultiline && right.trim() && text.includes("\nfunc")) {
+    const declaration = maskGoLiterals(text).search(/(?<=\n})\n+func\s/);
     if (declaration >= 0) {
       text = text.slice(0, declaration);
       reason = "block";

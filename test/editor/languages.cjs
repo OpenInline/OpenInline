@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { setTimeout: sleep } = require("node:timers/promises");
+const { EndOfLine } = require("vscode");
 const { cmd } = require("./fixture.cjs");
 const goSamples = require("./go-samples.cjs");
 
@@ -11,6 +12,7 @@ function samples(test) {
     const [left, right] = source.split("|");
     const seeded = Object.hasOwn(goSamples, name);
     const { doc, editor } = await test.open(name, seeded ? undefined : left + right);
+    const eol = doc.eol === EndOfLine.CRLF ? "\r\n" : "\n";
     assert.equal(doc.languageId, language);
     await test.focus(editor, doc.positionAt(left.length));
     const prior = metrics().offered;
@@ -36,7 +38,8 @@ function samples(test) {
     await until(() => metrics().offered > prior, name + " offer");
     assert.ok(!requests.at(-1).prompt.includes("<|file_sep|>"));
     await test.commit(doc);
-    assert.equal(doc.getText(), left + expected + right, name);
+    const insertion = expected.replace(/\r?\n/g, eol);
+    assert.equal(doc.getText(), left + insertion + right, name);
     await cmd("undo");
     await until(() => doc.getText() === left + right, name + " undo");
     await cmd("editor.action.inlineSuggest.hide");
@@ -78,6 +81,7 @@ async function go(test) {
     }
     await change("multiline", "auto");
     if (extension.packageJSON.version === require("../../package.json").version) {
+      await sample("sort.go", "go", goSamples["sort.go"], "Sort(items)", "Sort");
       await sample("inline.go", "go", goSamples["inline.go"], "a + b // sum\n}", "a + b");
     }
   }
@@ -122,6 +126,10 @@ async function markdown(test) {
       "test ./... -count=1",
       "test ./... -count=1",
     );
+    const zeros = "0".repeat(24);
+    await sample("counter.md", "markdown", "The new limit is 2|", zeros, null);
+    await sample("literal.md", "markdown", "Mask: `|`", zeros, zeros);
+
     const longFence = "outside-window\n~~~sh\n" + "# padding\n".repeat(1000) + "git |";
     await sample("script.md", "markdown", longFence, "add . && git status", "add . && git status");
     assert.ok(!requests.at(-1).prompt.includes("outside-window"));
@@ -188,6 +196,70 @@ async function additionalLanguages(test) {
   await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
   await sample("before.css", "css", "a { color: |; }", "red");
   if (extension.packageJSON.version === require("../../package.json").version) {
+    await change("multiline", "auto");
+    await sample(
+      "Twice.java",
+      "java",
+      "class Twice { int f(int n) { return |; } }",
+      "2 * n // double it",
+      "2 * n",
+    );
+    const callback = "values.forEach(v -> {\n            use(v);\n        });";
+    await sample(
+      "Items.java",
+      "java",
+      "class Items {\n    void run() {\n        |\n    }\n}",
+      callback + "\n        extra();",
+      callback,
+    );
+    const arrow = "x => {\n    return x * 2;\n  }";
+    await sample(
+      "double.js",
+      "javascript",
+      "const twice = xs => xs.map(|);",
+      arrow + ");\nextra();",
+      arrow,
+    );
+    await sample(
+      "twice.py",
+      "python",
+      'def twice(n):\n    """Double n."""\n    return |\n',
+      "n * 2\n\ndef extra(): pass",
+      "n * 2",
+    );
+    await sample(
+      "label.tsx",
+      "typescriptreact",
+      "const title = <p>|</p>;",
+      "{label}</p>",
+      "{label}",
+    );
+    const render = "item => (\n  <li>{item.name}</li>\n)";
+    await sample(
+      "list.tsx",
+      "typescriptreact",
+      "const list = items.map(|);\r\n",
+      render + ");",
+      render,
+    );
+    const closure = "|x| {\n    x + 1\n}";
+    await sample(
+      "map.rs",
+      "rust",
+      "let out = xs.iter().map(|).collect::<Vec<_>>();",
+      closure + ")",
+      closure,
+    );
+    const comprehension = "x * x\n        for x in xs\n        if x > 0";
+    await sample(
+      "positive.py",
+      "python",
+      "def squares(xs):\n    return [|]\n",
+      comprehension + "]",
+      comprehension,
+    );
+    const chain = "filter(Objects::nonNull)\n        .toList()";
+    await sample("Stream.java", "java", "return items.stream().|;", chain + ";", chain);
     const rust = "fn run() { call(|)?; }";
     await sample("active.rs", "rust", rust, "item)?", "item");
     await change("exclude", ["**/*.rs"]);
