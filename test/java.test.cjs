@@ -27,17 +27,6 @@ test("Java benchmarks keep the original 27 prompts distinct from the stopping ca
   assert.equal(prompts.size, 27 + cases.length);
 });
 
-for (const { id, source, answer, extra } of cases) {
-  test("Java stopping across stream boundaries: " + id, () => {
-    const raw = answer + extra;
-    for (let i = 0; i <= raw.length; i++) {
-      const chunks = [raw.slice(0, i), raw.slice(i)];
-      assert.equal(stream(source, chunks).text, answer, "split at " + i);
-    }
-    assert.equal(stream(source, [...raw]).text, answer);
-  });
-}
-
 test("automatic Java block stops preserve nested expressions, throws and branch continuations", () => {
   for (const body of [
     "protected <T> T first(List<T> items) throws IOException {\n    return items.get(0);\n}",

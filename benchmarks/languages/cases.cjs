@@ -6,10 +6,12 @@ function casesFor(language) {
       if (row.lang === language) cases.push({ ...row, id: group + "-" + row.id });
     }
   }
-  if (language === "java") {
-    for (const row of require("./java-stopping.json")) {
-      cases.push({ ...row, id: "stopping-" + row.id });
-    }
+  const stopping =
+    language === "java"
+      ? require("./java-stopping.json")
+      : require("./stopping.json").filter((row) => row.lang === language);
+  for (const row of stopping) {
+    cases.push({ ...row, id: "stopping-" + row.id });
   }
   return cases;
 }

@@ -13,7 +13,7 @@ function tokensWith(...literals: RegExp[]) {
 // Regexes can contain braces and literal slashes. Only treat a slash as
 // a regex opener in common expression positions, to avoid matching division.
 const jsRegex =
-  /(?<=^|[=(,:;!&|?]|\breturn)[ \t]*\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//;
+  /(?<=^|[=(,:;!&|?]|\breturn|=>)[ \t]*\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//;
 const template = /\x60(?:\\.|[^\x60\\])*\x60?/;
 export const jsTokens = tokensWith(comments, jsRegex, template);
 

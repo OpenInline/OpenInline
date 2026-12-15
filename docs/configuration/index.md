@@ -230,7 +230,7 @@ The input box shows when project guidance applies. Press ++enter++ without typin
 
 ## When to stop a suggestion
 
-Keep `openInline.multiline` on `auto` for suggestions that can span several statements. Python stops after a complete indented return line in `auto` mode and preserves continued expressions. If a Go completion often adds an unwanted second statement, try `adaptive`.
+Keep `openInline.multiline` on `auto` for suggestions that can span several statements. If a Go completion often adds an unwanted second statement, try `adaptive`.
 
 ```json
 {
@@ -240,7 +240,11 @@ Keep `openInline.multiline` on `auto` for suggestions that can span several stat
 
 In the [Go sample](../getting-started/index.md#4-fill-a-gap), `adaptive` can stop after `return a + b` even if the model continues on the next line. Blank lines, unfinished expressions and other programming languages use the automatic rules. See [how often each mode matched the reference](../performance/results.md#go-stopping-modes).
 
-On a blank line, automatic stopping recognizes Java methods, synchronized blocks and block lambdas. For example, a suggestion that fills in `items.forEach(item -> { … });` can stop before the next statement. JavaScript and TypeScript use similar rules for methods and arrow functions.
+In `auto` mode, OpenInline uses the file’s language to decide where to stop.
+
+- **Python** keeps multiline return expressions, decorators and triple-quoted strings together. A block can end when the next statement returns to the original indentation.
+- **JavaScript and TypeScript** can fill a multiline callback inside `items.map()` and keep the closing parenthesis already in the file. Destructured parameters and inline object types can contain braces before the function body.
+- **Java** recognizes methods, synchronized blocks and block lambdas. For example, a suggestion that fills in `items.forEach(item -> { … });` on a blank line can stop before the next statement.
 
 For code, choose `singleLine` to stop at the first line break. Choose `multiline` to allow longer suggestions. Token limits and safeguards against repeated code still apply.
 

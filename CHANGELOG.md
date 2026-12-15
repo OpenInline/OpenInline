@@ -4,6 +4,8 @@
 
 - Markdown hides long runs of the same digit in prose while preserving code, tables and values already in context.
 - Automatic completions in Java, JavaScript and TypeScript stop before unrelated code after a method or block callback. Java also recognizes synchronized blocks and ignores braces inside text blocks.
+- JavaScript and TypeScript keep multiline callbacks inside an existing call and handle destructured parameters and inline object types.
+- Python keeps multiline returns and triple-quoted strings together. It recognizes decorators, multiline headers and headers with trailing comments.
 - Java, JavaScript, TypeScript and Python suggestions drop trailing comments that would hide a closing delimiter already in the editor.
 
 ## 0.10.0 (preview)

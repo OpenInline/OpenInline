@@ -6,6 +6,8 @@ import {
   tailOverlap,
   trimClosingSyntax,
 } from "./syntax";
+import { scriptBlock, scriptReturnEnd } from "./javascript";
+import { inPythonString, pythonStop } from "./python";
 import { rustBody, rustTokens, startsRustBlock, trimRustTail } from "./rust";
 import { boundedOutput, outputLimit } from "./output";
 import { codeContext, processGo, restoreSpacing, type Gap, type Multiline } from "./fim";
@@ -14,38 +16,6 @@ import { guardAdjacent } from "./adjacent";
 import type { Rules } from "./languages";
 
 const indent = (line: string) => /^[ \t]*/.exec(line)![0];
-
-function pythonEnd(lines: string[], base: string) {
-  if (!lines[0]?.trimEnd().endsWith(":")) return;
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i]!;
-    if (!line.trim() || indent(line).length > base.length) continue;
-    if (/^\s*(?:else|elif|except|finally)\b/.test(line)) continue;
-    // A stream may end partway through an "else" or "except" token.
-    if (
-      i === lines.length - 1 &&
-      ["else", "elif", "except", "finally"].some((word) => word.startsWith(line.trim()))
-    ) {
-      continue;
-    }
-    return i;
-  }
-}
-
-// Python continues a return expression across lines inside brackets or after
-// a backslash. Leave multiline strings and incomplete literals on the normal path.
-function endsPythonReturn(left: string, before: string, first: string) {
-  if (!/^[ \t]+return\b/.test(before)) return false;
-  if (/"{3}|'{3}/.test(left) || /"{3}|'{3}/.test(first)) return false;
-  const code = (before + first).replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#.*$/g, "");
-  if (/['"]|\\\s*$/.test(code)) return false;
-  let depth = 0;
-  for (const delimiter of code.match(/[()[\]{}]/g) ?? []) {
-    depth += "([{".includes(delimiter) ? 1 : -1;
-    if (depth < 0) return false;
-  }
-  return depth === 0;
-}
 
 const branchStart = /^(?:}\s*)?(?:else|elif|except|finally|catch)\b/;
 
@@ -116,6 +86,9 @@ function processor(gap: Gap, mode: Multiline, rules: Rules) {
   const context = codeContext(gap, rules === "go");
   if (rules === "go") return (raw: string) => processGo(gap, raw, mode, context);
 
+  if (rules === "python" && (mode === "auto" || mode === "adaptive") && inPythonString(gap.left)) {
+    mode = "multiline";
+  }
   const statement = context.next ? suffixStatement(context.adjacent.next) : [];
   return (raw: string) => {
     const result = processCode(gap, raw, mode, rules, context, statement);
@@ -149,39 +122,46 @@ export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker
   };
 }
 
-const blockHeader = /^(?:for|if|while|switch|try|do|function|class)\b/;
-const jsFunction = /^(?:export\s+)?(?:async\s+)?function\b/;
+const controlBlock = /^(?:for|if|while|switch|try|do)\b/;
+
 const methodCall = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\((?:[^()\n]|\([^()\n]*\))*\)\s*;?$/u;
 
-function blockKind(text: string, rules: Rules) {
+function isScript(rules: Rules) {
+  return rules === "javascript" || rules === "typescript";
+}
+
+function generatedBlock(text: string, rules: Rules) {
   if (rules === "generic" || rules === "python") return;
-  if (blockHeader.test(text)) return "statement";
-  if (rules === "rust") return startsRustBlock(text) ? "statement" : undefined;
+  if (controlBlock.test(text)) {
+    return { end: blockEnd(text, codeTokens(rules)), callback: false };
+  }
+  if (isScript(rules)) return scriptBlock(text);
+  if (rules === "rust") {
+    if (!startsRustBlock(text)) return;
+    return { end: blockEnd(text, rustTokens), callback: false };
+  }
 
   const header = text.slice(0, text.indexOf("{")).trimEnd();
   if (header.includes(";")) return;
-  if (header.endsWith(rules === "java" ? "->" : "=>")) return "callback";
-  if (rules !== "java" && jsFunction.test(header)) return "statement";
-
-  // A method or synchronized block ends its header with a parameter list,
-  // optionally followed by a Java throws clause or TypeScript return type.
-  if (!header.includes("(") || header.includes("=")) return;
-  if (/^(?:new|return|throw)\b/.test(header)) return;
-  if (/\)(?:\s+throws\s+[\w$., ]+|\s*:\s*[\w$.[\]<>]+)?$/.test(header)) return "statement";
+  const callback = header.endsWith("->");
+  if (!callback && !/^class\b/.test(header)) {
+    if (!header.includes("(") || header.includes("=")) return;
+    if (/^(?:new|return|throw)\b/.test(header)) return;
+    if (!/\)(?:\s+throws\s+[\w$., ]+)?$/.test(header)) return;
+  }
+  return { end: blockEnd(text, javaTokens), callback };
 }
 
 function automaticBlockEnd(text: string, rules: Rules) {
   if (!text.includes("{") || !text.includes("}")) return;
-  const kind = blockKind(text, rules);
-  if (!kind) return;
-
-  const end = blockEnd(text, codeTokens(rules));
-  if (!end) return;
+  const block = generatedBlock(text, rules);
+  if (!block?.end) return;
+  const { end, callback } = block;
   const rest = text.slice(end);
 
   // Include the closing call syntax. A callback may be one argument in
   // a longer expression, or a step in a stream pipeline.
-  if (kind === "callback") {
+  if (callback) {
     const closing = /^\)*;?/.exec(rest)![0];
     if (rules === "java" && !closing.endsWith(";")) return;
     if (!/^[ \t]*\n\s*[\w$]/.test(rest.slice(closing.length))) return;
@@ -265,18 +245,37 @@ function processCode(
   }
 
   const firstBreak = text.indexOf("\n");
+  if (firstBreak >= 0 && mode === "auto" && isScript(rules)) {
+    // In map(|), the editor already owns the closing parenthesis. Keep
+    // reading the callback body instead of stopping at its opening brace.
+    if (/[,(]\s*$/.test(before) && /^\s*\)/.test(tail)) {
+      const block = scriptBlock(text);
+      if (block && (block.callback || /^\s*(?:async\s+)?function\b/.test(text))) {
+        if (block.end && /^\s*\)/.test(text.slice(block.end)) && !block.nested) {
+          return { text: text.slice(0, block.end), stop: true, reason: "block" as const };
+        }
+        mode = "multiline";
+      }
+    }
+    if (!tail.trim()) {
+      const end = scriptReturnEnd(before, text);
+      if (end !== undefined) {
+        text = text.slice(0, end);
+        reason = "line";
+      }
+    }
+  }
+
   if (firstBreak >= 0 && (mode === "singleLine" || (mode === "auto" && !blank && tail.trim()))) {
     text = text.slice(0, firstBreak);
     reason = "line";
   }
-  if (
-    firstBreak >= 0 &&
-    mode === "auto" &&
-    rules === "python" &&
-    endsPythonReturn(gap.left, before, text.slice(0, firstBreak))
-  ) {
-    text = text.slice(0, firstBreak);
-    reason = "line";
+  if (firstBreak >= 0 && mode === "auto" && rules === "python") {
+    const stop = pythonStop(before, text);
+    if (stop) {
+      text = text.slice(0, stop.end);
+      reason = stop.reason;
+    }
   }
 
   if (blank && mode !== "singleLine") text = text.replace(/^(?:[ \t]*\n)+/, "");
@@ -289,14 +288,6 @@ function processCode(
       lines[0] = first.trimStart();
     } else if (first.startsWith(before)) {
       lines[0] = first.slice(before.length);
-    }
-  }
-
-  if (mode === "auto" && rules === "python" && blank) {
-    const end = pythonEnd(lines, before);
-    if (end !== undefined) {
-      lines.length = end;
-      reason = "block";
     }
   }
 

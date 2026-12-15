@@ -68,10 +68,15 @@ function check(language, example) {
   }
 }
 
-const languages = process.argv.includes("--java")
-  ? ["java"]
-  : ["typescript", "nodejs", "python", "java"];
+const languages = ["typescript", "nodejs", "python", "java"];
+const [flag, ...extra] = process.argv.slice(2);
+if (extra.length || (flag && !languages.some((language) => flag === "--" + language))) {
+  throw Error(
+    "Usage: node benchmarks/languages/check.cjs [--java | --nodejs | --typescript | --python]",
+  );
+}
 for (const language of languages) {
+  if (flag && flag !== "--" + language) continue;
   const cases = casesFor(language);
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
   for (const sample of cases) {

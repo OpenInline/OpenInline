@@ -208,6 +208,21 @@ async function additionalLanguages(test) {
       callback + "\n        extra();",
       callback,
     );
+    const arrow = "x => {\n    return x * 2;\n  }";
+    await sample(
+      "double.js",
+      "javascript",
+      "const twice = xs => xs.map(|);",
+      arrow + ");\nextra();",
+      arrow,
+    );
+    await sample(
+      "twice.py",
+      "python",
+      'def twice(n):\n    """Double n."""\n    return |\n',
+      "n * 2\n\ndef extra(): pass",
+      "n * 2",
+    );
     const rust = "fn run() { call(|)?; }";
     await sample("active.rs", "rust", rust, "item)?", "item");
     await change("exclude", ["**/*.rs"]);

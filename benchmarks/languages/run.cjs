@@ -7,26 +7,27 @@ const { performance } = require("node:perf_hooks");
 
 async function run() {
   const [base, model, ...flags] = process.argv.slice(2);
+  const extensions = { typescript: "ts", nodejs: "js", python: "py", java: "java" };
   const sets = { "--extra": "holdout", "--expanded": "expanded", "--validation": "validation" };
   const selections = flags.filter((flag) => flag !== "--compare");
+  const selected = sets[selections[0]];
+  const languageFlag = selections[0]?.slice(2);
+  const singleLanguage = selections[0]?.startsWith("--") && Object.hasOwn(extensions, languageFlag);
   if (
     !model ||
     selections.length > 1 ||
-    selections.some((flag) => flag !== "--java" && !Object.hasOwn(sets, flag))
+    (selections.length && !singleLanguage && !Object.hasOwn(sets, selections[0]))
   )
     throw Error(
-      "Usage: node benchmarks/languages/run.cjs <loopback-api-base> <model> [--compare] [--extra | --expanded | --validation | --java]",
+      "Usage: node benchmarks/languages/run.cjs <loopback-api-base> <model> [--compare] [--extra | --expanded | --validation | --java | --nodejs | --typescript | --python]",
     );
   const server = { base: endpoint(base), key: process.env.OPENINLINE_BENCH_KEY };
   await warmUp(server, model, AbortSignal.timeout(30000));
   const compare = flags.includes("--compare");
-  const javaOnly = selections[0] === "--java";
-  const languages = javaOnly
-    ? { java: "java" }
-    : { typescript: "ts", nodejs: "js", python: "py", java: "java" };
-  const selected = sets[selections[0]];
-  for (const [language, ext] of Object.entries(languages)) {
-    const cases = javaOnly
+  const options = singleLanguage ? { maxTokens: 128, temperature: 0 } : undefined;
+  for (const [language, ext] of Object.entries(extensions)) {
+    if (singleLanguage && language !== languageFlag) continue;
+    const cases = singleLanguage
       ? casesFor(language)
       : selected
         ? require("./" + selected + ".json").filter((c) => c.lang === language)
@@ -45,12 +46,11 @@ async function run() {
       let firstMs = null;
       const start = performance.now();
       try {
-        const options = javaOnly ? { maxTokens: 128, temperature: 0 } : undefined;
         for await (const part of complete(
           server,
           model,
           prompt,
-          AbortSignal.timeout(javaOnly ? 3000 : 1500),
+          AbortSignal.timeout(singleLanguage ? 3000 : 1500),
           options,
         )) {
           firstMs ??= Math.round(performance.now() - start);
@@ -71,7 +71,7 @@ async function run() {
             language,
             id,
             ms,
-            ...(javaOnly ? { model, firstMs } : {}),
+            ...(singleLanguage ? { model, firstMs } : {}),
             ...(compare ? { results } : results.language),
           }),
         );

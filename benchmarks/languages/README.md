@@ -4,17 +4,25 @@ Each case has one `<gap>` in `source`, a reference insertion in `answer` and a s
 
 The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The [0.5.0 validation set](validation.json) adds six more per language. The original benchmark includes 108 reference programs, 27 per language. The Node.js sets reuse the same hostname prompt with two different assertions. We kept both for comparison with earlier runs.
 
-## Java stopping checks
+## Stopping checks
 
-The [10 additional Java cases](java-stopping.json) exercise method boundaries, synchronized blocks, lambdas, text blocks, comments and expression continuations. They are separate from the historical scores below. Each `extra` field simulates output after a valid answer. The checker streams both parts through OpenInline, verifies the insertion, then compiles and runs only the checked-in reference with its assertion. Use JDK 17 or newer.
+These cases test what happens when the model keeps writing after a valid insertion. The checker streams the reference and the `extra` text through OpenInline, checks the insertion, then runs only the checked-in reference program. The stopping cases are separate from the historical scores below.
 
-After building, run `node benchmarks/languages/check.cjs --java` to check all 37 Java programs. To collect suggestions for the same cases, use a local FIM server and its model ID.
+| Language | Flag | Original | Stopping | Total |
+| --- | --- | ---: | ---: | ---: |
+| [Node.js JavaScript](stopping.json) | `--nodejs` | 27 | 5 | 32 |
+| [TypeScript](stopping.json) | `--typescript` | 27 | 5 | 32 |
+| [Python](stopping.json) | `--python` | 27 | 6 | 33 |
+| [Java](java-stopping.json) | `--java` | 27 | 10 | 37 |
+
+After [building](#run-the-samples), use a language flag to check one set or collect suggestions from a local FIM server. For example, to test Python, substitute your model ID and loopback API base below.
 
 ```sh
-node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --java
+node benchmarks/languages/check.cjs --python
+node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --python
 ```
 
-The Java run sends only the code around each gap, with temperature zero, a 128-token limit and a three-second timeout. It reports time to first text (`firstMs`) and completion time (`ms`) after a warm-up. Keep the 27 original cases and 10 cases prefixed with `stopping-` separate when comparing results. An exact match is one possible solution. Review other insertions before grading them. The runner never executes model output.
+Single-language runs send only the code around each gap, with temperature zero, a 128-token limit and a three-second timeout. The runner reports time to first text (`firstMs`) and completion time (`ms`) after a warm-up. Report the cases prefixed with `stopping-` separately. Exact matches are one way to pass. Review other insertions before grading them.
 
 ## OpenInline 0.5.0
 
@@ -76,7 +84,7 @@ npm run build
 node benchmarks/languages/check.cjs
 ```
 
-The checker verifies all 118 reference insertions one character at a time and runs only the checked-in programs. To collect suggestions, substitute your loopback API base and model ID below. Set `OPENINLINE_BENCH_KEY` if required.
+The checker verifies all 134 reference insertions one character at a time and runs only the checked-in programs. To collect suggestions, substitute your loopback API base and model ID below. Set `OPENINLINE_BENCH_KEY` if required.
 
 ```sh
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare

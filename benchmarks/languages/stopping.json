@@ -1,0 +1,130 @@
+[
+  {
+    "lang": "nodejs",
+    "id": "inline-arrow",
+    "source": "function double(xs) {\n  return xs.map(<gap>);\n}\n",
+    "answer": "x => {\n    return x * 2;\n  }",
+    "extra": ");\n  unrelated();",
+    "check": "double([2, -3]).join() === '4,-6'"
+  },
+  {
+    "lang": "nodejs",
+    "id": "destructured-arrow",
+    "source": "<gap>\n",
+    "answer": "const label = ({ name }) => {\n  return name.trim();\n};",
+    "extra": "\nconst unrelated = 1;",
+    "check": "label({ name: ' Ada ' }) === 'Ada'"
+  },
+  {
+    "lang": "nodejs",
+    "id": "callback",
+    "source": "function total(xs) {\n  let sum = 0;\n  <gap>\n  return sum;\n}\n",
+    "answer": "xs.forEach(function (x) {\n    sum += x;\n  });",
+    "extra": "\n  sum++;",
+    "check": "total([2, 3]) === 5 && total([]) === 0"
+  },
+  {
+    "lang": "nodejs",
+    "id": "function-expression",
+    "source": "<gap>\n",
+    "answer": "const inc = function (n) {\n  return n + 1;\n};",
+    "extra": "\nconst other = 0;",
+    "check": "inc(1) === 2"
+  },
+  {
+    "lang": "nodejs",
+    "id": "return",
+    "source": "function upper(s) {\n  return <gap>\n}\n",
+    "answer": "s.toUpperCase();",
+    "extra": "\n  unreachable();",
+    "check": "upper('hi') === 'HI'"
+  },
+  {
+    "lang": "typescript",
+    "id": "default-export",
+    "source": "<gap>\n",
+    "answer": "export default function nameOf({name}: {name: string}) {\n  return name;\n}",
+    "extra": "\nexport function other() {}",
+    "check": "nameOf({name:'Jo'}) === 'Jo'"
+  },
+  {
+    "lang": "typescript",
+    "id": "typed-arrow",
+    "source": "<gap>\n",
+    "answer": "const size = (item: { text: string }): number => {\n  return item.text.length;\n};",
+    "extra": "\nsize({text:'unused'});",
+    "check": "size({text:'cat'}) === 3"
+  },
+  {
+    "lang": "typescript",
+    "id": "interface",
+    "source": "<gap>\nconst idOf = (item: Item) => item.id;\n",
+    "answer": "export interface Item {\n  id: string;\n}",
+    "extra": "\ninterface Extra {}",
+    "check": "idOf({id:'x'}) === 'x'"
+  },
+  {
+    "lang": "typescript",
+    "id": "method",
+    "source": "class Counter {\n  <gap>\n}\n",
+    "answer": "count({values}: {values: number[]}): number {\n    return values.length;\n  }",
+    "extra": "\n  reset() {}",
+    "check": "new Counter().count({values: [1, 2]}) === 2"
+  },
+  {
+    "lang": "typescript",
+    "id": "typed-callback",
+    "source": "function positive(xs: number[]) {\n  return xs.filter(<gap>);\n}\n",
+    "answer": "(n: number) => {\n    return n > 0;\n  }",
+    "extra": ");\n}",
+    "check": "positive([-1,0,2]).join() === '2'"
+  },
+  {
+    "lang": "python",
+    "id": "docstring",
+    "source": "def twice(n):\n    \"\"\"Double n.\"\"\"\n    return <gap>\n",
+    "answer": "n * 2",
+    "extra": "\n\ndef unrelated(): pass",
+    "check": "twice(3) == 6"
+  },
+  {
+    "lang": "python",
+    "id": "return-expression",
+    "source": "def clamp(n):\n    return <gap>\n",
+    "answer": "(\n        max(0, n)\n        + 1\n    )",
+    "extra": "\n\ndef unrelated(): pass",
+    "check": "clamp(-3) == 1 and clamp(4) == 5"
+  },
+  {
+    "lang": "python",
+    "id": "header-comment",
+    "source": "def choose(n):\n    <gap>\n    return 0\n",
+    "answer": "if n > 0:  # positive\n        return n",
+    "extra": "\n    print(n)",
+    "check": "choose(-1) == 0 and choose(3) == 3"
+  },
+  {
+    "lang": "python",
+    "id": "decorator",
+    "source": "from functools import lru_cache\n\n<gap>\n",
+    "answer": "@lru_cache(maxsize=8)\ndef square(x):\n    return x * x",
+    "extra": "\n\ndef extra(): pass",
+    "check": "square(3) == 9 and square.cache_info().misses == 1"
+  },
+  {
+    "lang": "python",
+    "id": "multiline-header",
+    "source": "<gap>\n",
+    "answer": "def add(\n    a: int,\n    b: int,\n) -> int:\n    return a + b",
+    "extra": "\n\nprint('done')",
+    "check": "add(4, 3) == 7"
+  },
+  {
+    "lang": "python",
+    "id": "literal",
+    "source": "<gap>\n",
+    "answer": "def message():\n    return \"\"\"first\nsecond\nlast\"\"\"",
+    "extra": "\n\ndef extra(): pass",
+    "check": "message() == 'first\\nsecond\\nlast'"
+  }
+]
