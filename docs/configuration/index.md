@@ -240,6 +240,8 @@ Keep `openInline.multiline` on `auto` for suggestions that can span several stat
 
 In the [Go sample](../getting-started/index.md#4-fill-a-gap), `adaptive` can stop after `return a + b` even if the model continues on the next line. Blank lines, unfinished expressions and other programming languages use the automatic rules. See [how often each mode matched the reference](../performance/results.md#go-stopping-modes).
 
+On a blank line, automatic stopping recognizes Java methods, synchronized blocks and block lambdas. For example, a suggestion that fills in `items.forEach(item -> { … });` can stop before the next statement. JavaScript and TypeScript use similar rules for methods and arrow functions.
+
 For code, choose `singleLine` to stop at the first line break. Choose `multiline` to allow longer suggestions. Token limits and safeguards against repeated code still apply.
 
 ## Languages and file types

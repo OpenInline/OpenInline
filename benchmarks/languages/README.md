@@ -2,7 +2,19 @@
 
 Each case has one `<gap>` in `source`, a reference insertion in `answer` and a separate assertion in `check`. Only the code around the gap goes into the prompt.
 
-The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The [0.5.0 validation set](validation.json) adds six more per language. The checker compiles or runs all 108 reference programs, 27 per language.
+The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The [0.5.0 validation set](validation.json) adds six more per language. The original benchmark includes 108 reference programs, 27 per language. The Node.js sets reuse the same hostname prompt with two different assertions. We kept both for comparison with earlier runs.
+
+## Java stopping checks
+
+The [10 additional Java cases](java-stopping.json) exercise method boundaries, synchronized blocks, lambdas, text blocks, comments and expression continuations. They are separate from the historical scores below. Each `extra` field simulates output after a valid answer. The checker streams both parts through OpenInline, verifies the insertion, then compiles and runs only the checked-in reference with its assertion. Use JDK 17 or newer.
+
+After building, run `node benchmarks/languages/check.cjs --java` to check all 37 Java programs. To collect suggestions for the same cases, use a local FIM server and its model ID.
+
+```sh
+node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --java
+```
+
+The Java run sends only the code around each gap, with temperature zero, a 128-token limit and a three-second timeout. It reports time to first text (`firstMs`) and completion time (`ms`) after a warm-up. Keep the 27 original cases and 10 cases prefixed with `stopping-` separate when comparing results. An exact match is one possible solution. Review other insertions before grading them. The runner never executes model output.
 
 ## OpenInline 0.5.0
 
@@ -56,7 +68,7 @@ In a separate VS Code run with the packaged extension and additional languages e
 
 ## Run the samples
 
-From the repository root, use Node.js 22+, Python 3 and a JDK with `java` and `javac` on the path.
+From the repository root, use Node.js 22+, Python 3 and JDK 17 or newer with `java` and `javac` on the path.
 
 ```sh
 npm ci --ignore-scripts
@@ -64,7 +76,7 @@ npm run build
 node benchmarks/languages/check.cjs
 ```
 
-The checker runs only the reference answers. To collect suggestions, substitute your loopback API base and model ID below. Set `OPENINLINE_BENCH_KEY` if required.
+The checker verifies all 118 reference insertions one character at a time and runs only the checked-in programs. To collect suggestions, substitute your loopback API base and model ID below. Set `OPENINLINE_BENCH_KEY` if required.
 
 ```sh
 node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --compare

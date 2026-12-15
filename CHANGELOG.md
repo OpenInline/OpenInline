@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 (preview)
+
+- Markdown hides long runs of the same digit in prose while preserving code, tables and values already in context.
+- Automatic completions in Java, JavaScript and TypeScript stop before unrelated code after a method or block callback. Java also recognizes synchronized blocks and ignores braces inside text blocks.
+- Java, JavaScript, TypeScript and Python suggestions drop trailing comments that would hide a closing delimiter already in the editor.
+
 ## 0.10.0 (preview)
 
 - The [performance dashboard](https://docs.openinline.dev/performance/) now has four tabs. **Models & Languages** shows the most recently used pair first. Choose **Sort** → **First used** for the previous order.

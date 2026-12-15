@@ -29,7 +29,7 @@ Compared with native FIM on the identical instruction-tuned weights, Responses i
 
 ## Additional programming languages
 
-On 108 executable completion gaps, Qwen2.5-Coder 1.5B 8-bit passed 94 and 7B 4-bit passed 98. Each language contributed 27 gaps with assertions for the resulting program.
+On 108 executable completion gaps, Qwen2.5-Coder 1.5B 8-bit passed 94 and 7B 4-bit passed 98. Each language contributed 27 tests. Two Node.js tests use the same hostname prompt with different inputs in their assertions.
 
 | MLX checkpoint | TypeScript | Node.js | Python | Java |
 | --- | ---: | ---: | ---: | ---: |

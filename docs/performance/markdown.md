@@ -18,7 +18,7 @@ We compared the [1.5B prerelease](https://huggingface.co/collections/OpenInline/
 | Markdown FIM 1.5B 4-bit | 45 | 25 |
 | 7B Base with Markdown LoRA | 69 | 18 |
 
-**Check numbers, dates and instructions.** The fused 1.5B 8-bit model offered text on all 72 separate prompts with missing or conflicting facts. In VS Code, it suggested 24 zeros in a row on one of 12 numeric stress prompts, even with the default 24-token limit.
+**Check numbers, dates and instructions.** The fused 1.5B 8-bit model offered text on all 72 separate prompts with missing or conflicting facts. In VS Code, it suggested 24 zeros in a row on one of 12 numeric stress prompts, even with the default 24-token limit. OpenInline 0.10.1 [filters runs like this in prose](../troubleshooting/index.md#markdown-suggestions), but it cannot verify a number against the facts.
 
 Two examples from the 8-bit build show why context matters. The <mark>highlighted text</mark> is the suggestion.
 
