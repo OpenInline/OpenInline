@@ -31,15 +31,6 @@ export function rustBody(text: string) {
   return { text: text.slice(0, end - 2).trimEnd(), multiline, complete: true };
 }
 
-// A match can close at the same indentation as the surrounding function.
-export function closesRustBlock(lines: string[], index: number, left: string) {
-  const throughBrace = lines
-    .slice(0, index + 1)
-    .join("\n")
-    .trimEnd();
-  return !tailOverlap(throughBrace, "}", left, rustTokens);
-}
-
 // In Rust, the editor may already contain the propagation operator after
 // a closing delimiter. Strip it only when the closer belongs to the editor.
 function rustOverlap(text: string, tail: string, left: string) {

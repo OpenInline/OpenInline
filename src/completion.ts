@@ -1,5 +1,12 @@
-import { blockEnd, pythonTokens, tailOverlap } from "./syntax";
-import { closesRustBlock, rustBody, rustTokens, startsRustBlock, trimRustTail } from "./rust";
+import {
+  blockEnd,
+  javaTokens,
+  jsTokens,
+  pythonTokens,
+  tailOverlap,
+  trimClosingSyntax,
+} from "./syntax";
+import { rustBody, rustTokens, startsRustBlock, trimRustTail } from "./rust";
 import { boundedOutput, outputLimit } from "./output";
 import { codeContext, processGo, restoreSpacing, type Gap, type Multiline } from "./fim";
 import { markdownContext, processMarkdown } from "./markdown";
@@ -143,14 +150,55 @@ export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker
 }
 
 const blockHeader = /^(?:for|if|while|switch|try|do|function|class)\b/;
-const jsFunction = /^(?:export\s+)?(?:async\s+function\b|(?:const|let)\s+\w+[^\n]*=>\s*\{)/;
+const jsFunction = /^(?:export\s+)?(?:async\s+)?function\b/;
 const methodCall = /^([$_\p{L}][$_\p{L}\p{N}]*)\s*\((?:[^()\n]|\([^()\n]*\))*\)\s*;?$/u;
 
-function startsBlock(text: string, rules: Rules) {
-  if (rules === "generic" || rules === "python") return false;
-  if (blockHeader.test(text)) return true;
-  if (rules === "rust") return startsRustBlock(text);
-  return (rules === "typescript" || rules === "javascript") && jsFunction.test(text);
+function blockKind(text: string, rules: Rules) {
+  if (rules === "generic" || rules === "python") return;
+  if (blockHeader.test(text)) return "statement";
+  if (rules === "rust") return startsRustBlock(text) ? "statement" : undefined;
+
+  const header = text.slice(0, text.indexOf("{")).trimEnd();
+  if (header.includes(";")) return;
+  if (header.endsWith(rules === "java" ? "->" : "=>")) return "callback";
+  if (rules !== "java" && jsFunction.test(header)) return "statement";
+
+  // A method or synchronized block ends its header with a parameter list,
+  // optionally followed by a Java throws clause or TypeScript return type.
+  if (!header.includes("(") || header.includes("=")) return;
+  if (/^(?:new|return|throw)\b/.test(header)) return;
+  if (/\)(?:\s+throws\s+[\w$., ]+|\s*:\s*[\w$.[\]<>]+)?$/.test(header)) return "statement";
+}
+
+function automaticBlockEnd(text: string, rules: Rules) {
+  if (!text.includes("{") || !text.includes("}")) return;
+  const kind = blockKind(text, rules);
+  if (!kind) return;
+
+  const end = blockEnd(text, codeTokens(rules));
+  if (!end) return;
+  const rest = text.slice(end);
+
+  // Include the closing call syntax. A callback may be one argument in
+  // a longer expression, or a step in a stream pipeline.
+  if (kind === "callback") {
+    const closing = /^\)*;?/.exec(rest)![0];
+    if (rules === "java" && !closing.endsWith(";")) return;
+    if (!/^[ \t]*\n\s*[\w$]/.test(rest.slice(closing.length))) return;
+    return end + closing.length;
+  }
+
+  if (!/^;?[ \t]*\n\s*\S/.test(rest)) return;
+  if (/^\s*(else|catch|finally|while)\b/.test(rest)) return;
+  if (["else", "catch", "finally", "while"].some((word) => word.startsWith(rest.trim()))) return;
+  return text[end] === ";" ? end + 1 : end;
+}
+
+function codeTokens(rules: Rules) {
+  if (rules === "rust") return rustTokens;
+  if (rules === "java") return javaTokens;
+  if (rules === "python") return pythonTokens;
+  return jsTokens;
 }
 
 function repeatedSuffix(
@@ -169,8 +217,14 @@ function repeatedSuffix(
 
   for (let index = 1; index < lines.length; index++) {
     if (lines[index]!.trimEnd() !== next) continue;
-    if (rules === "rust" && next.trim() === "}" && closesRustBlock(lines, index, left)) {
-      continue;
+
+    // An unindented brace may still belong to the generated block.
+    if (rules !== "generic" && rules !== "python" && next.trim() === "}") {
+      const throughBrace = lines
+        .slice(0, index + 1)
+        .join("\n")
+        .trimEnd();
+      if (!tailOverlap(throughBrace, "}", left, codeTokens(rules))) continue;
     }
 
     const match = suffixMatch(lines, index, statement);
@@ -265,29 +319,21 @@ function processCode(
     }
   }
 
-  if (mode === "auto" && blank && startsBlock(text, rules)) {
-    const end = blockEnd(text, rules === "rust" ? rustTokens : undefined);
-    if (
-      end &&
-      /^;?[ \t]*\n\s*\S/.test(text.slice(end)) &&
-      !/^\s*(else|catch|finally|while)\b/.test(text.slice(end)) &&
-      !["else", "catch", "finally", "while"].some((word) => word.startsWith(text.slice(end).trim()))
-    ) {
-      text = text.slice(0, text[end] === ";" ? end + 1 : end);
+  if (mode === "auto" && blank) {
+    const end = automaticBlockEnd(text, rules);
+    if (end !== undefined) {
+      text = text.slice(0, end);
       reason = "block";
     }
   }
 
   if (rules === "rust") {
     text = trimRustTail(text, tail, gap.left);
-  } else {
-    const overlap = tailOverlap(
-      text,
-      tail,
-      gap.left,
-      rules === "python" ? pythonTokens : undefined,
-    );
+  } else if (rules === "generic") {
+    const overlap = tailOverlap(text, tail, gap.left);
     if (overlap) text = text.slice(0, -overlap).trimEnd();
+  } else {
+    text = trimClosingSyntax(text, tail, gap.left, codeTokens(rules));
   }
 
   return { text: restoreSpacing(gap, text, context.inMultiline), stop: !!reason, reason };

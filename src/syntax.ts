@@ -1,11 +1,31 @@
 export const goTokens =
   /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
 
-const blockTokens =
-  /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\x60(?:\\.|[^\x60\\])*\x60?|[{}]/g;
+const comments = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/;
+const quoted = /"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/;
+const brackets = /[{}()\[\]]/;
+
+function tokensWith(...literals: RegExp[]) {
+  const patterns = [...literals, quoted, brackets];
+  return new RegExp(patterns.map((pattern) => pattern.source).join("|"), "g");
+}
+
+// Regexes can contain braces and literal slashes. Only treat a slash as
+// a regex opener in common expression positions, to avoid matching division.
+const jsRegex =
+  /(?<=^|[=(,:;!&|?]|\breturn)[ \t]*\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//;
+const template = /\x60(?:\\.|[^\x60\\])*\x60?/;
+export const jsTokens = tokensWith(comments, jsRegex, template);
+
+// Include unfinished text blocks while their closing quotes are streaming.
+const textBlock = /"""(?:\\[\s\S]|[^"\\]|"(?!""))*(?:"""|\\?$)/;
+export const javaTokens = tokensWith(comments, textBlock);
+
+const tripleQuoted = /("""|''')(?:\\[\s\S]|(?!\1)[^\\])*(?:\1|\\?$)/;
+export const pythonTokens = tokensWith(/#[^\n]*/, tripleQuoted);
 
 // Count braces in generated code only. Quoted strings and comments can contain '}'.
-export function blockEnd(text: string, tokens = blockTokens) {
+export function blockEnd(text: string, tokens: RegExp) {
   let depth = 0;
   for (const token of text.matchAll(tokens)) {
     if (token[0] === "{") depth++;
@@ -25,8 +45,6 @@ const delimiters = new Map([
   ["]", "["],
   ["}", "{"],
 ]);
-
-export const pythonTokens = /#[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[{}()\[\]]/g;
 
 // A model can echo all or just part of a run like "])". Only remove
 // trailing closers that have no matching opener in the insertion.
@@ -74,14 +92,14 @@ export function tailOverlap(text: string, tail: string, left: string, tokens = g
 
 // A generated line comment must not swallow a closing delimiter supplied by
 // the editor. Ignore markers in literals and comments already at the cursor.
-function protectClosingSyntax(text: string, before: string, tokens: RegExp) {
-  if (!text.includes("//")) return text;
+function protectClosingSyntax(text: string, before: string, tokens: RegExp, marker: string) {
+  if (!text.includes(marker)) return text;
 
   const line = before + text;
   let commentStart = 0;
   let commentEnd = 0;
   for (const match of line.matchAll(tokens)) {
-    if (match.index < before.length || !match[0].startsWith("//")) continue;
+    if (match.index < before.length || !match[0].startsWith(marker)) continue;
 
     // Removing just the last comment can expose another one after trimEnd.
     if (!commentEnd || line.slice(commentEnd, match.index).trim()) commentStart = match.index;
@@ -101,15 +119,21 @@ export function trimClosingSyntax(
   overlapLength = tailOverlap,
 ) {
   if (!tail) return text;
-  if (!/^[ \t]*[)}\],;]/.test(tail) || !text.includes("//")) {
+  const marker = tokens === pythonTokens ? "#" : "//";
+  if (!/^[ \t]*[)}\],;]/.test(tail) || !text.includes(marker)) {
     const overlap = overlapLength(text, tail, left, tokens);
     return overlap ? text.slice(0, -overlap).trimEnd() : text;
   }
 
   const before = left.slice(left.lastIndexOf("\n") + 1);
-  const code = protectClosingSyntax(text, before, tokens);
-  const overlap = overlapLength(code, tail, left, tokens);
+  const code = protectClosingSyntax(text, before, tokens, marker);
+  let overlap = overlapLength(code, tail, left, tokens);
+  if (!overlap && code !== text) {
+    // In an inline body the editor may supply both ");" and a later "}".
+    const closing = /^[ \t]*([)\]}]*;)(?=\s*})/.exec(tail)?.[1];
+    if (closing) overlap = overlapLength(code, closing, left, tokens);
+  }
   if (!overlap) return code;
 
-  return protectClosingSyntax(code.slice(0, -overlap).trimEnd(), before, tokens);
+  return protectClosingSyntax(code.slice(0, -overlap).trimEnd(), before, tokens, marker);
 }

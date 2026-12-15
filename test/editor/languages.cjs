@@ -192,6 +192,22 @@ async function additionalLanguages(test) {
   await sample("card.jsx", "javascriptreact", "const body = <p>{item.|}</p>;", "text", "text");
   await sample("before.css", "css", "a { color: |; }", "red");
   if (extension.packageJSON.version === require("../../package.json").version) {
+    await change("multiline", "auto");
+    await sample(
+      "Twice.java",
+      "java",
+      "class Twice { int f(int n) { return |; } }",
+      "2 * n // double it",
+      "2 * n",
+    );
+    const callback = "values.forEach(v -> {\n            use(v);\n        });";
+    await sample(
+      "Items.java",
+      "java",
+      "class Items {\n    void run() {\n        |\n    }\n}",
+      callback + "\n        extra();",
+      callback,
+    );
     const rust = "fn run() { call(|)?; }";
     await sample("active.rs", "rust", rust, "item)?", "item");
     await change("exclude", ["**/*.rs"]);
