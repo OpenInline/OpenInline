@@ -24,6 +24,14 @@ Run **OpenInline: Show Last Completion Details** just after a missing or unexpec
 
 The command shows the latest attempt across editors. If the provider never ran for the current file, use **Run Diagnostics** to check eligibility.
 
+## Java completion filters
+
+If a Java suggestion disappears or ends sooner than expected, check **Show Last Completion Details**.
+
+- **Output limit** can mean the server reported a token limit. OpenInline can keep a complete statement before a cutoff or withhold an unfinished call. A complete edit can still appear at the limit.
+- **Repeated text** can indicate a long loop of identical calls inside one expression. Short chains and repeated literal arguments alone don’t trigger this check.
+- **Local text filter** can appear if the only suggestion after `return count == ` is `count`. The check skips `!=`, qualified names and visible simple floating-point or volatile declarations. It uses nearby text and can miss a declaration outside the context window.
+
 ## Deprecated settings
 
 **OpenInline: Run Diagnostics** checks for legacy User Settings even if you dismissed the startup notification or the server is offline. It never migrates settings itself. Run **OpenInline: Migrate Deprecated Settings** to [migrate the old Markdown selection](../configuration/index.md#migrating-a-markdown-selection). If the report flags conflicting IDs, compare them in User Settings before removing the old one.

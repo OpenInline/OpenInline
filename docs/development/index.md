@@ -13,7 +13,7 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 | Plan the request | `request.ts`, `session.ts` | Resolve the language's model and generation settings. Check for a matching stream or a recent suggestion, including optional [editor revisits](../performance/index.md#context-and-reuse). |
 | Build a prompt | `fim.ts`, `infill.ts`, `context.ts`, `goContext.ts` | Trim the context window, look up optional Go declarations and build the FIM or Responses prompt. |
 | Generate | `transport.ts`, `generation.ts` | Validate the destination, send the request with its endpoint key, parse responses and enforce timeouts. |
-| Process text | `completion.ts`, `fim.ts`, `markdown.ts`, `rust.ts` | Apply language rules as the response streams in. |
+| Process text | `completion.ts`, `fim.ts`, `java.ts`, `javascript.ts`, `markdown.ts`, `python.ts`, `rust.ts` | Apply language rules as the response streams in. Check Java repetitions and cutoffs once the insertion is final. |
 | Offer text | `adjacent.ts`, `syntax.ts`, `provider.ts` | Suppress copies of adjacent text, preserve closing delimiters and offer the insertion if the cursor and document still match. |
 | Observe | `details.ts`, `activity.ts`, `metrics.ts`, `pricing.ts`, `dashboard.ts` | Explain the latest attempt. With metrics enabled, track [recent activity](../performance/index.md#recent-activity), counts, timings and estimated cost from token receipts. |
 

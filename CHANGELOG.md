@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 (preview)
+
+- Guided Setup keeps your draft when you switch windows. Press Escape in a model ID field or the model list to go back one step.
+- Java suggestions can keep a complete statement when the server hits its token limit partway through the next one.
+- Java filters long loops of repeated calls and avoids suggesting the same simple name on both sides of an equality check.
+
 ## 0.10.1 (preview)
 
 - Go keeps existing arguments even after you type part of a method or package function name, stops at the end of a callback and preserves example functions inside raw strings.

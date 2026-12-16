@@ -8,6 +8,7 @@ import {
   tailOverlap,
   trimClosingSyntax,
 } from "./syntax";
+import { finishJava } from "./java";
 import { jsxClosingTag, scriptBlock, scriptReturnEnd } from "./javascript";
 import { inPythonString, listContinuation, pythonStop } from "./python";
 import { rustBody, rustClosure, rustTokens, startsRustBlock, trimRustTail } from "./rust";
@@ -107,21 +108,24 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
 export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker?: string) {
   const process = processor(gap, mode, rules);
   let raw = "";
-  let stopped: ReturnType<typeof process> | undefined;
+  let result: ReturnType<typeof process> = { text: "", stop: false, reason: undefined };
 
-  return (delta: string) => {
-    if (stopped) return stopped;
+  const append = (delta: string) => {
+    if (result.stop) return result;
 
     raw += delta.slice(0, outputLimit + 1 - raw.length);
     if (marker && raw.includes(marker)) {
-      stopped = { text: "", stop: true, reason: "marker" };
-      return stopped;
+      result = { text: "", stop: true, reason: "marker" };
+    } else {
+      result = process(raw);
     }
-
-    const result = process(raw);
-    if (result.stop) stopped = result;
     return result;
   };
+
+  // A partial identifier or chain can still change with the next delta.
+  append.finish = (tokenLimit = false) =>
+    rules === "java" && result.text ? finishJava(gap, result, tokenLimit) : result;
+  return append;
 }
 
 const controlBlock = /^(?:for|if|while|switch|try|do)\b/;

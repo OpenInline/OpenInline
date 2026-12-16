@@ -28,24 +28,29 @@ export async function generate(
   const append = completionStream(gap, options.multiline, rules, marker);
   let received = false;
   let hasContent = false;
-  let text = "";
-  let reason: StopReason | undefined;
+  let preview = "";
+  let tokenLimit = false;
+  const stream = complete(server, options.model, prompt, signal, options, usage, () => {
+    tokenLimit = true;
+  });
 
-  for await (const part of complete(server, options.model, prompt, signal, options, usage)) {
+  for await (const part of stream) {
     if (!part) continue;
     observe?.(received ? "chunk" : "first", part.length);
     received = true;
     hasContent ||= /\S/.test(part);
 
     const result = append(part);
-    text = result.text;
-    reason = result.reason;
-    progress(text);
-    if (result.stop) {
-      observe?.(result.reason ?? "suffix", 0);
-      return text;
-    }
+    preview = result.text;
+    progress(preview);
+    if (result.stop) break;
   }
+
+  const result = append.finish(tokenLimit);
+  const { text } = result;
+  if (text !== preview) progress(text);
+
+  let reason = result.reason ?? (result.stop ? "suffix" : undefined);
   // Closing syntax can be trimmed without triggering an early stop.
   if (hasContent && !text.trim()) reason ??= "filter";
   observe?.(reason ?? "server", 0);

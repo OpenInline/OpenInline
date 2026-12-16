@@ -166,7 +166,14 @@ export async function models(server: Server, signal: AbortSignal): Promise<strin
   return [...ids];
 }
 
-function responseDelta(data: string, usage?: UsageObserver): { text: string; done: boolean } {
+interface CompletionFrame {
+  text: string;
+  done: boolean;
+  tokenLimit?: boolean;
+  awaitUsage?: boolean;
+}
+
+function responseDelta(data: string, usage?: UsageObserver): CompletionFrame {
   const event = JSON.parse(data);
   if (["response.completed", "response.incomplete", "response.failed"].includes(event?.type)) {
     usage?.(event.response?.usage);
@@ -179,7 +186,7 @@ function responseDelta(data: string, usage?: UsageObserver): { text: string; don
       return { text: "", done: true };
     case "response.incomplete":
       if (event.response?.incomplete_details?.reason === "max_output_tokens") {
-        return { text: "", done: true };
+        return { text: "", done: true, tokenLimit: true };
       }
       throw new ResponseError("Incomplete response");
     case "error":
@@ -192,7 +199,7 @@ function responseDelta(data: string, usage?: UsageObserver): { text: string; don
   }
 }
 
-function choice(data: string, usage?: UsageObserver, single = false) {
+function choice(data: string, usage?: UsageObserver, single = false): CompletionFrame {
   if (data === "[DONE]") return { text: "", done: true };
   const message = JSON.parse(data);
   const item = message?.choices?.[0];
@@ -220,6 +227,7 @@ function choice(data: string, usage?: UsageObserver, single = false) {
   return {
     text: item.text ?? "",
     done: single || reason != null,
+    tokenLimit: reason?.trim().toLowerCase() === "length",
     awaitUsage: !single && !!usage && !message.usage,
   };
 }
@@ -231,6 +239,7 @@ export async function* complete(
   signal: AbortSignal,
   options = { maxTokens: 128, temperature: 0.1 },
   usage?: UsageObserver,
+  onTokenLimit?: () => void,
 ) {
   const responses = typeof prompt !== "string";
   const receipt = !responses && usage ? new AbortController() : undefined;
@@ -269,7 +278,8 @@ export async function* complete(
       }
 
       if (!frame.done) continue;
-      if (!receipt || !("awaitUsage" in frame && frame.awaitUsage)) return;
+      if (frame.tokenLimit && !receiptTimer) onTokenLimit?.();
+      if (!receipt || !frame.awaitUsage) return;
 
       // FIM generation has finished. Allow a short grace period for a
       // separate usage frame without letting accounting fail the insertion.
