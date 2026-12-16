@@ -1,6 +1,21 @@
-# OpenInline 0.8.x benchmarks
+# Editor optimizations
 
-**The biggest improvement came from returning to an unchanged file.** Enable `openInline.crossEditorCache` if you often switch files to check a detail before accepting a suggestion. Keep the default settings if most of your work stays in one editor.
+| If you often… | Try | Tradeoff |
+| --- | --- | --- |
+| Switch tabs to check a detail | [Cross Editor Cache](#returning-to-a-file) | The file must stay open and unchanged. |
+| Accept a word and move away | [Resume Partial Completions](#returning-to-a-partial-suggestion) | Return within 15 seconds of the original offer. |
+| Type through a slow response | [Typing delay](#typing-and-corrections) | Fewer requests, a longer wait after you pause. |
+| Call methods defined elsewhere | [Go Related Types](#go-related-types) or [Additional Language Definitions](#cross-file-definitions) | More context can help with names but can also distract the model. |
+
+Use [Guided Setup](../configuration/index.md#guided-setup) to review optional settings. Check [fresh and reused offers](measure.md#compare-models-and-languages) separately in the dashboard. [Compare fresh Go requests](go-fim.md#fresh-requests){ #fresh-requests } to see what the model does without reuse.
+
+## Cross-file definitions
+
+With [Additional Language Definitions](../configuration/index.md#definitions-for-additional-languages), OpenInline can send excerpts from other files to your configured server. Leave this off when you want suggestions based only on the current file.
+
+In the 0.11.0 preview, we hid a method name in a second file and asked for a completion after a dot or two typed characters. Providing the definition raised exact matches from **9/192 to 188/192**. When we supplied unrelated code instead, matches fell from 22 to 21 on 24 separate requests.
+
+The test reused 12 synthetic examples across languages and models. VS Code supplied TypeScript and JavaScript definitions. A test provider supplied locations for Java, Python and Rust. In a separate timing run on 144 targeted pairs, the median increase was **10 ms**, including changes in generation time. These cases deliberately favored lookup. [Test conditions and results](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md#cross-file-definitions-in-vs-code)
 
 ## Returning to a file
 
@@ -13,7 +28,35 @@ We requested a Go completion, switched to a second editor, then returned to the 
 | OpenInline Go FIM 1.5B 8-bit | 81.7 ms | 81.7 ms | 0.48 ms |
 | OpenInline Go FIM 7B 4-bit | 216.2 ms | 197.3 ms | 0.47 ms |
 
-The cache returned the original insertion on **48 of 48 revisits** without a second server request. These were deliberately favorable conditions. The first suggestion had finished, both files stayed open, and we returned within 15 seconds. OpenInline rechecked the file before reuse. A changed document, an expired entry or a suggestion that used another file’s declarations can require a new request. [How reuse works](index.md#context-and-reuse)
+The cache returned the original insertion on **48 of 48 revisits** without a second server request. These were deliberately favorable conditions. The first suggestion had finished, both files stayed open, and we returned within 15 seconds. OpenInline rechecked the file before reuse. A changed document, an expired entry or a suggestion that used another file’s declarations can require a new request. [How reuse works](measure.md#context-and-reuse)
+
+## Returning to a partial suggestion
+
+With [Completion Cache](measure.md#context-and-reuse) enabled, set `openInline.resumePartialCompletions` to `true`. If you accept `subtotal` from `subtotal + tax`, OpenInline can remember the offered ` + tax` when you move away and return in the same editor.
+
+We compared the 0.8.1 release with the 0.9.0 preview in VS Code. Each trial inserted the first two characters of a suggestion. Times cover the provider callback on return, excluding rendering.
+
+| Scenario | Cache hits in 0.8.1 | Cache hits in 0.9.0 | Median before → after |
+| --- | ---: | ---: | ---: |
+| Move away and back | 0/104 | 104/104 | 113 → 0.42 ms |
+| Request another suggestion in the same file, then return | 0/104 | 104/104 | 107 → 0.42 ms |
+| Correct a typo before another request starts | 64/104 | 64/104 | 0.54 → 0.49 ms |
+| Cancel the typo’s request, then delete the typo | 0/52 | 32/52 | 116 → 0.43 ms |
+
+After a cancelled request, 20 of 52 returns still needed a fresh suggestion. In these large Go files, OpenInline could only read part of the document. Deleting the typo changed its version, so OpenInline could no longer verify the saved position. None of the 104 cancelled requests across both versions returned stale text.
+
+Switching tabs clears the partial position. Returning to it never extends the original 15-second lifetime.
+
+## Does the remainder still work?
+
+In a separate comparison using earlier captures, we graded the complete insertion after restoring the original remainder or requesting a new one. We selected gaps where every tested model produced enough text to leave a remainder. These results measure that opportunity. They do not predict how often users accept suggestions.
+
+| Task | Trials | Restored | Generated again |
+| --- | ---: | ---: | ---: |
+| Go, passed the correctness checks | 396 | 216 | 182 |
+| Markdown, judged usable in context | 156 | 114 | 85 |
+
+Across the four Go checkpoints, restoring the suggestion helped on 37 trials and hurt on three. Markdown judgments included valid alternatives and involved a subjective review. Regenerating occasionally joined words across the cursor.
 
 ## Typing and corrections
 
@@ -34,26 +77,32 @@ The optional handoff gave a pending stream up to 8 ms to catch up. It rarely hel
 
 Including both fused Go models, we cancelled 2,005 of 3,840 callbacks before the next edit. None returned text after cancellation. The two versions produced identical final edits on all 240 default sequences. [Full typing, CPU and memory results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8#typing-in-vs-code)
 
-## Fresh requests
+When you type during a definition lookup, OpenInline can cancel before it sends a request. In a [controlled test](results.md#go-context-and-cancellation), 0.6.0 avoided all 48 requests cancelled during lookup. Work already sent to the server can still consume model time.
 
-**OpenInline Go FIM 1.5B 8-bit returned 55 correct answers within 250 ms**, the most of the four models. The fused 7B model led overall with 65 correct answers.
+## Go Related Types
 
-We timed 512 Go gaps per checkpoint outside VS Code with reuse and definition lookup off. The same 107 gaps count toward correctness. Both timing columns and the 250 ms deadline below use 0.8.1.
+With [Definitions enabled](../configuration/index.md#go-context-across-files), set `openInline.goRelatedTypes` to `true`. For example, typing `order.Fi` narrows the added method signatures to names such as `Find` and `Filter`. A complete method name ranks first. Earlier calls help order the other matches.
 
-| Model | Median | P95 | Correct / 107 | Correct ≤250 ms |
-| --- | ---: | ---: | ---: | ---: |
-| Qwen2.5-Coder 1.5B 8-bit | 91.3 ms | 437.8 ms | 48 | 48 |
-| Qwen2.5-Coder 7B 4-bit | 228.7 ms | 741.3 ms | 56 | 31 |
-| OpenInline Go FIM 1.5B 8-bit | 81.1 ms | 177.4 ms | 55 | 55 |
-| OpenInline Go FIM 7B 4-bit | 214.9 ms | 354.0 ms | 65 | 42 |
+We used the 0.9.0 preview and 96 synthetic Go tasks per checkpoint to check that the returned expression compiled and used the intended field or method. All three settings ran live with the same cases.
 
-Every insertion matched 0.8.0. The [v2 Go tests](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior#go-correctness-suite-v2) restored missing names in three fixtures. That let us grade three more 1.5B Go FIM answers. One passed and two failed. The [earlier Go FIM comparison](go-fim.md) used v1 in a separate run.
+| Context | Target expressions across four checkpoints |
+| --- | ---: |
+| Type definition alone | 80/384 |
+| Definition and simple getters | 111/384 |
+| Go Related Types | 236/384 |
 
-On 120 Markdown gaps, 0.7.1 and 0.8.0 returned the same edits for each stock model. The 1.5B model produced 84 usable insertions with a 26 ms median in 0.8.0. The 7B model produced 91 with a 44 ms median. We matched each gap and insertion to previously reviewed answers. Usability is a reviewer judgment, not an acceptance rate.
+Median generation time rose from 36.2 ms with getters to 44.7 ms with Related Types. This excludes definition lookup and rendering. Extra context can mislead the model. When the right call already appeared nearby, the expanded list reduced matches from 44 to 32 out of 48. When the nearby call was misleading, matches improved from 2 to 37 out of 48.
 
-## Go method signatures
+In a separate test with crowded method lists, ranking the exact name first raised exact-call matches from 0 to 38 out of 48. Matches for longer methods fell from 38 to 34 out of 48. The four-signature limit sometimes pushed the intended method out of the prompt. If you want a longer name, try typing one more letter. For example, typing the `F` in `ForKey` narrowed the list to the intended method and raised matches to 45 out of 48 in a follow-up test.
 
-The model can see a struct’s fields in a type excerpt. If the code calls a method defined farther down the file, the name can be missing. We tested [Go Method Signatures](../configuration/index.md#go-context-across-files) with 12 method calls and 12 field selections per checkpoint.
+On 2,122 methods in the Go standard library, narrowing the list after two typed characters reduced the median prompt addition from 443 to 374 bytes. The target signature appeared in the same 1,854 cases. With the entire method name typed, giving exact matches priority recovered three more signatures, including `Set` on both `big.Float` and `big.Rat`. This measures what the prompt contained. A model can still choose the wrong method, especially when more than four names match.
+
+<details markdown="1">
+<summary>Earlier Go method signature and Rust experiments · 0.8.0</summary>
+
+### Go method signatures
+
+The model can see a struct’s fields in a type excerpt. If the code calls a method defined farther down the file, the name can be missing. The 0.8.0 preview tested [Go Method Signatures](../configuration/index.md#go-context-across-files) with 12 method calls and 12 field selections per checkpoint.
 
 | Model | Methods, type only | Methods, with signatures | Fields, type only | Fields, with signatures |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,14 +113,32 @@ The model can see a struct’s fields in a type excerpt. If the code calls a met
 
 These are exact matches on synthetic prompts. We deliberately chose names that were hard to guess and provided two methods to choose from. The field prompts received unrelated methods. All four models missed every target without the sibling declaration. Real projects can have many more methods, and the option adds prompt text.
 
-## Rust
+### Rust
 
 On 39 [Rust development cases](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8#rust), the 1.5B model passed 27 assertions with Rust rules compared with 24 using generic rules. The 7B model went from 22 to 26. The improvements included finishing a multiline expression and preserving the `)?` already present after a nested call. These synthetic cases helped us tune the rules. [Enable Rust for saved files](../configuration/index.md#languages-and-file-types).
 
-## Setup
+</details>
+
+## Test setup
+
+<details markdown="1">
+<summary>Partial completions and Go Related Types · 0.9.0</summary>
+
+We used MLX Community Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit, plus the fused OpenInline Go FIM 1.5B 8-bit v0.1.0 and 7B 4-bit v0.1.0-rc1 prereleases. Only the two stock checkpoints ran Markdown. We used an M5 Ultra Mac Studio, oMLX 0.8.5, greedy Qwen FIM and one warm model at a time. For each checkpoint, both isolated VS Code 1.148.0 profiles enabled Completion Cache, Cross Editor Cache and Stream Handoff. Only 0.9.0 enabled Resume Partial Completions.
+
+[Per-model results and methodology](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.9) · [0.8.1 fresh requests](go-fim.md#fresh-requests)
+
+</details>
+
+<details markdown="1">
+<summary>Tab changes, typing and corrections · 0.8.x</summary>
+
+On 120 Markdown gaps, 0.7.1 and 0.8.0 returned the same edits for each stock model. The 1.5B model produced 84 usable insertions with a 26 ms median in 0.8.0. The 7B model produced 91 with a 44 ms median. We matched each gap and insertion to previously reviewed answers. Usability is a reviewer judgment, not an acceptance rate.
 
 We used an M5 Ultra Mac Studio with 256 GB of memory, VS Code 1.148.0 and official oMLX 0.8.5. Each isolated server used one warm MLX checkpoint, one generation slot, Burst Decode off and no prompt cache. The fused Go checkpoints were the 1.5B **v0.1.0** and 7B **v0.1.0-rc1** prereleases.
 
 Requests used the Qwen FIM template, responsive context, automatic stopping, temperature zero and limits of 128 tokens for code and 24 for Markdown. We reversed the order halfway through the 0.7.1 and 0.8.0 comparison. For the 0.8.1 Go comparison, we alternated the order on consecutive gaps. Each gap ran once per version. The editor measurements use instrumented copies in temporary profiles and exclude rendering. Small timing differences can vary between runs.
 
 [Experiment details and replay instructions](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8)
+
+</details>

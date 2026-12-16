@@ -28,7 +28,7 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 
 - **[Go context across files](https://docs.openinline.dev/configuration/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
 - **[Guided completion](https://docs.openinline.dev/configuration/#complete-with-instructions).** Guide one suggestion in any built-in language with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/#project-guidance).
-- **[Suggestion reuse](https://docs.openinline.dev/performance/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept the full suggestion, [choose just the first Go guard](https://docs.openinline.dev/configuration/#accept-the-first-go-guard), or press **Esc** to dismiss.
+- **[Suggestion reuse](https://docs.openinline.dev/performance/measure/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept the full suggestion, [choose just the first Go guard](https://docs.openinline.dev/configuration/#accept-the-first-go-guard), or press **Esc** to dismiss.
 - **[Models by language](https://docs.openinline.dev/configuration/#choose-a-model-by-language).** Use a Go specialist for code and a different model for [writing Markdown](https://docs.openinline.dev/performance/markdown/#completion-examples). [See Quick Settings in action](https://docs.openinline.dev/configuration/#quick-settings-demos).
 - **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
 
@@ -59,25 +59,24 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 **Working in Java?** Compare [OpenInline Java FIM 1.5B and 7B](https://docs.openinline.dev/performance/java-fim/). Open a Java file and choose **Model for java** in Quick Settings to keep your default model for other languages.
 
-**Writing in English?** Compare [Markdown FIM 1.5B and 7B](https://docs.openinline.dev/performance/markdown/#writing-quality-across-both-sizes) for notes and reports. Both are v0.1.0-rc1 prereleases. Review suggested facts before accepting.
+**Writing in English?** Try [Markdown FIM 1.5B or 7B](https://docs.openinline.dev/performance/markdown/) v0.2.0 for notes and reports. Review suggested facts before accepting.
 
 [Setup walkthrough](https://docs.openinline.dev/getting-started/) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)
 
 ## Performance
 
-Among the fused Go models, the [1.5B v0.1.0](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0) prerelease delivered the most correct suggestions within 250 ms. At 400 ms, [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.1.0-rc1) led. Both 7B checkpoints are from the **v0.1.0-rc1** prerelease.
+For Go, **1.5B 8-bit** returned more correct suggestions within 250 ms. **7B 4-bit** passed more cases overall.
 
-| OpenInline Go FIM (fused) | Correct / 107 | Correct ≤250 ms | Correct ≤400 ms | Median |
-| --- | ---: | ---: | ---: | ---: |
-| 1.5B 8-bit | 54 | 54 | 54 | 82.9 ms |
-| 7B 4-bit | 65 | 42 | 65 | 214.8 ms |
-| 7B 8-bit | 69 | 34 | 60 | 247.5 ms |
+| OpenInline Go FIM (fused) | Correct / 107 | Correct ≤250 ms | Median |
+| --- | ---: | ---: | ---: |
+| 1.5B 8-bit | 55 | 55 | 81.1 ms |
+| 7B 4-bit | 65 | 42 | 214.9 ms |
 
-We timed 512 Go gaps and graded 107 using OpenInline 0.6.0 and oMLX 0.8.5 outside VS Code on an M5 Ultra Mac Studio. [Compare LoRAs, base models and memory](https://docs.openinline.dev/performance/go-fim/) or [compare four VS Code extensions](https://docs.openinline.dev/performance/extensions/).
+We timed 512 requests outside VS Code and graded 107 with OpenInline 0.8.1 and oMLX 0.8.5 on an M5 Ultra Mac Studio. The [Go comparison](https://docs.openinline.dev/performance/go-fim/#fresh-requests) used 1.5B v0.1.0 and 7B v0.1.0-rc1. [Browse all benchmarks](https://docs.openinline.dev/performance/) or [compare four VS Code extensions](https://docs.openinline.dev/performance/extensions/).
 
-To investigate missing suggestions, enable `openInline.metrics` and open **OpenInline: Show Performance Dashboard**. [Recent Activity](https://docs.openinline.dev/performance/#recent-activity) shows the last 10 attempts by default, including timeouts and suppressed suggestions.
+To investigate missing suggestions, enable `openInline.metrics` and open **OpenInline: Show Performance Dashboard**. [Recent Activity](https://docs.openinline.dev/performance/measure/#recent-activity) shows the last 10 attempts by default, including timeouts and suppressed suggestions.
 
-Try `openInline.resumePartialCompletions` to pick up a suggestion after moving within a file. For a suggestion you left in another tab, try `openInline.crossEditorCache`. [See the reuse benchmarks](https://docs.openinline.dev/performance/insights/) or [compare models on your setup](https://docs.openinline.dev/performance/).
+Try `openInline.resumePartialCompletions` to pick up a suggestion after moving within a file. For a suggestion you left in another tab, try `openInline.crossEditorCache`. [See the reuse benchmarks](https://docs.openinline.dev/performance/reuse/) or [compare models on your setup](https://docs.openinline.dev/performance/measure/).
 
 ## Privacy
 

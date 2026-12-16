@@ -1,14 +1,19 @@
-# Markdown and model switching
+# Markdown completion benchmarks
 
 If you write Markdown occasionally, try your existing FIM model first. For English notes, reports and documentation, you can [select a separate writing model](../configuration/index.md#use-a-different-model-for-writing) without changing your coding model.
 
+!!! note "OpenInline 0.11.0 · Pending"
+    Both sizes of **Markdown FIM v0.2.0** are available for [oMLX](../providers/omlx.md#markdown-fim-15b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-15b). We haven’t measured them in the released extension yet. The tables below cover **v0.1.0-rc1** or unadapted models.
+
 ## Markdown FIM 1.5B
 
-For a smaller download, start with [OpenInline Markdown FIM 1.5B 8-bit](../providers/omlx.md#markdown-fim-15b) on Apple silicon. With llama.cpp, try [GGUF Q8_0](../providers/llama-cpp.md#markdown-fim-15b). The 4-bit MLX build used 0.75 GB less peak server memory than the 8-bit build. It tied the unadapted 1.5B base on new writing prompts. If you have room for a larger model, the [7B adapter](#markdown-fim-7b) gave more useful suggestions and made fewer factual errors.
+For a smaller download, start with [OpenInline Markdown FIM 1.5B 8-bit](../providers/omlx.md#markdown-fim-15b) on Apple silicon. With llama.cpp, try [GGUF Q8_0](../providers/llama-cpp.md#markdown-fim-15b).
+
+In the v0.1.0-rc1 test, the 4-bit MLX build used 0.75 GB less peak server memory than the 8-bit build. It tied the unadapted 1.5B base on writing quality. The [7B adapter](#markdown-fim-7b) gave more useful suggestions and made fewer factual errors.
 
 ### Writing quality across both sizes
 
-We compared the [1.5B prerelease](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-15b-6b206dce1e60ed0d4456d1e2) and 7B prerelease, both v0.1.0-rc1, on 108 new English gaps after checkpoint selection. One AI reviewer scored anonymized insertions after OpenInline 0.10.0 filtering. Useful partial suggestions counted. Silence earned no credit. The sample is small and some source projects recur.
+We compared the [1.5B prerelease](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) and 7B prerelease, both v0.1.0-rc1, on 108 new English gaps after checkpoint selection. One AI reviewer scored anonymized insertions after OpenInline 0.10.0 filtering. Useful partial suggestions counted. Silence earned no credit. The sample is small and some source projects recur.
 
 | Model | Useful / 108 | Factual errors / 108 |
 | --- | ---: | ---: |
@@ -27,7 +32,7 @@ Two examples from the 8-bit build show why context matters. The <mark>highlighte
 
 ### Speed and memory in VS Code
 
-We ran 90 public Markdown gaps twice per model in VS Code with OpenInline 0.10.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio. One AI reviewer assessed the visible suggestions on these previously used development prompts. Timings include all warm requests, even when OpenInline returned no suggestion. They exclude typing delay and rendering.
+We ran 90 public Markdown gaps twice per model with the v0.1.0-rc1 weights and their base in VS Code using OpenInline 0.10.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio. One AI reviewer assessed the visible suggestions on these previously used development prompts. Timings include all warm requests, even when OpenInline returned no suggestion. They exclude typing delay and rendering.
 
 | Model | Useful / 90 | Median | p95 | Peak server memory |
 | --- | ---: | ---: | ---: | ---: |
@@ -40,7 +45,7 @@ With the fused 1.5B 8-bit Go and Markdown models on one server, the first call t
 
 ## Markdown FIM 7B
 
-[OpenInline Markdown FIM 7B v0.1.0-rc1](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-7b-6b20529447368bb50a6228ff) is an optional model for drafting English documentation, notes and reports. [Select it for Markdown](../configuration/index.md#use-a-different-model-for-writing) to keep your coding model unchanged. See the [oMLX](../providers/omlx.md#markdown-fim-7b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-7b) setup instructions.
+[OpenInline Markdown FIM 7B v0.1.0-rc1](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) was the model in this comparison. [Select it for Markdown](../configuration/index.md#use-a-different-model-for-writing) to keep your coding model unchanged. See the [oMLX](../providers/omlx.md#markdown-fim-7b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-7b) setup instructions.
 
 On the [108 new writing prompts](#writing-quality-across-both-sizes), the 7B adapter produced 69 useful suggestions, compared with 52 for the 1.5B adapter. We tested the two adapters on their respective 8-bit bases.
 
@@ -57,7 +62,7 @@ On the earlier 120 development prompts, the 7B Markdown LoRA helped most with pr
 
 We used OpenInline 0.10.0 with greedy decoding and a 24-token limit. One AI reviewer scored the visible suggestions with model names hidden. Useful partial insertions counted if they fit without edits. Silence earned no credit. These development prompts helped select the checkpoint, so the scores do not measure user acceptance. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
 
-The following examples, latency and memory measurements come from earlier base-model tests.
+The following examples and the switching study use unadapted Qwen2.5-Coder checkpoints.
 
 ## Completion examples
 
@@ -101,9 +106,12 @@ Given a save request is already in progress<br>
 When I click Save a second time<br>
 Then <mark>the request is not sent a second time</mark>
 
+<details markdown="1">
+<summary>Earlier Qwen2.5-Coder and other MLX comparisons</summary>
+
 ## Markdown quality and latency
 
-See the [0.6.0 editor replay](editor.md#markdown) for results with Burst Decode off, including CPU time and memory.
+See the [0.6.0 editor replay](results.md#markdown) for results with Burst Decode off, including CPU time and memory.
 
 The original comparison used three MLX Community checkpoints on the same 120 English examples in VS Code. Each model ran alone with a 24-token output limit. The set included 40 documentation examples, 40 notes and 40 reports.
 
@@ -133,6 +141,8 @@ A separate warm model replay used 60 gaps in documentation, notes and reports wi
 | Mellum DPO All 4B 8-bit | 23 | 34 | 47 / 127 ms |
 
 Qwen2.5-Coder 14B matched three more references than 7B, but both produced 42 usable suggestions. Mellum DPO had the shortest median and eight fewer usable suggestions than 7B. These timings span separate runs. [Per-gap grades and timings](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/model-comparison.tsv) · [Exact model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/heldout/behavior/model-comparison.md#checkpoints)
+
+</details>
 
 ## How long should a suggestion be?
 

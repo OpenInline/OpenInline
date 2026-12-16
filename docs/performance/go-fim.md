@@ -1,12 +1,28 @@
-# OpenInline Go FIM on oMLX
+# Go completion benchmarks
 
-**Start with 1.5B 8-bit for fast suggestions.** If you can wait about 300–400 ms, try 7B 4-bit. It returned more correct suggestions in that time and peaked at 5.97 GB of server memory. The 7B 8-bit model passed the most cases among the fused checkpoints.
+For short pauses while typing, start with **Go FIM 1.5B 8-bit**. For more correct completions overall, try **7B 4-bit**. [Set up a standalone model](../providers/omlx.md#prepare-the-model-directory) or [attach a LoRA to a matching base](../providers/omlx.md#use-the-lora-with-an-existing-base).
 
-We compared the **1.5B v0.1.0** and **7B v0.1.0-rc1** model prereleases in separate runs on the same Mac. Both used OpenInline 0.6.0 and official oMLX 0.8.5. [Set up a fused checkpoint](../providers/omlx.md#prepare-the-model-directory) or [attach a LoRA to a matching base](../providers/omlx.md#use-the-lora-with-an-existing-base).
+!!! note "OpenInline 0.11.0 · Pending"
+    Once **Go FIM v0.3.0** is available, we’ll compare the 1.5B and 7B standalone models, separate LoRAs and unadapted bases. The results below cover **1.5B v0.1.0** and **7B v0.1.0-rc1** on oMLX 0.8.5.
 
-For the [0.8.1 results](reuse.md#fresh-requests), we updated three test fixtures. The 0.6.0 results below retain their original grades.
+## Fresh requests
+
+We ran OpenInline 0.8.1 once per gap on an M5 Ultra Mac Studio with one warm model. The test used responsive context, automatic stopping, a 128-token limit and no prompt cache. [Run details](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8)
+
+We timed 512 Go gaps per checkpoint outside VS Code with reuse and definition lookup off. We graded 107 of those gaps, including alternative implementations that passed the checks. All 55 correct suggestions from Go FIM 1.5B arrived within 250 ms.
+
+| Model | Median | P95 | Correct / 107 | Correct ≤250 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder 1.5B 8-bit | 91.3 ms | 437.8 ms | 48 | 48 |
+| Qwen2.5-Coder 7B 4-bit | 228.7 ms | 741.3 ms | 56 | 31 |
+| OpenInline Go FIM 1.5B 8-bit | 81.1 ms | 177.4 ms | 55 | 55 |
+| OpenInline Go FIM 7B 4-bit | 214.9 ms | 354.0 ms | 65 | 42 |
+
+Every insertion matched the corresponding 0.8.0 result. The [v2 Go tests](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior#go-correctness-suite-v2) restored missing names in three fixtures. That let us grade three more 1.5B Go FIM answers. One passed and two failed. This explains the change from 54 to 55 correct for the 1.5B fused model.
 
 ## How long can you wait?
+
+The **OpenInline 0.6.0** comparison used the original grading fixtures and three runs per graded gap. It also included 7B 8-bit, which passed the most cases overall. Use this table to compare deadlines within that experiment.
 
 Each column counts correct suggestions ready by that deadline on the same 107 Go gaps. The fused checkpoints include the Go tuning in the download.
 
@@ -96,4 +112,4 @@ We sampled two gaps from each of 100 projects. The tuned models matched the orig
 
 We ran the OpenInline 0.6.0 completion code outside VS Code on an M5 Ultra Mac Studio with 256 GB of memory, MLX 0.32.5 and [oMLX 0.8.5](https://github.com/jundot/omlx/releases/tag/v0.8.5). Each model was warm. Requests ran serially with prefix caching off, the Qwen FIM template, responsive context, automatic stopping, temperature zero and a 128-token limit. Times include streaming and stopping. Model loading, editor rendering, typing delay and Go definition lookup are excluded.
 
-[Benchmark records and revisions](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/go-fim) · [Larger models](results.md#go-correctness-and-latency) · [In-editor measurements](editor.md)
+[Benchmark records and revisions](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/go-fim) · [Larger models](results.md#go-correctness-and-latency) · [In-editor measurements](results.md#openinline-060)

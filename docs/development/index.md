@@ -10,12 +10,12 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 | Configure | `settings.ts`, `commands.ts`, `quickSettings.ts`, `guidedSetup.ts`, `setupOptions.ts`, `notifications.ts`, `discovery.ts`, `diagnostics.ts` | Validate machine settings, handle commands and discard model lists when the endpoint or credentials change. |
 | Check eligibility | `provider.ts`, `languages.ts`, `scope.ts`, `document.ts`, `context.ts` | Check file type, workspace boundaries, exclusions and size. Read the text near the cursor. |
 | Customize one request | `instructions.ts`, `project.ts`, `guidance.ts`, `modelCommands.ts` | Bind an instruction or alternate model to one editor position. Only the instruction command reads project guidance. Both skip reuse. |
-| Plan the request | `request.ts`, `session.ts` | Resolve the language's model and generation settings. Check for a matching stream or a recent suggestion, including optional [editor revisits](../performance/index.md#context-and-reuse). |
+| Plan the request | `request.ts`, `session.ts` | Resolve the language's model and generation settings. Check for a matching stream or a recent suggestion, including optional [editor revisits](../performance/measure.md#context-and-reuse). |
 | Build a prompt | `fim.ts`, `infill.ts`, `context.ts`, `goContext.ts`, `languageContext.ts` | Trim the context window, look up optional declarations and build the FIM or Responses prompt. |
 | Generate | `transport.ts`, `generation.ts` | Validate the destination, send the request with its endpoint key, parse responses and enforce timeouts. |
 | Process text | `completion.ts`, `fim.ts`, `java.ts`, `javascript.ts`, `markdown.ts`, `python.ts`, `rust.ts` | Apply language rules as the response streams in. Check Java repetitions and cutoffs once the insertion is final. |
 | Offer text | `adjacent.ts`, `syntax.ts`, `provider.ts` | Suppress copies of adjacent text, preserve closing delimiters and offer the insertion if the cursor and document still match. |
-| Observe | `details.ts`, `activity.ts`, `metrics.ts`, `pricing.ts`, `dashboard.ts` | Explain the latest attempt. With metrics enabled, track [recent activity](../performance/index.md#recent-activity), counts, timings and estimated cost from token receipts. |
+| Observe | `details.ts`, `activity.ts`, `metrics.ts`, `pricing.ts`, `dashboard.ts` | Explain the latest attempt. With metrics enabled, track [recent activity](../performance/measure.md#recent-activity), counts, timings and estimated cost from token receipts. |
 
 The provider checks document versions and cancellation before returning a result. With reuse enabled, a cancelled stream can stay available for 12 ms before the first visible text or 80 ms afterward. The optional `streamHandoff` setting lets the next automatic request wait up to 8 ms within that first window. The editor and Responses benchmarks use the same stream processor for cursor markers, output limits and stopping decisions.
 

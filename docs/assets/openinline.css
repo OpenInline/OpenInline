@@ -85,3 +85,22 @@ body { font-family: system-ui, sans-serif; }
 @media (max-width: 30em) {
   .md-typeset h2:has(code) { font-size: clamp(.86rem, 5vw, 1.1rem); }
 }
+
+/* Leave the value visible beside each bar, including in text-only views. */
+.md-typeset td:has(meter) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.md-typeset meter {
+  width: clamp(3rem, 14vw, 8rem);
+  height: .55rem;
+  margin-right: .4rem;
+  vertical-align: middle;
+  appearance: none;
+  background: var(--md-code-bg-color);
+  border: 0;
+  border-radius: .3rem;
+}
+.md-typeset meter::-webkit-meter-bar { background: transparent; border: 0; }
+.md-typeset meter::-webkit-meter-optimum-value { background: var(--md-typeset-a-color); border-radius: .3rem; }
+.md-typeset meter::-moz-meter-bar { background: var(--md-typeset-a-color); border-radius: .3rem; }
+@media (max-width: 32em) {
+  .md-typeset table:not([class]):has(meter) :is(th, td) { padding: .6em; }
+}

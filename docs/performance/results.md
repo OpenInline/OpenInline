@@ -1,20 +1,131 @@
-# Model benchmark results
+---
+hide:
+  - toc
+---
 
-For Go on Apple silicon, see [OpenInline Go FIM 1.5B and 7B prerelease benchmarks on oMLX 0.8.5](go-fim.md). The original [eight-checkpoint comparison](#go-correctness-and-latency) below predates the Go fine-tune.
+# Historical benchmarks
 
-## Java FIM 1.5B and 7B
+Use the [performance overview](index.md) to choose a model. This archive preserves earlier comparisons and links to the original measurements. Compare rows **within** an experiment. The models, grading fixtures, server settings and timing boundaries changed between releases.
 
-[OpenInline 0.11.0 on oMLX](java-fim.md) compares Java FIM v0.1.0 with unadapted Qwen2.5-Coder. See how often each model reproduced a real edit, how many suggestions arrived within 250 ms and how many passed executable checks.
+## Recent studies
 
-## Markdown FIM 1.5B
+| OpenInline | What we measured |
+| --- | --- |
+| 0.11.0 preview | [Java FIM](java-fim.md){ #java-fim-15b-and-7b } and [cross-file definitions](reuse.md#cross-file-definitions) |
+| 0.10.0 | [Markdown FIM 1.5B](markdown.md#markdown-fim-15b){ #markdown-fim-15b } and [7B](markdown.md#markdown-fim-7b){ #markdown-fim-7b } with v0.1.0-rc1 weights |
+| 0.9.0 preview | [Partial completions](reuse.md#returning-to-a-partial-suggestion) and [Go Related Types](reuse.md#go-related-types) |
+| 0.8.x | [Go correctness with updated fixtures](go-fim.md#fresh-requests), [tab changes](reuse.md#returning-to-a-file) and [typing](reuse.md#typing-and-corrections) |
+| 0.6.0 | [Go FIM checkpoints and LoRAs](go-fim.md#how-long-can-you-wait) and [four extensions](extensions.md) |
 
-The [v0.1.0-rc1 writing comparison](markdown.md#markdown-fim-15b) covers 108 new gaps. A separate [VS Code benchmark](markdown.md#speed-and-memory-in-vs-code) measures speed and memory on 90 public gaps with OpenInline 0.10.0 and oMLX 0.8.5. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-1.5b.md)
+Expand a release for the original tables and test conditions.
 
-## Markdown FIM 7B
+## OpenInline 0.6.0
 
-See the [comparison with 1.5B on 108 new gaps](markdown.md#writing-quality-across-both-sizes). The earlier [OpenInline 0.10.0 writing comparison](markdown.md#markdown-fim-7b) covers the v0.1.0-rc1 adapter and two fused MLX builds on 120 English gaps. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
+<details markdown="1">
+<summary>VS Code callbacks, cancellation, CPU time and memory versus 0.5.2</summary>
 
-## Responses API results
+OpenInline 0.6.0 used less CPU for longer Go suggestions and [skipped requests cancelled during Go lookup](#go-context-and-cancellation). Typical completion latency barely changed. With each Qwen2.5-Coder model, the two versions returned identical edits on all 512 Go gaps. The median difference in callback time on the same gap was under 1 ms.
+
+### Go
+
+| Qwen2.5-Coder | OpenInline | Correct / 107 | Correct within 250 ms | Offers / 512 | Median / p95 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1.5B Q8 | 0.5.2 | 48 | 48 | 508 | 97 / 442 ms |
+| 1.5B Q8 | 0.6.0 | 48 | 47 | 508 | 99 / 445 ms |
+| 7B Q4 | 0.5.2 | 56 | 28 | 506 | 238 / 757 ms |
+| 7B Q4 | 0.6.0 | 56 | 28 | 506 | 238 / 757 ms |
+
+We timed every gap, including empty results. The [107 frozen cases](#go-correctness-and-latency) accept alternative implementations that pass the applicable checks. One correct 1.5B suggestion crossed the 250 ms threshold, moving from 249.8 to 250.6 ms.
+
+### Markdown
+
+| Qwen2.5-Coder | OpenInline | Exact / 120 | Usable / 120 | Offers / 120 | Median / p95 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1.5B Q8 | 0.5.2 | 54 | 84 | 114 | 45 / 100 ms |
+| 1.5B Q8 | 0.6.0 | 54 | 84 | 114 | 44 / 86 ms |
+| 7B Q4 | 0.5.2 | 58 | 91 | 118 | 52 / 114 ms |
+| 7B Q4 | 0.6.0 | 58 | 91 | 118 | 51 / 111 ms |
+
+The two versions returned identical edits for each model on all 120 gaps. We used 40 documentation examples, 40 notes and 40 reports with a 24-token limit. Usable includes exact answers and alternatives judged accurate and natural in context without edits. [See examples and model-switching results](markdown.md).
+
+### Go context and cancellation
+
+When you keep typing during a definition lookup, OpenInline can cancel the pending completion before sending your code to the server. We cancelled 48 requests per version while the Go type provider was running. **0.5.2 sent 48 requests to the test server. 0.6.0 sent none.** Neither version returned a stale suggestion in these trials. This test deliberately targets one cancellation point. Requests already sent can still consume model time.
+
+We also opened a Go function and its type declaration side by side. Each row gives median lookup time over 60 pairs per version. The second lookup reused a cached location but still checked permissions and read the current file.
+
+| Size of each file | First lookup, 0.5.2 | First lookup, 0.6.0 | Cached location, 0.5.2 | Cached location, 0.6.0 |
+| --- | ---: | ---: | ---: | ---: |
+| 32 KiB | 0.74 ms | 0.69 ms | 0.29 ms | 0.24 ms |
+| 256 KiB | 0.91 ms | 0.81 ms | 0.47 ms | 0.38 ms |
+| 480 KiB | 0.90 ms | 0.77 ms | 0.53 ms | 0.45 ms |
+
+All 720 lookups returned the expected declaration within the 20 ms budget. The fixture used a deterministic VS Code type provider, so these results isolate OpenInline's work from `gopls` and model latency.
+
+### Rapid typing in VS Code
+
+We replayed 48 Go sequences per model and version. Each sequence made four calls about 80 ms apart, adding one character each time. The first three count columns show how the 192 calls split between new work, a stream already in progress and a completed suggestion. The last column times only the fourth call.
+
+| Model | OpenInline | New | Stream reuse | Cache hits | Final offers / 48 | Final median / p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1.5B Q8 | 0.5.2 | 86 | 29 | 77 | 48 | 0.5 / 330.6 ms |
+| 1.5B Q8 | 0.6.0 | 83 | 31 | 78 | 48 | 0.5 / 396.8 ms |
+| 7B Q4 | 0.5.2 | 163 | 11 | 18 | 48 | 260.9 / 829.6 ms |
+| 7B Q4 | 0.6.0 | 163 | 11 | 18 | 48 | 258.8 / 821.5 ms |
+
+The 1.5B model often had a matching suggestion ready by the last keystroke. Its median stayed at 0.5 ms, but p95 rose by 66 ms. Four sequences exceeded 250 ms on 0.6.0, up from three on 0.5.2. With 48 sequences, p95 is the third slowest result. None of the 381 calls cancelled while pending returned a late suggestion.
+
+### CPU time and memory
+
+| Workload | Model | OpenInline | Host CPU / callback | Host peak | Server CPU / gap | Server peak |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Go | 1.5B Q8 | 0.5.2 | 6.69 ms | 165 MB | 126.0 ms | 3.32 GB |
+| Go | 1.5B Q8 | 0.6.0 | 6.75 ms | 163 MB | 126.2 ms | 3.33 GB |
+| Go | 7B Q4 | 0.5.2 | 6.84 ms | 162 MB | 127.0 ms | 5.97 GB |
+| Go | 7B Q4 | 0.6.0 | 6.32 ms | 162 MB | 126.8 ms | 5.98 GB |
+| Markdown | 1.5B Q8 | 0.5.2 | 5.40 ms | 165 MB | 47.0 ms | 2.44 GB |
+| Markdown | 1.5B Q8 | 0.6.0 | 5.87 ms | 167 MB | 45.1 ms | 2.50 GB |
+| Markdown | 7B Q4 | 0.5.2 | 5.95 ms | 162 MB | 48.3 ms | 5.28 GB |
+| Markdown | 7B Q4 | 0.6.0 | 5.26 ms | 168 MB | 48.0 ms | 5.28 GB |
+
+Host CPU is the average CPU time the VS Code extension host used during a provider call, including the test driver and other host work. Server CPU is total oMLX CPU time over each replay divided by the number of gaps. Neither includes GPU time. CPU time can exceed elapsed time when several cores work in parallel.
+
+Peaks are sampled macOS physical footprints for the two processes separately. The host figure excludes the editor window, and the server figure includes model memory. These peaks can occur at different times. For hardware sizing, see the [memory guide](../providers/index.md#how-much-memory-do-i-need).
+
+#### Longer Go suggestions
+
+We split the Go results by insertion length after reviewing the 1.5B run, then applied the same cutoff to 7B. For suggestions of **128 characters or more**, median host CPU time fell from 14.16 to 13.10 ms on 1.5B (81 cases) and from 13.47 to 11.86 ms on 7B (57 cases). For shorter insertions, the change in each median was below 0.1 ms. This exploratory comparison measures CPU work while the model streams its answer. It does not predict how much sooner a suggestion will appear.
+
+#### Stream processing
+
+OpenInline now prepares the surrounding text once per request and reuses it as chunks arrive. We replayed the same synthetic Go statements through both packages in memory and checked every intermediate preview for equality.
+
+| Text events | Characters | 0.5.2 median | 0.6.0 median |
+| ---: | ---: | ---: | ---: |
+| 16 | 48 | 0.06 ms | 0.03 ms |
+| 64 | 199 | 0.28 ms | 0.10 ms |
+| 128 | 407 | 0.83 ms | 0.22 ms |
+| 512 | 1,684 | 14.76 ms | 1.37 ms |
+| 1,024 | 3,476 | 94.61 ms | 4.35 ms |
+
+These times cover parsing and preview generation for an entire stream. A text event can contain part of a token or several tokens. The last two rows stress long streams. Model inference, network time and editor rendering are excluded. [Run the replay](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.6#streaming-without-inference)
+
+### Setup
+
+We ran both versions inside VS Code 1.148.0 on an M5 Ultra Mac Studio with 256 GB of memory. One warmed MLX checkpoint ran at a time on oMLX 0.8.5, with one generation slot, no server prompt cache and [Burst Decode off](../providers/omlx.md#burst-decode-for-short-suggestions). Q8 and Q4 indicate 8-bit and 4-bit model weights.
+
+We split each suite in half and reversed the order of the two versions for the second half. Each callback includes prompt preparation, the local model request and completion filtering. It excludes file setup, typing delay and rendering. We turned off suggestion reuse and cross-file lookup for the single-cursor tables. Each version saw each gap once. Small timing and memory differences can vary between runs.
+
+[Per-gap results and methodology](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.6) · [Compare four VS Code extensions](extensions.md)
+
+</details>
+
+## OpenInline 0.5.0 preview
+
+<details markdown="1">
+<summary>Responses API costs, language tests and Twinny timing</summary>
+
+### Responses API results
 
 For the OpenInline 0.5.0 preview, each model received the same 107 frozen Go gaps and 60 Markdown gaps. Go scores include reference-equivalent insertions and alternatives that passed the behavioral checks. Markdown scores count usable insertions reviewed in context.
 
@@ -25,13 +136,13 @@ For the OpenInline 0.5.0 preview, each model received the same 107 frozen Go gap
 
 Two Luna Go requests failed. Estimates cover 165 of 167 Luna requests and all 167 Terra requests. Timing ends when OpenInline has an insertion ready, before editor rendering. The benchmark drained streams for final usage, while interactive requests can close early. [Methodology, per-case grades and cost breakdown](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/openai#frozen-go-and-fixed-markdown-comparison)
 
-### Local Qwen3.5 in Responses mode
+#### Local Qwen3.5 in Responses mode
 
 The instruction-tuned Qwen3.5 4B 6-bit and 9B 4-bit checkpoints ran on oMLX’s local Responses endpoint with thinking off. Using OpenInline’s shared prompt, they passed **2 and 9 of 107 Go gaps** respectively. Three further 4B insertions were inconclusive. On Markdown, they produced **22 and 36 usable insertions out of 60**. Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit using local FIM passed **48 and 56** Go cases and produced **40 and 42** usable Markdown insertions in the same replay.
 
 Compared with native FIM on the identical instruction-tuned weights, Responses improved Markdown from 8 to 22 usable insertions on 4B and from 16 to 36 on 9B. Go correctness fell from 10 to 2 on 4B and from 29 to 9 on 9B. The 4B Responses model frequently wrapped Go code in Markdown. A worked example largely removed that formatting but gave mixed quality results across the two model sizes. For these workloads, use Qwen2.5-Coder with the default FIM mode. [Checkpoints, timings, memory and prompt comparison](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.5#qwen35-on-the-local-responses-endpoint)
 
-## Additional programming languages
+### Additional programming languages
 
 On 108 executable completion gaps, Qwen2.5-Coder 1.5B 8-bit passed 94 and 7B 4-bit passed 98. Each language contributed 27 tests. Two Node.js tests use the same hostname prompt with different inputs in their assertions.
 
@@ -42,9 +153,35 @@ On 108 executable completion gaps, Qwen2.5-Coder 1.5B 8-bit passed 94 and 7B 4-b
 
 Enable `openInline.additionalLanguages` to try these languages. Results cover small, current-file edits on a warm server. [Cases, assertions and per-gap results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/languages#openinline-050)
 
-## Go correctness and latency
+### OpenInline 0.5.0 timing check
 
-For measurements inside VS Code, see [OpenInline 0.6.0 versus 0.5.2](editor.md) and the [four-extension comparison](extensions.md). The checkpoint replay below runs outside the editor.
+We reran OpenInline and Twinny on the same 107 gradeable Go gaps with a warmed Qwen2.5-Coder 1.5B 8-bit model. A loopback proxy recorded when each request arrived and when its stream closed.
+
+| Median on 107 gaps | OpenInline | Twinny |
+| --- | ---: | ---: |
+| Provider callback | 217 ms | 177 ms |
+| Invocation to proxy arrival | 4 ms | 6 ms |
+| Proxy arrival to stream close | 214 ms | 165 ms |
+| Prompt length | 3,812 characters | 2,992 characters |
+
+Most of the timing difference occurred after dispatch. That interval includes model prefill, generation and when each provider decides to stop. The experiment cannot assign the difference to any one of those stages. Both extensions made one model request per gap. Each gap ended at a line boundary, and the harness measured the returned edit before rendering. The [512-gap comparison](extensions.md) covers a different cohort. [Per-gap timings and grades](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/preview-0.5/editor.tsv)
+
+OpenInline passed 48 cases, including 42 within 250 ms. Twinny passed 42, including 41 within 250 ms, with one further insertion inconclusive. The same 107 cases contributed to both versions’ correctness results.
+
+We repeated the editor run with [oMLX Burst Decode off](../providers/omlx.md#burst-decode-for-short-suggestions), reversing the provider order. OpenInline’s median fell from 217 to **164 ms** and Twinny’s from 177 to **151 ms**. OpenInline still passed 48 and Twinny 42, with 44 and 42 correct within 250 ms. OpenInline’s p95 was 501 ms versus 486 ms in the first run, so the median improvement did not carry through to the slowest cases. [Per-gap timings with Burst Decode off](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/preview-0.5/editor-off.tsv)
+
+To isolate the prompt, we captured each provider’s 107 prompts from the public fixtures and replayed both sets through OpenInline’s generation and stopping code with Balanced batching. Twinny’s prompts reached first text about 8 ms sooner (46 vs. 55 ms median) and finished about 8 ms sooner (154 vs. 162 ms). They produced 43 confirmed passes with two inconclusive, compared with 48 passes and no inconclusive with OpenInline’s prompts. Only 52 of those 107 Twinny-prompt insertions matched Twinny’s own provider edit. Changing the prompt accounts for part of the latency difference in this replay. The providers also return different edits. [Matched prompt replay](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/preview-0.5/crossed-prompts.tsv)
+
+</details>
+
+## OpenInline 0.4.0 preview
+
+<details markdown="1">
+<summary>Eight MLX checkpoints, guided suggestions and the original extension comparison</summary>
+
+### Go correctness and latency
+
+For measurements inside VS Code, see [OpenInline 0.6.0 versus 0.5.2](#openinline-060) and the [four-extension comparison](extensions.md). The checkpoint replay below runs outside the editor.
 
 For the OpenInline 0.4.0 preview, we timed eight MLX checkpoints on the same 512 Go gaps using oMLX 0.8.5 on an M5 Ultra Mac Studio. The frozen correctness suite grades 107 of those gaps. It accepts reference matches and alternative implementations that pass the applicable checks.
 
@@ -65,15 +202,33 @@ The full comparison lists inconclusive grades separately and compares all eight 
 
 The [four-extension VS Code replay](extensions.md) measures the provider callback with the 1.5B checkpoint. It adds editor-side work to the direct model timing above.
 
-### Short algorithmic Go tasks
+#### Short algorithmic Go tasks
 
 On a separate HumanEval-X replay, 146 of 164 one-line gaps passed the reference and negative controls. Qwen2.5-Coder 7B 4-bit passed 139 of those 146, ahead of 14B 4-bit (134) and 1.5B 8-bit (131, with one inconclusive grade). On the repository gaps above, 14B led instead. The shorter tasks have different prompts and assertions, and public training exposure is possible. [Functional results and per-case verdicts](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/go-functional/results.md)
 
-### Guided requests
+#### Guided requests
 
 On 24 Go gaps designed to have two plausible completions, a one-time instruction increased reference matches from 3 to 12 with 1.5B and from 4 to 18 with 7B. On 24 Markdown formatting gaps, both models matched 17 with an instruction, a relevant convention and a different example value. Unrelated or conflicting rules could reduce accuracy. OpenInline reads project guidance only for an explicit guided request. [Configure guided suggestions](../configuration/index.md) · [Context, file-summary and project-convention experiments](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/context/README.md)
 
+### Earlier comparison with OpenInline 0.4.0
+
+The original replay used the same gaps with OpenInline 0.4.0. It waited 700 ms after opening each file. The [0.6.0 replay](extensions.md) also changed the oMLX batching setting and the test driver. Use the [matched version comparison](#openinline-060) to isolate release changes.
+
+| Extension | Confirmed correct / 107 | Inconclusive | Correct within 250 ms / 107 | Offers / 512 | Median / p95 callback |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OpenInline 0.4.0 preview | 48 | 0 | 43 | 509 | 204 / 494 ms |
+| Continue 2.0.0 | 43 | 5 | 39 | 501 | 157 / 326 ms |
+| Twinny 4.3.28 | 42 | 1 | 41 | 509 | 149 / 315 ms |
+| llama.vscode 0.0.80 | 6 | 1 | 6 | 510 | 500 / 524 ms |
+
+[Per-gap callback times and verdicts](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/heldout/editor/per-gap.tsv) · [Full totals, request counts and inconclusive gap IDs](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/heldout/editor/summary.json)
+
+</details>
+
 ## OpenInline 0.2.0 preview
+
+<details markdown="1">
+<summary>Base models, servers, prompt caching, stopping and llama.cpp drafting</summary>
 
 We tested on an M5 Ultra Mac Studio with 256 GB of memory. A match means the edited file and original agree after `gofmt`. For BF16, Q8 and Q4, see the [0.1.1 comparison](#openinline-011-preview).
 
@@ -209,7 +364,12 @@ We measured peak resident memory (RSS) across the 512 gaps and 144 follow-up req
 
 See the [stopping and drafting experiments](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/README.md#go-stopping-modes) and [optional language tests](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md).
 
+</details>
+
 ## OpenInline 0.1.1 preview
+
+<details markdown="1">
+<summary>Precision, editor replays and rapid typing</summary>
 
 These figures come from the [0.1.1 benchmark report](https://github.com/OpenInline/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/README.md). They describe a warm oMLX 0.8.5 server on an M5 Ultra Mac Studio with 256 GB of memory, one generation slot, server cache disabled and no speculative decoding.
 
@@ -254,3 +414,5 @@ The [rapid typing replay](https://github.com/OpenInline/OpenInline/blob/42db5f3e
 A formatted match means the entire edited file and original agree after `gofmt`. Parsing, compiling, functional correctness and developer acceptance are different tests. Training exposure cannot be ruled out. The original editor replay workspace is external to the repository.
 
 See the [published records and reproduction steps](https://github.com/OpenInline/OpenInline/tree/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks) and the separate [additional language development tests](https://github.com/OpenInline/OpenInline/blob/42db5f3e78611ff3049d5ca86ccba654beecfb2f/benchmarks/languages/README.md).
+
+</details>

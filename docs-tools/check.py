@@ -100,13 +100,44 @@ def check_examples(pages):
     print(f"Verified {len(properties)} settings, {len(data['commands'])} commands and {examples} examples.")
 
 
+def check_performance(pages):
+    overview = pages[BASE + "performance/"]
+    charts = overview.select("article .tabbed-block")
+    labels = overview.select("article .tabbed-labels label")
+    scales = {"Go": 107, "Java": 250, "Markdown": 108}
+    require([label.get_text(strip=True) for label in labels] == list(scales),
+            "Missing performance chart tabs")
+    for (title, maximum), chart in zip(scales.items(), charts, strict=True):
+        bars = chart.select("meter")
+        require(bars and len(bars) == len(chart.select("tbody tr")),
+                f"Missing benchmark bars for {title}")
+        for bar in bars:
+            value = float(bar["value"])
+            require(0 <= value <= maximum and float(bar["max"]) == maximum,
+                    f"Invalid chart scale for {title}")
+            require(float(bar.parent.get_text(strip=True).split()[0]) == value,
+                    f"Chart value differs from the label for {title}")
+
+    dashboard_url = BASE + "performance/measure/"
+    dashboard = pages[dashboard_url].select("article img[src]")
+    require(any(urljoin(dashboard_url, img["src"]) == BASE + "assets/dashboard.png"
+                for img in dashboard), "Missing performance dashboard screenshot")
+
+
 def main():
+    # Old bookmarks redirect to sections on the consolidated pages. Check their
+    # fallback links too, but keep these static files out of search and navigation.
+    redirects = {BASE + "performance/insights/", BASE + "performance/editor/"}
     pages = {}
     for file in SITE.rglob("*.html"):
         path = file.relative_to(SITE).as_posix().removesuffix("index.html")
         url = BASE + path
         soup = BeautifulSoup(file.read_text(encoding="utf-8"), "html.parser")
         pages[url] = soup
+        if url in redirects:
+            require(soup.select_one('meta[name="robots"][content="noindex"]') and soup.select_one("a[href]"),
+                    f"Invalid redirect: {url}")
+            continue
         if path == "404.html":
             continue
         require(len(soup.select("article h1")) == 1, f"{url} needs one page heading")
@@ -118,7 +149,8 @@ def main():
             require(image.get("alt"), f"Missing image alternative: {url}")
         require("```" not in soup.article.get_text(), f"Unrendered code fence: {url}")
 
-    content = pages.keys() - {BASE + "404.html"}
+    require(redirects <= pages.keys(), "Missing performance redirects")
+    content = pages.keys() - {BASE + "404.html"} - redirects
     sitemap = ElementTree.parse(SITE / "sitemap.xml")
     require({loc.text for loc in sitemap.findall(".//{*}loc")} == content, "Sitemap mismatch")
     search = json.loads((SITE / "search/search_index.json").read_text(encoding="utf-8"))
@@ -126,9 +158,7 @@ def main():
     require(indexed == content, f"Search index mismatch: {indexed ^ content}")
     nav = {urljoin(BASE, a["href"]) for a in pages[BASE].select(".md-nav a[href]")}
     require(content <= nav, f"Missing from navigation: {content - nav}")
-    dashboard = pages[BASE + "performance/"].select("article img[src]")
-    require(any(urljoin(BASE + "performance/", img["src"]) == BASE + "assets/dashboard.png"
-                for img in dashboard), "Missing performance dashboard screenshot")
+    check_performance(pages)
     check_examples(pages)
     print(f"Checked {len(content)} pages and {check_links(pages)} local references.")
 

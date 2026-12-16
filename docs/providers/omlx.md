@@ -66,21 +66,21 @@ Once the server lists the model, enable **Code** and **Additional Languages**. O
 
 ### Markdown FIM 1.5B
 
-For a small English writing model, download the [fused 8-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-8bit/tree/v0.1.0-rc1) alongside your coding model. The download is about 1.66 GB. It already includes the adapter, so leave the LoRA unset.
+For a small English writing model, download the [fused 8-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-8bit/tree/v0.2.0) alongside your coding model. The download is about 1.65 GB. It already includes the adapter, so leave the LoRA unset.
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-8bit --revision v0.1.0-rc1 \
+hf download OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-8bit --revision v0.2.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-8bit"
 ```
 
-Once oMLX lists the model, [select it for Markdown](../configuration/index.md#use-a-different-model-for-writing). For a smaller download, replace `8bit` with `4bit` in both names. The [4-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-4bit/tree/v0.1.0-rc1) is about 0.89 GB and scored lower in our [writing comparison](../performance/markdown.md#markdown-fim-15b).
+Once oMLX lists the model, [select it for Markdown](../configuration/index.md#use-a-different-model-for-writing). For a smaller download, replace `8bit` with `4bit` in both names. The [4-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-4bit/tree/v0.2.0) is about 880 MB.
 
 ### Markdown FIM 7B
 
-For English drafting, download the [8-bit release candidate](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit/tree/v0.1.0-rc1) into its own folder alongside your coding model. This download is about 8.11 GB. The [4-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-4bit/tree/v0.1.0-rc1) is about 4.30 GB. To use it, replace `8bit` with `4bit` in both names below.
+For English drafting, download the [8-bit model](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit/tree/v0.2.0) into its own folder alongside your coding model. This download is about 8.10 GB. The [4-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-4bit/tree/v0.2.0) is about 4.30 GB. To use it, replace `8bit` with `4bit` in both names below.
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit --revision v0.1.0-rc1 \
+hf download OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit --revision v0.2.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Markdown-FIM-MLX-8bit"
 ```
 
@@ -135,12 +135,12 @@ hf download "OpenInline/$adapter" --revision v0.1.0 --local-dir "$HOME/Models/$a
 
 ### Markdown adapters
 
-Choose the [1.5B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) or [7B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) to match your base. For 7B, change the size in the first line.
+Choose the [1.5B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA/tree/v0.2.0) or [7B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-LoRA/tree/v0.2.0) to match your base. For 7B, change the size in the first line.
 
 ```sh
 size=1.5B
 adapter="Qwen2.5-Coder-${size}-Markdown-FIM-LoRA"
-hf download "OpenInline/$adapter" --revision v0.1.0-rc1 --local-dir "$HOME/Models/$adapter"
+hf download "OpenInline/$adapter" --revision v0.2.0 --local-dir "$HOME/Models/$adapter"
 ```
 
 ### Enable an adapter
@@ -162,7 +162,7 @@ omlx serve --base-path "$HOME/.openinline-omlx-editor" --model-dir "$HOME/Models
 
 We tested caching separately on the research-licensed Qwen2.5-Coder 3B with one slot and 512 Go gaps. Median completion time fell from 263 ms with a 2 GB SSD cache to 189 ms with caching off. When we revisited identical prompts across four files, the SSD cache returned the first text in 48 ms instead of 109 ms. [Compare the server runs](../performance/results.md#server-comparison).
 
-`--no-cache` disables oMLX’s paged cache, which can store prompt state on disk. [OpenInline can still reuse suggestions](../performance/index.md#context-and-reuse) in memory.
+`--no-cache` disables oMLX’s paged cache, which can store prompt state on disk. [OpenInline can still reuse suggestions](../performance/measure.md#context-and-reuse) in memory.
 
 To switch back, stop the test server and restart the original command. If other clients share your server, keep enough request slots for them. Raising the limit from one to eight had little effect on a single client.
 

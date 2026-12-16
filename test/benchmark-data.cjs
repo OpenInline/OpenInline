@@ -103,6 +103,13 @@ function checkRow(markdown, cells) {
   assert.equal(matches.length, 1, "Expected one result row: " + cells.join(" | "));
 }
 
+// The site checker compares rendered bar lengths to the visible chart labels.
+// Use the same row checks as the detailed pages for those labels and units.
+function highlightTable(model) {
+  const overview = readFileSync("docs/performance/index.md", "utf8");
+  return tableContaining(overview, model).replace(/<meter [^>]+><\/meter>/g, "");
+}
+
 function checkSiteRow(cells) {
   checkRow(readFileSync("docs/performance/results.md", "utf8"), cells);
 }
@@ -118,4 +125,5 @@ module.exports = {
   tableRows,
   checkRow,
   checkSiteRow,
+  highlightTable,
 };

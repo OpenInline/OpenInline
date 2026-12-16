@@ -1,6 +1,6 @@
 # OpenInline 0.9.0 completion checks
 
-The [editor comparison](https://docs.openinline.dev/performance/insights/) and Go selector results use live requests from the 0.9.0 preview at `b47da6f`. The editor baseline was the published 0.8.1 VSIX. We used oMLX 0.8.5 with one generation slot, prompt caching disabled, temperature zero, responsive context, automatic stopping and a three-second timeout. The generation limits were 128 tokens for Go and 24 for Markdown.
+The [editor comparison](https://docs.openinline.dev/performance/reuse/#returning-to-a-partial-suggestion) and Go selector results use live requests from the 0.9.0 preview at `b47da6f`. The editor baseline was the published 0.8.1 VSIX. We used oMLX 0.8.5 with one generation slot, prompt caching disabled, temperature zero, responsive context, automatic stopping and a three-second timeout. The generation limits were 128 tokens for Go and 24 for Markdown.
 
 ## Partial completions
 

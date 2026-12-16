@@ -12,7 +12,7 @@ Run **OpenInline: Guided Setup…** from the Command Palette. You can review you
 
 ## Inspect the last completion
 
-To review several attempts, enable `openInline.metrics`, run **OpenInline: Show Performance Dashboard** and choose [Recent Activity](../performance/index.md#recent-activity). Select **Show cancelled** if fast typing leaves gaps in the list. The **Diagnostics** tab shows session totals for each stopping reason.
+To review several attempts, enable `openInline.metrics`, run **OpenInline: Show Performance Dashboard** and choose [Recent Activity](../performance/measure.md#recent-activity). Select **Show cancelled** if fast typing leaves gaps in the list. The **Diagnostics** tab shows session totals for each stopping reason.
 
 Run **OpenInline: Show Last Completion Details** just after a missing or unexpected suggestion. The notification shows the latest request handled by the provider, its source, any stopping rule and elapsed time. It works with metrics off and makes no server request.
 
@@ -71,7 +71,7 @@ To test the default, choose **Reset language model…** in Quick Settings and se
 
 **Select Model** lists models the server advertises. Loading a model and generating a suggestion can take longer than the default 3,000 ms. OpenInline waits for generation to finish and discards a timed-out response, even if the server already sent some text.
 
-Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/index.md) to confirm.
+Try `"openInline.timeoutMs": 5000` in User Settings and run **OpenInline: Trigger Completion** twice in a saved Go file. If only the first request is slow, try `openInline.warmUpModel`. If later requests are slow too, lower `openInline.maxTokens` or try the `compact` context preset. Check **Request timeouts** in the [performance dashboard](../performance/measure.md) to confirm.
 
 If **Switch to Previous Model** reports no previous model, select two different models with the same picker on the current server. [Model history](../configuration/index.md#compare-two-models) is separate for each endpoint and API mode. If a model disappears from the server’s list, select an available model in Quick Settings.
 
@@ -80,7 +80,7 @@ If **Switch to Previous Model** reports no previous model, select two different 
 - **Cannot connect.** Check the server’s host and port from the workspace extension host. Include the API base path once. Verify remote HTTPS permission, certificate trust and the final URL. Redirects are blocked.
 - **HTTP 401 or 403.** Confirm the selected endpoint and [replace its saved key](../providers/index.md#authentication). Check whether the account can use this model. Avoid pasting tokens into settings or reports.
 - **HTTP 404 or empty model list.** Check the base path and whether the server exposes `GET /models`. An empty list can also mean no model was discovered. If only completions are available, enter the exact ID manually.
-- **Model listed but no generation.** For Responses mode, check the base URL and whether the model supports streaming at `POST /responses`. For FIM mode, confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/index.md) for invalid responses, HTTP errors and timeouts.
+- **Model listed but no generation.** For Responses mode, check the base URL and whether the model supports streaming at `POST /responses`. For FIM mode, confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/measure.md) for invalid responses, HTTP errors and timeouts.
 
 ## Markdown suggestions
 
@@ -100,7 +100,7 @@ A suggestion that copies adjacent text can leave the editor quiet. With metrics 
 
 If the cursor follows several similar Go checks, give the model the condition and the result you need. For example, try `Return an error when the tile count is negative` with **Complete with Instructions**, or type a short Go comment and trigger a suggestion on the next line. [Guide one suggestion](../configuration/index.md#complete-with-instructions).
 
-For missing Java, JavaScript, TypeScript, Python or Rust members, check [Additional Language Definitions](../configuration/index.md#definitions-for-additional-languages), the active language’s `relatedContextBytes` and the [lookup metrics](../performance/index.md#definition-lookups). Verify **Go to Definition** or **Go to Type Definition** can find an eligible workspace file.
+For missing Java, JavaScript, TypeScript, Python or Rust members, check [Additional Language Definitions](../configuration/index.md#definitions-for-additional-languages), the active language’s `relatedContextBytes` and the [lookup metrics](../performance/measure.md#definition-lookups). Verify **Go to Definition** or **Go to Type Definition** can find an eligible workspace file.
 
 For missing Go members, verify **Go to Definition** works, check `definitions` and ensure related files are eligible in the same workspace folder. Try opening the sibling file beside the active editor.
 
@@ -110,6 +110,6 @@ Check [when OpenInline stops](../configuration/index.md#when-to-stop-a-suggestio
 
 ## Slow or disappearing suggestions
 
-Use the [dashboard guide](../performance/index.md). Cursor movement and edits can cancel obsolete work. A high cancellation count while typing has a different cause from request timeouts on a stationary cursor.
+Use the [dashboard guide](../performance/measure.md). Cursor movement and edits can cancel obsolete work. A high cancellation count while typing has a different cause from request timeouts on a stationary cursor.
 
 For a reproducible bug, [file an issue](https://github.com/OpenInline/OpenInline/issues/new/choose) with versions, a synthetic example and the status message. Keep private URLs and code out of reports. [Report vulnerabilities privately](../SECURITY.md).

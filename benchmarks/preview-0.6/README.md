@@ -1,6 +1,6 @@
 # OpenInline 0.6.0 measurements
 
-[Version comparison](https://docs.openinline.dev/performance/editor/) · [Four extensions in VS Code](https://docs.openinline.dev/performance/extensions/)
+[Version comparison](https://docs.openinline.dev/performance/results/#openinline-060) · [Four extensions in VS Code](https://docs.openinline.dev/performance/extensions/)
 
 We tested the 0.5.2 release and the 0.6.0 preview at `fd02070` on an M5 Ultra Mac Studio with 256 GB of memory. VS Code 1.148.0 ran each provider in an isolated profile. A separate, warmed oMLX 0.8.5 process served one local checkpoint at a time, with a single generation slot, server caching disabled and Burst Decode off.
 

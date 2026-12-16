@@ -65,12 +65,12 @@ Use the endpoint and template in [Connect](#connect). Enable **Additional Langua
 
 ## Markdown FIM 1.5B
 
-To serve just the [1.5B writing model](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-GGUF/tree/v0.1.0-rc1), use these commands in place of the coding example above. Choose `Q8_0` or replace it with `Q4_K_M` for a smaller file.
+To serve just the [1.5B writing model](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-GGUF/tree/v0.2.0), use these commands in place of the coding example above. Choose `Q8_0` or replace it with `Q4_K_M` for a smaller file.
 
 ```sh
 file="OpenInline-Markdown-1.5B-FIM-Q8_0.gguf"
 hf download OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-GGUF "$file" \
-  --revision v0.1.0-rc1 --local-dir .
+  --revision v0.2.0 --local-dir .
 llama-server -m "$file" --alias markdown-1.5b \
   --host 127.0.0.1 --port 8080 -c 8192 -np 1 --cache-ram 0
 ```
@@ -79,12 +79,12 @@ Keep the endpoint and `qwen` template above. In Quick Settings, turn off **Code*
 
 ## Markdown FIM 7B
 
-To try [the 7B writing release candidate](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-GGUF/tree/v0.1.0-rc1), use the following commands in place of the coding example above. Choose one file. For a smaller download, change `Q8_0` to `Q4_K_M` in the filename. Both include the Markdown adapter.
+To try [the 7B writing model](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-GGUF/tree/v0.2.0), use the following commands in place of the coding example above. Choose one file. For a smaller download, change `Q8_0` to `Q4_K_M` in the filename. Both include the Markdown adapter.
 
 ```sh
 file="OpenInline-Markdown-7B-FIM-Q8_0.gguf"
 hf download OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-GGUF "$file" \
-  --revision v0.1.0-rc1 --local-dir .
+  --revision v0.2.0 --local-dir .
 llama-server -m "$file" --alias markdown-7b \
   --host 127.0.0.1 --port 8080 -c 8192 -np 1 --cache-ram 0
 ```

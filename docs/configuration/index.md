@@ -6,10 +6,10 @@ Run **OpenInline: Open Settings** or paste the keys you need into **Preferences:
 
 Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided Setup…** in Quick Settings. The walkthrough starts with your saved preferences and shows the destination host. **Recommended** is a suggestion. You decide which switches to turn on.
 
-1. **Performance and responsiveness** — Use **Autocomplete** to pause or resume all suggestions. You can leave it off while you configure the other options. Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
+1. **Performance and responsiveness** — Use **Autocomplete** to pause or resume all suggestions. You can leave it off while you configure the other options. Enable **Completion Cache** to see [partial completion and tab reuse](../performance/reuse.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
 2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
 3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language. After enabling Additional Languages, you can separately opt into [Additional Language Definitions](#definitions-for-additional-languages).
-4. **Insights and appearance** — Choose whether to keep [session metrics and recent activity](../performance/index.md#recent-activity) in memory or display the active model ID in the status bar.
+4. **Insights and appearance** — Choose whether to keep [session metrics and recent activity](../performance/measure.md#recent-activity) in memory or display the active model ID in the status bar.
 
 Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step. You can switch windows to start your model server or look up a model ID without losing your place.
 
@@ -378,7 +378,7 @@ OpenInline asks installed VS Code providers about simple member access and calls
 
 - Only eligible files in the same workspace folder and language family can contribute. JSX can use JavaScript, and TSX can use TypeScript. See [privacy and exclusions](../PRIVACY.md#which-files-can-contribute-code).
 - Both definition settings allow up to two related files, with at most 3,072 bytes of source per file. The default combined limit is 6,144 bytes. The filename and prompt formatting are extra.
-- A selected suggestion in VS Code’s completion list skips lookup. Custom FIM templates need `{{context}}`. Check the [performance dashboard](../performance/index.md#definition-lookups) to see how often related code was available.
+- A selected suggestion in VS Code’s completion list skips lookup. Custom FIM templates need `{{context}}`. Check the [performance dashboard](../performance/measure.md#definition-lookups) to see how often related code was available.
 
 ## Go context across files
 
@@ -392,7 +392,7 @@ For methods that take arguments or return multiple values, try `"openInline.goRe
 
 - At `order.` or `order.F`, OpenInline ranks methods using the typed prefix and names in nearby code. A recent call can move a method up the list without excluding other names.
 - At `order.Fi`, only methods starting with `Fi` qualify for added signatures. Both `Find` and `Filter` can appear. If the text you typed matches a complete method name, it gets the first slot ahead of longer matches. For example, `number.Set` favors `Set` over `SetInt`. Matching is case-sensitive.
-- If no method matches, OpenInline keeps the original type excerpt. The rule applies to added signatures only. [See how this affected Go suggestions](../performance/insights.md#go-related-types).
+- If no method matches, OpenInline keeps the original type excerpt. The rule applies to added signatures only. [See how this affected Go suggestions](../performance/reuse.md#go-related-types).
 
 **Go Related Types** requires **Definitions**. If you enable both Go options, the ranked list replaces the getter list. The four signatures and any related declaration share the same 3,072-byte excerpt budget. A related declaration can use at most 1,024 bytes. The scan can miss multiline signatures, generic receivers and nested declarations. [See what leaves the editor](../PRIVACY.md#which-files-can-contribute-code).
 
@@ -427,10 +427,10 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in any built-in language |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
-| Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) and [recent attempts](../performance/index.md#recent-activity) |
+| Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/measure.md) and [recent attempts](../performance/measure.md#recent-activity) |
 | Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |
 | Reset Session Statistics… | `openInline.resetStats` | Clear counters and activity without disabling metrics |
-| Export Anonymous Statistics… | `openInline.exportStats` | Save a [JSON report](../performance/index.md#manage-session-statistics) without model or language names |
+| Export Anonymous Statistics… | `openInline.exportStats` | Save a [JSON report](../performance/measure.md#manage-session-statistics) without model or language names |
 
 ## Keyboard shortcuts
 
