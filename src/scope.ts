@@ -79,12 +79,14 @@ export function relatedSource(
   line: number,
   includeMethods = false,
   hint?: SelectorHint,
+  budget = excerptLimit,
 ) {
   const lines = source.split(/\r?\n/);
   if (line < 0 || line >= lines.length) return;
 
   // Small Go files often contain both the type and its methods.
-  if (Buffer.byteLength(source) <= 2048) return { name: basename(path), text: source };
+  if (Buffer.byteLength(source) <= Math.min(2048, budget))
+    return { name: basename(path), text: source };
 
   let start = line;
   while (start > 0 && line - start < 20 && !/^(?:type|func|var|const)\s/.test(lines[start]!)) {
@@ -96,9 +98,14 @@ export function relatedSource(
   if (lines[end]?.startsWith("}")) end++;
 
   const text = lines.slice(start, end).join("\n");
-  if (Buffer.byteLength(text) > excerptLimit) return;
-  if (hint) return { name: basename(path), text: withRelatedTypes(text, source, hint) };
-  return { name: basename(path), text: includeMethods ? withGetters(text, source) : text };
+  if (Buffer.byteLength(text) > Math.min(excerptLimit, budget)) return;
+  // Keep the declaration even when the optional methods exceed a tighter budget.
+  const expanded = hint
+    ? withRelatedTypes(text, source, hint)
+    : includeMethods
+      ? withGetters(text, source)
+      : text;
+  return { name: basename(path), text: Buffer.byteLength(expanded) <= budget ? expanded : text };
 }
 
 // Start only at identifier boundaries. Trying every suffix of a long

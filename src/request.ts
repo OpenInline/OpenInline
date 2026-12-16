@@ -42,24 +42,36 @@ export function planRequest(
       : { ...cfg, ...overrides, model, maxTokens };
   const template = cfg.apiMode === "responses" ? "responses" : cfg.template;
   const selected = selectedText !== undefined;
+  const definitions =
+    rules === "go"
+      ? cfg.definitions
+      : rules !== "markdown" && rules !== "generic" && cfg.additionalDefinitions;
 
   return {
     rules,
     options,
     selectedText,
     reuse: cfg.completionCache && !guidance && !oneTimeModel,
-    lookup: rules === "go" && cfg.definitions && !selected && supportsDefinitions(cfg),
+    lookup:
+      !!definitions && options.relatedContextBytes !== 0 && !selected && supportsDefinitions(cfg),
     offerGuard: rules === "go" && !selected,
 
     // Guidance changes the prompt only. Keep the real gap for stopping and deduplication.
     prompt(gap: Gap, snippets: Snippet[], fileName: string) {
       const input =
-        guidance && (rules === "go" || rules === "markdown")
+        guidance && rules !== "generic"
           ? guidedInput(gap, snippets, rules, guidance, template)
           : { gap, snippets };
 
       if (template === "responses") return infillPrompt(language, input.gap, input.snippets);
-      return promptFor(input.gap, template, input.snippets, fileName, cfg.customTemplate);
+      return promptFor(
+        input.gap,
+        template,
+        input.snippets,
+        fileName,
+        cfg.customTemplate,
+        rules === "python" ? "# " : "// ",
+      );
     },
   };
 }

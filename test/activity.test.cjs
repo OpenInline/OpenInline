@@ -111,3 +111,20 @@ test("tabs render only the chosen view and offer session management without scri
     assert.deepEqual(commands.slice(0, 4), tabs);
   }
 });
+
+test("lookup outcome and time belong only to the attempt that performed the lookup", () => {
+  const stats = new Metrics();
+  const details = new CompletionDetails();
+  stats.activity.resize(10);
+  stats.activity.start("local", "java", details);
+  details.recordLookup(6.25, true);
+  details.outcome = "Offered";
+  details.finish();
+  details.recordLookup(30, false);
+  assert.match(details.describe(), /Related code found in 6.3 ms/);
+  assert.match(dashboardHtml(stats, { tab: "Recent Activity" }), /Related code found in 6.3 ms/);
+  const next = new CompletionDetails();
+  assert.doesNotMatch(next.describe(), /related code/i);
+  next.recordLookup(15, false);
+  assert.match(next.describe(), /No related code in 15.0 ms/);
+});

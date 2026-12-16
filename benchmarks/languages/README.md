@@ -4,6 +4,12 @@ Each case has one `<gap>` in `source`, a reference insertion in `answer` and a s
 
 The [expanded set](expanded.json) adds 48 cases covering generics, standard library calls, Unicode, nested blocks and other common edits. The [0.5.0 validation set](validation.json) adds six more per language. The original benchmark includes 108 reference programs, 27 per language. The Node.js sets reuse the same hostname prompt with two different assertions. We kept both for comparison with earlier runs.
 
+## OpenInline 0.11.0 Java FIM
+
+[Results and methodology](https://docs.openinline.dev/performance/java-fim/) · [Aggregate measurements](java-fim.json)
+
+The 37 Java fixtures here cover specific editing regressions. The larger evaluation used separate source panels and standalone Java tasks. Its published record contains counts and timing summaries only. No source projects, predictions or model weights are included.
+
 ## Stopping checks
 
 These cases test what happens when the model keeps writing after a valid insertion. The checker streams the reference and the `extra` text through OpenInline, checks the insertion, then runs only the checked-in reference program. The stopping cases are separate from the historical scores below.

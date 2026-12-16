@@ -24,6 +24,14 @@ Run **OpenInline: Show Last Completion Details** just after a missing or unexpec
 
 The command shows the latest attempt across editors. If the provider never ran for the current file, use **Run Diagnostics** to check eligibility.
 
+## Java completion filters
+
+If a Java suggestion disappears or ends sooner than expected, check **Show Last Completion Details**.
+
+- **Output limit** can mean the server reported a token limit. OpenInline can keep a complete statement before a cutoff or withhold an unfinished call. A complete edit can still appear at the limit.
+- **Repeated text** can indicate a long loop of identical calls inside one expression. Short chains and repeated literal arguments alone don’t trigger this check.
+- **Local text filter** can appear if the only suggestion after `return count == ` is `count`. The check skips `!=`, qualified names and visible simple floating-point or volatile declarations. It uses nearby text and can miss a declaration outside the context window.
+
 ## Deprecated settings
 
 **OpenInline: Run Diagnostics** checks for legacy User Settings even if you dismissed the startup notification or the server is offline. It never migrates settings itself. Run **OpenInline: Migrate Deprecated Settings** to [migrate the old Markdown selection](../configuration/index.md#migrating-a-markdown-selection). If the report flags conflicting IDs, compare them in User Settings before removing the old one.
@@ -91,6 +99,8 @@ Confirm that your model supports fill-in-the-middle (FIM), [match its template](
 A suggestion that copies adjacent text can leave the editor quiet. With metrics enabled, check **Stop · repetition** for a copy above the cursor and **Stop · suffix** for an overlap below it.
 
 If the cursor follows several similar Go checks, give the model the condition and the result you need. For example, try `Return an error when the tile count is negative` with **Complete with Instructions**, or type a short Go comment and trigger a suggestion on the next line. [Guide one suggestion](../configuration/index.md#complete-with-instructions).
+
+For missing Java, JavaScript, TypeScript, Python or Rust members, check [Additional Language Definitions](../configuration/index.md#definitions-for-additional-languages), the active language’s `relatedContextBytes` and the [lookup metrics](../performance/index.md#definition-lookups). Verify **Go to Definition** or **Go to Type Definition** can find an eligible workspace file.
 
 For missing Go members, verify **Go to Definition** works, check `definitions` and ensure related files are eligible in the same workspace folder. Try opening the sibling file beside the active editor.
 

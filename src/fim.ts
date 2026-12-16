@@ -80,13 +80,16 @@ export function promptFor(
   snippets: Snippet[],
   file: string,
   custom = "",
+  comment = "// ",
 ) {
   const indent = indentation(gap.left);
   const prefix = gap.left.slice(0, gap.left.length - indent.length);
   const suffix = gap.right && gap.right.length < 1024 ? gap.right + "\n" : gap.right;
 
   if (template !== "qwen") {
-    const comments = snippets.map((snippet) => snippet.text.replace(/^/gm, "// ") + "\n").join("");
+    const comments = snippets
+      .map((snippet) => snippet.text.replace(/^/gm, comment) + "\n")
+      .join("");
     if (template === "custom") {
       validateTemplate(custom);
       const values: Record<string, string> = { prefix, suffix, context: comments };

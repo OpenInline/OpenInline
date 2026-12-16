@@ -90,6 +90,7 @@ function pageRows(step: number, draft: Settings, options: Options) {
     if (step === 1 && (!draft.code || !supportsDefinitions(draft))) continue;
     if (key === "warmUpModel" && draft.apiMode !== "fim") continue;
     if (key === "additionalLanguages" && !draft.code) continue;
+    if (key === "additionalDefinitions" && (!draft.code || !supportsDefinitions(draft))) continue;
     if (option.requires && !draft[option.requires]) continue;
     const on = draft[key];
     rows.push({
@@ -131,39 +132,43 @@ async function chooseModel(draft: Settings) {
   });
   const languages = new Set([...supported, ...modelLanguages(draft)]);
   languages.delete("__proto__");
-  const choice = await vs.window.showQuickPick(
-    [
-      { label: "Default model", description: draft.model || "Not set", language: undefined },
-      ...Array.from(languages, (language) => ({
-        label: "Model for " + language,
-        description: modelLabel(draft, language),
-        detail: languageSupportIssue(language, draft)?.hint,
-        language,
-      })),
-    ],
-    {
+  const models = [
+    { label: "Default model", description: draft.model || "Not set", language: undefined },
+    ...Array.from(languages, (language) => ({
+      label: "Model for " + language,
+      description: modelLabel(draft, language),
+      detail: languageSupportIssue(language, draft)?.hint,
+      language,
+    })),
+  ];
+
+  while (true) {
+    const choice = await vs.window.showQuickPick(models, {
+      ignoreFocusOut: true,
       title: "Guided Setup · Models",
       placeHolder: "Choose a setting to edit without contacting your server",
-    },
-  );
-  if (!choice) return false;
+    });
+    if (!choice) return;
 
-  const { language } = choice;
-  const override = language && Object.hasOwn(draft.languageModels, language);
-  const id = await vs.window.showInputBox({
-    title: "Guided Setup · " + choice.label,
-    value: language ? (override ? draft.languageModels[language] : "") : draft.model,
-    prompt: language
-      ? "Enter a model ID or leave blank to inherit the saved fallback."
-      : "Enter the default model ID. Use Quick Settings to browse server models.",
-    validateInput: (text) =>
-      validModelId(text, !!language) ? undefined : "Enter a single-line model ID.",
-  });
-  if (id === undefined || !validModelId(id, !!language)) return false;
-  if (!language) draft.model = id.trim();
-  else if (id.trim()) draft.languageModels[language] = id.trim();
-  else delete draft.languageModels[language];
-  return true;
+    const { language } = choice;
+    const override = language && Object.hasOwn(draft.languageModels, language);
+    const id = await vs.window.showInputBox({
+      ignoreFocusOut: true,
+      title: "Guided Setup · " + choice.label,
+      value: language ? (override ? draft.languageModels[language] : "") : draft.model,
+      prompt: language
+        ? "Enter a model ID or leave blank to inherit the saved fallback."
+        : "Enter the default model ID. Use Quick Settings to browse server models.",
+      validateInput: (text) =>
+        validModelId(text, !!language) ? undefined : "Enter a single-line model ID.",
+    });
+    if (id === undefined) continue;
+    if (!validModelId(id, !!language)) return;
+    if (!language) draft.model = id.trim();
+    else if (id.trim()) draft.languageModels[language] = id.trim();
+    else delete draft.languageModels[language];
+    return;
+  }
 }
 
 function reviewRows(original: Settings, draft: Settings, options: Options) {
@@ -303,6 +308,7 @@ function editStep(
   return new Promise<Action | undefined>((resolve) => {
     const pick = vs.window.createQuickPick<Row>();
     pick.title = "OpenInline · " + steps[step] + " · " + destination;
+    pick.ignoreFocusOut = true;
     pick.step = step + 1;
     pick.totalSteps = steps.length;
     const refresh = (focus?: Switch) => {
@@ -358,6 +364,7 @@ export async function guidedSetup(
 
     async function review() {
       const choice = await vs.window.showQuickPick(reviewRows(original, draft, options), {
+        ignoreFocusOut: true,
         title: "OpenInline · Review changes · " + destination,
         placeHolder: "Select a change to revisit it, or press Esc to discard",
       });
@@ -393,7 +400,7 @@ export async function guidedSetup(
       const action = await editStep(step, draft, options, destination, original);
       if (!action) return;
       if (action === "models") {
-        if (!(await chooseModel(draft))) return;
+        await chooseModel(draft);
         continue;
       }
       if (action === "skip") {

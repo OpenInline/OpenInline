@@ -22,6 +22,8 @@ data: [DONE]
 
 Send each JSON event on a single `data:` line. End the stream with `[DONE]` or a finish reason such as `stop` or `length`. OpenInline accepts a complete final event without a trailing newline. It discards partial text if the server reports a failure, cancellation or content filter. Chat deltas don’t supply the expected text field.
 
+For [Java completions](../troubleshooting/index.md#java-completion-filters), OpenInline checks for unfinished code when the server reports `finish_reason: "length"` or a Responses stream ends with `response.incomplete` and reason `max_output_tokens`. A `[DONE]` event alone does not imply truncation.
+
 Responses must be valid UTF-8 and fit within 1 MiB. If discovery is unavailable, enter the model ID manually and trigger a completion. **Check Connection** still uses discovery.
 
 With metrics enabled and any positive token price, OpenInline adds `stream_options.include_usage: true` to FIM requests. The server can include usage in its finish frame or send a final usage-only frame. Local models with all five prices set to zero use the original FIM request. [Session cost and receipt coverage](../performance/index.md#estimate-session-cost)
@@ -39,20 +41,21 @@ To use OpenAI, add these **User Settings** and run **OpenInline: Set or Clear AP
   "openInline.endpoint": "https://api.openai.com/v1",
   "openInline.model": "gpt-6-luna",
   "openInline.markdown": true,
-  "openInline.definitions": false
+  "openInline.definitions": false,
+  "openInline.additionalDefinitions": false
 }
 ```
 
 To use `gpt-6.1-terra` for writing, add a `markdown` entry to [`openInline.languageModels`](../configuration/index.md#use-a-different-model-for-writing). Both models must support Responses on the same endpoint. When returning to local FIM, restore your local endpoint and model IDs, including any language overrides, set `openInline.apiMode` to `fim`, and turn off remote access.
 
-In Responses mode OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. If a model echoes the request’s cursor marker, OpenInline discards the suggestion. Source and optional related Go declarations are subject to the provider’s data-handling policy. A compatible local Responses server can use a loopback endpoint. Model discovery still uses `GET /models`.
+In Responses mode OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. If a model echoes the request’s cursor marker, OpenInline discards the suggestion. Source and optional related declarations are subject to the provider’s data-handling policy. A compatible local Responses server can use a loopback endpoint. Model discovery still uses `GET /models`.
 
 The FIM template, temperature and model warm-up settings apply only in FIM mode. Luna and Terra use reasoning effort `none` for inline suggestions. Other model IDs use the provider’s default. Set the code and Markdown token limits within the provider’s supported range. See the [Go and Markdown comparison](../performance/results.md#responses-api-results) for quality, latency and cost.
 
 ## Allow a remote endpoint
 
 !!! warning "Review the destination first"
-    A remote service receives source, potentially including unsaved edits, related Go code and secrets in comments. Check the service’s logging, retention and billing terms and your project’s permissions. Read [Privacy](../PRIVACY.md).
+    A remote service receives source, potentially including unsaved edits, code from related files and secrets in comments. Check the service’s logging, retention and billing terms and your project’s permissions. Read [Privacy](../PRIVACY.md).
 
 In **User Settings**, replace the example host and model ID with your own. A LAN address outside loopback requires HTTPS and the same explicit permission.
 
@@ -62,7 +65,8 @@ In **User Settings**, replace the example host and model ID with your own. A LAN
   "openInline.endpoint": "https://inference.example.com/v1",
   "openInline.model": "coder",
   "openInline.template": "qwen",
-  "openInline.definitions": false
+  "openInline.definitions": false,
+  "openInline.additionalDefinitions": false
 }
 ```
 

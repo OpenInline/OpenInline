@@ -98,6 +98,10 @@ export function isLanguageMap(value: unknown): value is Record<string, string> {
 
 interface LanguageSettings {
   context?: Preset;
+  prefixCharacters?: number;
+  suffixCharacters?: number;
+  relatedContextBytes?: number;
+  lookupMs?: number;
   maxTokens?: number;
   temperature?: number;
   debounceMs?: number;
@@ -106,6 +110,10 @@ interface LanguageSettings {
 
 export const tunable = new Set<keyof LanguageSettings>([
   "context",
+  "prefixCharacters",
+  "suffixCharacters",
+  "relatedContextBytes",
+  "lookupMs",
   "maxTokens",
   "temperature",
   "debounceMs",
@@ -212,6 +220,8 @@ export function settings() {
     model: optionalModel("model"),
     enabled: read<boolean>("enabled"),
     definitions: read<boolean>("definitions"),
+    additionalDefinitions: read<boolean>("additionalDefinitions"),
+    relatedContextBytes: read<number>("relatedContextBytes"),
     goMethodSignatures: read<boolean>("goMethodSignatures"),
     goRelatedTypes: read<boolean>("goRelatedTypes"),
     inputPricePerMillion: read<number>("inputPricePerMillion"),

@@ -70,6 +70,10 @@ function comparisons(stats: Metrics, sort: SortMode) {
       ["Prefix matches", route.prefixEdits],
       ["Suppressed", route.suppressed],
     ];
+    if (route.lookups) {
+      rows.push(["Definition lookup", latency(route.lookupTimes.percentile(0.5))]);
+      rows.push(["Found related code", percent(route.lookupMatches, route.lookups)]);
+    }
     const details = [
       route.acceptedChars + " chars accepted",
       route.calls + " calls",
@@ -162,6 +166,10 @@ function diagnostics(stats: Metrics) {
     ${measures(stats.stopCounts().map(([key, n]) => ["Stop · " + key, n]))}
     <h2>Context and requests</h2>
     ${measures([
+      ["Definition lookups", stats.lookups],
+      ["Found related code", stats.lookupMatches + " / " + stats.lookups],
+      ["Lookup median", latency(stats.lookupTimes.percentile(0.5))],
+      ["Lookup P95", latency(stats.lookupTimes.percentile(0.95))],
       ["Definition cache hits", stats.lookupHits],
       ["Lookup timeouts", stats.lookupTimeouts],
       ["With definitions", stats.withDefinitions],
@@ -229,7 +237,7 @@ function outcomeClass(outcome: ActivityRow["outcome"]) {
 
 function activityRow(row: ActivityRow) {
   const time = new Date(row.started).toTimeString().slice(0, 8);
-  const detail = [row.source, row.reason].filter(Boolean).join(" · ");
+  const detail = [row.source, row.reason, row.lookup].filter(Boolean).join(" · ");
   return `<li class="${outcomeClass(row.outcome)}">
     <time>${time}</time>
     <div><strong>${label(row.outcome)}</strong>

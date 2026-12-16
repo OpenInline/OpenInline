@@ -9,7 +9,7 @@
       "properties": {
         "convention": {
           "type": "string",
-          "description": "One-line convention for guided Go completions.",
+          "description": "One-line convention for guided code completions.",
           "minLength": 1,
           "maxLength": 240,
           "pattern": "^(?!.*(?:[\\x00-\\x1f\\x7f\\u2028\\u2029]|<\\||<[fF][iI][mM]_|<[fF][iI][lL][eE]_[sS][eE][pP]>|</[sS]>|<\\[[fF][iI][mM]-|<\\[(?:[bB][eE][gG][iI][nN]|[eE][nN][dD])▁[oO][fF]▁[sS][eE][nN][tT][eE][nN][cC][eE]\\]>|--!?>|<!--))(?=.*\\S).+$"
@@ -35,6 +35,27 @@
           "pattern": "^(?!.*(?:[\\x00-\\x1f\\x7f\\u2028\\u2029]|<\\||<[fF][iI][mM]_|<[fF][iI][lL][eE]_[sS][eE][pP]>|</[sS]>|<\\[[fF][iI][mM]-|<\\[(?:[bB][eE][gG][iI][nN]|[eE][nN][dD])▁[oO][fF]▁[sS][eE][nN][tT][eE][nN][cC][eE]\\]>|--!?>|<!--))(?=.*\\S).+$"
         }
       }
+    },
+    "typescript": {
+      "$ref": "#/properties/go"
+    },
+    "typescriptreact": {
+      "$ref": "#/properties/go"
+    },
+    "javascript": {
+      "$ref": "#/properties/go"
+    },
+    "javascriptreact": {
+      "$ref": "#/properties/go"
+    },
+    "python": {
+      "$ref": "#/properties/go"
+    },
+    "java": {
+      "$ref": "#/properties/go"
+    },
+    "rust": {
+      "$ref": "#/properties/go"
     }
   }
 }

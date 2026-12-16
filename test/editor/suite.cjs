@@ -55,6 +55,12 @@ exports.run = async () => {
       });
     await run(cancelOnMove, { context: "balanced" });
     await run(definitions, { lookupMs: 200 });
+    if (!replay)
+      await run(require("./language-context.cjs"), {
+        ...manual,
+        additionalLanguages: true,
+        lookupMs: 200,
+      });
     await run(manualCompletion, { ...manual, enabled: true });
     await run(warmUp, manual);
     await run(debounce, { debounceMs: 450 });

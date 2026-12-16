@@ -29,7 +29,31 @@ const additional = new Map<string, { rules: Rules; extensions: string[] }>([
   ["rust", { rules: "rust", extensions: [".rs"] }],
 ]);
 
-function builtInRules(language: string) {
+export const additionalWatchPattern =
+  "**/*.{" +
+  [...additional.values()]
+    .flatMap(({ extensions }) => extensions.map((ext) => ext.slice(1)))
+    .join(",") +
+  "}";
+
+export function additionalLanguageForPath(path: string) {
+  const ext = extname(path).toLowerCase();
+  for (const [id, entry] of additional) {
+    if (entry.extensions.includes(ext)) return id;
+  }
+}
+
+// JSX and TSX providers often return ordinary JS or TS declarations.
+export function definitionLanguage(language: string, path: string) {
+  const rules = additional.get(language)?.rules;
+  if (!rules) return;
+  const target = additionalLanguageForPath(path);
+  if (target && builtInRules(target) === rules) return target;
+}
+
+export const guidanceLanguages = ["go", "markdown", ...additional.keys()];
+
+export function builtInRules(language: string) {
   if (language === "go" || language === "markdown") return language;
   return additional.get(language)?.rules;
 }

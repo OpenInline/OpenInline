@@ -42,7 +42,7 @@ async function run() {
         name,
         completionStream(gap, "auto", rule),
       ]);
-      const results = {};
+      let tokenLimit = false;
       let firstMs = null;
       const start = performance.now();
       try {
@@ -52,20 +52,21 @@ async function run() {
           prompt,
           AbortSignal.timeout(singleLanguage ? 3000 : 1500),
           options,
+          undefined,
+          () => {
+            tokenLimit = true;
+          },
         )) {
           firstMs ??= Math.round(performance.now() - start);
-          for (const [name, append] of streams) {
-            if (results[name]?.stop) continue;
-            const { text, stop } = append(part);
-            results[name] = { insert: text, exact: text === answer, stop };
-          }
-          if (Object.values(results).every((r) => r.stop)) break;
+          const updates = streams.map(([, append]) => append(part));
+          if (updates.every((r) => r.stop)) break;
+        }
+        const results = {};
+        for (const [name, append] of streams) {
+          const { text } = append.finish(tokenLimit);
+          results[name] = { insert: text, exact: text === answer };
         }
         const ms = Math.round(performance.now() - start);
-        for (const key of Object.keys(rules)) {
-          results[key] ??= { insert: "", exact: false };
-          delete results[key].stop;
-        }
         console.log(
           JSON.stringify({
             language,

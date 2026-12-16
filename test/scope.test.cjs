@@ -208,3 +208,11 @@ test("an exact Go method outranks recent and earlier longer names sharing its pr
     "func (n *Number) SetMode(v int)",
   ]);
 });
+
+test("a narrow Go byte budget prefers the type over a whole small file", () => {
+  const type = "type Job struct { ID int }";
+  const src = "package jobs\n" + type + '\nfunc (j Job) Name() string { return "demo" }';
+  const bytes = Buffer.byteLength(type);
+  assert.equal(relatedSource("job.go", src, 1, true, undefined, bytes).text, type);
+  assert.equal(relatedSource("job.go", src, 1, false, undefined, bytes - 1), undefined);
+});

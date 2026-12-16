@@ -8,10 +8,12 @@ Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided 
 
 1. **Performance and responsiveness** — Use **Autocomplete** to pause or resume all suggestions. You can leave it off while you configure the other options. Enable **Completion Cache** to see [partial completion and tab reuse](../performance/insights.md#returning-to-a-partial-suggestion). Review Stream Handoff, battery use and optional FIM warm-up.
 2. **Go context** — **Definitions** can send code from up to two other files, including entire small files. Enable it to review [Go Related Types](#go-context-across-files). Neither option is recommended automatically for remote servers.
-3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
+3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language. After enabling Additional Languages, you can separately opt into [Additional Language Definitions](#definitions-for-additional-languages).
 4. **Insights and appearance** — Choose whether to keep [session metrics and recent activity](../performance/index.md#recent-activity) in memory or display the active model ID in the status bar.
 
-Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the draft.
+Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step. You can switch windows to start your model server or look up a model ID without losing your place.
+
+In a model ID field, ++esc++ takes you back to the model list. Press ++esc++ in the list to return to **Languages and models** with your draft intact. On a main setup step or **Review changes**, ++esc++ discards the whole draft.
 
 On **Review changes**, select a change to edit it. If autocomplete is on and an enabled language has no model, select the warning to return to step 3. A language override works even without a default model.
 
@@ -92,7 +94,11 @@ Use `openInline.languageSettings` to adjust suggestions for a language without c
 }
 ```
 
-Use exact VS Code IDs in User Settings. Each entry can override `context`, `maxTokens`, `debounceMs`, `temperature` (FIM only) and `multiline` (code only). Explicit prefix and suffix lengths still take precedence over context presets. Manual requests skip the typing delay.
+Use exact VS Code IDs in User Settings. Each entry can override `context`, `maxTokens`, `debounceMs`, `temperature` (FIM only) and `multiline` (code only). Manual requests skip the typing delay.
+
+- `prefixCharacters` and `suffixCharacters` set the number of UTF-16 units before and after the cursor. A positive length takes precedence over the context preset. Zero uses that side of the preset.
+- `relatedContextBytes` caps the combined UTF-8 source text from other files. Zero skips lookup for this language.
+- `lookupMs` limits how long to wait for related code, from 1 to 200 ms. The default is 20 ms. Neither lookup setting grants access to other files.
 
 Omitted options inherit your usual settings. Markdown inherits `openInline.markdownMaxTokens` (24 by default). Remove an override to restore that behavior. These settings never enable a language or change the server.
 
@@ -183,7 +189,7 @@ For example, a suggestion might check both `i < 0` and `i >= len(items)` before 
 
 ## Complete with instructions
 
-In a saved Go or Markdown file, place one cursor at the gap. Choose **OpenInline: Complete with Instructions** from the Command Palette or click **OpenInline** in the status bar. Describe the next suggestion in one line and press ++enter++. Use ++tab++ to accept it or ++esc++ to dismiss it.
+In a saved file with suggestions enabled, place one cursor at the gap. This works in Go, Markdown and the built-in additional languages. Generic languages are excluded. Choose **OpenInline: Complete with Instructions** from the Command Palette or click **OpenInline** in the status bar. Describe the next suggestion in one line and press ++enter++. Use ++tab++ to accept it or ++esc++ to dismiss it.
 
 For example, at `return strings.▏(s, value)`, try `Check whether s ends with value`. A model may suggest `HasSuffix`. The instruction stays out of the file. It applies once, even if you dismiss the suggestion.
 
@@ -191,7 +197,7 @@ On an indented blank line after a Go block, the Qwen FIM template places your in
 
 ### Project guidance
 
-Save `.openinline.json` at the root of your VS Code workspace folder to share conventions for **Complete with Instructions**. Ordinary autocomplete and **Trigger Completion** ignore this file. Start with one short rule per language and omit sections you don’t need. VS Code suggests the available fields as you type.
+Save `.openinline.json` at the root of your VS Code workspace folder to share conventions for **Complete with Instructions**. Ordinary autocomplete and **Trigger Completion** ignore this file. Start with one short rule per language and omit sections you don’t need. Use the exact VS Code ID, including `javascriptreact` for JSX and `typescriptreact` for TSX. VS Code suggests the available fields as you type.
 
 **Command-line tool**
 
@@ -210,8 +216,11 @@ Save `.openinline.json` at the root of your VS Code workspace folder to share co
 
 ```json
 {
-  "go": {
-    "convention": "Store event timestamps in UTC."
+  "java": {
+    "convention": "Store event timestamps as Instant."
+  },
+  "python": {
+    "convention": "Use timezone-aware UTC timestamps."
   },
   "markdown": {
     "convention": "For production incidents, page the on-call operator using the alias queue-primary."
@@ -245,7 +254,7 @@ In `auto` mode, OpenInline uses the file’s language to decide where to stop.
 - **Go** keeps arguments already in the editor. If you type `slices.So` before `(values)` and the model suggests `rt(items)`, accepting produces `slices.Sort(values)`.
 - **Python** keeps list comprehensions, multiline return expressions, decorators and triple-quoted strings together. A block can end when the next statement returns to the original indentation.
 - **JavaScript and TypeScript** can fill a multiline callback inside `items.map()` and keep the closing parenthesis already in the file. In JSX and TSX, a suggestion can return a parenthesized element without duplicating the closing tag after the cursor.
-- **Java** keeps multiline stream chains together and recognizes methods, synchronized blocks and block lambdas. For example, a suggestion that fills in `items.forEach(item -> { … });` on a blank line can stop before the next statement.
+- **Java** keeps multiline stream chains together and recognizes methods, synchronized blocks and block lambdas. For example, a suggestion that fills in `items.forEach(item -> { … });` on a blank line can stop before the next statement. If the server hits its token limit, OpenInline can keep the first complete statement and drop an unfinished tail. See [Java completion filters](../troubleshooting/index.md#java-completion-filters).
 - **Rust** keeps closures inside iterator calls and can stop after a `let … else` statement or a `pub(crate)` function.
 
 For code, choose `singleLine` to stop at the first line break. Choose `multiline` to allow longer suggestions. Token limits and safeguards against repeated code still apply.
@@ -256,14 +265,14 @@ For code, choose `singleLine` to stop at the first line break. Choose `multiline
 | --- | --- | --- |
 | Go (default) | `.go` | Current file and optional Go declarations |
 | [Markdown](#markdown) | `.md`, `.markdown`, `.mkd`, `.mkdn`, `.mdwn`, `.mdown`, `.markdn`, `.mdtxt`, `.mdtext` | Current file |
-| TypeScript, TSX | `.ts`, `.cts`, `.mts`, `.tsx` | Current file |
-| JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file |
-| Python | `.py`, `.pyi`, `.pyw` | Current file |
-| Java | `.java` | Current file |
-| Rust | `.rs` outside `target` directories | Current file |
+| TypeScript, TSX | `.ts`, `.cts`, `.mts`, `.tsx` | Current file and [optional definitions](#definitions-for-additional-languages) |
+| JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file and [optional definitions](#definitions-for-additional-languages) |
+| Python | `.py`, `.pyi`, `.pyw` | Current file and [optional definitions](#definitions-for-additional-languages) |
+| Java | `.java` | Current file and [optional definitions](#definitions-for-additional-languages) |
+| Rust | `.rs` outside `target` directories | Current file and [optional definitions](#definitions-for-additional-languages) |
 | Extra language IDs | Named file types with generic rules | Current file |
 
-With **Code** on, enable **Additional Languages** in [Guided Setup](#guided-setup) or User Settings for [JavaScript, TypeScript, JSX, TSX, Python and Java](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md) plus [Rust](../performance/reuse.md#rust). These languages use only current-file context.
+With **Code** on, enable **Additional Languages** in [Guided Setup](#guided-setup) or User Settings for [JavaScript, TypeScript, JSX, TSX, Python and Java](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md) plus [Rust](../performance/reuse.md#rust). These languages use current-file context by default.
 
 **Upgrading to 0.9.0?** If you already enabled Additional Languages, Rust suggestions are now active in eligible `.rs` files. To keep other languages enabled while skipping Rust, add `**/*.rs` to `openInline.exclude`. Removing `rust` from Generic Languages no longer turns off Rust suggestions.
 
@@ -339,6 +348,38 @@ If you already use a [Go override](#choose-a-model-by-language), add `markdown` 
 
 Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 
+## Use a Java model
+
+Enable **Code** and **Additional Languages**. Serve [Java FIM on oMLX](../providers/omlx.md#java-fim) or [llama.cpp](../providers/llama-cpp.md#java-fim) and choose **Model for java** from Quick Settings with a Java file open. The model works with current-file context. Cross-file definitions are optional.
+
+## Definitions for additional languages
+
+If a Java suggestion after `catalog.fe` misses `fetchName()`, try **Go to Type Definition** on `catalog`. If VS Code finds the class in your workspace, OpenInline can use its declaration and matching members. The same option supports JavaScript, TypeScript, JSX, TSX, Python and Rust.
+
+In **Guided Setup**, enable **Additional Languages** and then **Additional Language Definitions** under **Languages and models**. This experimental option is off by default. You can also use User Settings. This example gives Java a longer lookup window and keeps Python requests in the current file.
+
+```json
+{
+  "openInline.additionalLanguages": true,
+  "openInline.additionalDefinitions": true,
+  "openInline.languageSettings": {
+    "java": {
+      "prefixCharacters": 4096,
+      "suffixCharacters": 768,
+      "relatedContextBytes": 1536,
+      "lookupMs": 40
+    },
+    "python": { "relatedContextBytes": 0 }
+  }
+}
+```
+
+OpenInline asks installed VS Code providers about simple member access and calls. It can include a declaration, up to six matching member signatures or fields and up to three relevant imports per file. It favors matching names over imports when space is tight. Multiline declarations and complex types can be missed. Without a timely result, suggestions still work using the current file.
+
+- Only eligible files in the same workspace folder and language family can contribute. JSX can use JavaScript, and TSX can use TypeScript. See [privacy and exclusions](../PRIVACY.md#which-files-can-contribute-code).
+- Both definition settings allow up to two related files, with at most 3,072 bytes of source per file. The default combined limit is 6,144 bytes. The filename and prompt formatting are extra.
+- A selected suggestion in VS Code’s completion list skips lookup. Custom FIM templates need `{{context}}`. Check the [performance dashboard](../performance/index.md#definition-lookups) to see how often related code was available.
+
 ## Go context across files
 
 When you type `user.`, OpenInline can ask a Go language provider such as `gopls` for the receiver or type definition. A visible sibling declaration can help if lookup fails. It considers up to two related files in the same workspace folder. While you type or correct a member name, OpenInline can reuse the definition location for up to 15 seconds. It reads the declaration again before sending it. Selecting an item in VS Code’s suggestion list skips the lookup.
@@ -360,6 +401,7 @@ To keep requests to the current file and skip generated and private directories 
 ```json
 {
   "openInline.definitions": false,
+  "openInline.additionalDefinitions": false,
   "openInline.exclude": ["**/generated/**", "**/private/**"]
 }
 ```
@@ -383,7 +425,7 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Run Diagnostics | `openInline.diagnostics` | Explain settings, active-file eligibility and model discovery in the Output panel |
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
-| Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in Go or Markdown |
+| Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](#complete-with-instructions) in any built-in language |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/index.md) and [recent attempts](../performance/index.md#recent-activity) |
 | Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |

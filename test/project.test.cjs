@@ -19,7 +19,14 @@ test("project guidance exposes only the chosen language and has a matching edito
   assert.deepEqual(manifest.jsonValidation, [
     { fileMatch: projectFile, url: "./assets/openinline.schema.json" },
   ]);
-  assert.deepEqual(Object.keys(schema.properties), Object.keys(example));
+  const { guidanceLanguages } = require("../out/languages");
+  assert.deepEqual(Object.keys(schema.properties), guidanceLanguages);
+  for (const id of guidanceLanguages.slice(2)) {
+    assert.deepEqual(schema.properties[id], { $ref: "#/properties/go" });
+    const data = JSON.stringify({ ...example, [id]: { convention: "Use UTC." } });
+    assert.deepEqual(parseProject(data, id), { convention: "Use UTC." });
+    assert.throws(() => parseProject(JSON.stringify({ [id]: { example: "bad" } }), id));
+  }
   for (const lang of Object.keys(example)) {
     assert.deepEqual(parseProject(JSON.stringify(example), lang), example[lang]);
     assert.deepEqual(

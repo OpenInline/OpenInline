@@ -87,7 +87,7 @@ def check_examples(pages):
         for block in soup.select("article .language-json code"):
             example = json.loads(block.get_text())
             validator = bindings if isinstance(example, list) else schema
-            if isinstance(example, dict) and example.keys() & {"go", "markdown"}:
+            if isinstance(example, dict) and example.keys() & project.schema["properties"].keys():
                 validator = project
             if validator is schema and isinstance(example, dict):
                 for key in example:

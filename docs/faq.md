@@ -42,6 +42,8 @@ The default local setup uses native FIM. An instruction-following model can inst
 
 ### Which model and quantization should I choose?
 
+For Java, [compare Java FIM 1.5B and 7B](performance/java-fim.md) and [choose a model just for Java](configuration/index.md#use-a-java-model).
+
 For Go on Apple silicon, start with [OpenInline Go FIM 1.5B 8-bit](providers/omlx.md) for short pauses while typing. If you can wait 300–400 ms, [7B 4-bit delivered more correct suggestions](performance/go-fim.md#how-long-can-you-wait) in that time. The 7B 8-bit model passed the most cases overall. For llama.cpp, start with [Qwen2.5-Coder 1.5B Base in Q8_0](providers/llama-cpp.md). All use the `qwen` template.
 
 ### Do I need both the Go model and the LoRA?
@@ -68,7 +70,7 @@ Yes. Run **OpenInline: Trigger Completion**. For [manual requests only](configur
 
 ### Does OpenInline support languages other than Go?
 
-Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable [Additional Languages](configuration/index.md#languages-and-file-types) for Rust, TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. Extra IDs in `openInline.genericLanguages` use generic completion rules. Only Go uses declarations from related files.
+Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable [Additional Languages](configuration/index.md#languages-and-file-types) for Rust, TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. Extra IDs in `openInline.genericLanguages` use generic completion rules. Go definitions are on by default. For the other built-in programming languages, you can [opt into related declarations](configuration/index.md#definitions-for-additional-languages).
 
 ### Can I use a different model for each language?
 
@@ -78,7 +80,7 @@ Yes. [Map VS Code language IDs to model IDs](configuration/index.md#choose-a-mod
 
 ### Does my code leave my computer?
 
-With a local workspace and a local server, OpenInline sends code to that server on your machine. Requests can include unsaved edits and declarations from up to two related Go files. Your server may log requests. Review [what gets sent and how to exclude files](PRIVACY.md#which-files-can-contribute-code).
+With a local workspace and a local server, OpenInline sends code to that server on your machine. Requests can include unsaved edits and declarations from up to two related files. Your server may log requests. Review [what gets sent and how to exclude files](PRIVACY.md#which-files-can-contribute-code).
 
 ### Can I use SSH, WSL or Dev Containers?
 

@@ -98,7 +98,8 @@ async function run() {
     path.join(workspace, "sum.go"),
     "package demo\n\nfunc Sum(a, b int) int {\n\treturn a +\n}\n",
   );
-  for (const [name, source] of Object.entries(require("./go-samples.cjs"))) {
+  const samples = { ...require("./go-samples.cjs"), ...require("./java-samples.cjs") };
+  for (const [name, source] of Object.entries(samples)) {
     const parts = source.split("|");
     if (parts.length !== 2) throw new Error(`Expected one cursor marker in ${name}`);
     fs.writeFileSync(path.join(workspace, name), parts.join(""));

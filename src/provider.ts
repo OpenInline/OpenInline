@@ -4,6 +4,7 @@ import { ContextIndex, excluded } from "./context";
 import { runRequest } from "./generation";
 import { CompletionDetails } from "./details";
 import { firstGoGuard, windowFor, type StopReason } from "./fim";
+import { builtInRules } from "./languages";
 import { planRequest, snapshotFor, type RequestPlan } from "./request";
 import { DocumentReader } from "./document";
 import { permitted } from "./scope";
@@ -21,6 +22,7 @@ interface EditorRequest {
   range: vs.Range;
   plan: RequestPlan;
   manual: boolean;
+  details: CompletionDetails;
   stats?: Metrics;
   route?: RouteMetrics;
 }
@@ -183,7 +185,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       this.invalidate();
     } else {
       this.discardEditorHistory();
-      if (doc.languageId === "go") this.definitionsChanged();
+      this.definitionsChanged(doc.languageId);
     }
   }
 
@@ -224,7 +226,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     this.cancelPending();
 
     if (doc && changes) {
-      if (doc.languageId === "go" && this.runtime.config?.definitions) this.discardEditorHistory();
+      if (this.usesDefinitions(doc.languageId)) this.discardEditorHistory();
       this.reader.changed(doc, changes);
     } else {
       this.reader.reset();
@@ -241,12 +243,25 @@ export class Provider implements vs.InlineCompletionItemProvider {
     this.session.clear();
   }
 
-  // A sibling save can invalidate Go context without changing the editor,
-  // cursor or instruction being entered. Rebuild context on the next request.
-  definitionsChanged() {
-    if (!this.runtime.config?.definitions) return;
+  private usesDefinitions(language: string) {
+    const cfg = this.runtime.config;
+    if (!cfg?.code) return false;
+    if (language === "go") return cfg.definitions;
+    return (
+      cfg.additionalLanguages &&
+      cfg.additionalDefinitions &&
+      language !== "markdown" &&
+      !!builtInRules(language)
+    );
+  }
+
+  // A sibling can change without moving the cursor. Clear only context that
+  // could depend on it, leaving pending one-time instructions intact.
+  definitionsChanged(language: string) {
+    if (!this.usesDefinitions(language)) return;
     this.discardEditorHistory();
-    if (vs.window.activeTextEditor?.document.languageId !== "go") return;
+    const active = vs.window.activeTextEditor?.document.languageId;
+    if (!active || builtInRules(active) !== builtInRules(language)) return;
     this.index.clear();
     this.guardChoices = undefined;
     this.revision++;
@@ -364,8 +379,14 @@ export class Provider implements vs.InlineCompletionItemProvider {
       plan.rules,
     );
 
+    const recordLookup = (ms: number, found: boolean) => {
+      request.details.recordLookup(ms, found);
+      stats?.recordLookup(ms, found);
+      request.route?.recordLookup(ms, found);
+    };
+
     const [snippets, key] = await Promise.all([
-      plan.lookup ? this.index.gather(doc, folder, gap.left, offset, cfg, stats) : [],
+      plan.lookup ? this.index.gather(doc, folder, gap.left, offset, cfg, stats, recordLookup) : [],
       this.apiKey(cfg.base, signal),
     ]);
     signal.throwIfAborted();
@@ -446,7 +467,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
     stats?.activity.start(plan.options.model, doc.languageId, details);
-    const request: EditorRequest = { doc, folder, range, plan, stats, manual };
+    const request: EditorRequest = { doc, folder, range, plan, stats, manual, details };
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
 

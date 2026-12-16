@@ -246,3 +246,48 @@ test("local model comparison pairs modes on identical Go and Markdown gaps", () 
   }
   assert.equal(groups.size, 0);
 });
+
+test("Java FIM tables distinguish source matches, timed matches and passing alternatives", () => {
+  const page = fs.readFileSync("docs/performance/java-fim.md", "utf8");
+  const scores = require("../benchmarks/languages/java-fim.json");
+  checkRow(page, [
+    "MLX model",
+    "Matches / " + scores.liveGaps,
+    "≤150 ms",
+    "≤250 ms",
+    "≤500 ms",
+    "Median",
+    "P95",
+    "Peak",
+  ]);
+  checkRow(page, [
+    "MLX model",
+    "Reference matches",
+    "Other passing solutions",
+    "Passed / " + scores.executableGaps,
+  ]);
+  const replay = tableContaining(page, "Q8 model");
+
+  for (const [size, row] of Object.entries(scores.replay)) {
+    const { base, adapter, gains, losses, baseErrors, adapterErrors } = row;
+    assert.equal(base + gains - losses, adapter);
+    checkRow(replay, [size, base, adapter, gains, losses, baseErrors, adapterErrors]);
+  }
+
+  for (const [name, row] of Object.entries(scores.live)) {
+    const { exact, by150, by250, by500, medianMs, p95Ms, peakGB } = row;
+    assert.ok(by150 <= by250 && by250 <= by500 && by500 <= exact && exact <= scores.liveGaps);
+    checkRow(page, [
+      name,
+      exact,
+      by150,
+      by250,
+      by500,
+      medianMs + " ms",
+      p95Ms + " ms",
+      peakGB.toFixed(2) + " GB",
+    ]);
+    assert.equal(row.executableExact + row.otherPassing, row.passed);
+    checkRow(page, [name, row.executableExact, row.otherPassing, row.passed]);
+  }
+});

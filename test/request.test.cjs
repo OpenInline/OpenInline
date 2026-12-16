@@ -191,3 +191,72 @@ test("model selection uses the exact editor ID before sharing language rules", (
     );
   }
 });
+
+test("cross-file policies stay independent through language overrides and one-time requests", () => {
+  const cfg = {
+    ...config,
+    additionalLanguages: true,
+    genericLanguages: ["ruby"],
+    relatedContextBytes: 6144,
+  };
+  assert.equal(planRequest(cfg, "java").lookup, false);
+  const enabled = {
+    ...cfg,
+    definitions: false,
+    additionalDefinitions: true,
+    languageSettings: {
+      java: { prefixCharacters: 100, suffixCharacters: 80, lookupMs: 40, relatedContextBytes: 256 },
+      python: { relatedContextBytes: 0 },
+    },
+  };
+  for (const lang of ["go", "ruby", "markdown", "python"])
+    assert.equal(planRequest(enabled, lang).lookup, false);
+  for (const lang of ["java", "typescriptreact", "javascript", "rust"])
+    assert.equal(planRequest(enabled, lang).lookup, true);
+  assert.equal(planRequest(enabled, "java", "part").lookup, false);
+  assert.equal(
+    planRequest({ ...enabled, template: "custom", customTemplate: "{{prefix}}{{suffix}}" }, "java")
+      .lookup,
+    false,
+  );
+  const opts = planRequest(enabled, "java", undefined, undefined, "other").options;
+  for (const [k, v] of Object.entries(enabled.languageSettings.java)) assert.equal(opts[k], v);
+  assert.equal(planRequest(enabled, "typescript").options.relatedContextBytes, 6144);
+  assert.equal(planRequest({ ...cfg, relatedContextBytes: 0 }, "go").lookup, false);
+});
+
+test("guided requests use the language comment syntax without modifying the editor gap", () => {
+  const gap = { left: "    ", right: "end" };
+  for (const lang of [
+    "java",
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+    "python",
+    "rust",
+  ]) {
+    const comment = lang === "python" ? "# " : "// ";
+    for (const mode of ["qwen", "starcoder", "custom", "responses"]) {
+      const cfg = {
+        ...config,
+        additionalLanguages: true,
+        genericLanguages: [],
+        template: mode,
+        apiMode: mode === "responses" ? "responses" : "fim",
+        customTemplate: "{{context}}{{prefix}}{{suffix}}",
+      };
+      const plan = planRequest(cfg, lang, undefined, {
+        convention: "Keep names",
+        instruction: "Sort",
+      });
+      const output = plan.prompt(gap, [{ name: "item", text: "type A" }], "demo");
+      const prompt = typeof output === "string" ? output : output.input;
+      assert.ok(prompt.includes(comment + "Keep names\n" + comment + "Sort\n"), lang + " " + mode);
+      if (["starcoder", "custom"].includes(mode)) assert.ok(prompt.includes(comment + "type A\n"));
+      assert.equal(plan.reuse, false);
+      assert.equal(planRequest(cfg, lang).reuse, true);
+    }
+  }
+  assert.deepEqual(gap, { left: "    ", right: "end" });
+});

@@ -17,6 +17,7 @@ function snapshot({ started, model, language, details }: Attempt) {
     outcome: details.outcome,
     source: details.sourceLabel,
     reason: details.reason,
+    lookup: details.lookup,
     elapsed: Math.round(details.elapsedMs),
   };
 }

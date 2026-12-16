@@ -27,6 +27,14 @@ OpenInline keeps the newest **10 attempts** in memory by default. Set `openInlin
 
 With metrics off, [Show Last Completion Details](../troubleshooting/index.md#inspect-the-last-completion) still explains the latest attempt.
 
+## Definition lookups
+
+**Recent Activity** and **Show Last Completion Details** show the time spent looking for related code and whether the lookup found any. If the request skipped lookup or reused a suggestion, it has no new lookup time.
+
+In **Diagnostics**, compare **Lookup median** and **Lookup P95** with **Found related code**. A lookup counts when OpenInline finds a symbol to ask about. A match means eligible text fit the budget, even if the request was later cancelled. **With definitions** counts prompts prepared with that text. A definition cache hit reuses a location and still checks the file.
+
+**Models & Languages** shows the median lookup time and match rate for each model and language with lookups. Timing covers provider calls and excerpt selection, including any Go fallback. It overlaps other request preparation. If timeouts are frequent, try a small increase to [`lookupMs` for that language](../configuration/index.md#tune-generation-by-language).
+
 ## Compare models and languages
 
 Use [Switch to Previous Model](../configuration/index.md#compare-two-models) to try two models on similar edits. The dashboard groups suggestions by model ID and VS Code language ID. It keeps the first 32 combinations separate and groups the rest under **Other models and languages**.

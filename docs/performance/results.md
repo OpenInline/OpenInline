@@ -2,6 +2,10 @@
 
 For Go on Apple silicon, see [OpenInline Go FIM 1.5B and 7B prerelease benchmarks on oMLX 0.8.5](go-fim.md). The original [eight-checkpoint comparison](#go-correctness-and-latency) below predates the Go fine-tune.
 
+## Java FIM 1.5B and 7B
+
+[OpenInline 0.11.0 on oMLX](java-fim.md) compares Java FIM v0.1.0 with unadapted Qwen2.5-Coder. See how often each model reproduced a real edit, how many suggestions arrived within 250 ms and how many passed executable checks.
+
 ## Markdown FIM 1.5B
 
 The [v0.1.0-rc1 writing comparison](markdown.md#markdown-fim-15b) covers 108 new gaps. A separate [VS Code benchmark](markdown.md#speed-and-memory-in-vs-code) measures speed and memory on 90 public gaps with OpenInline 0.10.0 and oMLX 0.8.5. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-1.5b.md)

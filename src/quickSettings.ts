@@ -1,5 +1,6 @@
 import * as vs from "vscode";
 import {
+  builtInRules,
   canSelectModel,
   languageSupportIssue,
   modelFor,
@@ -79,7 +80,7 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
       action: "completeWithAnotherModel",
     });
   }
-  if (language === "go" || language === "markdown") {
+  if (language && builtInRules(language)) {
     tools.push({
       label: "$(sparkle) Complete with Instructions",
       action: "completeWithInstructions",

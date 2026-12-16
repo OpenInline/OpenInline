@@ -254,3 +254,18 @@ test("ineligible files, disabled settings, cancellation and stale input never tr
   assert.equal(h.calls.length, 0);
   assert.equal(h.take(), undefined);
 });
+
+test("guided completion scopes each additional language to its own project convention", async () => {
+  const h = guidanceHost();
+  h.cfg.additionalLanguages = true;
+  h.projects.set("first", { java: { convention: "Use List" }, go: { convention: "Use slices" } });
+  h.doc.languageId = "java";
+  await h.open("Sort values");
+  assert.deepEqual(h.take(), { convention: "Use List", instruction: "Sort values" });
+  assert.equal(h.take(), undefined);
+  h.doc.languageId = "ruby";
+  h.cfg.genericLanguages = ["ruby"];
+  await h.open("Sort again");
+  assert.equal(h.take(), undefined);
+  assert.deepEqual(h.reads, [["first", "java"]]);
+});

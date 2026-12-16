@@ -1,7 +1,7 @@
 import * as vs from "vscode";
 import { excluded } from "./context";
 import { validateGuidance, type Guidance } from "./guidance";
-import { modelFor, rulesFor } from "./languages";
+import { builtInRules, modelFor, rulesFor } from "./languages";
 import { projectFile, readProject } from "./project";
 import { permitted } from "./scope";
 import type { Settings } from "./settings";
@@ -78,7 +78,7 @@ function ask(
 
 async function askForGuidance(
   folder: vs.WorkspaceFolder,
-  lang: "go" | "markdown",
+  lang: string,
   cfg: Settings,
   current: () => boolean,
 ) {
@@ -97,7 +97,7 @@ async function askForGuidance(
   if (!current()) return;
 
   const placeholder =
-    lang === "go" ? "Round the value up." : "Use a lowercase, hyphenated branch name.";
+    lang === "markdown" ? "Use a lowercase, hyphenated branch name." : "Round the value up.";
   return ask(saved, cfg.base, placeholder, ignored);
 }
 
@@ -197,8 +197,8 @@ export class Instructions {
       if (!model || model === selected) return;
       input = { model };
     } else {
-      if (lang !== "go" && lang !== "markdown") {
-        return info("Instructions are available for Go and Markdown.");
+      if (!builtInRules(lang)) {
+        return info("Instructions are unavailable for generic languages.");
       }
       const guidance = await askForGuidance(folder, lang, cfg, current);
       if (!guidance) return;

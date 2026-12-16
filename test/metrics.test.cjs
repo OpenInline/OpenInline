@@ -241,3 +241,21 @@ test("busy dashboards preserve per-route totals, privacy and overflow grouping t
     assert.deepEqual(stats.anonymized().groups, snapshot.groups);
   }
 });
+
+test("lookup times are per attempt and independent of prompt construction and request latency", () => {
+  const stats = new Metrics();
+  const route = stats.recordCall("private", "java");
+  for (const scope of [route, stats]) {
+    scope.recordLookup(3, true);
+    scope.recordLookup(40, false);
+  }
+  const html = dashboardHtml(stats, { tab: "Diagnostics" });
+  assert.match(html, /Found related code<\/dt><dd>1 \/ 2/);
+  assert.match(html, /Lookup median<\/dt><dd>3.0 ms/);
+  assert.match(html, /Lookup P95<\/dt><dd>40.0 ms/);
+  assert.match(models(stats), /Found related code<\/dt><dd>50.0%/);
+  const report = stats.anonymized();
+  assert.equal(report.groups[0].lookupP95Ms, 40);
+  assert.equal(report.totals.lookupMatches, 1);
+  assert.doesNotMatch(JSON.stringify(report), /private|java/);
+});

@@ -93,6 +93,7 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
     ["crossEditorCache", "completionCache"],
     ["resumePartialCompletions", "completionCache"],
     ["streamHandoff", "completionCache"],
+    ["additionalDefinitions", "additionalLanguages"],
     ["goMethodSignatures", "definitions"],
     ["goRelatedTypes", "definitions"],
   ] as const) {
@@ -101,6 +102,9 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
     }
   }
 
+  if (cfg.additionalDefinitions && cfg.additionalLanguages && !cfg.code) {
+    lines.push("openInline.additionalDefinitions is inactive because openInline.code is off.");
+  }
   const redundant = redundantGenericLanguages(cfg);
   if (redundant.length) {
     lines.push(

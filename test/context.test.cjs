@@ -56,7 +56,13 @@ function fixture() {
       folder,
       doc.getText() + extra,
       doc.getText().length + extra.length,
-      { exclude: [], lookupMs: budget, goMethodSignatures, goRelatedTypes },
+      {
+        exclude: [],
+        relatedContextBytes: 6144,
+        lookupMs: budget,
+        goMethodSignatures,
+        goRelatedTypes,
+      },
       counts,
     );
   return { host, doc, target, index, ask, counts, vs, location };
@@ -189,7 +195,7 @@ test("visible and definition paths share only this request's source, even on loc
       folder,
       left,
       left.length,
-      { exclude: [], lookupMs: 150, goMethodSignatures: false },
+      { exclude: [], lookupMs: 150, relatedContextBytes: 6144, goMethodSignatures: false },
       counts,
     );
   const active = t.mock.method(doc, "getText");
@@ -362,4 +368,85 @@ test("expanded selectors rerank on location hits and recheck the same file befor
   assert.doesNotMatch((await ask("Fi"))[0].text, /Find|interface/);
   host.permitted = false;
   assert.deepEqual(await ask("Fi", 150, false, true), []);
+});
+
+test("additional lookup rechecks the target, never falls back to unrelated visible files and caps combined bytes", async () => {
+  const { doc, index, host, vs, counts } = fixture();
+  doc.languageId = "java";
+  const folder = vs.workspace.getWorkspaceFolder(doc.uri);
+  const measured = [];
+  const ask = (budget = 1024, prefix = "item.ge") =>
+    index.gather(
+      doc,
+      folder,
+      prefix,
+      prefix.length,
+      { exclude: [], lookupMs: 150, relatedContextBytes: budget },
+      counts,
+      (ms, found) => measured.push({ ms, found }),
+    );
+  const files = ["Item", "Parent"].map((name) => {
+    const path = "/mock/" + name + ".java";
+    return {
+      ...doc,
+      fileName: path,
+      uri: { scheme: "file", fsPath: path, toString: () => path },
+      getText: () => "class " + name + " {\n    String getName() { return hidden; }\n}",
+    };
+  });
+  vs.workspace.openTextDocument = async (uri) => files.find((x) => x.uri === uri);
+  vs.window.visibleTextEditors = files.map((document) => ({ document }));
+  host.provide = () => files.map(({ uri }) => ({ uri, range: { start: { line: 0 } } }));
+  assert.deepEqual(await ask(0), []);
+  assert.deepEqual(await ask(1024, "// item."), []);
+  assert.equal(host.calls, 0);
+  assert.equal(measured.length, 0);
+  const all = await ask();
+  assert.deepEqual(
+    all.map((x) => x.name),
+    ["Item.java", "Parent.java"],
+  );
+  assert.deepEqual(await ask(Buffer.byteLength(all[0].text)), [all[0]]);
+  assert.equal(counts.lookupHits, 1);
+  files[0].languageId = "python";
+  assert.deepEqual(await ask(), [all[1]]);
+  host.permitted = false;
+  assert.deepEqual(await ask(), []);
+  host.permitted = true;
+  index.clear();
+  host.provide = () => [];
+  assert.deepEqual(await ask(), []);
+  assert.deepEqual(
+    measured.map((x) => x.found),
+    [true, true, true, false, false],
+  );
+  assert.ok(measured.every((x) => x.ms >= 0));
+});
+
+test("provider timeouts and closed documents cannot supply late Java context", async () => {
+  const { doc, index, host, counts, vs } = fixture();
+  doc.languageId = "java";
+  const folder = vs.workspace.getWorkspaceFolder(doc.uri);
+  const observations = [];
+  const ask = () =>
+    index.gather(
+      doc,
+      folder,
+      "x.",
+      2,
+      { lookupMs: 10, relatedContextBytes: 256, exclude: [] },
+      counts,
+      (_ms, found) => observations.push(found),
+    );
+  host.provide = () => new Promise(() => {});
+  assert.deepEqual(await ask(), []);
+  assert.equal(counts.lookupTimeouts, 1);
+  assert.deepEqual(observations, [false]);
+  index.clear();
+  host.provide = () => {
+    doc.isClosed = true;
+    return [];
+  };
+  assert.deepEqual(await ask(), []);
+  assert.deepEqual(observations, [false, false]);
 });

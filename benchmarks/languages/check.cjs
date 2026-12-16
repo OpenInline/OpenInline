@@ -18,8 +18,8 @@ function check(language, example) {
   const [left, right] = parts;
   const rule = language === "nodejs" ? "javascript" : language;
   const append = completionStream({ left, right }, "auto", rule);
-  let result;
-  for (const char of answer + (example.extra ?? "")) result = append(char);
+  for (const char of answer + (example.extra ?? "")) append(char);
+  const result = append.finish();
   assert.equal(result.text, answer, "Stream changed the reference insertion");
 
   const code = left + answer + right;

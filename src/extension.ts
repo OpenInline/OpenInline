@@ -2,7 +2,7 @@ import * as vs from "vscode";
 import { basename } from "node:path";
 import { registerCommands } from "./commands";
 import { diagnosticReport } from "./diagnostics";
-import { languageIds } from "./languages";
+import { additionalLanguageForPath, additionalWatchPattern, languageIds } from "./languages";
 import { savingSetup } from "./guidedSetup";
 import { showStartupNotice } from "./notifications";
 import { Provider } from "./provider";
@@ -47,9 +47,32 @@ export function activate(ctx: vs.ExtensionContext) {
 
   let registration: vs.Disposable | undefined;
   let registered = "";
+  let additionalWatcher: vs.FileSystemWatcher | undefined;
+
+  function changedSource(uri: vs.Uri) {
+    const language = additionalLanguageForPath(uri.fsPath);
+    if (language) provider.definitionsChanged(language);
+  }
 
   function register() {
-    const languages = languageIds(runtime.config);
+    const cfg = runtime.config;
+    const watching = !!(
+      cfg?.enabled &&
+      cfg.code &&
+      cfg.additionalLanguages &&
+      cfg.additionalDefinitions
+    );
+    if (watching !== !!additionalWatcher) {
+      additionalWatcher?.dispose();
+      additionalWatcher = undefined;
+      if (watching) {
+        additionalWatcher = vs.workspace.createFileSystemWatcher(additionalWatchPattern);
+        additionalWatcher.onDidCreate(changedSource);
+        additionalWatcher.onDidChange(changedSource);
+        additionalWatcher.onDidDelete(changedSource);
+      }
+    }
+    const languages = languageIds(cfg);
     const key = JSON.stringify(languages);
     if (key === registered) return;
     registration?.dispose();
@@ -65,7 +88,7 @@ export function activate(ctx: vs.ExtensionContext) {
   register();
 
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
-  const definitionsChanged = () => provider.definitionsChanged();
+  const definitionsChanged = () => provider.definitionsChanged("go");
   ctx.subscriptions.push(
     vs.commands.registerCommand("openInline.dashboardAction", (action: unknown) =>
       runtime.dashboardAction(action),
@@ -76,6 +99,7 @@ export function activate(ctx: vs.ExtensionContext) {
         provider.accepted(length, routeId, guard),
     ),
     { dispose: () => registration?.dispose() },
+    { dispose: () => additionalWatcher?.dispose() },
     vs.workspace.onDidChangeTextDocument((e) => {
       if (!e.contentChanges.length) return;
       if (e.document === vs.window.activeTextEditor?.document) {
@@ -85,6 +109,8 @@ export function activate(ctx: vs.ExtensionContext) {
         /^(?:go\.(?:mod|sum|work)|go\.work\.sum)$/.test(basename(e.document.fileName))
       ) {
         definitionsChanged();
+      } else if (additionalWatcher) {
+        provider.definitionsChanged(e.document.languageId);
       }
     }),
     // Changing language mode reopens the document in the same editor.

@@ -53,6 +53,17 @@ For [Markdown with an unadapted model](../configuration/index.md#two-base-models
 hf download mlx-community/Qwen2.5-Coder-7B-4bit --local-dir "$HOME/Models/Qwen2.5-Coder-7B-4bit"
 ```
 
+### Java FIM
+
+Start with the [1.5B 8-bit checkpoint](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Java-FIM-MLX-8bit/tree/v0.1.0) for fast suggestions. For [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-MLX-4bit/tree/v0.1.0) or [7B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-MLX-8bit/tree/v0.1.0), change the first line to the corresponding folder name. These standalone models already include the Java tuning.
+
+```sh
+model=Qwen2.5-Coder-1.5B-Java-FIM-MLX-8bit
+hf download "OpenInline/$model" --revision v0.1.0 --local-dir "$HOME/Models/$model"
+```
+
+Once the server lists the model, enable **Code** and **Additional Languages**. Open a Java file, click OpenInline in the status bar and choose **Model for java**. Pick the Java model ID. [Compare speed, memory and completion quality](../performance/java-fim.md).
+
 ### Markdown FIM 1.5B
 
 For a small English writing model, download the [fused 8-bit build](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-MLX-8bit/tree/v0.1.0-rc1) alongside your coding model. The download is about 1.66 GB. It already includes the adapter, so leave the LoRA unset.
@@ -112,6 +123,16 @@ hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA --revision v0.1.0-rc1 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Go-FIM-LoRA"
 ```
 
+### Java adapters
+
+For an unadapted Qwen2.5-Coder base, choose the [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Java-FIM-LoRA/tree/v0.1.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-LoRA/tree/v0.1.0) adapter of the same size. Set `size=7B` for the larger base.
+
+```sh
+size=1.5B
+adapter="Qwen2.5-Coder-${size}-Java-FIM-LoRA"
+hf download "OpenInline/$adapter" --revision v0.1.0 --local-dir "$HOME/Models/$adapter"
+```
+
 ### Markdown adapters
 
 Choose the [1.5B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) or [7B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) to match your base. For 7B, change the size in the first line.
@@ -126,9 +147,9 @@ hf download "OpenInline/$adapter" --revision v0.1.0-rc1 --local-dir "$HOME/Model
 
 1. Place the adapter folder alongside the base model folder. It should contain `adapter_config.json` and `adapter_model.safetensors`.
 2. In oMLX 0.8.5, open **Advanced Settings** for the base model. Under **LoRA Adapter**, select the downloaded adapter, save and reload the model.
-3. In VS Code, select the **base model’s ID** in Quick Settings. For a writing adapter, enable **Markdown** and select that ID under **Markdown model**. For a Go adapter, choose it under **Model for go** with a Go file open.
+3. In VS Code, select the **base model’s ID** in Quick Settings. For a writing adapter, enable **Markdown** and select that ID under **Markdown model**. For Go or Java, open the corresponding file and choose **Model for go** or **Model for java**. Java requires **Additional Languages**.
 
-The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. For Go and Markdown tuning at the same time, use two separate model IDs. The simplest setup is to download both fused models and [assign each to its language](../configuration/index.md#choose-a-model-by-language).
+The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. To use different tuning for Go, Java or Markdown, assign a separate model ID to each. The simplest setup is to download both fused models and [assign each to its language](../configuration/index.md#choose-a-model-by-language).
 
 ## Prompt caching
 
