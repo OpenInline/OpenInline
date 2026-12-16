@@ -7,7 +7,7 @@ For short pauses while typing, start with **Go FIM 1.5B 8-bit**. For more correc
 
 ## Fresh requests
 
-We ran OpenInline 0.8.1 once per gap on an M5 Ultra Mac Studio with one warm model. The test used responsive context, automatic stopping, a 128-token limit and no prompt cache. [Run details](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8)
+We compared 0.8.0 ([`188d992`](https://github.com/OpenInline/OpenInline/commit/188d9920d810dd7930cc5004436f4126ee4ebd2b)) and 0.8.1 ([`69ad3ef`](https://github.com/OpenInline/OpenInline/commit/69ad3ef462bc51f0992c97e7d6dfe997790428b7)) on an M5 Ultra Mac Studio with one warm model. Each version ran once per gap, alternating which ran first. The table shows 0.8.1. The test used responsive context, automatic stopping, a 128-token limit and no prompt cache. [Run details](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8)
 
 We timed 512 Go gaps per checkpoint outside VS Code with reuse and definition lookup off. We graded 107 of those gaps, including alternative implementations that passed the checks. All 55 correct suggestions from Go FIM 1.5B arrived within 250 ms.
 
@@ -110,6 +110,6 @@ We sampled two gaps from each of 100 projects. The tuned models matched the orig
 
 ## Test setup
 
-We ran the OpenInline 0.6.0 completion code outside VS Code on an M5 Ultra Mac Studio with 256 GB of memory, MLX 0.32.5 and [oMLX 0.8.5](https://github.com/jundot/omlx/releases/tag/v0.8.5). Each model was warm. Requests ran serially with prefix caching off, the Qwen FIM template, responsive context, automatic stopping, temperature zero and a 128-token limit. Times include streaming and stopping. Model loading, editor rendering, typing delay and Go definition lookup are excluded.
+We ran the published OpenInline 0.6.0 completion code ([`806af52`](https://github.com/OpenInline/OpenInline/commit/806af5213821e10961d5159f54972cfdbfa97b2f)) outside VS Code on an M5 Ultra Mac Studio with 256 GB of memory, MLX 0.32.5 and [oMLX 0.8.5](https://github.com/jundot/omlx/releases/tag/v0.8.5). Each model was warm. Requests ran serially with prefix caching off, the Qwen FIM template, responsive context, automatic stopping, temperature zero and a 128-token limit. Times include streaming and stopping. Model loading, editor rendering, typing delay and Go definition lookup are excluded.
 
 [Benchmark records and revisions](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/go-fim) · [Larger models](results.md#go-correctness-and-latency) · [In-editor measurements](results.md#openinline-060)

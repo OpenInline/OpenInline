@@ -13,7 +13,7 @@ In the v0.1.0-rc1 test, the 4-bit MLX build used 0.75 GB less peak server memory
 
 ### Writing quality across both sizes
 
-We compared the [1.5B prerelease](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) and 7B prerelease, both v0.1.0-rc1, on 108 new English gaps after checkpoint selection. One AI reviewer scored anonymized insertions after OpenInline 0.10.0 filtering. Useful partial suggestions counted. Silence earned no credit. The sample is small and some source projects recur.
+We compared the [1.5B prerelease](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) and 7B prerelease, both v0.1.0-rc1, on 108 new English gaps after checkpoint selection. One AI reviewer scored anonymized insertions after OpenInline 0.10.0 ([`dee373d`](https://github.com/OpenInline/OpenInline/commit/dee373db9ca6376a032eec4677687d6ec939b734)) filtered the responses. Useful partial suggestions counted. Silence earned no credit. The sample is small and some source projects recur.
 
 | Model | Useful / 108 | Factual errors / 108 |
 | --- | ---: | ---: |
@@ -32,7 +32,7 @@ Two examples from the 8-bit build show why context matters. The <mark>highlighte
 
 ### Speed and memory in VS Code
 
-We ran 90 public Markdown gaps twice per model with the v0.1.0-rc1 weights and their base in VS Code using OpenInline 0.10.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio. One AI reviewer assessed the visible suggestions on these previously used development prompts. Timings include all warm requests, even when OpenInline returned no suggestion. They exclude typing delay and rendering.
+We ran 90 public Markdown gaps twice per model with the v0.1.0-rc1 weights and their base in VS Code using OpenInline 0.10.0 ([`dee373d`](https://github.com/OpenInline/OpenInline/commit/dee373db9ca6376a032eec4677687d6ec939b734)) and oMLX 0.8.5 on an M5 Ultra Mac Studio. One AI reviewer assessed the visible suggestions on these previously used development prompts. Timings include all warm requests, even when OpenInline returned no suggestion. They exclude typing delay and rendering.
 
 | Model | Useful / 90 | Median | p95 | Peak server memory |
 | --- | ---: | ---: | ---: | ---: |
@@ -60,7 +60,7 @@ On the earlier 120 development prompts, the 7B Markdown LoRA helped most with pr
 
 **Check the evidence before accepting.** In one report, the model reused May’s electricity figure for June even though June was marked unmeasured. On a separate set of missing or conflicting facts, the adapter offered text on 68 of 72 prompts where silence was appropriate.
 
-We used OpenInline 0.10.0 with greedy decoding and a 24-token limit. One AI reviewer scored the visible suggestions with model names hidden. Useful partial insertions counted if they fit without edits. Silence earned no credit. These development prompts helped select the checkpoint, so the scores do not measure user acceptance. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
+We used OpenInline 0.10.0 ([`dee373d`](https://github.com/OpenInline/OpenInline/commit/dee373db9ca6376a032eec4677687d6ec939b734)) with greedy decoding and a 24-token limit. One AI reviewer scored the visible suggestions with model names hidden. Useful partial insertions counted if they fit without edits. Silence earned no credit. These development prompts helped select the checkpoint, so the scores do not measure user acceptance. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
 
 The following examples and the switching study use unadapted Qwen2.5-Coder checkpoints.
 

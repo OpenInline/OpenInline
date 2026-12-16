@@ -13,7 +13,7 @@ Use [Guided Setup](../configuration/index.md#guided-setup) to review optional se
 
 With [Additional Language Definitions](../configuration/index.md#definitions-for-additional-languages), OpenInline can send excerpts from other files to your configured server. Leave this off when you want suggestions based only on the current file.
 
-In the 0.11.0 preview, we hid a method name in a second file and asked for a completion after a dot or two typed characters. Providing the definition raised exact matches from **9/192 to 188/192**. When we supplied unrelated code instead, matches fell from 22 to 21 on 24 separate requests.
+In OpenInline 0.11.0 ([`3ea75d7`](https://github.com/OpenInline/OpenInline/commit/3ea75d7a2db86f041f1292c7b3d619e4dd49660c)), we hid a method name in a second file and asked for a completion after a dot or two typed characters. Providing the definition raised exact matches from **9/192 to 188/192**. When we supplied unrelated code instead, matches fell from 22 to 21 on 24 separate requests.
 
 The test reused 12 synthetic examples across languages and models. VS Code supplied TypeScript and JavaScript definitions. A test provider supplied locations for Java, Python and Rust. In a separate timing run on 144 targeted pairs, the median increase was **10 ms**, including changes in generation time. These cases deliberately favored lookup. [Test conditions and results](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md#cross-file-definitions-in-vs-code)
 
@@ -49,7 +49,7 @@ Switching tabs clears the partial position. Returning to it never extends the or
 
 ## Does the remainder still work?
 
-In a separate comparison using earlier captures, we graded the complete insertion after restoring the original remainder or requesting a new one. We selected gaps where every tested model produced enough text to leave a remainder. These results measure that opportunity. They do not predict how often users accept suggestions.
+We used earlier captures from [`e6762dd`](https://github.com/OpenInline/OpenInline/commit/e6762dde92006360d7a57544d50cb0bc066e080a) to grade the complete insertion after restoring the original remainder or requesting a new one. We selected gaps where every tested model produced enough text to leave a remainder. These results measure that opportunity. They do not predict how often users accept suggestions.
 
 | Task | Trials | Restored | Generated again |
 | --- | ---: | ---: | ---: |
@@ -124,6 +124,8 @@ On 39 [Rust development cases](https://github.com/OpenInline/OpenInline/tree/mai
 <details markdown="1">
 <summary>Partial completions and Go Related Types · 0.9.0</summary>
 
+We tested partial completion timing and Go Related Types on 0.9.0 ([`b47da6f`](https://github.com/OpenInline/OpenInline/commit/b47da6f0812873bd74c76e805ef4ab34cd1c2f4c)). The editor baseline used the published 0.8.1 extension ([`3017bab`](https://github.com/OpenInline/OpenInline/commit/3017bab0a4aa8250fdfbe184bd0560d6fccc0e93)).
+
 We used MLX Community Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit, plus the fused OpenInline Go FIM 1.5B 8-bit v0.1.0 and 7B 4-bit v0.1.0-rc1 prereleases. Only the two stock checkpoints ran Markdown. We used an M5 Ultra Mac Studio, oMLX 0.8.5, greedy Qwen FIM and one warm model at a time. For each checkpoint, both isolated VS Code 1.148.0 profiles enabled Completion Cache, Cross Editor Cache and Stream Handoff. Only 0.9.0 enabled Resume Partial Completions.
 
 [Per-model results and methodology](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.9) · [0.8.1 fresh requests](go-fim.md#fresh-requests)
@@ -133,11 +135,13 @@ We used MLX Community Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit, plus the fused Open
 <details markdown="1">
 <summary>Tab changes, typing and corrections · 0.8.x</summary>
 
+The direct comparison used 0.7.1 ([`c2eae1f`](https://github.com/OpenInline/OpenInline/commit/c2eae1f6b239a73361d83281a777aa3fbab0a4d0)) and 0.8.0 ([`47c3dd8`](https://github.com/OpenInline/OpenInline/commit/47c3dd81befb4cd07690eb0aafc54e387c713cb3)). The VS Code typing and tab tests used a separate 0.8.0 package with early Rust changes (VSIX SHA-256 prefix `3a07035c2be4`). Its exact commit is unknown. The final Rust checks used [`ea621f0`](https://github.com/OpenInline/OpenInline/commit/ea621f02c9f75e29e4c85207b9c2ef51c074fdf7).
+
 On 120 Markdown gaps, 0.7.1 and 0.8.0 returned the same edits for each stock model. The 1.5B model produced 84 usable insertions with a 26 ms median in 0.8.0. The 7B model produced 91 with a 44 ms median. We matched each gap and insertion to previously reviewed answers. Usability is a reviewer judgment, not an acceptance rate.
 
 We used an M5 Ultra Mac Studio with 256 GB of memory, VS Code 1.148.0 and official oMLX 0.8.5. Each isolated server used one warm MLX checkpoint, one generation slot, Burst Decode off and no prompt cache. The fused Go checkpoints were the 1.5B **v0.1.0** and 7B **v0.1.0-rc1** prereleases.
 
-Requests used the Qwen FIM template, responsive context, automatic stopping, temperature zero and limits of 128 tokens for code and 24 for Markdown. We reversed the order halfway through the 0.7.1 and 0.8.0 comparison. For the 0.8.1 Go comparison, we alternated the order on consecutive gaps. Each gap ran once per version. The editor measurements use instrumented copies in temporary profiles and exclude rendering. Small timing differences can vary between runs.
+Requests used the Qwen FIM template, responsive context, automatic stopping, temperature zero and limits of 128 tokens for code and 24 for Markdown. We reversed the order halfway through the 0.7.1 and 0.8.0 comparison. Each gap ran once per version. The editor measurements use instrumented copies in temporary profiles and exclude rendering. Small timing differences can vary between runs.
 
 [Experiment details and replay instructions](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8)
 

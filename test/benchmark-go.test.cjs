@@ -149,7 +149,7 @@ test("editor comparison reports the same frozen gaps for all four providers", ()
   const totals = JSON.parse(fs.readFileSync(dir + "summary.json", "utf8"));
   const page = tableContaining(
     fs.readFileSync("docs/performance/results.md", "utf8"),
-    "OpenInline 0.4.0 preview",
+    "OpenInline 0.4.0",
   );
   const data = records(dir + "per-gap.tsv");
   const names = {
@@ -174,7 +174,7 @@ test("editor comparison reports the same frozen gaps for all four providers", ()
       t.wire,
     );
     const row = [
-      label + " " + t.version.version + (id === "openinline" ? " preview" : ""),
+      label + " " + t.version.version,
       confirmed.length,
       unknown,
       confirmed.filter((r) => +r.callback_ms <= 250).length,

@@ -33,7 +33,7 @@ Host CPU is mean CPU time during a callback in the VS Code extension host, inclu
 
 ## What the timings cover
 
-We used VS Code 1.148.0 on an M5 Ultra Mac Studio with 256 GB of memory. Each extension ran in its own fresh profile for all 512 gaps. One warmed oMLX 0.8.5 slot served the same MLX checkpoint with the server cache and [Burst Decode](../providers/omlx.md#burst-decode-for-short-suggestions) off.
+We tested OpenInline 0.6.0 ([`fd02070`](https://github.com/OpenInline/OpenInline/commit/fd02070c2eb146a0a7c4d23885564447aa356dea)) in VS Code 1.148.0 on an M5 Ultra Mac Studio with 256 GB of memory. Each extension ran in its own fresh profile for all 512 gaps. One warmed oMLX 0.8.5 slot served the same MLX checkpoint with the server cache and [Burst Decode](../providers/omlx.md#burst-decode-for-short-suggestions) off.
 
 A test command in a disposable extension copy invoked the inline provider at one cursor position per file. The timer includes prompt preparation, model requests and processing the response. It excludes file setup, debounce and rendering. All callbacks, including empty returns, count toward latency. The output cap was 128 tokens and the deadline was three seconds.
 

@@ -62,7 +62,7 @@ The tasks cover ten categories, including collections, streams, dates, loops and
 
 ## Test conditions
 
-- OpenInline 0.11.0 preview (`3ea75d7`), OpenInline Java FIM v0.1.0 (J4-B), oMLX 0.8.5, M5 Ultra Mac Studio with 256 GB of unified memory.
+- OpenInline 0.11.0 preview ([`3ea75d7`](https://github.com/OpenInline/OpenInline/commit/3ea75d7a2db86f041f1292c7b3d619e4dd49660c)), OpenInline Java FIM v0.1.0 (J4-B), oMLX 0.8.5, M5 Ultra Mac Studio with 256 GB of unified memory.
 - Greedy Qwen FIM, automatic stopping, responsive context, 128 output tokens and a three-second timeout. Cross-file definitions, guidance, completion reuse and server prompt caching were off.
 - The live sample covered 121 source-owner groups. We selected gaps by prompt hash in proportion to the original edit categories. We warmed each model and ran it alone. Prompt order was identical across models. Some CPU grading overlapped the two Q4 base runs.
 - Times cover request dispatch through the extension’s streaming and stopping logic. They exclude loading, typing delay and VS Code rendering. P95 is the time by which 95% of requests finished. Peak server process memory was sampled every 100 ms. Allow extra memory for macOS, VS Code and language tools.
