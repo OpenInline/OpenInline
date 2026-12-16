@@ -1,17 +1,15 @@
 const vs = require("vscode");
 const assert = require("node:assert/strict");
-const { cmd, mark, uri } = require("./fixture.cjs");
+const samples = require("./java-samples.cjs");
+const { cmd, uri } = require("./fixture.cjs");
 
 // Runs without a JDK or a language server. VS Code resolves a real location
 // and the installed extension reads the unsaved target through the editor.
 module.exports = async function languageContext(test) {
   const target = uri("Catalog.java");
-  const code =
-    'public class Catalog {\n    public String fetchName() { return "private-body"; }\n    public void clear() {}\n}\n';
-  await mark("Catalog.java", code);
   const sibling = await vs.workspace.openTextDocument(target);
-  const source = "class Client { String name(Catalog catalog) { return catalog.fe";
-  const { doc, editor } = await test.open("Client.java", source + "; } }");
+  const [source] = samples["Client.java"].split("|");
+  const { doc, editor } = await test.open("Client.java");
   const position = doc.positionAt(source.length);
   let calls = 0;
   const provider = vs.languages.registerTypeDefinitionProvider(
@@ -25,20 +23,20 @@ module.exports = async function languageContext(test) {
     },
   );
   test.mock.reply = "tchName()";
-  async function ask() {
+  async function ask(stage) {
     await cmd("editor.action.inlineSuggest.hide");
     await test.focus(editor, position);
     const start = test.requests.length;
-    await test.offer(() => cmd("openInline.trigger"), "Java definition");
+    await test.offer(() => cmd("openInline.trigger"), "Java definition " + stage);
     assert.ok(test.requests.length > start, "expected a fresh request");
     return test.requests.at(-1).prompt;
   }
   try {
-    assert.doesNotMatch(await ask(), /Catalog\.java/);
+    assert.doesNotMatch(await ask("before opt-in"), /Catalog\.java/);
     assert.equal(calls, 0);
     await test.change("additionalDefinitions", true);
     const before = test.metrics().lookupMatches;
-    const first = await ask();
+    const first = await ask("after opt-in");
     assert.match(first, /Catalog\.java[\s\S]*fetchName\(\)/);
     assert.doesNotMatch(first, /private-body|clear\(/);
     assert.equal(test.metrics().lookupMatches, before + 1);
@@ -49,17 +47,17 @@ module.exports = async function languageContext(test) {
       "    public String fetchTitle() { return null; }",
     );
     assert.ok(await vs.workspace.applyEdit(edit));
-    const changed = await ask();
+    const changed = await ask("after unsaved edit");
     assert.match(changed, /fetchTitle\(\)/);
     assert.doesNotMatch(changed, /fetchName/);
     await test.change("exclude", ["**/Catalog.java"]);
-    assert.doesNotMatch(await ask(), /Catalog\.java/);
+    assert.doesNotMatch(await ask("with exclusion"), /Catalog\.java/);
     await test.change("exclude", []);
     await test.change("languageSettings", {
       java: { relatedContextBytes: 0, prefixCharacters: 10, suffixCharacters: 1 },
     });
     const prior = calls;
-    const prompt = await ask();
+    const prompt = await ask("with zero budget");
     assert.equal(calls, prior);
     assert.equal(prompt, "<|fim_prefix|>catalog.fe<|fim_suffix|>;\n<|fim_middle|>");
     await test.commit(doc);
