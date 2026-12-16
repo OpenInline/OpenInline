@@ -348,6 +348,10 @@ If you already use a [Go override](#choose-a-model-by-language), add `markdown` 
 
 Warm-up is optional and off by default. This example enables it so the server can load each model when you first open a file that uses it. In our [switching test](../performance/markdown.md#switching-between-go-and-markdown), oMLX peaked at 7.73 GB with both models loaded.
 
+## Use a Java model
+
+Enable **Code** and **Additional Languages**. Serve [Java FIM on oMLX](../providers/omlx.md#java-fim) or [llama.cpp](../providers/llama-cpp.md#java-fim) and choose **Model for java** from Quick Settings with a Java file open. The model works with current-file context. Cross-file definitions are optional.
+
 ## Definitions for additional languages
 
 If a Java suggestion after `catalog.fe` misses `fetchName()`, try **Go to Type Definition** on `catalog`. If VS Code finds the class in your workspace, OpenInline can use its declaration and matching members. The same option supports JavaScript, TypeScript, JSX, TSX, Python and Rust.

@@ -13,6 +13,7 @@ const guides = new Set([
 // Only list published results and Node checks that validate the documentation.
 // Other benchmark files can feed the editor harness or exercise runtime code.
 const reportFiles = new Set([
+  "benchmarks/languages/java-fim.json",
   "benchmarks/markdown/fim-1.5b.json",
   "benchmarks/markdown/fim-7b.json",
   "test/benchmark-data.cjs",

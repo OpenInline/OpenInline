@@ -57,6 +57,8 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 **Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
+**Working in Java?** Compare [OpenInline Java FIM 1.5B and 7B](https://docs.openinline.dev/performance/java-fim/). Open a Java file and choose **Model for java** in Quick Settings to keep your default model for other languages.
+
 **Writing in English?** Compare [Markdown FIM 1.5B and 7B](https://docs.openinline.dev/performance/markdown/#writing-quality-across-both-sizes) for notes and reports. Both are v0.1.0-rc1 prereleases. Review suggested facts before accepting.
 
 [Setup walkthrough](https://docs.openinline.dev/getting-started/) · [Configure suggestions](https://docs.openinline.dev/configuration/) · [Install offline](https://docs.openinline.dev/releases/)

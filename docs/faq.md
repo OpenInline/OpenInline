@@ -42,6 +42,8 @@ The default local setup uses native FIM. An instruction-following model can inst
 
 ### Which model and quantization should I choose?
 
+For Java, [compare Java FIM 1.5B and 7B](performance/java-fim.md) and [choose a model just for Java](configuration/index.md#use-a-java-model).
+
 For Go on Apple silicon, start with [OpenInline Go FIM 1.5B 8-bit](providers/omlx.md) for short pauses while typing. If you can wait 300–400 ms, [7B 4-bit delivered more correct suggestions](performance/go-fim.md#how-long-can-you-wait) in that time. The 7B 8-bit model passed the most cases overall. For llama.cpp, start with [Qwen2.5-Coder 1.5B Base in Q8_0](providers/llama-cpp.md). All use the `qwen` template.
 
 ### Do I need both the Go model and the LoRA?

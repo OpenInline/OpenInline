@@ -1,0 +1,150 @@
+{
+  "extension": "0.11.0",
+  "revision": "3ea75d7",
+  "models": "Java FIM v0.1.0 (J4-B)",
+  "server": "oMLX 0.8.5",
+  "replayGaps": 1873,
+  "liveGaps": 512,
+  "executableGaps": 160,
+  "inputs": 479,
+  "replay": {
+    "1.5B": {
+      "base": 638,
+      "adapter": 701,
+      "baseErrors": 58,
+      "adapterErrors": 21,
+      "gains": 89,
+      "losses": 26
+    },
+    "7B": {
+      "base": 767,
+      "adapter": 837,
+      "baseErrors": 42,
+      "adapterErrors": 16,
+      "gains": 110,
+      "losses": 40
+    }
+  },
+  "live": {
+    "1.5B Base Q8": {
+      "exact": 159,
+      "by150": 145,
+      "by250": 152,
+      "by500": 159,
+      "medianMs": 82.6,
+      "p95Ms": 454.9,
+      "peakGB": 3.3,
+      "executableExact": 100,
+      "otherPassing": 30,
+      "passed": 130
+    },
+    "1.5B Q8 + Java LoRA": {
+      "exact": 172,
+      "by150": 167,
+      "by250": 172,
+      "by500": 172,
+      "medianMs": 80.3,
+      "p95Ms": 154.1,
+      "peakGB": 3.3,
+      "executableExact": 101,
+      "otherPassing": 30,
+      "passed": 131
+    },
+    "1.5B Java Q8": {
+      "exact": 173,
+      "by150": 169,
+      "by250": 173,
+      "by500": 173,
+      "medianMs": 78.1,
+      "p95Ms": 146.4,
+      "peakGB": 3.29,
+      "executableExact": 100,
+      "otherPassing": 31,
+      "passed": 131
+    },
+    "1.5B Base Q4": {
+      "exact": 146,
+      "by150": 132,
+      "by250": 137,
+      "by500": 146,
+      "medianMs": 79.2,
+      "p95Ms": 385.6,
+      "peakGB": 2.54,
+      "executableExact": 78,
+      "otherPassing": 39,
+      "passed": 117
+    },
+    "1.5B Java Q4": {
+      "exact": 161,
+      "by150": 159,
+      "by250": 161,
+      "by500": 161,
+      "medianMs": 70.8,
+      "p95Ms": 145.8,
+      "peakGB": 2.58,
+      "executableExact": 82,
+      "otherPassing": 39,
+      "passed": 121
+    },
+    "7B Base Q8": {
+      "exact": 190,
+      "by150": 32,
+      "by250": 127,
+      "by500": 187,
+      "medianMs": 238.5,
+      "p95Ms": 715.5,
+      "peakGB": 9.65,
+      "executableExact": 111,
+      "otherPassing": 33,
+      "passed": 144
+    },
+    "7B Q8 + Java LoRA": {
+      "exact": 216,
+      "by150": 32,
+      "by250": 148,
+      "by500": 214,
+      "medianMs": 232.5,
+      "p95Ms": 432.1,
+      "peakGB": 9.68,
+      "executableExact": 112,
+      "otherPassing": 34,
+      "passed": 146
+    },
+    "7B Java Q8": {
+      "exact": 216,
+      "by150": 35,
+      "by250": 151,
+      "by500": 215,
+      "medianMs": 229.3,
+      "p95Ms": 424.3,
+      "peakGB": 9.66,
+      "executableExact": 113,
+      "otherPassing": 33,
+      "passed": 146
+    },
+    "7B Base Q4": {
+      "exact": 185,
+      "by150": 67,
+      "by250": 159,
+      "by500": 184,
+      "medianMs": 190.5,
+      "p95Ms": 464.9,
+      "peakGB": 5.87,
+      "executableExact": 114,
+      "otherPassing": 32,
+      "passed": 146
+    },
+    "7B Java Q4": {
+      "exact": 198,
+      "by150": 74,
+      "by250": 174,
+      "by500": 198,
+      "medianMs": 184.4,
+      "p95Ms": 307.8,
+      "peakGB": 5.87,
+      "executableExact": 113,
+      "otherPassing": 34,
+      "passed": 147
+    }
+  }
+}

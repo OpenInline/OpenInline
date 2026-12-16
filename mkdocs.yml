@@ -82,6 +82,7 @@ nav:
       - Security: SECURITY.md
   - Performance:
       - Understand latency: performance/index.md
+      - OpenInline Java FIM: performance/java-fim.md
       - OpenInline 0.9.0 benchmarks: performance/insights.md
       - OpenInline 0.8.x benchmarks: performance/reuse.md
       - OpenInline Go FIM: performance/go-fim.md

@@ -9,6 +9,7 @@
 - Guided Setup keeps your draft when you switch windows. Press Escape in a model ID field or the model list to go back one step.
 - Java suggestions can keep a complete statement when the server hits its token limit partway through the next one.
 - Java filters long loops of repeated calls and avoids suggesting the same simple name on both sides of an equality check.
+- Compare [Java FIM 1.5B and 7B](https://docs.openinline.dev/performance/java-fim/) on real edits and executable tasks.
 
 ## 0.10.1 (preview)
 
