@@ -2,6 +2,7 @@ import { basename } from "node:path";
 import { excerptLimit } from "./goContext";
 import { builtInRules, type Rules } from "./languages";
 import { special, type Snippet } from "./fim";
+import { rustTokens } from "./rust";
 import { javaTokens, jsTokens, pythonTokens } from "./syntax";
 
 // A provider can resolve both a receiver and the target of a call with
@@ -66,6 +67,22 @@ function declaration(line: string, rules: Rules) {
   }
 }
 
+// Stop scanning before multiline content can be mistaken for a declaration.
+// A provider may point at a type with a comment starting on its opening line.
+const multilineStart = /\/\*|"""|'{3}|\x60/;
+
+function braceChange(row: string, rules: Rules) {
+  if (rules === "python") return 0;
+  let change = 0;
+  const tokens =
+    rules === "rust" ? rustTokens(row) : row.matchAll(rules === "java" ? javaTokens : jsTokens);
+  for (const [token] of tokens) {
+    if (token === "{") change++;
+    if (token === "}") change--;
+  }
+  return change;
+}
+
 // Only inspect the provider's declaration and a bounded region below a type.
 // Prefer members matching the typed prefix, then imports used by those signatures.
 export function languageSource(
@@ -95,11 +112,12 @@ export function languageSource(
     remaining -= cost;
   };
 
-  if (head.type && member !== undefined && !origin.includes("}")) {
+  if (head.type && member !== undefined && !origin.includes("}") && !multilineStart.test(origin)) {
     const base = origin.search(/\S/);
     let indent: number | undefined;
     const struct = rules === "rust" && /\bstruct\s+(\w+)/.exec(head.text)?.[1];
     let inImpl = false;
+    let nesting = 0;
     for (let i = line + 1; i < Math.min(lines.length, line + 65) && selected.length < 7; i++) {
       const row = lines[i]!;
       const depth = row.search(/\S/);
@@ -114,7 +132,15 @@ export function languageSource(
         indent = undefined;
         continue;
       }
-      if (depth <= base || /\/\*|"""|'''/.test(row)) break;
+      if (depth <= base || row.length > 512 || multilineStart.test(row)) break;
+
+      // Indentation alone cannot distinguish an unindented method body from
+      // a sibling declaration. Ignore braces in quoted text and comments.
+      const nested = nesting > 0;
+      nesting += braceChange(row, rules);
+      if (nesting < 0) break;
+      if (nested) continue;
+
       indent ??= depth;
       if (depth !== indent) continue;
       const item = declaration(row, rules);

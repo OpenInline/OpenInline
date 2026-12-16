@@ -155,3 +155,16 @@ test("Java cutoff respects escaped quotes and existing closing syntax after reco
   assert.equal(stream("    <gap>", [open + '"'], "auto", true).text, open + '"');
   assert.equal(stream("return <gap>;", ["read();\nwrite("], "multiline", true).text, "read()");
 });
+
+test("a partial tail before an existing semicolon can still leave a complete Java statement", () => {
+  for (const tail of ["row.", "total =", 'String title = "unfinished']) {
+    const raw = "read();\n" + tail;
+    for (const chunks of [[raw], [...raw]]) {
+      const result = stream("return <gap>;", chunks, "multiline", true);
+      assert.equal(result.text, "read()");
+      assert.equal(result.reason, "limit");
+    }
+  }
+  const complete = "read();\nwrite()";
+  assert.equal(stream("    <gap>;", [complete], "multiline", true).text, complete);
+});

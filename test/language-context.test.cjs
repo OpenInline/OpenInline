@@ -106,3 +106,20 @@ test("signature selection handles built-in code languages and UTF-8 boundaries",
     assert.equal(languageSource("x.java", row, 0, "java", "", 100), undefined);
   }
 });
+
+test("member lookup skips template contents and calls inside nested bodies", () => {
+  for (const [language, source] of [
+    ["typescript", "class Report {\n  text = `\n  send(privateText)\n  `;\n}"],
+    ["javascript", "class Report {\n  static {\n  send(privateText);\n  }\n  sendReport() {}\n}"],
+    [
+      "java",
+      "class Report {\n  void run() {\n  send(privateText);\n  }\n  void sendReport() {}\n}",
+    ],
+    ["typescript", "class Report { /*\n  send(privateText)\n  */\n}"],
+  ]) {
+    const snippet = languageSource("report", source, 0, language, "send", 512);
+    assert.ok(snippet);
+    assert.doesNotMatch(snippet.text, /privateText/);
+    if (source.includes("sendReport()")) assert.match(snippet.text, /sendReport\(\)/);
+  }
+});

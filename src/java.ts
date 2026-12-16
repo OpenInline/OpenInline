@@ -102,8 +102,8 @@ function cappedEnd(gap: Gap, text: string, parts: RegExpExecArray[]) {
   const tail = gap.right.trimStart();
   if (firstStatement && !tail.startsWith(";")) return firstStatement;
   if (!tail || /^[;)}\]]/.test(tail)) {
-    if (/^[.,=+*/?:&|-]$/.test(last)) return 0;
-    if (/^["']/.test(last) && insideLiteralOrComment(last)) return 0;
+    if (/^[.,=+*/?:&|-]$/.test(last)) return firstStatement;
+    if (/^["']/.test(last) && insideLiteralOrComment(last)) return firstStatement;
   }
   return text.length;
 }
