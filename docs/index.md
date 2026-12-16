@@ -57,6 +57,6 @@ OpenInline uses a local model to suggest Go code as you type. It reads both side
 
 ## Where does my code go?
 
-The default address is local to the VS Code extension host. A request can contain unsaved edits and declarations from other Go files. Review [privacy and exclusions](PRIVACY.md) before connecting a remote server.
+The default address is local to the VS Code extension host. A request can contain unsaved edits and declarations from other files. Go definitions are on by default. [Additional language definitions](configuration/index.md#definitions-for-additional-languages) are opt-in. Review [privacy and exclusions](PRIVACY.md) before connecting a remote server.
 
 [GitHub repository](https://github.com/OpenInline/OpenInline) · [Release notes](CHANGELOG.md) · [FAQ](faq.md) · [Troubleshooting](troubleshooting/index.md)

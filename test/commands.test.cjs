@@ -236,3 +236,32 @@ test("language picker handles presets without modifying sibling selections", asy
   await h.invoke("tuneLanguage");
   assert.deepEqual(h.global.languageSettings.go, { maxTokens: 80 });
 });
+
+test("per-language source and lookup budgets can be cleared individually", async () => {
+  const h = host();
+  h.register();
+  h.vs.window.activeTextEditor.document.languageId = "java";
+  let key = "relatedContextBytes",
+    input = "0";
+  h.vs.window.showQuickPick = async (items) => items.find((item) => item.key === key);
+  h.vs.window.showInputBox = async ({ validateInput }) => {
+    assert.ok(validateInput("-1"));
+    assert.ok(validateInput("0.5"));
+    return input;
+  };
+  await h.invoke("tuneLanguage");
+  assert.deepEqual(h.global.languageSettings.java, { relatedContextBytes: 0 });
+  key = "prefixCharacters";
+  input = "6000";
+  await h.invoke("tuneLanguage");
+  key = "relatedContextBytes";
+  input = "";
+  await h.invoke("tuneLanguage");
+  assert.deepEqual(h.global.languageSettings.java, { prefixCharacters: 6000 });
+  h.vs.window.activeTextEditor.document.languageId = "markdown";
+  h.vs.window.showQuickPick = async (items) => {
+    assert.ok(items.some((item) => item.key === "suffixCharacters"));
+    assert.ok(items.every((item) => !["lookupMs", "relatedContextBytes"].includes(item.key)));
+  };
+  await h.invoke("tuneLanguage");
+});

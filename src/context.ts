@@ -1,5 +1,7 @@
 import * as vs from "vscode";
 import { selectorHint, type SelectorHint } from "./goContext";
+import { languageAnchor, languageSource } from "./languageContext";
+import { definitionLanguage } from "./languages";
 import { dirname } from "node:path";
 import { anchors, maxFileBytes, permitted, receiverAtEnd, relatedSource } from "./scope";
 import type { Snippet } from "./fim";
@@ -69,7 +71,7 @@ function goPackage(text: string) {
 
 // A request can use only one version of each URI. Even if a document changes
 // without an index notification, discard the old version and its locations.
-class GoContext {
+class RelatedContext {
   private readonly reads = new Map<string, Promise<Source | undefined>>();
   private readonly definitions = new Map<string, Candidate>();
   private visibleFallback?: Candidate;
@@ -80,20 +82,27 @@ class GoContext {
     private readonly extra: string[],
     private readonly left: string,
     private readonly active: () => boolean,
-    private readonly includeMethods: boolean,
-    private readonly hint?: SelectorHint,
+    private readonly selection: {
+      budget: number;
+      member?: string;
+      includeMethods: boolean;
+      hint?: SelectorHint;
+    },
   ) {}
 
   private async load(uri: vs.Uri, visible?: vs.TextDocument): Promise<Source | undefined> {
     const root = this.folder.uri.fsPath;
     const version = visible?.version;
+    const language =
+      this.doc.languageId === "go" ? "go" : definitionLanguage(this.doc.languageId, uri.fsPath);
+    if (!language) return;
 
     if (
       uri.scheme !== "file" ||
       uri.fsPath === this.doc.uri.fsPath ||
       vs.workspace.getWorkspaceFolder(uri)?.uri.fsPath !== root ||
-      excluded(visible ?? { uri, languageId: "go" }, this.folder, this.extra) ||
-      !(await permitted(root, uri.fsPath)) ||
+      excluded(visible ?? { uri, languageId: language }, this.folder, this.extra) ||
+      !(await permitted(root, uri.fsPath, language)) ||
       !this.active()
     ) {
       return;
@@ -104,7 +113,7 @@ class GoContext {
       !this.active() ||
       document.isClosed ||
       (visible && version !== document.version) ||
-      document.languageId !== "go" ||
+      document.languageId !== language ||
       document.uri.toString() !== uri.toString() ||
       !fitsCodeUnits(document)
     ) {
@@ -133,19 +142,20 @@ class GoContext {
   private candidate(source: Source, line: number) {
     // The visible fallback and provider often find the same declaration.
     // Only share the extraction within this request's checked snapshot.
+    const { budget, member, includeMethods, hint } = this.selection;
     if (source.excerpt?.line !== line) {
-      const snippet = relatedSource(
-        source.document.fileName,
-        source.text,
-        line,
-        this.includeMethods,
-        this.hint,
-      );
+      const { fileName, languageId } = source.document;
+      const snippet =
+        languageId === "go"
+          ? relatedSource(fileName, source.text, line, includeMethods, hint, budget)
+          : languageSource(fileName, source.text, line, languageId, member, budget);
       source.excerpt = { line, snippet };
     }
 
     const { snippet } = source.excerpt;
-    if (snippet && !this.left.includes(snippet.text)) return { source, snippet };
+    if (snippet && Buffer.byteLength(snippet.text) <= budget && !this.left.includes(snippet.text)) {
+      return { source, snippet };
+    }
   }
 
   async fromDefinitions(locations: vs.Location[]) {
@@ -161,6 +171,7 @@ class GoContext {
   }
 
   async fromVisible(offsets: number[], offset: number) {
+    if (this.doc.languageId !== "go") return;
     const directory = dirname(this.doc.fileName);
     let packageName: string | undefined;
     let names: Set<string> | undefined;
@@ -210,7 +221,17 @@ class GoContext {
 
   results() {
     const valid = [...this.definitions.values()].filter(({ source }) => fresh(source));
-    if (valid.length) return valid.map(({ snippet }) => snippet);
+    if (valid.length) {
+      let remaining = this.selection.budget;
+      const results: Snippet[] = [];
+      for (const { snippet } of valid) {
+        const size = Buffer.byteLength(snippet.text);
+        if (size > remaining) continue;
+        results.push(snippet);
+        remaining -= size;
+      }
+      return results;
+    }
     const fallback = this.visibleFallback;
     return fallback && fresh(fallback.source) ? [fallback.snippet] : [];
   }
@@ -340,25 +361,39 @@ export class ContextIndex {
     folder: vs.WorkspaceFolder,
     left: string,
     offset: number,
-    options: Pick<Settings, "exclude" | "lookupMs" | "goMethodSignatures" | "goRelatedTypes">,
+    options: Pick<
+      Settings,
+      "exclude" | "lookupMs" | "goMethodSignatures" | "goRelatedTypes" | "relatedContextBytes"
+    >,
     stats?: Counts,
+    measured?: (ms: number, found: boolean) => void,
   ): Promise<Snippet[]> {
-    const deadline = performance.now() + options.lookupMs;
-    const selector = receiverAtEnd(left);
-    const offsets = anchors(left, selector).map((i) => offset - left.length + i);
+    if (options.relatedContextBytes === 0) return [];
+    const started = performance.now();
+    const deadline = started + options.lookupMs;
+    const go = doc.languageId === "go";
+    const selector = go ? receiverAtEnd(left) : null;
+    const anchor = go ? undefined : languageAnchor(left, doc.languageId);
+    const positions = go ? anchors(left, selector) : anchor ? [anchor.index] : [];
+    const offsets = positions.map((i) => offset - left.length + i);
     if (!offsets.length) return [];
 
     const epoch = this.epoch;
     const version = doc.version;
     const current = () => this.epoch === epoch && doc.version === version && !doc.isClosed;
-    const key = JSON.stringify([doc.uri.toString(), offsets]);
+    const key = JSON.stringify([doc.uri.toString(), doc.languageId, offsets]);
 
     let done = false;
     let timedOut = false;
     const active = () => !done && !timedOut && current() && performance.now() < deadline;
     const includeMethods = options.goMethodSignatures && !!selector;
     const hint = options.goRelatedTypes && selector ? selectorHint(left, selector) : undefined;
-    const request = new GoContext(doc, folder, options.exclude, left, active, includeMethods, hint);
+    const request = new RelatedContext(doc, folder, options.exclude, left, active, {
+      budget: options.relatedContextBytes,
+      member: anchor?.member,
+      includeMethods,
+      hint,
+    });
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<void>((resolve) => {
       timer = setTimeout(
@@ -372,8 +407,8 @@ export class ContextIndex {
 
     // A lookup on the member itself can change as its spelling changes.
     // Only the receiver and earlier anchors are independent of that spelling.
-    const memberEnd =
-      selector && offsets.every((anchorOffset) => anchorOffset <= offsets[0]!) ? offset : -1;
+    const stableReceiver = selector && offsets.every((anchorOffset) => anchorOffset <= offsets[0]!);
+    const memberEnd = stableReceiver || anchor?.member !== undefined ? offset : -1;
     const links = this.resolve(doc, offsets, key, memberEnd, stats);
 
     // Prepare a visible fallback in parallel so a slow provider cannot consume
@@ -397,7 +432,9 @@ export class ContextIndex {
         if (stats) stats.lookupTimeouts++;
         if (this.pending.get(key) === links) this.pending.delete(key);
       }
-      return current() ? request.results() : [];
+      const snippets = current() ? request.results() : [];
+      measured?.(performance.now() - started, snippets.length > 0);
+      return snippets;
     } finally {
       done = true;
       clearTimeout(timer);

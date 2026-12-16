@@ -46,6 +46,16 @@ class SuggestionStats {
   empty = 0;
   exhausted = 0;
 
+  lookups = 0;
+  lookupMatches = 0;
+  readonly lookupTimes = new TimingWindow();
+
+  recordLookup(ms: number, found: boolean) {
+    this.lookups++;
+    if (found) this.lookupMatches++;
+    this.lookupTimes.record(ms);
+  }
+
   private readonly offers = new TimingWindow();
   private readonly timings = {
     fresh: new TimingWindow(),
@@ -146,6 +156,10 @@ export class Metrics extends SuggestionStats {
         medianMs: stats.percentile(0.5),
         p95Ms: stats.percentile(0.95),
         firstTextMedianMs: stats.percentile(0.5, "first"),
+        lookups: stats.lookups,
+        lookupMatches: stats.lookupMatches,
+        lookupMedianMs: stats.lookupTimes.percentile(0.5),
+        lookupP95Ms: stats.lookupTimes.percentile(0.95),
         newMedianMs: stats.percentile(0.5, "fresh"),
         estimatedUsd: stats.price.usd,
         pricedRequests: stats.price.pricedRequests,

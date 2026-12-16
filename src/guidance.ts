@@ -1,3 +1,4 @@
+import type { Rules } from "./languages";
 import { endsWithGoBlock, type Gap, type Snippet } from "./fim";
 
 export interface Guidance {
@@ -22,7 +23,7 @@ export function validateGuidance(text: string) {
 export function guidedInput(
   gap: Gap,
   snippets: Snippet[],
-  language: "go" | "markdown",
+  language: Exclude<Rules, "generic">,
   input: Guidance,
   template: import("./fim").Template | "responses" = "qwen",
 ) {
@@ -31,13 +32,14 @@ export function guidedInput(
   for (const text of [convention, example, instruction]) {
     if (text && validateGuidance(text)) throw Error("Invalid guidance");
   }
-  const note = (s: string) => (markdown ? "<!-- " + s + " -->\n" : "// " + s + "\n");
+  const comment = language === "python" ? "# " : "// ";
+  const note = (s: string) => (markdown ? "<!-- " + s + " -->\n" : comment + s + "\n");
   const separateExample = template === "qwen" || template === "responses";
   // At an empty statement after a Go block, keep the user's requested next
   // action next to the FIM hole. Leave expression and same-line suffixes intact.
   const cursorIndent =
     instruction &&
-    !markdown &&
+    language === "go" &&
     template === "qwen" &&
     /^[ \t]*(?:\r?\n|$)/.test(gap.right) &&
     endsWithGoBlock(gap.left)

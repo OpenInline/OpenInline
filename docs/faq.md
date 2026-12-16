@@ -68,7 +68,7 @@ Yes. Run **OpenInline: Trigger Completion**. For [manual requests only](configur
 
 ### Does OpenInline support languages other than Go?
 
-Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable [Additional Languages](configuration/index.md#languages-and-file-types) for Rust, TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. Extra IDs in `openInline.genericLanguages` use generic completion rules. Only Go uses declarations from related files.
+Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable [Additional Languages](configuration/index.md#languages-and-file-types) for Rust, TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. Extra IDs in `openInline.genericLanguages` use generic completion rules. Go definitions are on by default. For the other built-in programming languages, you can [opt into related declarations](configuration/index.md#definitions-for-additional-languages).
 
 ### Can I use a different model for each language?
 
@@ -78,7 +78,7 @@ Yes. [Map VS Code language IDs to model IDs](configuration/index.md#choose-a-mod
 
 ### Does my code leave my computer?
 
-With a local workspace and a local server, OpenInline sends code to that server on your machine. Requests can include unsaved edits and declarations from up to two related Go files. Your server may log requests. Review [what gets sent and how to exclude files](PRIVACY.md#which-files-can-contribute-code).
+With a local workspace and a local server, OpenInline sends code to that server on your machine. Requests can include unsaved edits and declarations from up to two related files. Your server may log requests. Review [what gets sent and how to exclude files](PRIVACY.md#which-files-can-contribute-code).
 
 ### Can I use SSH, WSL or Dev Containers?
 

@@ -32,7 +32,8 @@ async function guided(test, file, source, convention, instruction, answer, examp
   await mark(
     ".openinline.json",
     JSON.stringify({
-      go: { convention: example ? other : convention },
+      go: { convention: doc.languageId === "go" ? convention : other },
+      ...(doc.languageId === "python" ? { python: { convention } } : {}),
       markdown: {
         convention: example ? convention : other,
         example: example ?? "Example from Markdown",
@@ -111,6 +112,22 @@ async function instructions(test) {
     "if n == 4 {\n\t\treturn 5\n\t}",
   );
   assert.ok(guardPrompt.includes(afterGuard + "// " + nextGuard + "\n<|fim_suffix|>"), guardPrompt);
+  if (
+    test.extension.packageJSON.contributes.configuration.properties[
+      "openInline.additionalDefinitions"
+    ]
+  ) {
+    await test.change("additionalLanguages", true);
+    const prompt = await guided(
+      test,
+      "guided.py",
+      "def total(a, b):\n    return a",
+      "Use both inputs",
+      "Add b",
+      " + b",
+    );
+    assert.ok(prompt.includes("# Use both inputs\n# Add b\n"));
+  }
   await test.change("markdown", true);
   await guided(
     test,

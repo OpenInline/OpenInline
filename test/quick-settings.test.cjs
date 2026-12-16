@@ -307,7 +307,7 @@ test("one-time model selection is shown only for enabled languages with a model"
   await disabled.done;
 });
 
-test("quick settings offers instructions only for Go and Markdown", async () => {
+test("quick settings offers instructions only for built-in languages", async () => {
   const h = menuHost();
   let menu = h.open();
   assert.equal(menu.items.filter((r) => r.action === "completeWithInstructions").length, 1);
@@ -320,6 +320,11 @@ test("quick settings offers instructions only for Go and Markdown", async () => 
   await menu.done;
   assert.deepEqual(h.calls.at(-1), ["openInline.completeWithInstructions"]);
   h.vs.window.activeTextEditor.document.languageId = "python";
+  menu = h.open();
+  await menu.choose("completeWithInstructions");
+  await menu.done;
+  assert.deepEqual(h.calls.at(-1), ["openInline.completeWithInstructions"]);
+  h.vs.window.activeTextEditor.document.languageId = "ruby";
   menu = h.open();
   assert(!menu.items.some((r) => r.action === "completeWithInstructions"));
   menu.hide();

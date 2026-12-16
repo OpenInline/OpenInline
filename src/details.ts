@@ -28,6 +28,14 @@ export class CompletionDetails {
   private elapsed?: number;
   source?: Reuse;
   stop?: CompletionReason;
+  lookup?: string;
+
+  recordLookup(ms: number, found: boolean) {
+    if (this.elapsed !== undefined) return;
+    this.lookup =
+      (found ? "Related code found" : "No related code") + " in " + ms.toFixed(1) + " ms";
+  }
+
   outcome:
     | "Pending"
     | "Offered"
@@ -61,6 +69,7 @@ export class CompletionDetails {
     const parts: string[] = [this.outcome];
     if (this.sourceLabel) parts.push(this.sourceLabel);
     if (this.reason) parts.push(this.reason);
+    if (this.lookup) parts.push(this.lookup);
     if (this.elapsed !== undefined) parts.push(Math.round(this.elapsed) + " ms");
     return parts.join(" · ");
   }

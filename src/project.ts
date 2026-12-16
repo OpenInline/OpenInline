@@ -1,11 +1,11 @@
 import { constants } from "node:fs";
 import { lstat, open } from "node:fs/promises";
 import { join } from "node:path";
+import { guidanceLanguages } from "./languages";
 import { validateGuidance, type Guidance } from "./guidance";
 
 export const projectFile = ".openinline.json";
 const limit = 8192;
-type Language = "go" | "markdown";
 type Project = Pick<Guidance, "convention" | "example">;
 
 function object(value: unknown, allowed: string[]): asserts value is Record<string, unknown> {
@@ -21,14 +21,14 @@ function object(value: unknown, allowed: string[]): asserts value is Record<stri
 
 // Construct a fresh allowlisted object. A project cannot set an endpoint,
 // request extra files or supply the one-time instruction.
-export function parseProject(text: string, language: Language): Project {
+export function parseProject(text: string, language: string): Project {
   const root: unknown = JSON.parse(text);
-  object(root, ["go", "markdown"]);
+  object(root, guidanceLanguages);
   const result: Project = {};
-  for (const lang of ["go", "markdown"] as const) {
+  for (const lang of guidanceLanguages) {
     const section = root[lang];
     if (section === undefined) continue;
-    object(section, lang === "go" ? ["convention"] : ["convention", "example"]);
+    object(section, lang === "markdown" ? ["convention", "example"] : ["convention"]);
     for (const key of ["convention", "example"] as const) {
       const value = section[key];
       if (value === undefined) continue;
@@ -43,7 +43,7 @@ export function parseProject(text: string, language: Language): Project {
 
 // Only read the saved file at the workspace root, never a parent or a link.
 // Bound the read itself in case a concurrent writer grows the file.
-export async function readProject(root: string, language: Language): Promise<Project> {
+export async function readProject(root: string, language: string): Promise<Project> {
   const path = join(root, projectFile);
   const before = await lstat(path).catch((err: NodeJS.ErrnoException) => {
     if (err.code !== "ENOENT") throw err;

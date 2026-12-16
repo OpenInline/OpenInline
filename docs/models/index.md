@@ -50,7 +50,7 @@ OpenInline puts both sides in a single prompt. It can omit indentation on an oth
 
 ## Match the template
 
-| `openInline.template` | Marker order | Related Go declarations |
+| `openInline.template` | Marker order | Related declarations |
 | --- | --- | --- |
 | `qwen` | `<|fim_prefix|>` → `<|fim_suffix|>` → `<|fim_middle|>` | File separators with sanitized basenames |
 | `starcoder` | `<fim_prefix>` → `<fim_suffix>` → `<fim_middle>` | Comments after `<fim_prefix>` and before the current file’s code |

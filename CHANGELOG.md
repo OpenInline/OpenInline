@@ -1,7 +1,11 @@
 # Changelog
 
-## 0.10.2 (preview)
+## 0.11.0 (preview)
 
+- Opt into **Additional Language Definitions** for Java, JavaScript, TypeScript, JSX, TSX, Python and Rust. OpenInline can include relevant declarations from up to two other workspace files.
+- Adjust prefix, suffix, related source and lookup limits in **Tune Language Settings…**.
+- Use **Complete with Instructions** and project conventions in any built-in language.
+- See definition lookup timing and how often OpenInline found related code in the performance dashboard.
 - Guided Setup keeps your draft when you switch windows. Press Escape in a model ID field or the model list to go back one step.
 - Java suggestions can keep a complete statement when the server hits its token limit partway through the next one.
 - Java filters long loops of repeated calls and avoids suggesting the same simple name on both sides of an equality check.

@@ -90,6 +90,7 @@ function pageRows(step: number, draft: Settings, options: Options) {
     if (step === 1 && (!draft.code || !supportsDefinitions(draft))) continue;
     if (key === "warmUpModel" && draft.apiMode !== "fim") continue;
     if (key === "additionalLanguages" && !draft.code) continue;
+    if (key === "additionalDefinitions" && (!draft.code || !supportsDefinitions(draft))) continue;
     if (option.requires && !draft[option.requires]) continue;
     const on = draft[key];
     rows.push({

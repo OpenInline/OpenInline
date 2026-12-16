@@ -12,7 +12,7 @@ interface Option {
   detail: string;
   step: number;
   recommended?: boolean;
-  requires?: "completionCache" | "definitions";
+  requires?: "completionCache" | "definitions" | "additionalLanguages";
 }
 
 // Only these switches and model selections can be changed by Guided Setup.
@@ -85,6 +85,14 @@ export function setupOptions(cfg: Settings, remote: boolean) {
       detail:
         "Send text from JS, TS, JSX, TSX, Python, Java" +
         (cfg.genericLanguages.length ? ", Rust and Generic Languages." : " and Rust."),
+    },
+    additionalDefinitions: {
+      step: 2,
+      label: "Additional Language Definitions",
+      detail: remote
+        ? "Send declarations from up to two other workspace files to the remote server."
+        : "Use a language provider to include declarations from up to two other workspace files.",
+      requires: "additionalLanguages",
     },
     metrics: {
       step: 3,

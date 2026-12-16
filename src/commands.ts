@@ -3,7 +3,7 @@ import { guidedSetup } from "./guidedSetup";
 import { migrateDeprecatedSettings } from "./migrations";
 import { activeLanguage, createModelCommands, type ModelRuntime } from "./modelCommands";
 import { quickSettings } from "./quickSettings";
-import { canSelectModel } from "./languages";
+import { builtInRules, canSelectModel } from "./languages";
 import {
   destination,
   read,
@@ -43,6 +43,13 @@ async function editTimeout() {
   if (value !== undefined) await updateUserSetting("timeoutMs", Number(value));
 }
 
+const budgetHints: Record<string, string> = {
+  relatedContextBytes: "UTF-8 bytes. Zero skips lookup. ",
+  lookupMs: "Lookup time in milliseconds. ",
+  prefixCharacters: "UTF-16 units. Zero uses the preset. ",
+  suffixCharacters: "UTF-16 units. Zero uses the preset. ",
+};
+
 async function tuneLanguage(runtime: ModelRuntime) {
   const language = activeLanguage();
   const cfg = settings();
@@ -55,9 +62,11 @@ async function tuneLanguage(runtime: ModelRuntime) {
   const current = () => !signal.aborted && activeLanguage() === language;
   const markdown = language === "markdown";
   const overrides = { ...cfg.languageSettings[language] };
+  const supportsLookup = !markdown && !!builtInRules(language);
   const choices = [...tunable]
     .filter(
       (key) =>
+        (supportsLookup || (key !== "relatedContextBytes" && key !== "lookupMs")) &&
         !(key === "multiline" && markdown) &&
         !(key === "temperature" && cfg.apiMode === "responses"),
     )
@@ -92,7 +101,9 @@ async function tuneLanguage(runtime: ModelRuntime) {
     if (!pick) return;
     value = pick.value;
   } else {
+    const hint = budgetHints[key] ?? "";
     const prompt =
+      hint +
       "Enter " +
       spec.minimum +
       " to " +

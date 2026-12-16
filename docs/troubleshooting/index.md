@@ -100,6 +100,8 @@ A suggestion that copies adjacent text can leave the editor quiet. With metrics 
 
 If the cursor follows several similar Go checks, give the model the condition and the result you need. For example, try `Return an error when the tile count is negative` with **Complete with Instructions**, or type a short Go comment and trigger a suggestion on the next line. [Guide one suggestion](../configuration/index.md#complete-with-instructions).
 
+For missing Java, JavaScript, TypeScript, Python or Rust members, check [Additional Language Definitions](../configuration/index.md#definitions-for-additional-languages), the active language’s `relatedContextBytes` and the [lookup metrics](../performance/index.md#definition-lookups). Verify **Go to Definition** or **Go to Type Definition** can find an eligible workspace file.
+
 For missing Go members, verify **Go to Definition** works, check `definitions` and ensure related files are eligible in the same workspace folder. Try opening the sibling file beside the active editor.
 
 ## Suggestions stop too early or include an extra line

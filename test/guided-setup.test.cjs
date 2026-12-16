@@ -545,3 +545,17 @@ test("connection failure leaves the reviewed settings saved and autocomplete pau
   assert.match(h.messages.at(-1), /503/);
   assert.doesNotMatch(h.messages.at(-1), /private details/);
 });
+
+test("additional definitions need explicit consent and remain separate from Go definitions", async () => {
+  const h = wizard({ definitions: false });
+  await h.choose("next", "next");
+  const has = () => h.picker().items.some((row) => row.action === "additionalDefinitions");
+  assert.equal(has(), false);
+  await h.choose("additionalLanguages");
+  assert.equal(has(), true);
+  await h.choose("additionalDefinitions", "additionalLanguages", "additionalLanguages");
+  h.actions.push("apply");
+  await h.choose("next", "next");
+  await h.run;
+  assert.deepEqual(h.global, { definitions: false, additionalLanguages: true });
+});

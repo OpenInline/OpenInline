@@ -128,6 +128,7 @@ test("opting out of release news never suppresses setup or migration reminders",
 test("failed permanent dismissal explains how to disable release notices manually", async () => {
   const h = host();
   const cfg = h.settings.settings();
+  h.ctx.extension.packageJSON = { version: "0.10.1" };
   await h.notifications.showStartupNotice(h.ctx, cfg);
   const config = h.vs.workspace.getConfiguration("openInline");
   config.update = async () => {
