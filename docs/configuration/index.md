@@ -11,7 +11,9 @@ Run **OpenInline: Guided Setup…** from the Command Palette or choose **Guided 
 3. **Languages and models** — Enable **Markdown** and **Additional Languages** independently. Additional Languages includes Rust, JavaScript, TypeScript, JSX, TSX, Python and Java. **Choose models by language…** accepts a default ID or a language override. Clear an override to use its fallback. A model selection never enables a language.
 4. **Insights and appearance** — Choose whether to keep [session metrics and recent activity](../performance/index.md#recent-activity) in memory or display the active model ID in the status bar.
 
-Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step or press ++esc++ to discard the draft.
+Select a setting to toggle it. **Next** keeps your choices in the draft. **Skip this step** restores that step’s saved values. Use **Back** to revisit a step. You can switch windows to start your model server or look up a model ID without losing your place.
+
+In a model ID field, ++esc++ takes you back to the model list. Press ++esc++ in the list to return to **Languages and models** with your draft intact. On a main setup step or **Review changes**, ++esc++ discards the whole draft.
 
 On **Review changes**, select a change to edit it. If autocomplete is on and an enabled language has no model, select the warning to return to step 3. A language override works even without a default model.
 

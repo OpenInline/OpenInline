@@ -20,12 +20,15 @@ function wizard(initial = {}, storage) {
       onDidAccept(fn) {
         this.accept = fn;
       },
-      show() {},
+      show() {
+        assert.equal(this.ignoreFocusOut, true);
+      },
       dispose() {
         this.closed = true;
       },
     });
   h.vs.window.showQuickPick = async (items, options) => {
+    assert.equal(options.ignoreFocusOut, true);
     if (options.title.includes("Review changes")) {
       reviews.push(items);
       const action = actions.shift();
@@ -37,7 +40,8 @@ function wizard(initial = {}, storage) {
     const name = modelChoices.shift();
     return items.find((r) => r.label === name);
   };
-  h.vs.window.showInputBox = async ({ validateInput }) => {
+  h.vs.window.showInputBox = async ({ validateInput, ignoreFocusOut }) => {
+    assert.equal(ignoreFocusOut, true);
     assert.ok(validateInput("bad\nid"));
     return h.inputs.shift();
   };
@@ -124,21 +128,42 @@ test("setup stages explicit changes, restores skipped steps and preserves existi
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test("Esc during a page, model entry or review discards all pending edits", async () => {
-  for (const stop of ["page", "model", "review"]) {
+test("Esc during a page or review discards all pending edits", async () => {
+  for (const stop of ["page", "review"]) {
     const h = wizard();
     await h.choose("warmUpModel", "next", "goRelatedTypes", "next", "markdown");
     if (stop === "page") h.picker().hide();
     if (stop === "review") await h.choose("next", "next");
-    if (stop === "model") {
-      h.modelChoices.push("Model for markdown");
-      await h.choose("models");
-    }
     await h.run;
     assert.deepEqual(h.global, {});
     assert.deepEqual(h.messages, []);
     assert.equal(h.saved(), 0);
   }
+});
+
+test("Esc backs out of model entry and selection without dropping the draft", async () => {
+  const h = wizard({ model: "initial" });
+  await h.choose("warmUpModel", "next", "next", "markdown");
+
+  h.modelChoices.push("Default model", "Model for markdown");
+  h.inputs.push(undefined, "writer");
+  await h.choose("models");
+  assert.equal(h.picker().step, 3);
+  assert.deepEqual(h.modelChoices, []);
+
+  await h.choose("models");
+  assert.equal(h.picker().step, 3);
+  assert.deepEqual(h.global, { model: "initial" });
+
+  h.actions.push("apply");
+  await h.choose("next", "next");
+  await h.run;
+  assert.deepEqual(h.global, {
+    model: "initial",
+    warmUpModel: true,
+    markdown: true,
+    languageModels: { markdown: "writer" },
+  });
 });
 
 test("prerequisites hide dependents without turning them on or clearing saved choices", async () => {
