@@ -1,5 +1,6 @@
 import * as vs from "vscode";
 import { basename } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { ContextIndex, excluded } from "./context";
 import { runRequest } from "./generation";
 import { CompletionDetails } from "./details";
@@ -12,8 +13,9 @@ import { Session, type Snapshot } from "./session";
 import { readCredential } from "./settings";
 import { failureStatus, type RequestResult } from "./transport";
 import { Runtime } from "./runtime";
-import { setTimeout as sleep } from "node:timers/promises";
 import { Instructions, askGoal } from "./instructions";
+import { invalidGoOffer, quietGoEnd } from "./goPolicy";
+import { unfinishedCopy } from "./adjacent";
 import type { Metrics, RouteMetrics } from "./metrics";
 
 interface EditorRequest {
@@ -451,6 +453,50 @@ export class Provider implements vs.InlineCompletionItemProvider {
     );
   }
 
+  private withhold(
+    request: EditorRequest,
+    outcome: CompletionDetails["outcome"],
+    reason?: StopReason,
+  ): vs.InlineCompletionItem[] {
+    const { details, stats, route } = request;
+
+    details.outcome = outcome;
+    if (reason) details.stop = reason;
+
+    if (stats && route && details.stop) {
+      for (const totals of [stats, route]) {
+        if (details.stop === "server") totals.empty++;
+        else if (details.stop === "exhausted") totals.exhausted++;
+        else totals.suppressed++;
+      }
+    }
+    return [];
+  }
+
+  private offer(request: EditorRequest, snapshot: Snapshot, offset: number, suggestion: string) {
+    const { plan, stats, details, manual } = request;
+    const selected = plan.selectedText !== undefined;
+
+    details.outcome = "Offered";
+    const { items, guardLength } = completionItems(request, snapshot, suggestion);
+
+    if (plan.options.resumePartialCompletions) this.session.offered(snapshot, offset);
+    if (stats && request.route && details.source) {
+      stats.recordOffer(request.route, details.elapsedMs, details.source, suggestion.length);
+      if (plan.reuse && !selected) {
+        this.prefixOffer = {
+          offset,
+          remaining: suggestion.length,
+          routeId: request.route.id,
+          guardLength,
+        };
+      }
+    }
+
+    if (!manual && items.length > 1) this.guardChoices = items;
+    return items;
+  }
+
   async provideInlineCompletionItems(
     doc: vs.TextDocument,
     pos: vs.Position,
@@ -501,11 +547,11 @@ export class Provider implements vs.InlineCompletionItemProvider {
     if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
 
     const details = new CompletionDetails();
-    this.details = details;
     if (!choices) this.prefixOffer = undefined;
 
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
+    this.details = details;
     stats?.activity.start(plan.options.model, doc.languageId, details);
     const request: EditorRequest = { doc, folder, range, plan, stats, manual, details };
     const cancel = new AbortController();
@@ -527,12 +573,28 @@ export class Provider implements vs.InlineCompletionItemProvider {
         return choices;
       }
 
+      const { snapshot, offset } = prepared;
+      const go = plan.rules === "go" && !selected;
+      const scopePrefix = () => {
+        if (snapshot.left.length === offset) return snapshot.left;
+        if (offset > 65_536) return "";
+        return doc.getText(new vs.Range(doc.positionAt(0), pos));
+      };
+      if (
+        !manual &&
+        go &&
+        quietGoEnd(snapshot, scopePrefix) &&
+        offset + snapshot.right.length === doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end)
+      ) {
+        details.outcome = "End of Go function";
+        return [];
+      }
+
       this.activeUri = uri;
       this.cursor = { version, pos };
       request.route = stats?.recordCall(plan.options.model, doc.languageId);
       finishRequest = this.runtime.start(plan.options.model);
 
-      const { snapshot } = prepared;
       const suggestion = await this.session.suggest(
         snapshot,
         cancel.signal,
@@ -551,34 +613,16 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
       if (!current()) return [];
       if (details.source !== "cache") result = true;
-      if (!suggestion.trim()) {
-        details.outcome = "No insertion";
-        if (stats && request.route && details.stop) {
-          for (const totals of [stats, request.route]) {
-            if (details.stop === "server") totals.empty++;
-            else if (details.stop === "exhausted") totals.exhausted++;
-            else totals.suppressed++;
-          }
-        }
-        return [];
-      }
 
-      details.outcome = "Offered";
-      const { items, guardLength } = completionItems(request, snapshot, suggestion);
-      if (cfg.resumePartialCompletions) this.session.offered(snapshot, prepared.offset);
-      if (stats && request.route && details.source) {
-        stats.recordOffer(request.route, details.elapsedMs, details.source, suggestion.length);
-        if (plan.reuse && !selected) {
-          this.prefixOffer = {
-            offset: prepared.offset,
-            remaining: suggestion.length,
-            routeId: request.route.id,
-            guardLength,
-          };
-        }
+      if (!suggestion.trim()) return this.withhold(request, "No insertion");
+      if (go && invalidGoOffer(snapshot, suggestion, scopePrefix)) {
+        return this.withhold(request, "Go scope or duplicate", "filter");
       }
-      if (!manual && items.length > 1) this.guardChoices = items;
-      return items;
+      if (plan.rules !== "markdown") {
+        const copy = unfinishedCopy(snapshot, suggestion);
+        if (copy) return this.withhold(request, "No insertion", copy);
+      }
+      return this.offer(request, snapshot, offset, suggestion);
     } catch (error) {
       if (current()) {
         if (stats) stats.errors++;

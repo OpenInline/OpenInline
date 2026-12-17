@@ -27,6 +27,19 @@ async function fileGoal(test) {
   assert.ok(!(await request(original, end)).includes(goal));
 }
 
+async function quiet(test) {
+  const { doc, editor } = await test.open("finished.go");
+  await test.focus(editor, doc.lineAt(2).range.end);
+  const count = test.requests.length;
+  await cmd("type", { text: "\n" });
+  await sleep(350);
+  assert.equal(test.requests.length, count);
+  test.mock.reply = "func other() {}";
+  await test.offer(() => cmd("openInline.trigger"), "explicit declaration");
+  assert.ok(test.requests.length > count);
+}
+
 module.exports = {
   fileGoal,
+  quiet,
 };

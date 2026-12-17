@@ -82,6 +82,7 @@ exports.run = async () => {
     if (!replay) {
       const smart = require("./smart.cjs");
       await run(smart.fileGoal, manual);
+      await run(smart.quiet, { autoTrigger: true, definitions: false });
     }
     await run(go, manual);
     await run(markdown, manual);

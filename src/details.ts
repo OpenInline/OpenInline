@@ -40,6 +40,8 @@ export class CompletionDetails {
     | "Pending"
     | "Offered"
     | "Cancelled"
+    | "End of Go function"
+    | "Go scope or duplicate"
     | "No insertion"
     | "File ineligible"
     | "Guard choices reused"
