@@ -16,9 +16,7 @@ No. Your server loads and runs the model. **OpenInline: Select Model** lists the
 
 ### How much memory do I need?
 
-In our 512-gap Go test, oMLX peaked at **3.32 GB** with OpenInline Go FIM 1.5B 8-bit, **5.97 GB** with 7B 4-bit and **9.67 GB** with 7B 8-bit. These figures cover the server alone. Leave room for VS Code, your operating system and other applications.
-
-[Compare disk space and memory for oMLX and llama.cpp](providers/index.md#how-much-memory-do-i-need) or [see the full Go benchmarks for additional models](performance/results.md#go-correctness-and-latency).
+For a small Go setup, allow about 3.3 GB for the oMLX server running Go FIM 1.5B 8-bit, plus room for your editor and OS. [Compare server memory and download sizes](providers/index.md#how-much-memory-do-i-need) before choosing a larger model or keeping two loaded.
 
 ## Servers and models
 
@@ -28,7 +26,7 @@ OpenInline is MIT licensed. For commercial use, the Apache 2.0 options include Q
 
 ### Can I use Ollama, LM Studio or another existing server?
 
-For local FIM, check that your setup accepts raw text prompts at `POST /v1/completions`, preserves the model’s fill-in-the-middle markers and returns `choices[0].text`. See the [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/completions) API documentation and try the [Go example](getting-started/index.md#4-fill-a-gap). A successful connection check confirms model discovery. Servers that implement streaming `POST /responses` can also use [Responses API mode](providers/compatible.md#responses-api-mode).
+Check whether [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM Studio](https://lmstudio.ai/docs/developer/openai-compat/completions) can serve your model through [raw text completions](providers/compatible.md#api-contract) or the [Responses API](providers/responses.md). **Check Connection** only lists models. Try [a real completion](getting-started/index.md#4-fill-a-gap) to verify generation.
 
 <a id="why-use-a-base-model"></a>
 
@@ -36,23 +34,19 @@ For local FIM, check that your setup accepts raw text prompts at `POST /v1/compl
 
 ### Why use a fill-in-the-middle model for local autocomplete?
 
-Fill-in-the-middle (FIM) lets a model use the text before and after your cursor to predict what belongs in the gap. For example, if a closing brace is already in the file, the model can see where to stop.
-
-The default local setup uses native FIM. An instruction-following model can instead use [Responses API mode](providers/compatible.md#responses-api-mode). Check the model card for FIM support and [match the prompt template](models/index.md#match-the-template).
+A FIM model sees both sides of the cursor. If the closing brace is already in your file, the model can see where to stop. [Match the template](models/index.md#match-the-template) to the model. For instruction-following models, try [Responses API mode](providers/responses.md).
 
 ### Which model and quantization should I choose?
 
-For Java, [compare Java FIM 1.5B and 7B](performance/java-fim.md) and [choose a model just for Java](configuration/index.md#use-a-java-model).
-
-For Go on Apple silicon, start with [OpenInline Go FIM 1.5B 8-bit](providers/omlx.md) for short pauses while typing. If you can wait 300–400 ms, [7B 4-bit delivered more correct suggestions](performance/go-fim.md#how-long-can-you-wait) in that time. The 7B 8-bit model passed the most cases overall. For llama.cpp, start with [Qwen2.5-Coder 1.5B Base in Q8_0](providers/llama-cpp.md). All use the `qwen` template.
+For Go, start with [Go FIM 1.5B 8-bit on oMLX](providers/omlx.md) or [Qwen2.5-Coder 1.5B Q8_0 on llama.cpp](providers/llama-cpp.md). [Compare models by language](performance/index.md#choose-a-model) for Java, Markdown and mixed projects.
 
 ### Do I need both the Go model and the LoRA?
 
-No. The fused model includes the Go tuning. A LoRA is a small set of extra weights you can load with a compatible base model. If you already have a compatible Qwen2.5-Coder base, [attach the separate LoRA in oMLX](providers/omlx.md#use-the-lora-with-an-existing-base) instead. The two setups had [similar latency and correctness](performance/go-fim.md). In oMLX 0.8.5 the adapter applies to every request for that model.
+No. A standalone fused model already contains the tuning. If you have an unadapted base, you can [load its matching LoRA in oMLX](providers/omlx.md#use-the-lora-with-an-existing-base) instead. In oMLX 0.8.5 the adapter applies to every request for that model.
 
 ### Can I use a different model for Markdown?
 
-Yes. Turn on **Markdown** in Quick Settings and choose **Markdown model**. OpenInline saves the selection under `markdown` in `openInline.languageModels`. Both models must be available at the same endpoint. [See the Markdown models and earlier results](performance/markdown.md), then follow the [setup example](configuration/index.md#use-a-different-model-for-writing) or [migrate a saved selection](configuration/index.md#migrating-a-markdown-selection).
+Yes. Enable **Markdown** in Quick Settings and choose **Markdown model**. The server must offer both models at the same endpoint. [Set up a writing model](configuration/languages.md#use-a-different-model-for-writing).
 
 ### Does OpenInline support speculative decoding?
 
@@ -66,15 +60,15 @@ Yes. Keep chat enabled. If suggestions compete, disable inline completions in on
 
 ### Can I trigger suggestions manually?
 
-Yes. Run **OpenInline: Trigger Completion**. For [manual requests only](configuration/index.md#automatic-or-manual), turn off `openInline.autoTrigger` and leave `openInline.enabled` on. You can also [assign a keyboard shortcut](configuration/index.md#keyboard-shortcuts).
+Yes. Run **OpenInline: Trigger Completion**. For [manual requests only](configuration/behavior.md#automatic-or-manual), turn off `openInline.autoTrigger` and leave `openInline.enabled` on. You can also [assign a keyboard shortcut](configuration/commands.md#keyboard-shortcuts).
 
 ### Does OpenInline support languages other than Go?
 
-Yes. Enable [Markdown](configuration/index.md#markdown) separately for documentation and notes. Enable [Additional Languages](configuration/index.md#languages-and-file-types) for Rust, TypeScript, JavaScript (including Node.js), JSX, TSX, Python and Java. Extra IDs in `openInline.genericLanguages` use generic completion rules. Go definitions are on by default. For the other built-in programming languages, you can [opt into related declarations](configuration/index.md#definitions-for-additional-languages).
+Yes. Enable **Markdown** for writing or turn on **Code** and **Additional Languages** for Rust, Java, Python, JavaScript, TypeScript, JSX and TSX. [Check file types and add more languages](configuration/languages.md).
 
 ### Can I use a different model for each language?
 
-Yes. [Map VS Code language IDs to model IDs](configuration/index.md#choose-a-model-by-language) in `openInline.languageModels`. Set `openInline.model` for the remaining languages. Two standalone models on the [same server](providers/index.md) are enough. No LoRA is required.
+Yes. [Map VS Code language IDs to model IDs](configuration/models.md#choose-a-model-by-language) in `openInline.languageModels`. Set `openInline.model` for the remaining languages. Two standalone models on the [same server](providers/index.md) are enough. No LoRA is required.
 
 ## Privacy and remote work
 

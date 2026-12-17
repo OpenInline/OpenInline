@@ -67,19 +67,23 @@ nav:
   - Home: index.md
   - Get started:
       - Your first completion: getting-started/index.md
-      - Configure suggestions: configuration/index.md
       - FAQ: faq.md
       - Troubleshooting: troubleshooting/index.md
+  - Configuration:
+      - Overview: configuration/index.md
+      - Models by language: configuration/models.md
+      - Completion behavior: configuration/behavior.md
+      - Languages: configuration/languages.md
+      - Context: configuration/context.md
+      - Guided completions: configuration/guidance.md
+      - Commands and shortcuts: configuration/commands.md
   - Servers & models:
       - Choose a server: providers/index.md
       - llama.cpp: providers/llama-cpp.md
       - oMLX: providers/omlx.md
+      - Responses API: providers/responses.md
       - Other servers and HTTPS: providers/compatible.md
       - Models and FIM: models/index.md
-  - Reference:
-      - Settings: configuration/reference.md
-      - Privacy: PRIVACY.md
-      - Security: SECURITY.md
   - Performance:
       - Overview: performance/index.md
       - Measuring performance: performance/measure.md
@@ -89,6 +93,10 @@ nav:
       - Editor optimizations: performance/reuse.md
       - Extension comparison: performance/extensions.md
       - Historical benchmarks: performance/results.md
+  - Reference:
+      - Settings: configuration/reference.md
+      - Privacy: PRIVACY.md
+      - Security: SECURITY.md
   - Development:
       - Architecture: development/index.md
       - Contributing: CONTRIBUTING.md

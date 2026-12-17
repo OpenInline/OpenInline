@@ -1,22 +1,22 @@
 # Models and fill-in-the-middle
 
-For the default local setup, choose a model trained for fill-in-the-middle (FIM). It reads both sides of the cursor and supplies the missing text. To use an instruction-following model, choose [Responses API mode](../providers/compatible.md#responses-api-mode).
+For the default local setup, choose a model trained for fill-in-the-middle (FIM). It reads both sides of the cursor and supplies the missing text. To use an instruction-following model, choose [Responses API mode](../providers/responses.md#responses-api-mode).
 
 ## Choose a model
 
 A **base model** is a pretrained model that hasn’t been tuned to follow instructions. Some base models support FIM, and so do some instruction-tuned models. Check the model card for the exact variant you plan to run.
 
-For Go on Apple silicon, start with [OpenInline Go FIM 1.5B, MLX 8-bit](../providers/omlx.md). For more correct suggestions within 400 ms, try [7B 4-bit](../providers/omlx.md#7b-checkpoints). The 7B 8-bit model passed four more cases overall and used about 3.7 GB more server memory than 7B 4-bit. [Compare results by deadline](../performance/go-fim.md#how-long-can-you-wait).
+[Choose a model by language](../performance/index.md#choose-a-model) and check [memory requirements](../providers/index.md#how-much-memory-do-i-need). For a single general-purpose model, try Qwen2.5-Coder 1.5B Base in [MLX 8-bit](../providers/omlx.md#optional-alternatives) or [GGUF Q8_0](../providers/llama-cpp.md).
 
-Both sizes come as standalone checkpoints with the Go tuning built in. If you already run an unadapted Qwen2.5-Coder base, you can [attach a LoRA of the same size](../providers/omlx.md#use-the-lora-with-an-existing-base).
+For a specialist, use a standalone model with the tuning already included, or [attach the matching LoRA](../providers/omlx.md#use-the-lora-with-an-existing-base) to an unadapted base of the same size. Use only one method per model.
 
-For llama.cpp, start with [Qwen2.5-Coder 1.5B Base in Q8_0 GGUF](../providers/llama-cpp.md). For a single model covering several languages and Markdown, the unadapted base is also available in [MLX 8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-1.5B-8bit). All of these models use the default `qwen` template.
+| Task | Compare results | Download and serve |
+| --- | --- | --- |
+| Go | [Go FIM](../performance/go-fim.md) | [oMLX](../providers/omlx.md#prepare-the-model-directory) |
+| Java | [Java FIM](../performance/java-fim.md) | [oMLX](../providers/omlx.md#java-fim) · [llama.cpp](../providers/llama-cpp.md#java-fim) |
+| English writing | [Markdown FIM](../performance/markdown.md) | [oMLX](../providers/omlx.md#markdown-fim-15b) · [llama.cpp](../providers/llama-cpp.md#markdown-fim-15b) |
 
-For Java, try [OpenInline Java FIM 1.5B](../providers/omlx.md#java-fim) for short pauses or [7B](../performance/java-fim.md) for more exact matches. Enable **Additional Languages** and assign the server’s model ID to Java only. Both sizes use the `qwen` template.
-
-For English documentation, notes and reports, try [Markdown FIM 1.5B](../performance/markdown.md#markdown-fim-15b) as an optional [writing model](../configuration/index.md#use-a-different-model-for-writing). Start with [MLX 8-bit on Apple silicon](../providers/omlx.md#markdown-fim-15b) or [GGUF Q8_0 with llama.cpp](../providers/llama-cpp.md#markdown-fim-15b). [Markdown FIM 7B](https://huggingface.co/collections/OpenInline/openinline-markdown-fim-7b-6b20529447368bb50a6228ff) is also available. Both sizes now use v0.2.0 and can invent missing details. [Earlier scores](../performance/markdown.md#writing-quality-across-both-sizes) cover v0.1.0-rc1. Use [the matching LoRA](../providers/omlx.md#markdown-adapters) only with an unadapted base.
-
-If you can wait longer for a suggestion, our [earlier comparison of eight checkpoints](../performance/results.md#go-correctness-and-latency) includes Qwen2.5-Coder 7B and 14B Base. They passed 56 and 63 of 107 Go gaps with median completion times of 271 and 456 ms.
+[Assign a specialist to one language](../configuration/models.md) to keep the default model for everything else. All of these Qwen-based models use the `qwen` template. Check factual claims in writing suggestions before accepting.
 
 For [IBM Granite 3B Code Base](https://huggingface.co/mlx-community/granite-3b-code-base-8bit), select `starcoder` and consider `openInline.context` set to `compact`. The default preset exceeded the model’s 2,048-token window on [three editor cases](../performance/results.md#in-vs-code).
 
@@ -75,4 +75,4 @@ Set `{{prefix}}` and `{{suffix}}` exactly once each. Use `{{context}}` at most o
 
 ## Size and precision
 
-Model size describes the number of parameters. Quantization stores weights at reduced precision. Both affect how much memory a server needs, alongside context and runtime overhead. A smaller download can still produce slower or less useful completions on a particular backend. Compare [published Go results](../performance/results.md), then check actual suggestions in your own editor.
+Model size describes the number of parameters. Quantization stores weights at reduced precision. Both affect how much memory a server needs, alongside context and runtime overhead. A smaller download can still produce slower or less useful completions on a particular backend. Compare [Go FIM results](../performance/go-fim.md) or [earlier base models](../performance/results.md#go-correctness-and-latency), then check actual suggestions in your own editor.

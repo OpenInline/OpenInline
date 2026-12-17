@@ -20,16 +20,16 @@
   <a href="https://docs.openinline.dev/troubleshooting/">Troubleshooting</a>
 </p>
 
-OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle (FIM) model](https://docs.openinline.dev/models/) reads the code on both sides of the cursor to finish an expression or fill in a function body. An optional [Responses API mode](https://docs.openinline.dev/providers/compatible/#responses-api-mode) supports instruction-following models.
+OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle (FIM) model](https://docs.openinline.dev/models/) reads the code on both sides of the cursor to finish an expression or fill in a function body. An optional [Responses API mode](https://docs.openinline.dev/providers/responses/) supports instruction-following models.
 
 ![OpenInline suggests DisplayName from user.go, completes a Go loop on Tab and opens the performance dashboard.](assets/openinline-demo.gif)
 
 *Recorded in VS Code with [Qwen2.5-Coder 3B Base](https://docs.openinline.dev/models/#model-licenses) (research license) on oMLX. Playback is paced for readability.* [Still image](assets/completion.png)
 
-- **[Go context across files](https://docs.openinline.dev/configuration/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
-- **[Guided completion](https://docs.openinline.dev/configuration/#complete-with-instructions).** Guide one suggestion in any built-in language with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/#project-guidance).
-- **[Suggestion reuse](https://docs.openinline.dev/performance/measure/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept the full suggestion, [choose just the first Go guard](https://docs.openinline.dev/configuration/#accept-the-first-go-guard), or press **Esc** to dismiss.
-- **[Models by language](https://docs.openinline.dev/configuration/#choose-a-model-by-language).** Use a Go specialist for code and a different model for [writing Markdown](https://docs.openinline.dev/performance/markdown/#completion-examples). [See Quick Settings in action](https://docs.openinline.dev/configuration/#quick-settings-demos).
+- **[Go context across files](https://docs.openinline.dev/configuration/context/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
+- **[Guided completion](https://docs.openinline.dev/configuration/guidance/#complete-with-instructions).** Guide one suggestion in any built-in language with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/guidance/#project-guidance).
+- **[Suggestion reuse](https://docs.openinline.dev/performance/measure/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept the full suggestion, [choose just the first Go guard](https://docs.openinline.dev/configuration/behavior/#accept-the-first-go-guard), or press **Esc** to dismiss.
+- **[Models by language](https://docs.openinline.dev/configuration/models/#choose-a-model-by-language).** Use a Go specialist for code and a different model for [writing Markdown](https://docs.openinline.dev/performance/markdown/#completion-examples). [See Quick Settings in action](https://docs.openinline.dev/configuration/models/#quick-settings-demos).
 - **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
 
 ## Get started
@@ -55,7 +55,7 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 **OpenInline: Guided Setup…** lets you [review performance, privacy and language options](https://docs.openinline.dev/configuration/#guided-setup) even with autocomplete off. You can also check your server’s model list when you save.
 
-**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
+**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/languages/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/languages/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
 **Working in Java?** Compare [OpenInline Java FIM 1.5B and 7B](https://docs.openinline.dev/performance/java-fim/). Open a Java file and choose **Model for java** in Quick Settings to keep your default model for other languages.
 
@@ -80,7 +80,7 @@ Try `openInline.resumePartialCompletions` to pick up a suggestion after moving w
 
 ## Privacy
 
-Your server receives text around the cursor, including unsaved edits, and may log requests. Go definitions are enabled by default. [Definitions for additional languages](https://docs.openinline.dev/configuration/#definitions-for-additional-languages) are opt-in. Turn off both `openInline.definitions` and `openInline.additionalDefinitions` to keep code context in the current file. Remote HTTPS requires explicit permission. [Privacy and exclusions](https://docs.openinline.dev/PRIVACY/)
+Your server receives text around the cursor, including unsaved edits, and may log requests. Go definitions are enabled by default. [Definitions for additional languages](https://docs.openinline.dev/configuration/context/#definitions-for-additional-languages) are opt-in. Turn off both `openInline.definitions` and `openInline.additionalDefinitions` to keep code context in the current file. Remote HTTPS requires explicit permission. [Privacy and exclusions](https://docs.openinline.dev/PRIVACY/)
 
 ## FAQ
 

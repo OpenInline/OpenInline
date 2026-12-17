@@ -338,7 +338,7 @@ For fresh edits, try disabling the prefix cache. For exact repeats, the SSD cach
 
 ### Go stopping modes
 
-[Adaptive stopping](../configuration/index.md#when-to-stop-a-suggestion) can end a suggestion after one complete line in a Go expression. We compared it with `auto` using ordinary decoding on [`ce38ba7`](https://github.com/OpenInline/OpenInline/commit/ce38ba79920d76d4ffdc90423cdeae83f22cab88).
+[Adaptive stopping](../configuration/behavior.md#when-to-stop-a-suggestion) can end a suggestion after one complete line in a Go expression. We compared it with `auto` using ordinary decoding on [`ce38ba7`](https://github.com/OpenInline/OpenInline/commit/ce38ba79920d76d4ffdc90423cdeae83f22cab88).
 
 | Test | Gaps | Matches with `auto` | Matches with `adaptive` |
 | --- | ---: | ---: | ---: |

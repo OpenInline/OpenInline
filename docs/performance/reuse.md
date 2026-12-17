@@ -11,7 +11,7 @@ Use [Guided Setup](../configuration/index.md#guided-setup) to review optional se
 
 ## Cross-file definitions
 
-With [Additional Language Definitions](../configuration/index.md#definitions-for-additional-languages), OpenInline can send excerpts from other files to your configured server. Leave this off when you want suggestions based only on the current file.
+With [Additional Language Definitions](../configuration/context.md#definitions-for-additional-languages), OpenInline can send excerpts from other files to your configured server. Leave this off when you want suggestions based only on the current file.
 
 In OpenInline 0.11.0 ([`3ea75d7`](https://github.com/OpenInline/OpenInline/commit/3ea75d7a2db86f041f1292c7b3d619e4dd49660c)), we hid a method name in a second file and asked for a completion after a dot or two typed characters. Providing the definition raised exact matches from **9/192 to 188/192**. When we supplied unrelated code instead, matches fell from 22 to 21 on 24 separate requests.
 
@@ -73,7 +73,7 @@ We replayed 48 three-character sequences and 12 corrections with a wrong charact
 | | 8 ms handoff | 206 | 258 ms | 809 ms |
 | | 100 ms typing delay | 60 | 319 ms | 885 ms |
 
-The optional handoff gave a pending stream up to 8 ms to catch up. It rarely helped at this typing speed. A 100 ms delay cut the number of requests on 7B by 72%, but the last request started later. **Leave the delay at zero for the quickest response.** If request volume matters more, try a [language-specific delay](../configuration/index.md#tune-generation-by-language).
+The optional handoff gave a pending stream up to 8 ms to catch up. It rarely helped at this typing speed. A 100 ms delay cut the number of requests on 7B by 72%, but the last request started later. **Leave the delay at zero for the quickest response.** If request volume matters more, try a [language-specific delay](../configuration/models.md#tune-generation-by-language).
 
 Including both fused Go models, we cancelled 2,005 of 3,840 callbacks before the next edit. None returned text after cancellation. The two versions produced identical final edits on all 240 default sequences. [Full typing, CPU and memory results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8#typing-in-vs-code)
 
@@ -81,7 +81,7 @@ When you type during a definition lookup, OpenInline can cancel before it sends 
 
 ## Go Related Types
 
-With [Definitions enabled](../configuration/index.md#go-context-across-files), set `openInline.goRelatedTypes` to `true`. For example, typing `order.Fi` narrows the added method signatures to names such as `Find` and `Filter`. A complete method name ranks first. Earlier calls help order the other matches.
+With [Definitions enabled](../configuration/context.md#go-context-across-files), set `openInline.goRelatedTypes` to `true`. For example, typing `order.Fi` narrows the added method signatures to names such as `Find` and `Filter`. A complete method name ranks first. Earlier calls help order the other matches.
 
 We used the 0.9.0 preview and 96 synthetic Go tasks per checkpoint to check that the returned expression compiled and used the intended field or method. All three settings ran live with the same cases.
 
@@ -102,7 +102,7 @@ On 2,122 methods in the Go standard library, narrowing the list after two typed 
 
 ### Go method signatures
 
-The model can see a struct’s fields in a type excerpt. If the code calls a method defined farther down the file, the name can be missing. The 0.8.0 preview tested [Go Method Signatures](../configuration/index.md#go-context-across-files) with 12 method calls and 12 field selections per checkpoint.
+The model can see a struct’s fields in a type excerpt. If the code calls a method defined farther down the file, the name can be missing. The 0.8.0 preview tested [Go Method Signatures](../configuration/context.md#go-context-across-files) with 12 method calls and 12 field selections per checkpoint.
 
 | Model | Methods, type only | Methods, with signatures | Fields, type only | Fields, with signatures |
 | --- | ---: | ---: | ---: | ---: |
@@ -115,7 +115,7 @@ These are exact matches on synthetic prompts. We deliberately chose names that w
 
 ### Rust
 
-On 39 [Rust development cases](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8#rust), the 1.5B model passed 27 assertions with Rust rules compared with 24 using generic rules. The 7B model went from 22 to 26. The improvements included finishing a multiline expression and preserving the `)?` already present after a nested call. These synthetic cases helped us tune the rules. [Enable Rust for saved files](../configuration/index.md#languages-and-file-types).
+On 39 [Rust development cases](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8#rust), the 1.5B model passed 27 assertions with Rust rules compared with 24 using generic rules. The 7B model went from 22 to 26. The improvements included finishing a multiline expression and preserving the `)?` already present after a nested call. These synthetic cases helped us tune the rules. [Enable Rust for saved files](../configuration/languages.md#languages-and-file-types).
 
 </details>
 

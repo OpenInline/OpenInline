@@ -30,31 +30,66 @@ def on_files(files, config):
     return files
 
 
+# Ordering lives here. The manifest owns the settings and all their values.
+GROUPS = {
+    "Suggestions and languages": [
+        "enabled", "autoTrigger", "code", "markdown", "additionalLanguages", "genericLanguages",
+    ],
+    "Server and models": [
+        "endpoint", "allowRemoteEndpoint", "apiMode", "model", "languageModels",
+        "template", "customTemplate", "timeoutMs", "warmUpModel",
+    ],
+    "Generation and stopping": [
+        "languageSettings", "maxTokens", "markdownMaxTokens", "multiline", "temperature", "debounceMs",
+    ],
+    "Context and exclusions": [
+        "context", "prefixCharacters", "suffixCharacters", "exclude", "definitions",
+        "goMethodSignatures", "goRelatedTypes", "additionalDefinitions", "relatedContextBytes", "lookupMs",
+    ],
+    "Reuse and power": [
+        "completionCache", "resumePartialCompletions", "crossEditorCache", "streamHandoff", "pauseOnBattery",
+    ],
+    "Status and metrics": ["showModelInStatusBar", "showWhatsNew", "metrics", "metricsHistorySize"],
+    "Token prices": [
+        "inputPricePerMillion", "cachedInputPricePerMillion", "cacheWrite30mPricePerMillion",
+        "cacheWrite12hPricePerMillion", "outputPricePerMillion",
+    ],
+    "Deprecated settings": ["markdownModel"],
+}
+
+
 def reference(properties):
-    for name, spec in sorted(properties.items()):
-        yield f"## `{name}`"
-        # Render manifest examples literally. Markdown treats **/generated/** as bold.
-        yield re.sub(r"\*\*/\S+?/\*\*|\{\{\w+\}\}", r"`\g<0>`", spec["description"])
-        if message := spec.get("deprecationMessage"):
-            yield f"**Deprecated.** {message}"
-        kind = spec["type"]
-        if kind == "array":
-            kind += " of " + spec["items"]["type"] + "s"
-        default = json.dumps(spec["default"])
-        yield f"**Type** {kind} · **Default** `{default}`"
-        if "minimum" in spec and "maximum" not in spec:
-            yield f"**Minimum** {spec['minimum']}"
-        elif "minimum" in spec:
-            yield f"**Range** {spec['minimum']}–{spec['maximum']} inclusive"
-        if "maxLength" in spec:
-            yield f"**Maximum length** {spec['maxLength']} UTF-16 code units"
-        if "enum" in spec:
-            yield "\n".join(
-                f"- `{value}` — {detail}"
-                for value, detail in zip(spec["enum"], spec["enumDescriptions"], strict=True)
-            )
-        if spec.get("uniqueItems"):
-            yield f"Use unique entries matching `{spec['items']['pattern']}`."
+    for group, keys in GROUPS.items():
+        yield f"## {group}"
+        for key in keys:
+            name = "openInline." + key
+            yield f"### `{name}`"
+            yield from setting_details(properties[name])
+
+
+def setting_details(spec):
+    # Render manifest examples literally. Markdown treats **/generated/** as bold.
+    yield re.sub(r"\*\*/\S+?/\*\*|\{\{\w+\}\}", r"`\g<0>`", spec["description"])
+    if message := spec.get("deprecationMessage"):
+        yield f"**Deprecated.** {message}"
+    kind = spec["type"]
+    if kind == "array":
+        kind += " of " + spec["items"]["type"] + "s"
+    default = json.dumps(spec["default"])
+    yield f"**Type** {kind} · **Default** `{default}`"
+    if "minimum" in spec and "maximum" not in spec:
+        yield f"**Minimum** {spec['minimum']}"
+    elif "minimum" in spec:
+        yield f"**Range** {spec['minimum']}–{spec['maximum']} inclusive"
+    if "maxLength" in spec:
+        yield f"**Maximum length** {spec['maxLength']} UTF-16 code units"
+    if "enum" in spec:
+        yield "\n".join(
+            f"- `{value}` — {detail}"
+            for value, detail in zip(spec["enum"], spec["enumDescriptions"], strict=True)
+        )
+    if spec.get("uniqueItems"):
+        yield f"Use unique entries matching `{spec['items']['pattern']}`."
 
 
 def on_page_markdown(markdown, page, **kwargs):
@@ -62,3 +97,12 @@ def on_page_markdown(markdown, page, **kwargs):
         manifest = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
         entries = manifest["contributes"]["configuration"]["properties"]
         return markdown.replace("<!-- settings -->", "\n\n".join(reference(entries)))
+
+
+def on_page_context(context, page, **kwargs):
+    # Keep the sidebar short. Individual settings retain search entries and permalinks.
+    if page.file.src_uri == "configuration/reference.md":
+        for title in page.toc:
+            for group in title.children:
+                group.children = []
+    return context

@@ -58,8 +58,15 @@ def check_examples(pages):
     properties = data["configuration"]["properties"]
     schema = Draft7Validator({"type": "object", "properties": properties,
                               "additionalProperties": False, "minProperties": 1})
-    headings = pages[BASE + "configuration/reference/"].select("article h2 code")
-    require({h.text for h in headings} == properties.keys(), "Incomplete settings reference")
+    reference = pages[BASE + "configuration/reference/"]
+    groups = [f"#{node['id']}" for node in reference.select("article h2[id]")]
+    sidebar = [a["href"] for a in reference.select(".md-sidebar--secondary a[href]")]
+    require(groups and groups == sidebar, "Settings navigation should list the groups once")
+    headings = reference.select("article h3 code")
+    documented = [heading.text for heading in headings]
+    require(len(documented) == len(set(documented)), "Duplicate setting in the reference")
+    require(set(documented) == properties.keys(),
+            f"Settings differ from the manifest: {set(documented) ^ properties.keys()}")
     for heading in headings:
         description = heading.parent.find_next_sibling("p")
         require(description and description.get_text() == properties[heading.text]["description"],
@@ -68,10 +75,11 @@ def check_examples(pages):
             notice = description.find_next_sibling("p")
             require(notice and notice.get_text() == "Deprecated. " + message,
                     f"Missing deprecation notice for {heading.text}")
-    commands = pages[BASE + "configuration/"].article.get_text()
-    for command in data["commands"]:
-        require(command["command"] in commands and command["title"] in commands,
-                f"Missing command: {command['command']}")
+    rows = pages[BASE + "configuration/commands/"].select("article tbody tr")
+    commands = [(row.select_one("code").text, row.select_one("td").get_text(strip=True))
+                for row in rows]
+    expected = [(command["command"], command["title"]) for command in data["commands"]]
+    require(sorted(commands) == sorted(expected), "Command titles or IDs differ from the manifest")
 
     project = Draft7Validator(json.loads(Path("assets/openinline.schema.json").read_text(encoding="utf-8")))
     bindings = Draft7Validator({

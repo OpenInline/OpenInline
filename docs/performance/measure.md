@@ -33,11 +33,11 @@ With metrics off, [Show Last Completion Details](../troubleshooting/index.md#ins
 
 In **Diagnostics**, compare **Lookup median** and **Lookup P95** with **Found related code**. A lookup counts when OpenInline finds a symbol to ask about. A match means eligible text fit the budget, even if the request was later cancelled. **With definitions** counts prompts prepared with that text. A definition cache hit reuses a location and still checks the file.
 
-**Models & Languages** shows the median lookup time and match rate for each model and language with lookups. Timing covers provider calls and excerpt selection, including any Go fallback. It overlaps other request preparation. If timeouts are frequent, try a small increase to [`lookupMs` for that language](../configuration/index.md#tune-generation-by-language).
+**Models & Languages** shows the median lookup time and match rate for each model and language with lookups. Timing covers provider calls and excerpt selection, including any Go fallback. It overlaps other request preparation. If timeouts are frequent, try a small increase to [`lookupMs` for that language](../configuration/models.md#tune-generation-by-language).
 
 ## Compare models and languages
 
-Use [Switch to Previous Model](../configuration/index.md#compare-two-models) to try two models on similar edits. The dashboard groups suggestions by model ID and VS Code language ID. It keeps the first 32 combinations separate and groups the rest under **Other models and languages**.
+Use [Switch to Previous Model](../configuration/models.md#compare-two-models) to try two models on similar edits. The dashboard groups suggestions by model ID and VS Code language ID. It keeps the first 32 combinations separate and groups the rest under **Other models and languages**.
 
 - **Median** and **P95** include reused suggestions. Compare **New** for the median wait on fresh offers. **First text** measures median time to the first chunk from the server.
 - **≤150 ms**, **≤250 ms** and **≤500 ms** show the share of offers returned within each deadline. Empty results and cancelled requests are excluded. These percentages measure speed, not correctness.
@@ -94,7 +94,7 @@ Rates were checked December 11, 2026 and ship with the extension. Writes with un
 
 1. **Slow first request.** A server may need to load weights. Optional `warmUpModel` sends a fixed one-token request when a supported editor is active. It can incur charges even in manual mode.
 2. **Slow first text on every request.** Try `compact` context. Larger prompts take more work to process. A remote server also adds network latency. Compare similar prompts on the same endpoint.
-3. **Fast first text but slow offers.** For code, reduce `maxTokens` or choose `singleLine`. For [Markdown](../configuration/index.md#markdown), reduce `markdownMaxTokens`. For an unwanted second statement in Go, try [adaptive stopping](../configuration/index.md#when-to-stop-a-suggestion). Explicit multiline mode still respects marker and repeated-code guards.
+3. **Fast first text but slow offers.** For code, reduce `maxTokens` or choose `singleLine`. For [Markdown](../configuration/languages.md#markdown), reduce `markdownMaxTokens`. For an unwanted second statement in Go, try [adaptive stopping](../configuration/behavior.md#when-to-stop-a-suggestion). Explicit multiline mode still respects marker and repeated-code guards.
 4. **Many cancelled requests.** Try `openInline.debounceMs` set to `150`. This waits 150 ms before a new automatic request. Manual requests and matching suggestions skip the delay.
 5. **Timeouts.** Check server load and the model first. `timeoutMs` covers generation. Typing delay and definition lookup happen before that timer starts.
 

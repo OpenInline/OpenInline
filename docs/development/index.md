@@ -4,6 +4,32 @@ OpenInline runs as a workspace extension in desktop VS Code. Its TypeScript modu
 
 ## Follow one completion
 
+<div class="request-flow" markdown>
+<div markdown>
+
+**VS Code**
+
+Check the active editor, model, language and file permissions.
+
+</div>
+<div markdown>
+
+**Reuse or generate**
+
+Reuse eligible text. Otherwise, prepare the prompt and stream a fresh response.
+
+</div>
+<div markdown>
+
+**Offer or discard**
+
+Recheck the cursor and document. Return a valid suggestion only if the request is still current.
+
+</div>
+</div>
+
+A cache hit needs no server request. A matching stream can continue in progress. [Guided requests](../configuration/guidance.md) and [one-time model comparisons](../configuration/models.md#compare-two-models) always skip reuse.
+
 | Stage | Source in [src/](https://github.com/OpenInline/OpenInline/tree/main/src) | Responsibility |
 | --- | --- | --- |
 | Activate | `extension.ts`, `runtime.ts`, `power.ts` | Register providers and event handlers. Manage the status bar, power checks and warm-up. |

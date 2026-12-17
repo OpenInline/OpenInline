@@ -35,8 +35,8 @@ body { font-family: system-ui, sans-serif; }
 .md-typeset :is(h1,h2,h3) { color: var(--heading); font-weight: 680; letter-spacing: -.026em; }
 .md-typeset h1 { margin-bottom: .7em; }
 .md-typeset h2 { font-size: 1.32rem; }
-.md-typeset :is(h1,h2) code { overflow-wrap: anywhere; font-size: .78em; }
-.md-typeset h2:has(code) { border-top: 1px solid var(--line); padding-top: 1rem; }
+.md-typeset :is(h1,h2,h3) code { overflow-wrap: anywhere; font-size: .78em; }
+.md-typeset h3:has(code) { border-top: 1px solid var(--line); padding-top: 1rem; }
 .md-typeset p a:not(.md-button,.headerlink) { text-decoration: underline; text-underline-offset: .18em; }
 .md-typeset :is(pre > code, .admonition, table:not([class])) { border-radius: .4rem; }
 .md-typeset table:not([class]) th { background: var(--wash); color: var(--heading); }
@@ -83,7 +83,7 @@ body { font-family: system-ui, sans-serif; }
 .md-content__inner:has(.intro) { position: relative; }
 .md-content__inner:has(.intro) .md-content__button { position: absolute; right: 0; }
 @media (max-width: 30em) {
-  .md-typeset h2:has(code) { font-size: clamp(.86rem, 5vw, 1.1rem); }
+  .md-typeset h3:has(code) { font-size: clamp(.86rem, 5vw, 1.1rem); }
 }
 
 /* Leave the value visible beside each bar, including in text-only views. */
@@ -103,4 +103,33 @@ body { font-family: system-ui, sans-serif; }
 .md-typeset meter::-moz-meter-bar { background: var(--md-typeset-a-color); border-radius: .3rem; }
 @media (max-width: 32em) {
   .md-typeset table:not([class]):has(meter) :is(th, td) { padding: .6em; }
+}
+
+.md-typeset .request-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 1.25rem 0;
+}
+.md-typeset .request-flow > div {
+  position: relative;
+  padding: .75rem;
+  background: var(--wash);
+  border-radius: .45rem;
+  font-size: .73rem;
+}
+.md-typeset .request-flow p { margin: 0; }
+.md-typeset .request-flow strong { display: block; color: var(--heading); margin-bottom: .25rem; }
+.md-typeset .request-flow > div + div::before {
+  content: "→";
+  color: var(--md-typeset-a-color);
+  position: absolute;
+  top: 50%;
+  left: -.75rem;
+  transform: translate(-50%, -50%);
+  font-size: 1rem;
+}
+@media (max-width: 36em) {
+  .md-typeset .request-flow { grid-template-columns: 1fr; }
+  .md-typeset .request-flow > div + div::before { content: "↓"; top: -.75rem; left: 50%; }
 }

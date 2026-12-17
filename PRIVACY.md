@@ -21,9 +21,9 @@ Ordinary suggestions, **Trigger Completion** and warm-up never read this file. G
 
 ## Which files can contribute code
 
-Suggestions require a saved file in a trusted workspace folder. Only `.go` files are eligible by default. [Additional languages](https://docs.openinline.dev/configuration/#languages-and-file-types) use the same server. They use current-file context unless you enable Additional Language Definitions. The prompt can contain comments, filenames or credentials.
+Suggestions require a saved file in a trusted workspace folder. Only `.go` files are eligible by default. [Additional languages](https://docs.openinline.dev/configuration/languages/#languages-and-file-types) use the same server. They use current-file context unless you enable Additional Language Definitions. The prompt can contain comments, filenames or credentials.
 
-[Markdown](https://docs.openinline.dev/configuration/#markdown) is off by default. Enabling it sends nearby text from the current document, including unsaved changes, to the same server. OpenInline does not follow links or read linked documents. Exclude sensitive notes with `openInline.exclude` before enabling it.
+[Markdown](https://docs.openinline.dev/configuration/languages/#markdown) is off by default. Enabling it sends nearby text from the current document, including unsaved changes, to the same server. OpenInline does not follow links or read linked documents. A guided request can also include your instruction and the Markdown convention or example from `.openinline.json`. Exclude sensitive notes with `openInline.exclude` before enabling it.
 
 With `openInline.definitions` enabled, OpenInline queries installed Go language providers and may include code from up to two other files in the same workspace folder. A visible sibling file can supply a declaration when lookup fails. Files up to 2048 bytes may be sent whole. Excerpts from larger files are limited to 3072 bytes each. Disable this setting to restrict Go suggestions to the current file.
 
@@ -33,9 +33,9 @@ The optional `openInline.goRelatedTypes` setting can include exported signatures
 
 With `openInline.additionalDefinitions` enabled, OpenInline asks installed VS Code definition and type definition providers about a receiver or call in Java, JavaScript, TypeScript, JSX, TSX, Python or Rust. These extensions have their own privacy policies. OpenInline can open related documents and include filenames, selected declarations, matching members and relevant imports from up to two other files in the same workspace folder. Selection uses text patterns and can include unintended content. The option defaults to off, independently of Go. Markdown and generic languages never use definition lookup.
 
-For either option, `openInline.relatedContextBytes` limits the combined source text from other files to 6,144 UTF-8 bytes by default, with up to 3,072 bytes per file. Filenames and formatting are extra. Zero skips lookup. Review [per-language overrides](https://docs.openinline.dev/configuration/#tune-generation-by-language) before relying on the global budget.
+For either option, `openInline.relatedContextBytes` limits the combined source text from other files to 6,144 UTF-8 bytes by default, with up to 3,072 bytes per file. Filenames and formatting are extra. Zero skips lookup. Review [per-language overrides](https://docs.openinline.dev/configuration/models/#tune-generation-by-language) before relying on the global budget.
 
-For source files, OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. Starting with 0.9.0, **Additional Languages** includes Rust, even if you enabled the group in an earlier version. OpenInline skips Rust files in `target` directories. To exclude all Rust files, add `**/*.rs` to `openInline.exclude`. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
+For source files, OpenInline skips hidden paths, vendor directories, symlink aliases, files over 512 KiB and paths matching `files.exclude`, `search.exclude` or `openInline.exclude`. For additional languages it also skips `node_modules`, `venv` and `__pycache__`. **Additional Languages** includes Rust. OpenInline skips Rust files in `target` directories. To exclude all Rust files, add `**/*.rs` to `openInline.exclude`. Use explicit [exclusion patterns](https://docs.openinline.dev/configuration/reference/#openinlineexclude) for sensitive files. A `.gitignore` entry alone does not exclude a file.
 
 The project guidance file is the only hidden file read for guided prompts. It must be a regular UTF-8 JSON file of at most 8 KiB. OpenInline skips symbolic links, hard links and files covered by the same exclusion patterns.
 
@@ -55,15 +55,26 @@ Saving settings resumes normal extension behavior. If autocomplete and FIM warm-
 
 ## Local storage
 
+### Saved in your VS Code profile
+
 - OpenInline stores the highest major and minor version seen in your VS Code profile to avoid repeated release notices. It uses the installed version without checking for updates. **View Changelog** opens the bundled file inside VS Code. **Don't Show Again** turns off `openInline.showWhatsNew` in User Settings.
 - VS Code remembers the Guided Setup invitation status in your profile. **Not Now** stores a reminder time seven days ahead. Opening setup manually clears a pending reminder.
 - VS Code stores the next reminder time or dismissal for the Markdown settings migration in your profile. You can still run the migration command after dismissing the reminder.
 - VS Code stores the last 32 model changes made through the model pickers and switch command in your profile. IDs entered in Guided Setup do not enter this history. Each record contains model IDs, the language or default selection, whether the previous choice was inherited, and a hash of the endpoint and API mode. OpenInline does not add API keys, prompts or document paths to this history. OpenInline does not sync it through Settings Sync.
+
+### Kept in memory during editing
+
 - **Show Last Completion Details** keeps only the latest outcome, reuse and stop labels, definition lookup outcome and timing, elapsed time and any HTTP status in memory. It works independently of metrics. It records no filenames, prompts, generated text, server messages or model names.
 - The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them unless you enable `openInline.crossEditorCache`. That option keeps only finished current-file results for an exact revisit. OpenInline rechecks permissions before reuse. With `openInline.resumePartialCompletions` enabled, the cache also remembers the cursor position and prefix length for the latest offered remainder in that editor. Partial reads also retain the document version. Disable `openInline.completionCache` to prevent reuse.
 - OpenInline can reuse definition locations for up to 15 seconds while you type or correct a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.
+
+### Optional session metrics
+
 - Optional metrics request token counts on priced FIM requests and read usage supplied by Responses servers. The session price estimate uses local settings and bundled rates. Metrics keep counters and up to 100 samples per timing category in memory, including breakdowns by model ID and language ID. The dashboard displays those IDs. Matching prefix counts compare edits with an existing cached suggestion locally. Metrics contain no prompts or suggestions. Turn off `openInline.metrics` or reload the window to clear them.
 - **Recent Activity** requires metrics. It keeps the latest 10 attempts by default (`openInline.metricsHistorySize`, 1–100), including hidden cancellations. Each entry contains the start time, model and language IDs, elapsed time, definition lookup outcome and timing, and status labels. It contains no filenames, document text, generated text or raw server errors. Pausing keeps an additional in-memory copy of up to the same number of rows until you resume or close the dashboard. **Clear history** clears both lists. **Reset session** also clears aggregate statistics.
-- **Export Anonymous Statistics…** saves aggregate counters, timing summaries and cost estimates to the destination you choose. The JSON omits individual attempts, timestamps, model and language names, endpoints, paths, prompts and suggestions. OpenInline does not upload the report. Resetting the session does not delete previously exported files.
+
+### Saved only when you export
+
+**Export Anonymous Statistics…** saves aggregate counters, timing summaries and cost estimates to the destination you choose. The JSON omits individual attempts, timestamps, model and language names, endpoints, paths, prompts and suggestions. OpenInline does not upload the report. Resetting the session does not delete previously exported files.
 
 OpenInline writes no prompt logs or project index to disk. Optional battery checks run on the extension host. Power information stays on that host.

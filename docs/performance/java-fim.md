@@ -2,7 +2,7 @@
 
 For short pauses while typing, start with **1.5B 8-bit**. If you can wait around 300 ms and spare about 6 GB for the server, try **7B 4-bit**. If you can wait half a second, **7B 8-bit** matched the most edits by that deadline.
 
-Choose a standalone model or a LoRA from the [1.5B](https://huggingface.co/collections/OpenInline/openinline-java-fim-15b-6b22089f54f0c61b2a9d6ec0) or [7B](https://huggingface.co/collections/OpenInline/openinline-java-fim-7b-6b2208a058650957d6c0ee15) collection. Follow the [oMLX](../providers/omlx.md#java-fim) or [llama.cpp](../providers/llama-cpp.md#java-fim) instructions, then [select the model for Java](../configuration/index.md#use-a-java-model). The timings below apply to MLX on Apple silicon.
+Choose a standalone model or a LoRA from the [1.5B](https://huggingface.co/collections/OpenInline/openinline-java-fim-15b-6b22089f54f0c61b2a9d6ec0) or [7B](https://huggingface.co/collections/OpenInline/openinline-java-fim-7b-6b2208a058650957d6c0ee15) collection. Follow the [oMLX](../providers/omlx.md#java-fim) or [llama.cpp](../providers/llama-cpp.md#java-fim) instructions, then [select the model for Java](../configuration/languages.md#use-a-java-model). The timings below apply to MLX on Apple silicon.
 
 !!! note "OpenInline 0.11.0 · Preview results available"
     These measurements used the 0.11.0 preview and Java FIM v0.1.0. A separate comparison using the published extension is pending. The [executable tests](#does-the-code-work) give alternative solutions credit.

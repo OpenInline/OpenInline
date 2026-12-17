@@ -11,7 +11,7 @@ Start with a model that fits your machine. Then compare how often it returns a u
 | [Markdown](markdown.md) | Markdown FIM 1.5B 8-bit | Compare 7B for longer prose. Check numbers and claims before accepting. |
 | [Mixed](../models/index.md) | Qwen2.5-Coder 1.5B Base | Override the model for individual languages. |
 
-These models run on Apple silicon with oMLX. [Compare servers and memory needs](../providers/index.md#how-much-memory-do-i-need) or [choose a model by language](../configuration/index.md#choose-a-model-by-language).
+These models run on Apple silicon with oMLX. [Compare servers and memory needs](../providers/index.md#how-much-memory-do-i-need) or [choose a model by language](../configuration/models.md#choose-a-model-by-language).
 
 ## Benchmark highlights
 

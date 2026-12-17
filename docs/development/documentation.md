@@ -11,15 +11,15 @@ python -m pip install -r requirements-docs.txt
 python -m pip check
 mkdocs build --strict
 python docs-tools/check.py
-mkdocs serve --dev-addr 127.0.0.1:8765
+mkdocs serve --dev-addr 127.0.0.1:8766
 ```
 
 On Windows use `py -3.12 -m venv .venv-docs` and `.venv-docs\Scripts\Activate.ps1` in PowerShell. Choose another free loopback port if needed. Open the address printed by MkDocs. Stop your preview with ++ctrl+c++. Restart it after changing hooks or imported repository files. Keep `site/` out of Git.
 
 ## Update a page
 
-- Edit Markdown under `docs/` and register new pages in `mkdocs.yml`. Use relative links to Markdown files and descriptive image alternatives.
-- `docs-tools/reference.py` imports root policies, release and contribution documents, the changelog and selected images. Edit those originals. The settings reference reads `package.json` during each build. Keep settings and keyboard shortcut examples in fenced `json` blocks.
+- Edit Markdown under `docs/` and register new pages in `mkdocs.yml`. When moving a section, update internal links and keep published bookmarks working. Use relative links to Markdown files and descriptive image alternatives.
+- `docs-tools/reference.py` imports root policies, release and contribution documents, the changelog and selected images. Edit those originals. The settings reference reads `package.json` during each build. Assign a new setting to one group in `docs-tools/reference.py`. Keep settings and keyboard shortcut examples in fenced `json` blocks.
 - The checker validates site links, including links from both READMEs, plus navigation, assets, canonical URLs, the sitemap, search entries, setting descriptions and JSON examples. Review wording against the runtime when settings change.
 
 ### Publish performance results

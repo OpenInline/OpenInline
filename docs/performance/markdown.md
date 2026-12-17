@@ -1,6 +1,6 @@
 # Markdown completion benchmarks
 
-If you write Markdown occasionally, try your existing FIM model first. For English notes, reports and documentation, you can [select a separate writing model](../configuration/index.md#use-a-different-model-for-writing) without changing your coding model.
+If you write Markdown occasionally, try your existing FIM model first. For English notes, reports and documentation, you can [select a separate writing model](../configuration/languages.md#use-a-different-model-for-writing) without changing your coding model.
 
 !!! note "OpenInline 0.11.0 · Pending"
     Both sizes of **Markdown FIM v0.2.0** are available for [oMLX](../providers/omlx.md#markdown-fim-15b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-15b). We haven’t measured them in the released extension yet. The tables below cover **v0.1.0-rc1** or unadapted models.
@@ -45,7 +45,7 @@ With the fused 1.5B 8-bit Go and Markdown models on one server, the first call t
 
 ## Markdown FIM 7B
 
-[OpenInline Markdown FIM 7B v0.1.0-rc1](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) was the model in this comparison. [Select it for Markdown](../configuration/index.md#use-a-different-model-for-writing) to keep your coding model unchanged. See the [oMLX](../providers/omlx.md#markdown-fim-7b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-7b) setup instructions.
+[OpenInline Markdown FIM 7B v0.1.0-rc1](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Markdown-FIM-LoRA/tree/v0.1.0-rc1) was the model in this comparison. [Select it for Markdown](../configuration/languages.md#use-a-different-model-for-writing) to keep your coding model unchanged. See the [oMLX](../providers/omlx.md#markdown-fim-7b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-7b) setup instructions.
 
 On the [108 new writing prompts](#writing-quality-across-both-sizes), the 7B adapter produced 69 useful suggestions, compared with 52 for the 1.5B adapter. We tested the two adapters on their respective 8-bit bases.
 
@@ -148,7 +148,7 @@ Qwen2.5-Coder 14B matched three more references than 7B, but both produced 42 us
 
 Start with the default 24 tokens. With the unadapted Qwen2.5-Coder 7B 4-bit model, raising the limit to 32, 48, 96 or 128 returned the same text on all 120 examples. For longer commands and repeated passages, try 48 tokens. On 12 examples written to test longer insertions, exact matches rose from 5 at 24 tokens to 9 at 32 and 10 at 48. Higher limits added no matches.
 
-We also tried letting the model continue past the first sentence. At 128 tokens, P95 latency rose from 144 ms to 354 ms on the original set. Some suggestions repeated the surrounding text. The [revised stopping rules](../configuration/index.md#markdown) kept the 144 ms P95 and let suggestions continue past abbreviations such as `Dr.` and periods in fenced commands.
+We also tried letting the model continue past the first sentence. At 128 tokens, P95 latency rose from 144 ms to 354 ms on the original set. Some suggestions repeated the surrounding text. The [revised stopping rules](../configuration/languages.md#markdown) kept the 144 ms P95 and let suggestions continue past abbreviations such as `Dr.` and periods in fenced commands.
 
 In one command example, the model kept repeating flags. At 128 tokens OpenInline withheld the suggestion after 253 ms. The earlier build returned the repeated flags after 676 ms. See the [stopping trials](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/stopping.md) for examples and limitations.
 
@@ -171,7 +171,7 @@ With both models loaded, median oMLX memory use was **6.76 GB** during repeated 
 
 With warm-up off, the first request for each unloaded model took 0.77–0.98 seconds. Optional `openInline.warmUpModel` starts loading when you open a supported file. It helps if you read before typing. Typing immediately still incurred the load time.
 
-These figures cover the oMLX process alone. Leave room for macOS, VS Code and other applications. A server that evicts one model to load the other may incur that delay on every switch. If memory is tight, [use one default model](../configuration/index.md#choose-a-model-by-language) for both languages.
+These figures cover the oMLX process alone. Leave room for macOS, VS Code and other applications. A server that evicts one model to load the other may incur that delay on every switch. If memory is tight, [use one default model](../configuration/models.md#choose-a-model-by-language) for both languages.
 
 ## Test setup
 
