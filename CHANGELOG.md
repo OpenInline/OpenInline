@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 (preview)
+
+- [Step through a suggestion](https://docs.openinline.dev/configuration/behavior/#accept-a-portion) with Ctrl+Alt+Right and back with Ctrl+Alt+Left (Control+Option on Mac). Choose preview-first or accept-first in User Settings. Both are opt-in. In multiline suggestions, short lines stay together and longer calls can split by argument.
+- Set a temporary [session goal](https://docs.openinline.dev/configuration/guidance/#session-goal) for a file from Quick Settings. The target icon indicates an active goal.
+- Skip automatic requests on a blank line after a completed Go function at the end of a file. Manual requests still work.
+- Filter duplicate Go declarations, misplaced statements and long unfinished copies of adjacent blocks. Optionally check suggested Go method calls against VS Code completions.
+- Suppress the same automatic suggestion briefly after Escape. Trigger Completion can request it again.
+- Keep the status bar label steady while typing. A delayed spinner shows longer requests without shifting nearby items.
+
 ## 0.11.0 (preview)
 
 - Opt into **Additional Language Definitions** for Java, JavaScript, TypeScript, JSX, TSX, Python and Rust. OpenInline can include relevant declarations from up to two other workspace files.

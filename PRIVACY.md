@@ -8,6 +8,7 @@ OpenInline runs in the VS Code workspace extension host. It has no telemetry ser
 |---|---|
 | FIM suggestion (default) | `POST /completions` with the model ID, prompt, token limit, temperature and streaming flag. |
 | Responses API suggestion (opt-in) | `POST /responses` with the model ID, cursor-marker instructions, surrounding text, output limit, streaming flag and `store: false`. |
+| Set Session Goal… | Your goal accompanies ordinary suggestions and Trigger Completion for this file until cleared. Setting it sends no request by itself. |
 | Complete with Instructions | The same completion request, including your one-time instruction and any active convention or Markdown example you choose to use. |
 | Complete with Another Model… | `GET /models`, then a fresh completion with the model you choose on the same server. This command skips project guidance and does not update your selection history. |
 | List server models, switch to the previous model, run Check Connection or run Diagnostics with valid settings | `GET /models` without source code. **Reset language model…** uses saved settings and skips this request. |
@@ -64,6 +65,9 @@ Saving settings resumes normal extension behavior. If autocomplete and FIM warm-
 
 ### Kept in memory during editing
 
+- A session goal stays in memory for its open document. One-time instructions, one-time model choices and warm-up skip it. Changing OpenInline settings or credentials, clearing the goal or closing the document removes it. The goal is excluded from statistics.
+- Escape temporarily records a digest of the proposed line for the last dismissal in the editor. It expires after eight seconds. Partial acceptance keeps the current suggestion and verified step positions in memory to support stepping back. Switching editors clears both.
+- Optional Go member checking asks VS Code for completions. For incomplete lists, it may request the receiver’s type definition and hover information for an eligible workspace file or Go standard library source under a local Go installation. VS Code may briefly open that file. Each provider follows its own privacy policy. OpenInline does not add the member list or hover text to the model prompt.
 - **Show Last Completion Details** keeps only the latest outcome, reuse and stop labels, definition lookup outcome and timing, elapsed time and any HTTP status in memory. It works independently of metrics. It records no filenames, prompts, generated text, server messages or model names.
 - The completion cache holds up to four suggestions and their surrounding text in memory for up to 15 seconds each. Switching editors clears them unless you enable `openInline.crossEditorCache`. That option keeps only finished current-file results for an exact revisit. OpenInline rechecks permissions before reuse. With `openInline.resumePartialCompletions` enabled, the cache also remembers the cursor position and prefix length for the latest offered remainder in that editor. Partial reads also retain the document version. Disable `openInline.completionCache` to prevent reuse.
 - OpenInline can reuse definition locations for up to 15 seconds while you type or correct a member name. It checks permissions and reads the current declaration before including it. Other edits and relevant file or configuration changes invalidate the cache.

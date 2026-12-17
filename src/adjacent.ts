@@ -97,3 +97,19 @@ export function guardAdjacent(context: Adjacent, result: Result, kind: Kind): Re
   // A later chunk can extend an identical line into a different statement.
   return copy ? { text: "", stop: result.stop, reason: copy } : result;
 }
+
+// A token limit may cut off a copy before its closing brace. Only decide
+// once generation ends, so matching beginnings can still diverge.
+export function unfinishedCopy(gap: Gap, insertion: string) {
+  if (insertion.length < 80 || !insertion.includes("\n")) return;
+  const { before, tail, previous, next } = adjacentContext(gap);
+  if (tail.trim()) return;
+  const block = (before + insertion).replace(/^(?:[ \t]*\n)+/, "").trimEnd();
+  if (!block.includes("{") || block.endsWith("}") || block.split("\n", 4).length < 4) return;
+  if (next.startsWith(block)) return "suffix";
+  const at = previous.lastIndexOf(block);
+  if (at >= 0 && (at === 0 || previous[at - 1] === "\n") && previous.endsWith("}")) {
+    const rest = previous.slice(at + block.length);
+    if (!/\n[ \t]*}\s*\n\S/.test(rest)) return "repetition";
+  }
+}

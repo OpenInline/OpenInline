@@ -13,6 +13,9 @@ import {
 import { dashboardHtml, sortModes, DashboardView } from "./dashboard";
 import { Metrics } from "./metrics";
 
+// Ignore short requests and bridge short gaps between consecutive requests.
+const spinnerDelayMs = 250;
+
 function modelLabel(model: string) {
   // Keep both the family and the suffix that distinguishes variants.
   const chars = Array.from(model);
@@ -45,6 +48,8 @@ export class Runtime {
 
   private epoch = 0;
   private active = 0;
+  private spinning = false;
+  private spinnerTimer?: NodeJS.Timeout;
   private discoveryFailure?: ReturnType<typeof failureStatus>;
   private readonly generationFailures = new Map<string, ReturnType<typeof failureStatus>>();
   private readonly warmFailures = new Map<string, ReturnType<typeof failureStatus>>();
@@ -52,7 +57,8 @@ export class Runtime {
 
   constructor(
     private readonly secrets: vs.SecretStorage,
-    private readonly reset: () => void,
+    private readonly reset: (reason: "configuration" | "power") => void,
+    private readonly hasGoal: () => boolean = () => false,
   ) {
     this.bar.name = "OpenInline";
     this.reload();
@@ -92,9 +98,12 @@ export class Runtime {
       return this.power === "battery" ? "Paused on battery" : "Paused · power unknown";
     }
 
-    if (this.active) return "Generating";
+    return this.active ? "Generating" : this.idleState;
+  }
+
+  private get idleState() {
     if (this.warm) return "Warming up";
-    return this.failure ?? (this.config.autoTrigger ? "Enabled" : "Manual");
+    return this.failure ?? (this.config?.autoTrigger ? "Enabled" : "Manual");
   }
 
   private supportedEditor() {
@@ -106,22 +115,54 @@ export class Runtime {
     if (this.config && Object.hasOwn(this.config.languageModels, language)) return language;
   }
 
+  private resetSpinner() {
+    clearTimeout(this.spinnerTimer);
+    this.spinnerTimer = undefined;
+    this.spinning = false;
+  }
+
+  private updateSpinner(state: string) {
+    const generating = state === "Generating";
+    if (!generating && state !== "Enabled" && state !== "Manual") {
+      this.resetSpinner();
+      return;
+    }
+
+    if (generating === this.spinning) {
+      clearTimeout(this.spinnerTimer);
+      this.spinnerTimer = undefined;
+    } else if (!this.spinnerTimer) {
+      this.spinnerTimer = setTimeout(() => {
+        this.spinnerTimer = undefined;
+        this.spinning = generating;
+        this.render();
+      }, spinnerDelayMs);
+    }
+  }
+
   private render() {
     const state = this.state;
+    this.updateSpinner(state);
+
+    // Keep the label width stable while the tooltip reports the live state.
+    const label = state === "Generating" ? this.idleState : state;
     let icon = "$(code)";
-    if (this.active || this.warm) {
+    if (this.spinning || label === "Warming up") {
       icon = "$(sync~spin)";
     } else if (this.failure || !this.config) {
       icon = "$(warning)";
     }
 
-    this.bar.text = icon + " OpenInline: " + state;
+    const goal = this.hasGoal();
+    const text = icon + " OpenInline: " + label + (goal ? " $(target)" : "");
+    if (this.bar.text !== text) this.bar.text = text;
     this.bar.command = this.config ? "openInline.quickSettings" : "openInline.diagnostics";
     this.bar.tooltip = this.settingsIssue
       ? this.settingsIssue + " Click to run diagnostics."
       : "OpenInline — " +
         state +
         this.modelDetail +
+        (goal ? "\nSession goal active for this file." : "") +
         "\nClick for quick settings." +
         (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
 
@@ -282,6 +323,7 @@ export class Runtime {
   reload(secret = false, allowWarmUp = true) {
     this.epoch++;
     this.active = 0;
+    this.resetSpinner();
     this.configuration.abort();
     this.configuration = new AbortController();
     this.discoveryFailure = undefined;
@@ -292,7 +334,7 @@ export class Runtime {
     this.warm = undefined;
 
     const previous = this.config;
-    this.reset();
+    this.reset("configuration");
     try {
       this.config = settings();
       this.settingsIssue = undefined;
@@ -363,7 +405,7 @@ export class Runtime {
 
       this.power = next;
       if (this.paused) {
-        this.reset();
+        this.reset("power");
         this.warm?.controller.abort();
         this.warmed.clear();
       }
@@ -439,6 +481,7 @@ export class Runtime {
   dispose() {
     this.configuration.abort();
     this.epoch++;
+    this.resetSpinner();
     clearInterval(this.powerTimer);
     clearInterval(this.refresh);
     this.warm?.controller.abort();

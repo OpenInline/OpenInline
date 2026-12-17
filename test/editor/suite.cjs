@@ -79,6 +79,41 @@ exports.run = async () => {
       await run(guardPicker, { ...manual, definitions: false, completionCache: false });
     }
 
+    if (!replay) {
+      const smart = require("./smart.cjs");
+      await run(smart.portions, { ...manual, definitions: false, completionCache: false });
+      await run(smart.hybrid, {
+        ...manual,
+        definitions: false,
+        completionCache: false,
+        multiline: "multiline",
+        partialAcceptance: "acceptFirst",
+      });
+      await run(smart.otherLanguages, {
+        ...manual,
+        partialAcceptance: "acceptFirst",
+        additionalLanguages: true,
+        markdown: true,
+      });
+      await run(smart.rejected, { autoTrigger: true, definitions: false, completionCache: false });
+      await run(smart.fileGoal, manual);
+      await run(smart.quiet, { autoTrigger: true, definitions: false });
+      const memberSettings = {
+        autoTrigger: true,
+        goMemberValidation: true,
+        definitions: true,
+        lookupMs: 200,
+      };
+      await run(smart.checks, memberSettings);
+      await run(smart.incompleteList, memberSettings);
+    }
+    if (!replay && process.env.OPENINLINE_EDITING === "1") {
+      await run(require("./editing.cjs"), {
+        ...manual,
+        definitions: false,
+        completionCache: false,
+      });
+    }
     await run(go, manual);
     await run(markdown, manual);
     await run(additionalLanguages, { ...manual, code: false, markdownModel: "writer" });

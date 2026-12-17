@@ -1,5 +1,6 @@
 import * as vs from "vscode";
 import { basename } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { ContextIndex, excluded } from "./context";
 import { runRequest } from "./generation";
 import { CompletionDetails } from "./details";
@@ -12,8 +13,13 @@ import { Session, type Snapshot } from "./session";
 import { readCredential } from "./settings";
 import { failureStatus, type RequestResult } from "./transport";
 import { Runtime } from "./runtime";
-import { setTimeout as sleep } from "node:timers/promises";
-import { Instructions } from "./instructions";
+import { Instructions, askGoal } from "./instructions";
+import { allowedGoType } from "./goMethods";
+import { invalidGoOffer, quietGoEnd } from "./goPolicy";
+import { unfinishedCopy } from "./adjacent";
+import { Dismissal } from "./dismissal";
+import { MemberCheck } from "./members";
+import type { Portions } from "./portions";
 import type { Metrics, RouteMetrics } from "./metrics";
 
 interface EditorRequest {
@@ -92,6 +98,11 @@ export class Provider implements vs.InlineCompletionItemProvider {
   readonly instructions = new Instructions();
   readonly runtime: Runtime;
 
+  private readonly goals = new Map<vs.TextDocument, string>();
+  private readonly dismissal = new Dismissal((visible) => {
+    void vs.commands.executeCommand("setContext", "openInline.hasOffer", visible);
+  });
+  private readonly members = new MemberCheck();
   private readonly reader = new DocumentReader();
   private readonly session = new Session();
   private readonly index = new ContextIndex();
@@ -115,11 +126,60 @@ export class Provider implements vs.InlineCompletionItemProvider {
     );
   }
 
-  constructor(private readonly secrets: vs.SecretStorage) {
-    this.runtime = new Runtime(secrets, () => {
-      this.credential = undefined;
-      this.invalidate();
-    });
+  constructor(
+    private readonly secrets: vs.SecretStorage,
+    private readonly portions: Portions,
+  ) {
+    this.runtime = new Runtime(
+      secrets,
+      (reason) => {
+        this.credential = undefined;
+        if (reason === "configuration") this.goals.clear();
+        this.invalidate();
+      },
+      () => {
+        const doc = vs.window.activeTextEditor?.document;
+        return !!doc && this.goals.has(doc);
+      },
+    );
+  }
+
+  clearOffer() {
+    this.portions.clear();
+    this.dismissal.hide();
+  }
+
+  dismiss() {
+    this.guardChoices = undefined;
+    const editor = vs.window.activeTextEditor;
+    const remaining = this.portions.visibleRemainder();
+    if (editor && remaining)
+      this.dismissal.track(editor.document, editor.selection.active, remaining);
+    this.dismissal.reject(editor);
+    this.portions.clear();
+  }
+
+  async setGoal(clear: boolean) {
+    const editor = vs.window.activeTextEditor;
+    const cfg = this.runtime.config;
+    if (!editor || !cfg) {
+      void vs.window.showInformationMessage("Open a file and check OpenInline settings first.");
+      return;
+    }
+    const doc = editor.document;
+    const goal = clear ? "" : await askGoal(editor, cfg, this.goals.get(doc));
+    if (
+      goal === undefined ||
+      editor !== vs.window.activeTextEditor ||
+      doc.isClosed ||
+      cfg !== this.runtime.config
+    )
+      return;
+    if (goal) this.goals.set(doc, goal);
+    else this.goals.delete(doc);
+    this.invalidate();
+    this.runtime.focus(false);
+    await vs.commands.executeCommand("editor.action.inlineSuggest.hide");
   }
 
   private apiKey(base: string, signal: AbortSignal) {
@@ -140,6 +200,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   moved(editor: vs.TextEditor) {
+    this.portions.moved(editor);
+    this.dismissal.moved(editor);
     this.instructions.moved(editor);
 
     // Moving within the same version cannot be a typed-through edit. Some
@@ -164,6 +226,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   switchEditor() {
+    this.dismissal.reset();
+    this.portions.clear();
     if (!this.runtime.config?.crossEditorCache) return this.invalidate();
     this.cancelPending();
     this.reader.reset();
@@ -176,6 +240,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   closed(doc: vs.TextDocument) {
+    if (this.goals.delete(doc)) this.invalidate();
     // Closing can arrive before the focus event. A reopened document can
     // have the same URI and version, but it is a different document.
     if (
@@ -183,7 +248,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       (this.runtime.config?.crossEditorCache && this.activeUri === doc.uri.toString())
     ) {
       this.invalidate();
-    } else {
+    } else if (!this.members.temporaryDocument(doc)) {
       this.discardEditorHistory();
       this.definitionsChanged(doc.languageId);
     }
@@ -221,7 +286,14 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
-    if (doc && changes) this.trackPrefix(doc, changes);
+    if (doc && changes) {
+      this.dismissal.hide();
+      this.portions.changed(doc, changes);
+      this.trackPrefix(doc, changes);
+    } else {
+      this.dismissal.reset();
+      this.portions.clear();
+    }
     this.prefixOffer = undefined;
     this.cancelPending();
 
@@ -263,6 +335,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const active = vs.window.activeTextEditor?.document.languageId;
     if (!active || builtInRules(active) !== builtInRules(language)) return;
     this.index.clear();
+    this.clearOffer();
     this.guardChoices = undefined;
     this.revision++;
     this.session.clear();
@@ -418,6 +491,63 @@ export class Provider implements vs.InlineCompletionItemProvider {
     );
   }
 
+  private withhold(
+    request: EditorRequest,
+    outcome: CompletionDetails["outcome"],
+    reason?: StopReason,
+  ): vs.InlineCompletionItem[] {
+    this.clearOffer();
+    const { details, stats, route } = request;
+
+    details.outcome = outcome;
+    if (reason) details.stop = reason;
+
+    if (stats && route && details.stop) {
+      for (const totals of [stats, route]) {
+        if (details.stop === "server") totals.empty++;
+        else if (details.stop === "exhausted") totals.exhausted++;
+        else totals.suppressed++;
+      }
+    }
+    return [];
+  }
+
+  private offer(request: EditorRequest, snapshot: Snapshot, offset: number, suggestion: string) {
+    const { doc, range, plan, stats, details, manual } = request;
+    const selected = plan.selectedText !== undefined;
+
+    details.outcome = "Offered";
+    const { items, guardLength } = completionItems(request, snapshot, suggestion);
+
+    if (plan.options.resumePartialCompletions) this.session.offered(snapshot, offset);
+    if (stats && request.route && details.source) {
+      stats.recordOffer(request.route, details.elapsedMs, details.source, suggestion.length);
+      if (plan.reuse && !selected) {
+        this.prefixOffer = {
+          offset,
+          remaining: suggestion.length,
+          routeId: request.route.id,
+          guardLength,
+        };
+      }
+    }
+
+    if (!manual && items.length > 1) this.guardChoices = items;
+    const editor = vs.window.activeTextEditor;
+    if (
+      !selected &&
+      items.length === 1 &&
+      editor?.selection.isEmpty &&
+      editor.selections.length === 1
+    ) {
+      this.dismissal.track(doc, range.start, suggestion);
+      this.portions.receive(editor, plan.options.partialAcceptance, suggestion, items[0]!.command);
+    } else {
+      this.clearOffer();
+    }
+    return items;
+  }
+
   async provideInlineCompletionItems(
     doc: vs.TextDocument,
     pos: vs.Position,
@@ -427,6 +557,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const cfg = this.runtime.config;
     const manual = context.triggerKind === vs.InlineCompletionTriggerKind.Invoke;
     if (!cfg?.enabled || this.runtime.paused || (!manual && !cfg.autoTrigger)) return [];
+    const stepping = this.portions.advancing(doc);
+    if (stepping && !manual) return [];
 
     const focused = () => {
       const editor = vs.window.activeTextEditor;
@@ -436,7 +568,14 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const once = manual ? this.instructions.take(doc, pos, cfg) : undefined;
     const selected = context.selectedCompletionInfo;
-    const plan = planRequest(cfg, doc.languageId, selected?.text, once?.guidance, once?.model);
+    const plan = planRequest(
+      cfg,
+      doc.languageId,
+      selected?.text,
+      once?.guidance,
+      once?.model,
+      this.goals.get(doc),
+    );
     if (!plan) return [];
 
     // VS Code re-requests the alternatives when cycling an automatic offer.
@@ -461,12 +600,14 @@ export class Provider implements vs.InlineCompletionItemProvider {
     if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
 
     const details = new CompletionDetails();
-    this.details = details;
     if (!choices) this.prefixOffer = undefined;
 
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
-    stats?.activity.start(plan.options.model, doc.languageId, details);
+    if (!stepping) {
+      this.details = details;
+      stats?.activity.start(plan.options.model, doc.languageId, details);
+    }
     const request: EditorRequest = { doc, folder, range, plan, stats, manual, details };
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
@@ -479,20 +620,64 @@ export class Provider implements vs.InlineCompletionItemProvider {
       const prepared = await this.prepare(request, delay, cancel.signal, current);
       if (!current()) return [];
       if (!prepared) {
+        this.clearOffer();
         details.outcome = "File ineligible";
         return [];
+      }
+      if (stepping) {
+        // Recheck workspace access above, but never start inference for an
+        // editor callback made while accepting or reverting a portion.
+        if (once || selected) return [];
+        const rest = this.portions.remainder(doc, pos);
+        if (!rest) return [];
+        this.dismissal.track(doc, pos, rest.text);
+        return [new vs.InlineCompletionItem(rest.text, range, rest.command)];
       }
       if (choices) {
         details.outcome = "Guard choices reused";
         return choices;
       }
 
+      const { snapshot, offset } = prepared;
+      const go = plan.rules === "go" && !selected;
+      const scopePrefix = () => {
+        if (snapshot.left.length === offset) return snapshot.left;
+        if (offset > 65_536) return "";
+        return doc.getText(new vs.Range(doc.positionAt(0), pos));
+      };
+      if (
+        !manual &&
+        go &&
+        quietGoEnd(snapshot, scopePrefix) &&
+        offset + snapshot.right.length === doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end)
+      ) {
+        this.clearOffer();
+        details.outcome = "End of Go function";
+        return [];
+      }
+      const unknownMember =
+        !manual && go && plan.lookup && cfg.goMemberValidation
+          ? this.members.start(
+              doc,
+              pos,
+              snapshot.left,
+              plan.options.lookupMs,
+              async (uri) =>
+                current() &&
+                uri.scheme === "file" &&
+                !uri.authority &&
+                !uri.query &&
+                !uri.fragment &&
+                !excluded({ uri, languageId: "go" }, folder, cfg.exclude) &&
+                (await allowedGoType(folder.uri.fsPath, uri.fsPath)),
+            )
+          : undefined;
+
       this.activeUri = uri;
       this.cursor = { version, pos };
       request.route = stats?.recordCall(plan.options.model, doc.languageId);
       finishRequest = this.runtime.start(plan.options.model);
 
-      const { snapshot } = prepared;
       const suggestion = await this.session.suggest(
         snapshot,
         cancel.signal,
@@ -511,36 +696,27 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
       if (!current()) return [];
       if (details.source !== "cache") result = true;
-      if (!suggestion.trim()) {
-        details.outcome = "No insertion";
-        if (stats && request.route && details.stop) {
-          for (const totals of [stats, request.route]) {
-            if (details.stop === "server") totals.empty++;
-            else if (details.stop === "exhausted") totals.exhausted++;
-            else totals.suppressed++;
-          }
-        }
-        return [];
-      }
 
-      details.outcome = "Offered";
-      const { items, guardLength } = completionItems(request, snapshot, suggestion);
-      if (cfg.resumePartialCompletions) this.session.offered(snapshot, prepared.offset);
-      if (stats && request.route && details.source) {
-        stats.recordOffer(request.route, details.elapsedMs, details.source, suggestion.length);
-        if (plan.reuse && !selected) {
-          this.prefixOffer = {
-            offset: prepared.offset,
-            remaining: suggestion.length,
-            routeId: request.route.id,
-            guardLength,
-          };
-        }
+      if (!suggestion.trim()) return this.withhold(request, "No insertion");
+      if (go && invalidGoOffer(snapshot, suggestion, scopePrefix)) {
+        return this.withhold(request, "Go scope or duplicate", "filter");
       }
-      if (!manual && items.length > 1) this.guardChoices = items;
-      return items;
+      if (!manual && this.dismissal.matches(doc, pos, suggestion)) {
+        return this.withhold(request, "Recently dismissed", "filter");
+      }
+      if (plan.rules !== "markdown") {
+        const copy = unfinishedCopy(snapshot, suggestion);
+        if (copy) return this.withhold(request, "No insertion", copy);
+      }
+      if (unknownMember) {
+        const missing = await unknownMember(suggestion);
+        if (!current()) return [];
+        if (missing) return this.withhold(request, "Unknown Go member", "filter");
+      }
+      return this.offer(request, snapshot, offset, suggestion);
     } catch (error) {
       if (current()) {
+        this.clearOffer();
         if (stats) stats.errors++;
         result = failureStatus(error);
         details.outcome = result;

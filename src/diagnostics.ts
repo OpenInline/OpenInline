@@ -96,6 +96,7 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
     ["additionalDefinitions", "additionalLanguages"],
     ["goMethodSignatures", "definitions"],
     ["goRelatedTypes", "definitions"],
+    ["goMemberValidation", "definitions"],
   ] as const) {
     if (cfg[option] && !cfg[required]) {
       lines.push(`openInline.${option} is inactive because openInline.${required} is off.`);

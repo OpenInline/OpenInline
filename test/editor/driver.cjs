@@ -1,3 +1,4 @@
+const { once } = require("node:events");
 const { setTimeout: sleep } = require("node:timers/promises");
 
 const limits = {
@@ -33,4 +34,19 @@ function createDriver({
   };
 }
 
-module.exports = { createDriver };
+// The pass marker precedes normal workbench shutdown. Killing Electron at
+// that point can leave its agent host holding the Windows profile log open.
+async function stopEditor(host) {
+  if (host.exitCode !== null || host.signalCode !== null) return;
+
+  const terminate = setTimeout(() => host.kill(), 5000);
+  const force = setTimeout(() => host.kill("SIGKILL"), 8000);
+  try {
+    await once(host, "exit");
+  } finally {
+    clearTimeout(terminate);
+    clearTimeout(force);
+  }
+}
+
+module.exports = { createDriver, stopEditor };

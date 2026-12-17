@@ -22,6 +22,7 @@ export function planRequest(
   selectedText?: string,
   guidance?: Guidance,
   oneTimeModel?: string,
+  goal?: string,
 ) {
   const rules = rulesFor(language, cfg);
   if (!rules) return;
@@ -58,9 +59,10 @@ export function planRequest(
 
     // Guidance changes the prompt only. Keep the real gap for stopping and deduplication.
     prompt(gap: Gap, snippets: Snippet[], fileName: string) {
+      const hints = guidance ?? (goal && !oneTimeModel ? { convention: goal } : undefined);
       const input =
-        guidance && rules !== "generic"
-          ? guidedInput(gap, snippets, rules, guidance, template)
+        hints && rules !== "generic"
+          ? guidedInput(gap, snippets, rules, hints, template)
           : { gap, snippets };
 
       if (template === "responses") return infillPrompt(language, input.gap, input.snippets);

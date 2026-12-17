@@ -28,6 +28,14 @@ For methods that take arguments or return multiple values, try `"openInline.goRe
 
 **Go Related Types** requires **Definitions**. If you enable both Go options, the ranked list replaces the getter list. The four signatures and any related declaration share the same 3,072-byte excerpt budget. A related declaration can use at most 1,024 bytes. The scan can miss multiline signatures, generic receivers and nested declarations. [See what leaves the editor](../PRIVACY.md#which-files-can-contribute-code).
 
+## Checking Go method calls
+
+When a model keeps inventing methods, try `openInline.goMemberValidation` with **Definitions** enabled. This optional check asks VS Code’s registered completion providers for available members while the model generates. It covers automatic suggestions after a simple selector such as `scanner.` or `scanner.Re`.
+
+OpenInline can hide an unlisted call when a complete list contains at least two distinct members matching what you’ve typed. By default, `gopls` marks lists incomplete so VS Code refreshes them as you type. In that case, OpenInline checks the receiver’s type definition and hover information. It only hides a call if at least two matching methods agree and the proposed name is missing from both sources. A field with the proposed name also keeps the suggestion visible.
+
+The extra check supports simple Go structs in eligible workspace files and the Go standard library. It skips ambiguous types, embedded fields and unfamiliar hover formats. All steps share the [lookup budget](models.md#tune-generation-by-language). When evidence is missing or late, the suggestion stays visible. **Trigger Completion** bypasses this check. Leave it off if your provider omits valid methods.
+
 ## Definitions for additional languages
 
 If a Java suggestion after `catalog.fe` misses `fetchName()`, try **Go to Type Definition** on `catalog`. If VS Code finds the class in your workspace, OpenInline can use its declaration and matching members. The same option supports JavaScript, TypeScript, JSX, TSX, Python and Rust.

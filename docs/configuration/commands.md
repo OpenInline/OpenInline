@@ -18,6 +18,10 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](guidance.md#complete-with-instructions) in any built-in language |
+| Set Session Goal… | `openInline.setSessionGoal` | [Guide the current file](guidance.md#session-goal) until it closes |
+| Clear Session Goal | `openInline.clearSessionGoal` | Stop using the goal in the current file |
+| Undo Last Portion | `openInline.undoPortion` | Step back while the remainder is visible |
+| Accept Next Portion | `openInline.acceptPortion` | [Step through a suggestion](behavior.md#accept-a-portion) |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/measure.md) and [recent attempts](../performance/measure.md#recent-activity) |
 | Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |
@@ -26,7 +30,9 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 
 ## Keyboard shortcuts
 
-In **Preferences: Open Keyboard Shortcuts (JSON)**, add the entries you want to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown and ++alt+shift+m++ to switch models. Change any shortcut that conflicts with an existing binding.
+To change the default [smart acceptance shortcuts](behavior.md#accept-a-portion), run **Preferences: Open Keyboard Shortcuts** from the Command Palette. Search for **OpenInline: Accept Next Portion** or **OpenInline: Undo Last Portion**. Select the command, press ++enter++, type the new key combination and press ++enter++ again. A matching user shortcut takes precedence over the default.
+
+For other OpenInline commands, you can add the following examples to your existing array in **Preferences: Open Keyboard Shortcuts (JSON)**. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown and ++alt+shift+m++ to switch models. Change any shortcut that conflicts with an existing binding.
 
 ```json
 [

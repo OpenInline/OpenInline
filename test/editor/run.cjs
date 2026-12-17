@@ -5,8 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const { setTimeout: sleep } = require("node:timers/promises");
-const { once } = require("node:events");
-const { createDriver } = require("./driver.cjs");
+const { createDriver, stopEditor } = require("./driver.cjs");
 const windows = process.platform === "win32";
 const cli = process.env.CODE_CLI || "code";
 const binary =
@@ -329,18 +328,19 @@ async function run() {
     });
     console.log("Installed VSIX passed editor validation.");
   } finally {
-    if (host.exitCode === null && host.signalCode === null) {
-      const ended = once(host, "exit");
-      host.kill();
-      const timeout = setTimeout(() => host.kill("SIGKILL"), 3000);
-      await ended;
-      clearTimeout(timeout);
-    }
+    await stopEditor(host);
   }
 }
 run()
-  // Windows can hold Chromium cache files briefly after the editor exits.
-  .finally(() => fs.rmSync(temp, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 }))
+  // On Windows the last file handles may outlive the parent process.
+  .finally(() =>
+    fs.rmSync(temp, {
+      recursive: true,
+      force: true,
+      maxRetries: windows ? 12 : 6,
+      retryDelay: 150,
+    }),
+  )
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;

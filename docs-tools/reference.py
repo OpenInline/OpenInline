@@ -41,11 +41,11 @@ GROUPS = {
         "template", "customTemplate", "timeoutMs", "warmUpModel",
     ],
     "Generation and stopping": [
-        "languageSettings", "maxTokens", "markdownMaxTokens", "multiline", "temperature", "debounceMs",
+        "languageSettings", "maxTokens", "markdownMaxTokens", "multiline", "partialAcceptance", "temperature", "debounceMs",
     ],
     "Context and exclusions": [
         "context", "prefixCharacters", "suffixCharacters", "exclude", "definitions",
-        "goMethodSignatures", "goRelatedTypes", "additionalDefinitions", "relatedContextBytes", "lookupMs",
+        "goMemberValidation", "goMethodSignatures", "goRelatedTypes", "additionalDefinitions", "relatedContextBytes", "lookupMs",
     ],
     "Reuse and power": [
         "completionCache", "resumePartialCompletions", "crossEditorCache", "streamHandoff", "pauseOnBattery",

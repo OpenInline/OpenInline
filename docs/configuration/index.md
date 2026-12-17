@@ -1,10 +1,11 @@
 # Configure suggestions
 
-Use **Quick Settings** for an immediate change or **Guided Setup** to review several choices before applying them. Both save to VS Code User Settings. OpenInline ignores workspace overrides for `openInline.*`.
+Use **Quick Settings** for an immediate change or **Guided Setup** to review several choices before applying them. Both save configuration changes to VS Code User Settings. A [session goal](guidance.md#session-goal) stays in memory. OpenInline ignores workspace overrides for `openInline.*`.
 
 | I want to… | Start here |
 | --- | --- |
 | Use a different model for one file type | [Models by language](models.md#choose-a-model-by-language) |
+| Accept a suggestion in steps | [Accept a portion](behavior.md#accept-a-portion) |
 | Trigger manually or change when suggestions stop | [Completion behavior](behavior.md) |
 | Turn on Markdown, Java or another language | [Languages and file types](languages.md#languages-and-file-types) |
 | Control what other files can contribute | [Context across files](context.md) |

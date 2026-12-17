@@ -1,6 +1,11 @@
 // Seed the workspace before startup. Creating a Go file while triggering a
 // completion also schedules a context invalidation through the file watcher.
 module.exports = {
+  "portions.go": 'package demo\nimport "strings"\nvar matched = strings.Has|',
+  "hybrid.go": "package demo\nfunc report() {\n\t|\n}\n",
+  "method-set.go": "package demo\n\ntype Sensor struct{}|\n",
+  "member.go": "package demo\nfunc read(){\n\tscanner|",
+  "finished.go": "package demo\n\nfunc finished() {}|",
   "sort.go": 'package demo\nimport "slices"\nfunc order(values []int) { slices.|(values) }\n',
   "inline.go": "package demo\nfunc SumInline(a,b int) int { return | }\n",
   "label.go": "package demo\n\nfunc Label(v Row) string {\n\treturn v|\n}\n",

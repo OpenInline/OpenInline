@@ -2,11 +2,12 @@ import { blockEnd, tailOverlap, trimClosingSyntax } from "./syntax";
 
 // Lifetimes such as 'static aren't character literals. A raw string can
 // contain quotes and comment markers until the matching number of hashes.
-export function* rustTokens(source: string) {
+export function* rustTokens(source: string, commas = false) {
   const tokens =
-    /\/\/[^\n]*|\/\*|r(#{0,255})"[\s\S]*?(?:"\1|$)|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\\n])'|[{}()\[\]]/gu;
+    /\/\/[^\n]*|\/\*|r(#{0,255})"[\s\S]*?(?:"\1|$)|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\\n])'|[,{}()\[\]]/gu;
   let match;
   while ((match = tokens.exec(source))) {
+    if (!commas && match[0] === ",") continue;
     if (match[0] === "/*") {
       // Block comments nest in Rust. Strings and line comments inside
       // them have no special meaning until the outer comment closes.

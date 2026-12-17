@@ -5,10 +5,12 @@ import { diagnosticReport } from "./diagnostics";
 import { additionalLanguageForPath, additionalWatchPattern, languageIds } from "./languages";
 import { savingSetup } from "./guidedSetup";
 import { showStartupNotice } from "./notifications";
+import { Portions } from "./portions";
 import { Provider } from "./provider";
 
 export function activate(ctx: vs.ExtensionContext) {
-  const provider = new Provider(ctx.secrets);
+  const portions = new Portions();
+  const provider = new Provider(ctx.secrets, portions);
   const reset = () => provider.invalidate();
   const runtime = provider.runtime;
   ctx.subscriptions.push(runtime);
@@ -18,6 +20,9 @@ export function activate(ctx: vs.ExtensionContext) {
 
   registerCommands(ctx, {
     runtime,
+    setGoal: (clear) => provider.setGoal(clear),
+    acceptPortion: () => portions.advance(),
+    undoPortion: () => portions.back(),
     setupSaved: () => runtime.focus(),
     stats: () => runtime.dashboard(),
     manageStats: (action) => runtime.manageStats(action),
@@ -90,6 +95,16 @@ export function activate(ctx: vs.ExtensionContext) {
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   const definitionsChanged = () => provider.definitionsChanged("go");
   ctx.subscriptions.push(
+    vs.commands.registerCommand("openInline.dismissSuggestion", () => {
+      provider.dismiss();
+      return vs.commands.executeCommand("editor.action.inlineSuggest.hide");
+    }),
+    vs.window.onDidChangeTextEditorVisibleRanges((e) =>
+      portions.scrolled(e.textEditor, e.visibleRanges),
+    ),
+    vs.window.onDidChangeWindowState((state) => {
+      if (!state.focused) provider.clearOffer();
+    }),
     vs.commands.registerCommand("openInline.dashboardAction", (action: unknown) =>
       runtime.dashboardAction(action),
     ),

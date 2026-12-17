@@ -12,6 +12,7 @@ import type { Settings } from "./settings";
 
 type Switch = "enabled" | "code" | "markdown" | "autoTrigger";
 type Action =
+  | "setSessionGoal"
   | "completeWithInstructions"
   | "completeWithAnotherModel"
   | "model"
@@ -81,10 +82,17 @@ function rows(cfg: Settings, language?: string, previous?: Previous): Row[] {
     });
   }
   if (language && builtInRules(language)) {
-    tools.push({
-      label: "$(sparkle) Complete with Instructions",
-      action: "completeWithInstructions",
-    });
+    tools.push(
+      {
+        label: "$(sparkle) Complete with Instructions",
+        action: "completeWithInstructions",
+      },
+      {
+        label: "$(target) Set Session Goal…",
+        detail: "Guide this file until it closes. Leave blank to clear.",
+        action: "setSessionGoal",
+      },
+    );
   }
   return [
     group("Suggestions"),

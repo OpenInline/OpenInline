@@ -225,3 +225,38 @@ export class Instructions {
     }
   }
 }
+
+export async function askGoal(editor: vs.TextEditor, cfg: Settings, value?: string) {
+  const doc = editor.document;
+  const folder = vs.workspace.getWorkspaceFolder(doc.uri);
+  const language = doc.languageId;
+  if (
+    !vs.workspace.isTrusted ||
+    !folder ||
+    doc.uri.scheme !== "file" ||
+    !builtInRules(language) ||
+    !rulesFor(language, cfg) ||
+    !cfg.enabled ||
+    !modelFor(cfg, language) ||
+    excluded(doc, folder, cfg.exclude) ||
+    !(await permitted(folder.uri.fsPath, doc.uri.fsPath, language))
+  ) {
+    void vs.window.showInformationMessage(
+      "Open a supported, included file with suggestions enabled and a model selected.",
+    );
+    return;
+  }
+  if (editor !== vs.window.activeTextEditor || doc.isClosed) return;
+  const input = await vs.window.showInputBox({
+    title: "OpenInline: Set Session Goal",
+    prompt:
+      "Sent with ordinary suggestions for this file to " +
+      new URL(cfg.base).host +
+      " until closed. Leave blank to clear.",
+    value,
+    valueSelection: [0, value?.length ?? 0],
+    placeHolder: "Count lines that start with ERROR followed by a space.",
+    validateInput: validateGuidance,
+  });
+  if (input !== undefined && !validateGuidance(input)) return input.trim();
+}

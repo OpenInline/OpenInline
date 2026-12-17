@@ -383,6 +383,83 @@ test("the performance panel renders session totals, refreshes and clears disable
   assert.match(webview.html, /openInline.metrics/);
 });
 
+test("fast and cancelled requests leave the status label alone while reporting live state", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { rt, bar } = statusHost(t);
+  const idle = bar.text;
+  assert.equal(idle, "$(code) OpenInline: Enabled");
+
+  for (const result of [true, undefined, true]) {
+    const finish = rt.start("base");
+    assert.equal(rt.state, "Generating");
+    assert.match(bar.tooltip, /Generating/);
+    t.mock.timers.tick(249);
+    assert.equal(bar.text, idle);
+    finish(result);
+    assert.match(bar.tooltip, /Enabled/);
+    t.mock.timers.tick(20);
+    assert.equal(bar.text, idle);
+  }
+  t.mock.timers.tick(500);
+  assert.equal(bar.text, idle);
+});
+
+test("overlapping and closely spaced requests share a spinner without resizing the label", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { rt, bar } = statusHost(t, { autoTrigger: false });
+  const first = rt.start("base");
+  t.mock.timers.tick(200);
+  const second = rt.start("base");
+  first();
+  t.mock.timers.tick(50);
+  const busy = "$(sync~spin) OpenInline: Manual";
+  assert.equal(bar.text, busy);
+  second(true);
+  assert.equal(rt.state, "Manual");
+  assert.match(bar.tooltip, /Manual/);
+  t.mock.timers.tick(249);
+  assert.equal(bar.text, busy);
+
+  const third = rt.start("base");
+  t.mock.timers.tick(50);
+  assert.equal(bar.text, busy);
+  third();
+  t.mock.timers.tick(249);
+  assert.equal(bar.text, busy);
+  t.mock.timers.tick(1);
+  assert.equal(bar.text, "$(code) OpenInline: Manual");
+});
+
+test("errors and configuration changes take precedence over pending spinner transitions", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { rt, bar, global } = statusHost(t);
+  const fail = rt.start("base");
+  t.mock.timers.tick(250);
+  fail("HTTP 503");
+  assert.equal(bar.text, "$(warning) OpenInline: HTTP 503");
+  const retry = rt.start("base");
+  assert.equal(bar.text, "$(warning) OpenInline: HTTP 503");
+  retry(true);
+  assert.equal(bar.text, "$(code) OpenInline: Enabled");
+
+  const stale = rt.start("base");
+  global.enabled = false;
+  rt.reload();
+  stale(true);
+  t.mock.timers.tick(500);
+  assert.equal(bar.text, "$(code) OpenInline: Disabled");
+});
+
+test("disposing the runtime cancels a pending spinner update", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { rt, bar } = statusHost(t);
+  rt.start("base");
+  const render = t.mock.method(bar, "show");
+  rt.dispose();
+  t.mock.timers.tick(500);
+  assert.equal(render.mock.callCount(), 0);
+});
+
 test("the tooltip follows the active route without a second item by default", (t) => {
   const { rt, focus, bar, items } = statusHost(t, {
     additionalLanguages: true,

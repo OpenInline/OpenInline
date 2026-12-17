@@ -1,4 +1,5 @@
 import * as vs from "vscode";
+import type { PortionMode } from "./portions";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
 import { CredentialError, endpoint, EndpointError, validModelId } from "./transport";
 
@@ -222,6 +223,7 @@ export function settings() {
     definitions: read<boolean>("definitions"),
     additionalDefinitions: read<boolean>("additionalDefinitions"),
     relatedContextBytes: read<number>("relatedContextBytes"),
+    goMemberValidation: read<boolean>("goMemberValidation"),
     goMethodSignatures: read<boolean>("goMethodSignatures"),
     goRelatedTypes: read<boolean>("goRelatedTypes"),
     inputPricePerMillion: read<number>("inputPricePerMillion"),
@@ -233,6 +235,7 @@ export function settings() {
     showModelInStatusBar: read<boolean>("showModelInStatusBar"),
     metrics: read<boolean>("metrics"),
     metricsHistorySize: read<number>("metricsHistorySize"),
+    partialAcceptance: read<PortionMode>("partialAcceptance"),
     autoTrigger: read<boolean>("autoTrigger"),
     completionCache: read<boolean>("completionCache"),
     crossEditorCache: read<boolean>("crossEditorCache"),

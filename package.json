@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -57,7 +57,58 @@
     "typescript": "6.0.3"
   },
   "contributes": {
+    "colors": [
+      {
+        "id": "openInline.nextPortionBackground",
+        "description": "Highlight behind the next portion of an inline suggestion.",
+        "defaults": {
+          "dark": "#10EDB552",
+          "light": "#00867236",
+          "highContrast": "#10EDB566",
+          "highContrastLight": "#00867255"
+        }
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+alt+left",
+        "command": "openInline.undoPortion",
+        "when": "editorTextFocus && inlineSuggestionVisible && openInline.canStepBack && !suggestWidgetVisible && !editorHasSelection && !editorHasMultipleSelections"
+      },
+      {
+        "key": "ctrl+alt+right",
+        "command": "openInline.acceptPortion",
+        "when": "editorTextFocus && inlineSuggestionVisible && openInline.hasPortions && !suggestWidgetVisible && !editorHasSelection && !editorHasMultipleSelections"
+      },
+      {
+        "key": "escape",
+        "command": "openInline.dismissSuggestion",
+        "when": "editorTextFocus && inlineSuggestionVisible && (openInline.hasOffer || openInline.hasPortions) && !suggestWidgetVisible && !inSnippetMode && !editorHasSelection && !editorHasMultipleSelections"
+      }
+    ],
     "commands": [
+      {
+        "command": "openInline.undoPortion",
+        "title": "Undo Last Portion",
+        "category": "OpenInline",
+        "enablement": "editorTextFocus && inlineSuggestionVisible && openInline.canStepBack"
+      },
+      {
+        "command": "openInline.setSessionGoal",
+        "title": "Set Session Goal…",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.clearSessionGoal",
+        "title": "Clear Session Goal",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.acceptPortion",
+        "title": "Accept Next Portion",
+        "category": "OpenInline",
+        "enablement": "editorTextFocus && inlineSuggestionVisible && openInline.hasPortions"
+      },
       {
         "command": "openInline.quickSettings",
         "title": "Quick Settings",
@@ -370,6 +421,12 @@
           "maximum": 6144,
           "description": "Maximum combined UTF-8 bytes of related source text per request. Zero disables definition lookups. Does not include filenames or prompt formatting."
         },
+        "openInline.goMemberValidation": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Experimental. Check automatic Go method calls against VS Code completions. For incomplete lists, also check type information from workspace or standard library hovers. Requires Definitions. Explicit requests skip this check."
+        },
         "openInline.goMethodSignatures": {
           "type": "boolean",
           "default": false,
@@ -462,6 +519,22 @@
           "default": true,
           "scope": "machine",
           "description": "Request suggestions as you type. Turn off for manual completion only."
+        },
+        "openInline.partialAcceptance": {
+          "type": "string",
+          "default": "off",
+          "enum": [
+            "off",
+            "previewFirst",
+            "acceptFirst"
+          ],
+          "enumDescriptions": [
+            "Keep the usual editor shortcuts.",
+            "Highlight before accepting, including after a pause.",
+            "Accept a portion immediately, including after a pause."
+          ],
+          "scope": "machine",
+          "description": "Experimental. Step through suggestions in built-in languages with Ctrl+Alt+Right. Preview first or accept the next portion immediately."
         },
         "openInline.completionCache": {
           "type": "boolean",
