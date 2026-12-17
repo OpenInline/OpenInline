@@ -20,7 +20,7 @@ On a blank line after a finished Go function at the end of a file, OpenInline wa
 
 To take just the start of a suggestion, VS Code already offers **Accept Next Word of Inline Suggestion** (++cmd+right++ on Mac, ++ctrl+right++ on Windows and Linux) and **Accept Next Line of Inline Suggestion** in the Command Palette. These work with OpenInline’s default settings.
 
-For larger steps, set `openInline.partialAcceptance` in **User Settings**. The default is `off`. Try the following to see each portion before inserting it.
+Smart acceptance is **off by default**. To preview each portion before inserting it, set `openInline.partialAcceptance` in **User Settings**.
 
 ```json
 {
@@ -35,9 +35,19 @@ For larger steps, set `openInline.partialAcceptance` in **User Settings**. The d
 | Insert the rest | ++tab++ | ++tab++ |
 | Dismiss the rest and keep earlier edits | ++esc++ | ++esc++ |
 
+!!! note "These shortcuts overlap with VS Code defaults"
+    On macOS, ++ctrl+option+left++ and ++ctrl+option+right++ normally move the cursor between parts of a name such as `HasPrefix`. On Windows and Linux, ++ctrl+alt+left++ and ++ctrl+alt+right++ normally move the editor to the previous or next group.
+
+    **Only one command runs per keypress.** With smart acceptance enabled, OpenInline takes precedence over the VS Code defaults only while an eligible suggestion is visible.
+
+    - The **right-arrow shortcut** previews or accepts the next portion.
+    - The **left-arrow shortcut** keeps its usual behavior until you accept a portion. It then steps back while the rest of the suggestion is visible.
+
+    Press ++esc++ to dismiss the suggestion and restore the usual shortcuts. To keep those shortcuts available at all times, [rebind the OpenInline commands](commands.md#keyboard-shortcuts).
+
 With **previewFirst**, the first press highlights the next portion. Press again to accept it. With **acceptFirst**, the first press inserts it immediately. Both modes highlight the next portion after each step.
 
-The initial preview fades after 1.5 seconds. After a step, it stays visible for 3 seconds. Once it fades, preview-first shows the same portion again and accept-first inserts it. You can customize the highlight with the theme color `openInline.nextPortionBackground`.
+The highlight fades after 1.5 seconds for a preview or 3 seconds after a step. Fading the highlight leaves the shortcut behavior unchanged. After the highlight fades, preview-first shows the same portion again and accept-first inserts it. You can customize the highlight with the theme color `openInline.nextPortionBackground`.
 
 ![OpenInline accepts a Go loop line by line, steps through the arguments of fmt.Fprintf, undoes the count assignment and dismisses the remaining suggestion.](../assets/accept-portions.gif)
 
@@ -49,7 +59,7 @@ In the demo, teal marks what the **next** press will insert. The caption below t
 
 **Undo Last Portion** removes a complete step only if the text, editor, cursor and document version still match. It restores the remainder without asking the model again. Regular Undo follows VS Code’s edit history, so one portion may take several undos. After Tab, Escape, another edit or leaving the editor, use regular Undo.
 
-This experimental feature works at the end of a line with a single cursor in built-in languages. It skips the first-guard picker, selected IntelliSense items and text that is difficult to highlight reliably, including very long lines and wide characters. A narrow window, soft wrapping or a proportional font can affect alignment. Use one inline provider per language. If another shortcut wins, rebind **Accept Next Portion** and **Undo Last Portion** in VS Code’s Keyboard Shortcuts editor.
+This experimental feature works at the end of a line with a single cursor in built-in languages. It skips the first-guard picker, selected IntelliSense items and text that is difficult to highlight reliably, including very long lines and wide characters. A narrow window, soft wrapping or a proportional font can affect alignment. Use one inline provider per language.
 
 ## Accept the first Go guard
 

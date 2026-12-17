@@ -30,7 +30,9 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 
 ## Keyboard shortcuts
 
-In **Preferences: Open Keyboard Shortcuts (JSON)**, add the entries you want to your existing array. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown and ++alt+shift+m++ to switch models. Change any shortcut that conflicts with an existing binding.
+To change the default [smart acceptance shortcuts](behavior.md#accept-a-portion), run **Preferences: Open Keyboard Shortcuts** from the Command Palette. Search for **OpenInline: Accept Next Portion** or **OpenInline: Undo Last Portion**. Select the command, press ++enter++, type the new key combination and press ++enter++ again. A matching user shortcut takes precedence over the default.
+
+For other OpenInline commands, you can add the following examples to your existing array in **Preferences: Open Keyboard Shortcuts (JSON)**. In a Go editor, ++alt+shift+enter++ requests a suggestion and ++alt+shift+i++ toggles autocomplete globally. Use ++alt+shift+g++ for instructions in Go or Markdown and ++alt+shift+m++ to switch models. Change any shortcut that conflicts with an existing binding.
 
 ```json
 [
