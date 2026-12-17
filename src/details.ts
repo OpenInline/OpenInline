@@ -42,6 +42,7 @@ export class CompletionDetails {
     | "Cancelled"
     | "End of Go function"
     | "Go scope or duplicate"
+    | "Unknown Go member"
     | "No insertion"
     | "File ineligible"
     | "Guard choices reused"

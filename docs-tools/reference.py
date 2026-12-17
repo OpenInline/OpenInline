@@ -45,7 +45,7 @@ GROUPS = {
     ],
     "Context and exclusions": [
         "context", "prefixCharacters", "suffixCharacters", "exclude", "definitions",
-        "goMethodSignatures", "goRelatedTypes", "additionalDefinitions", "relatedContextBytes", "lookupMs",
+        "goMemberValidation", "goMethodSignatures", "goRelatedTypes", "additionalDefinitions", "relatedContextBytes", "lookupMs",
     ],
     "Reuse and power": [
         "completionCache", "resumePartialCompletions", "crossEditorCache", "streamHandoff", "pauseOnBattery",

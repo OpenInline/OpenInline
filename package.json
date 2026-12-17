@@ -380,6 +380,12 @@
           "maximum": 6144,
           "description": "Maximum combined UTF-8 bytes of related source text per request. Zero disables definition lookups. Does not include filenames or prompt formatting."
         },
+        "openInline.goMemberValidation": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Experimental. Check automatic Go method calls against VS Code completions. For incomplete lists, also check type information from workspace or standard library hovers. Requires Definitions. Explicit requests skip this check."
+        },
         "openInline.goMethodSignatures": {
           "type": "boolean",
           "default": false,

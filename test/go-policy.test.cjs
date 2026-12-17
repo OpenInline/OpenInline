@@ -2,6 +2,10 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { invalidGoOffer, quietGoEnd } = require("../out/goPolicy");
 const { unfinishedCopy } = require("../out/adjacent");
+const { load } = require("./load-module.cjs");
+const { unmatchedMember } = load("members", {
+  vscode: { CompletionItemKind: { Method: 1, Function: 2, Field: 4, Property: 9 } },
+});
 const gap = (left, right = "") => ({ left: "package demo\n" + left, right });
 
 test("Go declaration identity includes the receiver but ignores its name and pointer", () => {
@@ -83,6 +87,23 @@ test("long unfinished adjacent copies are checked after the final token", () => 
   assert.equal(unfinishedCopy(gap(first + "\n\n"), "if err := writeReport("), undefined);
 });
 
+test("missing member checks fail open for partial, unavailable or ambiguous evidence", () => {
+  const list = {
+    items: [
+      { label: "Scan()", kind: 1 },
+      { label: { label: "Text" }, kind: 1 },
+      { label: "Err", kind: 1 },
+    ],
+  };
+  assert.ok(unmatchedMember("scanner.", "ReadSlice()", list));
+  assert.ok(!unmatchedMember("scanner.", "Text()", list));
+  assert.ok(!unmatchedMember("scanner.", "ReadSlice()", { ...list, isIncomplete: true }));
+  assert.ok(!unmatchedMember("scanner.", "ReadSlice()"));
+  assert.ok(!unmatchedMember("scanner.Re", "adSlice()", list));
+  assert.ok(!unmatchedMember("scanner.", "Name", list));
+  assert.ok(!unmatchedMember("scanner.", "ReadSlice()", { items: [...list.items, {}] }));
+});
+
 test("scope checks honor continued initializers, comments and bounded long-file context", () => {
   assert.equal(invalidGoOffer(gap("var input =\n"), "readInput()"), false);
   assert.equal(invalidGoOffer(gap("func Run() {}\n"), "// Run runs it.\nfunc Run() {}"), true);
@@ -93,4 +114,52 @@ test("scope checks honor continued initializers, comments and bounded long-file 
     true,
   );
   assert.equal(invalidGoOffer(window, "func Run() {}"), false);
+});
+
+test("only code selectors initiate a lookup, and fields never wait for it", async () => {
+  const pending = Promise.withResolvers();
+  let lookups = 0;
+  const { MemberCheck } = load("members", {
+    vscode: {
+      commands: {
+        executeCommand() {
+          lookups++;
+          return pending.promise;
+        },
+      },
+    },
+  });
+  const members = new MemberCheck();
+  for (const left of ["// item.", 's := "item.', "/* doc\nitem.", "s := `text\nitem.", "other"]) {
+    assert.equal(members.start({}, {}, left, 200), undefined);
+  }
+  const check = members.start({}, {}, "value := item.", 200);
+  assert.equal(check("Title"), false);
+  await Promise.resolve();
+  assert.equal(lookups, 1);
+  pending.resolve({ items: [] });
+  assert.equal(await check("Title()"), false);
+});
+
+test("timeouts and missing completion providers do not block generation", async () => {
+  let calls = 0;
+  let resolve;
+  const { MemberCheck } = load("members", {
+    vscode: {
+      commands: {
+        executeCommand() {
+          calls++;
+          return new Promise((r) => {
+            resolve = r;
+          });
+        },
+      },
+    },
+  });
+  const m = new MemberCheck();
+  assert.equal(await m.lookup({}, {}, 0), undefined);
+  assert.equal(await m.lookup({}, {}, 2), undefined);
+  assert.equal(await m.lookup({}, {}, 2), undefined);
+  assert.equal(calls, 1);
+  resolve();
 });

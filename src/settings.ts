@@ -222,6 +222,7 @@ export function settings() {
     definitions: read<boolean>("definitions"),
     additionalDefinitions: read<boolean>("additionalDefinitions"),
     relatedContextBytes: read<number>("relatedContextBytes"),
+    goMemberValidation: read<boolean>("goMemberValidation"),
     goMethodSignatures: read<boolean>("goMethodSignatures"),
     goRelatedTypes: read<boolean>("goRelatedTypes"),
     inputPricePerMillion: read<number>("inputPricePerMillion"),

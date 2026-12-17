@@ -83,6 +83,14 @@ exports.run = async () => {
       const smart = require("./smart.cjs");
       await run(smart.fileGoal, manual);
       await run(smart.quiet, { autoTrigger: true, definitions: false });
+      const memberSettings = {
+        autoTrigger: true,
+        goMemberValidation: true,
+        definitions: true,
+        lookupMs: 200,
+      };
+      await run(smart.checks, memberSettings);
+      await run(smart.incompleteList, memberSettings);
     }
     await run(go, manual);
     await run(markdown, manual);

@@ -27,6 +27,78 @@ async function fileGoal(test) {
   assert.ok(!(await request(original, end)).includes(goal));
 }
 
+async function checks(test) {
+  const { doc, editor } = await test.open("member.go");
+  const end = doc.lineAt(2).range.end;
+  await test.focus(editor, end);
+  let probes = 0;
+  const provider = vs.languages.registerCompletionItemProvider(
+    { language: "go", scheme: "file" },
+    {
+      provideCompletionItems(document) {
+        if (document !== doc) return;
+        probes++;
+        return ["Scan", "Text", "Err"].map(
+          (x) => new vs.CompletionItem(x, vs.CompletionItemKind.Method),
+        );
+      },
+    },
+  );
+  try {
+    test.mock.reply = "ReadSlice()";
+    const before = test.metrics().suppressed;
+    await cmd("type", { text: "." });
+    await test.until(() => test.metrics().suppressed > before, "unlisted method suppression");
+    assert.ok(probes > 0);
+    await test.offer(() => cmd("openInline.trigger"), "manual bypass");
+    await cmd("editor.action.inlineSuggest.hide");
+  } finally {
+    provider.dispose();
+  }
+}
+
+async function incompleteList(test) {
+  const { doc, editor } = await test.open("member.go");
+  await test.focus(editor, doc.lineAt(2).range.end);
+  const selector = { language: "go", scheme: "file" };
+  const target = uri("method-set.go");
+  const hover = new vs.MarkdownString()
+    .appendCodeblock("type Sensor struct{}", "go")
+    .appendMarkdown("\n\n---\n\n")
+    .appendCodeblock("func (s Sensor) Scan() bool\nfunc (s Sensor) Text() string", "go");
+  const registrations = [
+    vs.languages.registerCompletionItemProvider(selector, {
+      provideCompletionItems(document) {
+        if (document !== doc) return;
+        return new vs.CompletionList(
+          ["Scan", "Text"].map((name) => new vs.CompletionItem(name, vs.CompletionItemKind.Method)),
+          true,
+        );
+      },
+    }),
+    vs.languages.registerTypeDefinitionProvider(selector, {
+      provideTypeDefinition(document) {
+        if (document === doc) return new vs.Location(target, new vs.Position(2, 5));
+      },
+    }),
+    vs.languages.registerHoverProvider(selector, {
+      provideHover(document) {
+        if (document.uri.toString() === target.toString()) return new vs.Hover(hover);
+      },
+    }),
+  ];
+  try {
+    test.mock.reply = "Missing()";
+    const prior = test.metrics().suppressed;
+    await cmd("type", { text: "." });
+    await test.until(() => test.metrics().suppressed > prior, "verified incomplete member list");
+    assert.ok(!test.requests.at(-1).prompt.includes("func (s Sensor)"));
+    await test.offer(() => cmd("openInline.trigger"), "explicit request after incomplete list");
+  } finally {
+    for (const registration of registrations) registration.dispose();
+  }
+}
+
 async function quiet(test) {
   const { doc, editor } = await test.open("finished.go");
   await test.focus(editor, doc.lineAt(2).range.end);
@@ -41,5 +113,7 @@ async function quiet(test) {
 
 module.exports = {
   fileGoal,
+  checks,
+  incompleteList,
   quiet,
 };

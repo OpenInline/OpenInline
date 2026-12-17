@@ -14,8 +14,10 @@ import { readCredential } from "./settings";
 import { failureStatus, type RequestResult } from "./transport";
 import { Runtime } from "./runtime";
 import { Instructions, askGoal } from "./instructions";
+import { allowedGoType } from "./goMethods";
 import { invalidGoOffer, quietGoEnd } from "./goPolicy";
 import { unfinishedCopy } from "./adjacent";
+import { MemberCheck } from "./members";
 import type { Metrics, RouteMetrics } from "./metrics";
 
 interface EditorRequest {
@@ -95,6 +97,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   readonly runtime: Runtime;
 
   private readonly goals = new Map<vs.TextDocument, string>();
+  private readonly members = new MemberCheck();
   private readonly reader = new DocumentReader();
   private readonly session = new Session();
   private readonly index = new ContextIndex();
@@ -218,7 +221,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       (this.runtime.config?.crossEditorCache && this.activeUri === doc.uri.toString())
     ) {
       this.invalidate();
-    } else {
+    } else if (!this.members.temporaryDocument(doc)) {
       this.discardEditorHistory();
       this.definitionsChanged(doc.languageId);
     }
@@ -589,6 +592,23 @@ export class Provider implements vs.InlineCompletionItemProvider {
         details.outcome = "End of Go function";
         return [];
       }
+      const unknownMember =
+        !manual && go && plan.lookup && cfg.goMemberValidation
+          ? this.members.start(
+              doc,
+              pos,
+              snapshot.left,
+              plan.options.lookupMs,
+              async (uri) =>
+                current() &&
+                uri.scheme === "file" &&
+                !uri.authority &&
+                !uri.query &&
+                !uri.fragment &&
+                !excluded({ uri, languageId: "go" }, folder, cfg.exclude) &&
+                (await allowedGoType(folder.uri.fsPath, uri.fsPath)),
+            )
+          : undefined;
 
       this.activeUri = uri;
       this.cursor = { version, pos };
@@ -621,6 +641,11 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (plan.rules !== "markdown") {
         const copy = unfinishedCopy(snapshot, suggestion);
         if (copy) return this.withhold(request, "No insertion", copy);
+      }
+      if (unknownMember) {
+        const missing = await unknownMember(suggestion);
+        if (!current()) return [];
+        if (missing) return this.withhold(request, "Unknown Go member", "filter");
       }
       return this.offer(request, snapshot, offset, suggestion);
     } catch (error) {

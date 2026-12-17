@@ -82,6 +82,7 @@ function fixture(t, settings = {}) {
       ...shared,
       "./power": { readPower: async () => h.power ?? "battery" },
     }),
+    "./members": load("members", { vscode: vs }),
     "./context": {
       ContextIndex: class {
         clear() {}

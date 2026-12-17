@@ -87,6 +87,7 @@ test("diagnostics explain every inactive model locally and check only enabled ro
     languageSettings: { java: { maxTokens: 40 }, go: { temperature: 0 } },
     goMethodSignatures: true,
     goRelatedTypes: true,
+    goMemberValidation: true,
     resumePartialCompletions: true,
     crossEditorCache: true,
     streamHandoff: true,
@@ -112,7 +113,7 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   assert.doesNotMatch(result, /languageSettings.go is inactive/);
   assert.doesNotMatch(
     result,
-    /crossEditorCache|streamHandoff|goMethodSignatures|goRelatedTypes|resumePartialCompletions/,
+    /crossEditorCache|streamHandoff|goMethodSignatures|goRelatedTypes|goMemberValidation|resumePartialCompletions/,
   );
   assert.match(result, /languageModels.rust is inactive.*additionalLanguages/);
   assert.doesNotMatch(result, /languageModels.rust is inactive.*genericLanguages/);
@@ -135,6 +136,7 @@ test("diagnostics explain every inactive model locally and check only enabled ro
   assert.match(offline, /streamHandoff is inactive.*completionCache/);
   assert.match(offline, /goMethodSignatures is inactive.*definitions/);
   assert.match(offline, /goRelatedTypes is inactive.*definitions/);
+  assert.match(offline, /goMemberValidation is inactive.*definitions/);
   assert.match(offline, /resumePartialCompletions is inactive.*completionCache/);
   assert.doesNotMatch(offline, /private-|openInline.markdownModel is inactive/);
 });
