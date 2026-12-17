@@ -147,8 +147,8 @@ test("editor comparison reports the same frozen gaps for all four providers", ()
   const dir = "benchmarks/heldout/editor/";
   const totals = JSON.parse(fs.readFileSync(dir + "summary.json", "utf8"));
   const page = tableContaining(
-    fs.readFileSync("docs/performance/extensions.md", "utf8"),
-    "OpenInline 0.4.0 preview",
+    fs.readFileSync("docs/performance/results.md", "utf8"),
+    "OpenInline 0.4.0",
   );
   const data = records(dir + "per-gap.tsv");
   const names = {
@@ -173,7 +173,7 @@ test("editor comparison reports the same frozen gaps for all four providers", ()
       t.wire,
     );
     const row = [
-      label + " " + t.version.version + (id === "openinline" ? " preview" : ""),
+      label + " " + t.version.version,
       confirmed.length,
       unknown,
       confirmed.filter((r) => +r.callback_ms <= 250).length,
@@ -218,8 +218,10 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
   const page = fs
     .readFileSync("docs/performance/go-fim.md", "utf8")
     .replace(/^(\|\s*[^|\n]+) Q([48])\b/gm, "$1 $2-bit");
-  const readme = fs.readFileSync("README.md", "utf8");
-  const guide = fs.readFileSync("docs/providers/index.md", "utf8");
+  const guide = tableContaining(
+    fs.readFileSync("docs/performance/results.md", "utf8"),
+    "OpenInline Go FIM 1.5B",
+  );
   const reference = tableContaining(page, "Reference comparison");
   const suites = [
     {
@@ -271,7 +273,6 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
       const short = fused[id];
       if (short) {
         checkRow(page, [short, ...[150, 250, 300, 400, 500].map(by), passed]);
-        checkRow(readme, [short, passed, by(250), by(400), median]);
       }
       if (short || ["community", "public4", "public8"].includes(id)) {
         const model = short ? "OpenInline Go FIM" : "Qwen2.5-Coder";
@@ -287,7 +288,7 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
 
 test("0.8.1 Go scores include passing alternatives and account for all 107 cases", () => {
   const report = fs.readFileSync("benchmarks/preview-0.8/README.md", "utf8");
-  const guide = fs.readFileSync("docs/performance/reuse.md", "utf8");
+  const guide = fs.readFileSync("docs/performance/go-fim.md", "utf8");
   const title = "| Model | Reference matches | Passing alternatives |";
   const block = report.split(/\r?\n\s*\r?\n/).find((part) => part.startsWith(title));
   assert.ok(block, "Missing 0.8.1 Go correctness table");
@@ -304,7 +305,7 @@ test("0.8.1 Go scores include passing alternatives and account for all 107 cases
 
 test("0.9.0 benchmarks separate eligible partial edits from synthetic Go selectors", () => {
   const report = fs.readFileSync("benchmarks/preview-0.9/README.md", "utf8");
-  const guide = fs.readFileSync("docs/performance/insights.md", "utf8");
+  const guide = fs.readFileSync("docs/performance/reuse.md", "utf8");
   const models = tableRows(tableContaining(report, "Model")).slice(2);
   const live = tableRows(tableContaining(report, "Model or timing")).slice(2, 2 + models.length);
   const selectors = tableRows(tableContaining(report, "Two typed characters")).slice(2);

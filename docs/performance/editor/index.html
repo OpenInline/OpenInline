@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Editor benchmarks · OpenInline</title>
+<script>
+  const section = location.hash;
+  const target = section === "#rapid-typing" ? "#rapid-typing-in-vs-code" : section;
+  const overview = !target || target === "#openinline-060-benchmarks";
+  location.replace("../results/" + (overview ? "#openinline-060" : target));
+</script>
+<a href="../results/#openinline-060">Read the 0.6.0 benchmarks</a>
+</html>

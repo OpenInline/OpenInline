@@ -67,29 +67,36 @@ nav:
   - Home: index.md
   - Get started:
       - Your first completion: getting-started/index.md
-      - Configure suggestions: configuration/index.md
       - FAQ: faq.md
       - Troubleshooting: troubleshooting/index.md
+  - Configuration:
+      - Overview: configuration/index.md
+      - Models by language: configuration/models.md
+      - Completion behavior: configuration/behavior.md
+      - Languages: configuration/languages.md
+      - Context: configuration/context.md
+      - Guided completions: configuration/guidance.md
+      - Commands and shortcuts: configuration/commands.md
   - Servers & models:
       - Choose a server: providers/index.md
       - llama.cpp: providers/llama-cpp.md
       - oMLX: providers/omlx.md
+      - Responses API: providers/responses.md
       - Other servers and HTTPS: providers/compatible.md
       - Models and FIM: models/index.md
+  - Performance:
+      - Overview: performance/index.md
+      - Measuring performance: performance/measure.md
+      - Go: performance/go-fim.md
+      - Java: performance/java-fim.md
+      - Markdown: performance/markdown.md
+      - Editor optimizations: performance/reuse.md
+      - Extension comparison: performance/extensions.md
+      - Historical benchmarks: performance/results.md
   - Reference:
       - Settings: configuration/reference.md
       - Privacy: PRIVACY.md
       - Security: SECURITY.md
-  - Performance:
-      - Understand latency: performance/index.md
-      - OpenInline Java FIM: performance/java-fim.md
-      - OpenInline 0.9.0 benchmarks: performance/insights.md
-      - OpenInline 0.8.x benchmarks: performance/reuse.md
-      - OpenInline Go FIM: performance/go-fim.md
-      - OpenInline 0.6.0 benchmarks: performance/editor.md
-      - VS Code extension comparison: performance/extensions.md
-      - Model benchmark results: performance/results.md
-      - Markdown and model switching: performance/markdown.md
   - Development:
       - Architecture: development/index.md
       - Contributing: CONTRIBUTING.md

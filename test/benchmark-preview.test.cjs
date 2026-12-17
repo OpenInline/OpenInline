@@ -14,7 +14,7 @@ const {
 const directory = "benchmarks/preview-0.6/";
 const samples = records(directory + "callbacks.tsv");
 const processes = records(directory + "processes.tsv");
-const editor = readFileSync("docs/performance/editor.md", "utf8");
+const editor = readFileSync("docs/performance/results.md", "utf8");
 const comparison = readFileSync("docs/performance/extensions.md", "utf8");
 
 const sum = (rows, key) => rows.reduce((total, row) => total + Number(row[key]), 0);

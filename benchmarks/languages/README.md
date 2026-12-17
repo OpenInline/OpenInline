@@ -100,3 +100,19 @@ node benchmarks/languages/run.cjs http://127.0.0.1:8000/v1 qwen-coder-base --com
 ```
 
 Omit `--compare` to run only the language-specific rules. The runner prints JSON records with insertions, exact matches and elapsed time. It never executes generated code. Review suggestions before running them.
+
+## Cross-file definitions in VS Code
+
+The 0.11.0 preview (`3ea75d7`) ran in isolated VS Code profiles against oMLX 0.8.5 on an M5 Ultra Mac Studio. Each synthetic project put a method and distractors in a second file. We triggered manually, disabled reuse, accepted offers and checked undo. Built-in providers resolved TypeScript and JavaScript. A test provider supplied known locations for Java, Python and Rust. These results test excerpt selection and generation with known definitions. They do not measure language server reliability.
+
+| Language | Requests per setting | Exact without definitions | Exact with definitions |
+| --- | ---: | ---: | ---: |
+| Java | 96 | 4 | 92 |
+| TypeScript | 24 | 1 | 24 |
+| JavaScript | 24 | 2 | 24 |
+| Python | 24 | 1 | 24 |
+| Rust | 24 | 1 | 24 |
+
+We reused 12 API designs per configuration, six after a dot and six after two typed characters. All languages used Qwen2.5-Coder 1.5B and 7B MLX Q8. Java also used each size’s Java FIM v0.1.0 LoRA on Q8 and standalone Q4 and Q8 builds. Without an eligible declaration, all 40 control insertions stayed unchanged. With an unrelated definition, two improved and three regressed on 24 controls.
+
+The separate timing pass used both base models and the two Q8 Java standalone builds. We reversed the order, allowed 155 ms to settle before each trigger and polled every 2 ms until the first offer or silence. Across 144 targeted pairs, the median paired increase was 10 ms. This includes generation and excludes rendering. Two definition lookups timed out. The inputs deliberately made the method hard to infer from local text.

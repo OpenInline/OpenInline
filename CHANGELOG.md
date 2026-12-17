@@ -24,11 +24,11 @@
 
 ## 0.10.0 (preview)
 
-- The [performance dashboard](https://docs.openinline.dev/performance/) now has four tabs. **Models & Languages** shows the most recently used pair first. Choose **Sort** → **First used** for the previous order.
-- [Recent Activity](https://docs.openinline.dev/performance/#recent-activity) shows the last 10 completion attempts when metrics are on. Pause updates, reveal cancelled requests or clear the list without resetting totals. Set `openInline.metricsHistorySize` to keep 1–100 attempts.
+- The [performance dashboard](https://docs.openinline.dev/performance/measure/) now has four tabs. **Models & Languages** shows the most recently used pair first. Choose **Sort** → **First used** for the previous order.
+- [Recent Activity](https://docs.openinline.dev/performance/measure/#recent-activity) shows the last 10 completion attempts when metrics are on. Pause updates, reveal cancelled requests or clear the list without resetting totals. Set `openInline.metricsHistorySize` to keep 1–100 attempts.
 - [Guided Setup](https://docs.openinline.dev/configuration/#guided-setup) now appears even with autocomplete off. Choose **Not Now** for a reminder in seven days.
 - Setup flags enabled languages without a model when autocomplete is on. You can save offline or check the server’s model list after saving. **Run Diagnostics** now identifies missing selections even when the server is offline.
-- [What’s New](https://docs.openinline.dev/configuration/#startup-notifications) offers to open the bundled changelog in VS Code on minor upgrades. Patch updates stay quiet. Choose **Don't Show Again** to turn off future release notices.
+- [What’s New](https://docs.openinline.dev/troubleshooting/#startup-notifications) offers to open the bundled changelog in VS Code on minor upgrades. Patch updates stay quiet. Choose **Don't Show Again** to turn off future release notices.
 
 ## 0.9.0 (preview)
 
@@ -36,12 +36,12 @@
 - Run **OpenInline: Guided Setup…** to [review optional settings](https://docs.openinline.dev/configuration/#guided-setup) for performance, Go context, languages and privacy before saving.
 - Run **OpenInline: Show Last Completion Details** to see whether a request returned a suggestion, stopped, was cancelled or failed. It distinguishes an empty reply from a suggestion you already typed and works with metrics off.
 - Enable **Resume Partial Completions** to restore a previously offered remainder when you return to the same position in one editor.
-- Try **Go Related Types** to include method signatures and a related struct or interface. Type two characters after the dot to narrow the signatures. An exact method name ranks first. [See the benchmark results](https://docs.openinline.dev/performance/insights/).
+- Try **Go Related Types** to include method signatures and a related struct or interface. Type two characters after the dot to narrow the signatures. An exact method name ranks first. [See the benchmark results](https://docs.openinline.dev/performance/reuse/#go-related-types).
 - The performance dashboard shows reuse, estimated wait saved, suppression counts, first-guard acceptances and matching prefix edits. Prefix matches can include typing and paste.
 
 ## 0.8.1 (preview)
 
-- The [Go benchmarks](https://docs.openinline.dev/performance/reuse/#fresh-requests) now grade all 107 cases for each of four checkpoints, including Go FIM 1.5B 8-bit.
+- The [Go benchmarks](https://docs.openinline.dev/performance/go-fim/#fresh-requests) now grade all 107 cases for each of four checkpoints, including Go FIM 1.5B 8-bit.
 - Go and Rust suggestions drop trailing line comments that would hide a closing delimiter after the cursor.
 - Markdown keeps commands intact when the opening code fence falls outside the prompt.
 - **Cross Editor Cache** can reuse a finished suggestion after you type in a large file, switch tabs and return to the same cursor.
@@ -51,12 +51,12 @@
 
 ## 0.8.0 (preview)
 
-- Choose **Tune Language Settings…** in Quick Settings to adjust context, token limits, typing delay, FIM temperature and code stopping rules [by language](https://docs.openinline.dev/configuration/#tune-generation-by-language).
+- Choose **Tune Language Settings…** in Quick Settings to adjust context, token limits, typing delay, FIM temperature and code stopping rules [by language](https://docs.openinline.dev/configuration/models/#tune-generation-by-language).
 - Try **Complete with Another Model…** for one fresh suggestion from another model on the same server. Your saved selections and switching history stay unchanged.
-- Compare latency, acceptance, reuse and estimated costs by model and language in the [performance dashboard](https://docs.openinline.dev/performance/#compare-models-and-languages). Sort comparisons, reset the session or export aggregate statistics without model and language names.
+- Compare latency, acceptance, reuse and estimated costs by model and language in the [performance dashboard](https://docs.openinline.dev/performance/measure/#compare-models-and-languages). Sort comparisons, reset the session or export aggregate statistics without model and language names.
 - Enable **Cross Editor Cache** to reuse a finished suggestion when you return to the same cursor in an unchanged file. **Stream Handoff** can wait up to 8 ms for a matching first chunk while typing. Both options default to off. [See the editor benchmarks](https://docs.openinline.dev/performance/reuse/).
-- Enable [Go Method Signatures](https://docs.openinline.dev/configuration/#go-context-across-files) to include exported getters when completing a selector such as `order.`. This uses the same related files and defaults to off.
-- [Opt in to Rust](https://docs.openinline.dev/configuration/#languages-and-file-types) for block stopping, indentation and nested calls before `)?`. Existing Rust users get these rules automatically. OpenInline skips Rust files in `target` directories.
+- Enable [Go Method Signatures](https://docs.openinline.dev/configuration/context/#go-context-across-files) to include exported getters when completing a selector such as `order.`. This uses the same related files and defaults to off.
+- [Opt in to Rust](https://docs.openinline.dev/configuration/languages/#languages-and-file-types) for block stopping, indentation and nested calls before `)?`. Existing Rust users get these rules automatically. OpenInline skips Rust files in `target` directories.
 - **Run Diagnostics** now explains when reuse or Go method options are inactive because a required setting is off.
 
 ## 0.7.1 (preview)
@@ -71,7 +71,7 @@
 ## 0.7.0 (preview)
 
 - Choose a model for each language in Quick Settings or map VS Code language IDs to model IDs on the same server with `openInline.languageModels`.
-- Pick from up to five recently used models or run **OpenInline: Switch to Previous Model** to compare two models in the same editor. [Watch the Quick Settings demos](https://docs.openinline.dev/configuration/#quick-settings-demos).
+- Pick from up to five recently used models or run **OpenInline: Switch to Previous Model** to compare two models in the same editor. [Watch the Quick Settings demos](https://docs.openinline.dev/configuration/models/#quick-settings-demos).
 - Hover over OpenInline to see the active model. Enable `openInline.showModelInStatusBar` to keep it visible beside the status.
 - Existing `openInline.markdownModel` selections still work. Run Diagnostics flags this deprecated setting. Choose **Migrate Settings** at startup or run **OpenInline: Migrate Deprecated Settings** to move it into `openInline.languageModels` when ready.
 - Check Connection and Run Diagnostics now check the models used by enabled languages. Warm-up follows the active file.
@@ -80,7 +80,7 @@
 
 - Reduce the work OpenInline does on each streamed chunk, especially for longer suggestions.
 - Read each Go sibling file once per lookup and count visible editor scans toward the configured lookup budget.
-- Cancel pending work when moving the cursor and skip requests cancelled while waiting for Go context or an API key. In a [controlled VS Code replay](https://docs.openinline.dev/performance/editor/#go-context-and-cancellation), 0.6.0 sent none of the 48 requests cancelled during Go definition lookup. 0.5.2 sent all 48.
+- Cancel pending work when moving the cursor and skip requests cancelled while waiting for Go context or an API key. In a [controlled VS Code replay](https://docs.openinline.dev/performance/results/#go-context-and-cancellation), 0.6.0 sent none of the 48 requests cancelled during Go definition lookup. 0.5.2 sent all 48.
 - Keep complete final events and usage receipts when the server omits a trailing newline. Discard partial text when a FIM server reports an error or content filter.
 - Preserve distinct blocks with matching headers in additional languages and keep nested calls intact before an existing semicolon.
 - Keep balanced parentheses in Markdown link destinations and wait for word boundaries before stopping on repetition.
@@ -98,15 +98,15 @@
 
 ## 0.5.1 (preview)
 
-- Choose the first Go guard with **Show Next Inline Suggestion**, then press Tab. Tab accepts the full suggestion by default. [See the demonstration](https://docs.openinline.dev/configuration/#accept-the-first-go-guard).
+- Choose the first Go guard with **Show Next Inline Suggestion**, then press Tab. Tab accepts the full suggestion by default. [See the demonstration](https://docs.openinline.dev/configuration/behavior/#accept-the-first-go-guard).
 - Suppress suggestions that copy adjacent code or Markdown. For a guided Go request on an indented blank line after a block, the Qwen FIM prompt places the instruction beside the cursor.
 - Preserve user settings when VS Code has yet to register a new default after an upgrade.
 - Run **OpenInline: Run Diagnostics**, or click **Invalid settings**, to identify a misconfigured setting and check editor eligibility, credential storage and model discovery. [Troubleshooting guide](https://docs.openinline.dev/troubleshooting/).
 
 ## 0.5.0 (preview)
 
-- Use instruction-following models for inline suggestions with the opt-in [Responses API mode](https://docs.openinline.dev/providers/compatible/#responses-api-mode). Local FIM remains the default.
-- See estimated session cost and token receipt coverage in the [performance dashboard](https://docs.openinline.dev/performance/#estimate-session-cost). Set your own token prices or use the bundled Luna and Terra rates.
+- Use instruction-following models for inline suggestions with the opt-in [Responses API mode](https://docs.openinline.dev/providers/responses/). Local FIM remains the default.
+- See estimated session cost and token receipt coverage in the [performance dashboard](https://docs.openinline.dev/performance/measure/#estimate-session-cost). Set your own token prices or use the bundled Luna and Terra rates.
 - Compare Luna and Terra on 107 frozen Go gaps and 60 Markdown gaps in the [benchmark results](https://docs.openinline.dev/performance/results/#responses-api-results).
 - Stop Python suggestions after a completed return expression in automatic mode. Preserve multiline returns and handle longer Markdown code fences when applying sentence stops.
 - Compare [oMLX Burst Decode settings](https://docs.openinline.dev/providers/omlx/#burst-decode-for-short-suggestions) and see [completion quality on four additional languages](https://docs.openinline.dev/performance/results/#additional-programming-languages).

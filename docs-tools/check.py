@@ -18,11 +18,16 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def page_links(soup):
+    for attribute in ("href", "src", "poster"):
+        for node in soup.select(f"[{attribute}]"):
+            yield node, node[attribute]
+
+
 def check_links(pages):
     count = 0
     for url, soup in pages.items():
-        for node in soup.select("[href], [src]"):
-            link = node.get("href", node.get("src"))
+        for node, link in page_links(soup):
             target = urlsplit(urljoin(url, link))
             if target.netloc != urlsplit(BASE).netloc:
                 require(node.name == "a" and target.scheme == "https",
@@ -58,8 +63,15 @@ def check_examples(pages):
     properties = data["configuration"]["properties"]
     schema = Draft7Validator({"type": "object", "properties": properties,
                               "additionalProperties": False, "minProperties": 1})
-    headings = pages[BASE + "configuration/reference/"].select("article h2 code")
-    require({h.text for h in headings} == properties.keys(), "Incomplete settings reference")
+    reference = pages[BASE + "configuration/reference/"]
+    groups = [f"#{node['id']}" for node in reference.select("article h2[id]")]
+    sidebar = [a["href"] for a in reference.select(".md-sidebar--secondary a[href]")]
+    require(groups and groups == sidebar, "Settings navigation should list the groups once")
+    headings = reference.select("article h3 code")
+    documented = [heading.text for heading in headings]
+    require(len(documented) == len(set(documented)), "Duplicate setting in the reference")
+    require(set(documented) == properties.keys(),
+            f"Settings differ from the manifest: {set(documented) ^ properties.keys()}")
     for heading in headings:
         description = heading.parent.find_next_sibling("p")
         require(description and description.get_text() == properties[heading.text]["description"],
@@ -68,10 +80,11 @@ def check_examples(pages):
             notice = description.find_next_sibling("p")
             require(notice and notice.get_text() == "Deprecated. " + message,
                     f"Missing deprecation notice for {heading.text}")
-    commands = pages[BASE + "configuration/"].article.get_text()
-    for command in data["commands"]:
-        require(command["command"] in commands and command["title"] in commands,
-                f"Missing command: {command['command']}")
+    rows = pages[BASE + "configuration/commands/"].select("article tbody tr")
+    commands = [(row.select_one("code").text, row.select_one("td").get_text(strip=True))
+                for row in rows]
+    expected = [(command["command"], command["title"]) for command in data["commands"]]
+    require(sorted(commands) == sorted(expected), "Command titles or IDs differ from the manifest")
 
     project = Draft7Validator(json.loads(Path("assets/openinline.schema.json").read_text(encoding="utf-8")))
     bindings = Draft7Validator({
@@ -100,13 +113,55 @@ def check_examples(pages):
     print(f"Verified {len(properties)} settings, {len(data['commands'])} commands and {examples} examples.")
 
 
+def check_performance(pages):
+    for url, page in pages.items():
+        if not url.startswith(BASE + "performance/"):
+            continue
+        archived = {"#" + node["id"] for node in page.select("article details [id]")}
+        sidebar = {link["href"] for link in page.select(".md-sidebar--secondary a[href]")}
+        require(not archived & sidebar, f"Archived headings in {url} navigation: {archived & sidebar}")
+
+    markdown = pages[BASE + "performance/markdown/"]
+    require(markdown.select_one('.md-sidebar--secondary a[href="#completion-examples"]'),
+            "Current Markdown examples must be visible outside the archive")
+
+    overview = pages[BASE + "performance/"]
+    charts = overview.select("article .tabbed-block")
+    labels = overview.select("article .tabbed-labels label")
+    scales = {"Go": 107, "Java": 250, "Markdown": 72}
+    require([label.get_text(strip=True) for label in labels] == list(scales),
+            "Missing performance chart tabs")
+    for (title, maximum), chart in zip(scales.items(), charts, strict=True):
+        bars = chart.select("meter")
+        require(bars and len(bars) == len(chart.select("tbody tr")),
+                f"Missing benchmark bars for {title}")
+        for bar in bars:
+            value = float(bar["value"])
+            require(0 <= value <= maximum and float(bar["max"]) == maximum,
+                    f"Invalid chart scale for {title}")
+            require(float(bar.parent.get_text(strip=True).split()[0]) == value,
+                    f"Chart value differs from the label for {title}")
+
+    dashboard_url = BASE + "performance/measure/"
+    dashboard = pages[dashboard_url].select("article img[src]")
+    require(any(urljoin(dashboard_url, img["src"]) == BASE + "assets/dashboard.png"
+                for img in dashboard), "Missing performance dashboard screenshot")
+
+
 def main():
+    # Old bookmarks redirect to sections on the consolidated pages. Check their
+    # fallback links too, but keep these static files out of search and navigation.
+    redirects = {BASE + "performance/insights/", BASE + "performance/editor/"}
     pages = {}
     for file in SITE.rglob("*.html"):
         path = file.relative_to(SITE).as_posix().removesuffix("index.html")
         url = BASE + path
         soup = BeautifulSoup(file.read_text(encoding="utf-8"), "html.parser")
         pages[url] = soup
+        if url in redirects:
+            require(soup.select_one('meta[name="robots"][content="noindex"]') and soup.select_one("a[href]"),
+                    f"Invalid redirect: {url}")
+            continue
         if path == "404.html":
             continue
         require(len(soup.select("article h1")) == 1, f"{url} needs one page heading")
@@ -118,7 +173,8 @@ def main():
             require(image.get("alt"), f"Missing image alternative: {url}")
         require("```" not in soup.article.get_text(), f"Unrendered code fence: {url}")
 
-    content = pages.keys() - {BASE + "404.html"}
+    require(redirects <= pages.keys(), "Missing performance redirects")
+    content = pages.keys() - {BASE + "404.html"} - redirects
     sitemap = ElementTree.parse(SITE / "sitemap.xml")
     require({loc.text for loc in sitemap.findall(".//{*}loc")} == content, "Sitemap mismatch")
     search = json.loads((SITE / "search/search_index.json").read_text(encoding="utf-8"))
@@ -126,9 +182,7 @@ def main():
     require(indexed == content, f"Search index mismatch: {indexed ^ content}")
     nav = {urljoin(BASE, a["href"]) for a in pages[BASE].select(".md-nav a[href]")}
     require(content <= nav, f"Missing from navigation: {content - nav}")
-    dashboard = pages[BASE + "performance/"].select("article img[src]")
-    require(any(urljoin(BASE + "performance/", img["src"]) == BASE + "assets/dashboard.png"
-                for img in dashboard), "Missing performance dashboard screenshot")
+    check_performance(pages)
     check_examples(pages)
     print(f"Checked {len(content)} pages and {check_links(pages)} local references.")
 

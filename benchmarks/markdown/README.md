@@ -52,4 +52,4 @@ node benchmarks/markdown/run.cjs http://127.0.0.1:8000/v1 MODEL_ID singleLine
 
 The runner prints one JSON record per case. It uses the extension’s prompt and generation code in file order, excludes editor overhead and checks exact matches only. A separate replay returned 30/90 exact matches with auto and 34/90 with single-line. Review the surrounding text before scoring alternate wording.
 
-For the current editor behavior, enable [Markdown in User Settings](https://docs.openinline.dev/configuration/#markdown). The pilot runner above deliberately keeps the original generic rules.
+For the current editor behavior, enable [Markdown in User Settings](https://docs.openinline.dev/configuration/languages/#markdown). The pilot runner above deliberately keeps the original generic rules.
