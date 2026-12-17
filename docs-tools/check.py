@@ -18,11 +18,16 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def page_links(soup):
+    for attribute in ("href", "src", "poster"):
+        for node in soup.select(f"[{attribute}]"):
+            yield node, node[attribute]
+
+
 def check_links(pages):
     count = 0
     for url, soup in pages.items():
-        for node in soup.select("[href], [src]"):
-            link = node.get("href", node.get("src"))
+        for node, link in page_links(soup):
             target = urlsplit(urljoin(url, link))
             if target.netloc != urlsplit(BASE).netloc:
                 require(node.name == "a" and target.scheme == "https",

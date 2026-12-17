@@ -48,12 +48,12 @@ for (const match of readme.matchAll(/(?:srcset|src)="([^"]+)"/g))
 for (const asset of [
   "openinline-light.png",
   "openinline-dark.png",
-  "completion.png",
-  "openinline-demo.gif",
+  "loglens-poster.png",
+  "loglens.gif",
 ])
   assert.ok(readme.includes("/assets/" + asset), asset);
 assert.ok(readme.includes("itemName=" + manifest.publisher + "." + manifest.name));
-assert.ok(readme.includes(manifest.homepage + "performance/"));
+assert.ok(readme.includes(manifest.homepage + "performance/#watch-openinline-in-action"));
 assert.ok(
   xml.includes(
     'Id="Microsoft.VisualStudio.Services.Links.Learn" Value="' + manifest.homepage + '"',

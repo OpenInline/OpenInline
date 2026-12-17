@@ -2,6 +2,8 @@
 
 Start with a model that fits your machine. Then compare how often it returns a useful suggestion **before you start typing again**. If you're already running OpenInline, [measure it in VS Code](measure.md) or [check why a suggestion didn't appear](measure.md#recent-activity).
 
+[Watch a Go log reader take shape in VS Code](#watch-openinline-in-action) · 1:50
+
 ## Choose a model
 
 | Language | Start with | Other options |
@@ -60,6 +62,29 @@ We used the published OpenInline [0.11.0](https://github.com/OpenInline/OpenInli
     An AI reviewer judged the visible text without model labels. Useful partial suggestions counted. In a separate test, 7B 8-bit still offered text on 57 of 192 prompts without enough evidence.
 
     [Writing quality and limitations](markdown.md#writing-quality) · Markdown FIM v0.2.0
+
+## Watch OpenInline in action
+
+Follow LogLens from an empty Go file to a working command-line tool. See which suggestions get accepted with ++tab++, which need an edit and why others get dismissed with ++esc++.
+
+<video class="loglens" controls playsinline preload="none" width="1920" height="1152" aria-label="Building LogLens in VS Code with OpenInline" poster="../assets/loglens-poster.png" src="../assets/loglens.mp4">
+  <a href="../assets/loglens.mp4">Download the LogLens recording</a>
+</video>
+
+[Open the video](../assets/loglens.mp4) · MP4 · 1:50 · 2.8 MB · No audio
+
+Typing was simulated in VS Code. OpenInline 0.11.0 generated suggestions live on the Mac with **Go FIM v0.3.0 7B 4-bit** and oMLX 0.8.5. The recording trims idle pauses and includes on-screen explanations.
+
+<details markdown="1">
+<summary>What happens in the demo</summary>
+
+- **0:00** · Start with an empty Go file and accept completions for imports and the function header.
+- **0:31** · Reject a call to an undefined helper. A later suggestion searches for `error` anywhere in the line. The log format requires an uppercase `ERROR` prefix followed by a space.
+- **1:11** · Accept the read-error check, redirect the message to standard error and exit with a failure status.
+- **1:26** · Accept both summary lines together. Dismiss a suggestion that would put an `if` statement outside `main`.
+- **1:37** · Run `go run . < build.log`. LogLens finds two errors in six lines and ignores a warning that mentions `ERROR`.
+
+</details>
 
 ## Switching languages in VS Code
 

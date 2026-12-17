@@ -8,6 +8,8 @@ If you already use **1.5B Base 8-bit**, keep it for short pauses. It passed 48 c
 
 OpenInline [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650) · Go FIM v0.3.0 · oMLX 0.8.5 · M5 Ultra Mac Studio. [Method and results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/release-0.11)
 
+[Watch a 7B 4-bit demo in VS Code](index.md#watch-openinline-in-action) to see which suggestions were accepted, edited or dismissed during a simulated coding session.
+
 ## Fresh requests
 
 We timed 512 Go gaps per configuration outside VS Code using MLX models on Apple silicon. The timings do not cover GGUF builds. We graded 107 of those gaps with [frozen behavioral checks](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior). Equivalent implementations can pass. The latency columns include silent results.

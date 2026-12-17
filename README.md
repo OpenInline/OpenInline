@@ -22,9 +22,9 @@
 
 OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle (FIM) model](https://docs.openinline.dev/models/) reads the code on both sides of the cursor to finish an expression or fill in a function body. An optional [Responses API mode](https://docs.openinline.dev/providers/responses/) supports instruction-following models.
 
-![OpenInline suggests DisplayName from user.go, completes a Go loop on Tab and opens the performance dashboard.](assets/openinline-demo.gif)
+[![Pressing Tab accepts a Go error check and two summary lines in VS Code.](assets/loglens.gif)](https://docs.openinline.dev/performance/#watch-openinline-in-action)
 
-*Recorded in VS Code with [Qwen2.5-Coder 3B Base](https://docs.openinline.dev/models/#model-licenses) (research license) on oMLX. Playback is paced for readability.* [Still image](assets/completion.png)
+[Watch the full demo (1:50)](https://docs.openinline.dev/performance/#watch-openinline-in-action) · [Still image](docs/assets/loglens-poster.png) · Live local suggestions from Go FIM 7B 4-bit on oMLX. GIF at 1.4× speed.
 
 - **[Go context across files](https://docs.openinline.dev/configuration/context/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
 - **[Guided completion](https://docs.openinline.dev/configuration/guidance/#complete-with-instructions).** Guide one suggestion in any built-in language with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/guidance/#project-guidance).
