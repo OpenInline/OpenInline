@@ -10,15 +10,27 @@ On an indented blank line after a Go block, the Qwen FIM template places your in
 
 ## Session goal
 
-Use **OpenInline: Set Session Goal…** or choose **Set Session Goal…** from Quick Settings to guide several edits in one file. For example, while writing a log reader try this goal.
+Use **OpenInline: Set Session Goal…** or choose **Set Session Goal…** from Quick Settings to guide several edits in one file. Try the goal from the [LogLens demo](../performance/index.md#watch-openinline-in-action).
 
-> Count every line. Print the original line number and full text for lines beginning with ERROR followed by a space, after trimming.
+> Print numbered ERROR lines from stdin, then total lines and errors. Send read failures to stderr.
 
 Enter one line of up to 240 characters. The prompt identifies the server. OpenInline sends the goal with ordinary suggestions and **Trigger Completion** for that document. Avoid secrets. A target icon beside the status indicates an active goal. Switching files leaves the goal with its original document.
 
 Choose **OpenInline: Clear Session Goal**, or reopen the input and submit a blank line. Closing the document, reloading the window or changing OpenInline settings or credentials clears the goal. A battery pause preserves it. It stays in memory and is never written to the source file or shared project configuration.
 
 One-time instructions and **Complete with Another Model…** skip the goal. Use those for an exception. The goal resumes on the next ordinary request. This feature is experimental. Keep goals short and clear them when the task changes.
+
+### With and without a session goal
+
+The left editor has no goal. The right editor uses the goal above. At **0:35**, both suggest printing the error text, but only the suggestion on the right includes the line number.
+
+<video class="loglens" controls playsinline preload="none" width="2688" height="1280" aria-label="LogLens suggestions in VS Code without a session goal on the left and with one on the right" poster="../../assets/loglens-session-goal-poster.png" src="../../assets/loglens-session-goal.mp4">
+  <a href="../../assets/loglens-session-goal.mp4">Download the side-by-side LogLens comparison</a>
+</video>
+
+[Open the video](../assets/loglens-session-goal.mp4) · MP4 · 0:57 · 1.9 MB · No audio
+
+Both runs used simulated typing and live suggestions from Go FIM 7B 4-bit. The video pauses at matching edits. In this short example, the script typed 58 fewer code characters and finished coding 4.7 seconds sooner with the goal. Entering the goal took 9.8 seconds.
 
 ## Project guidance
 

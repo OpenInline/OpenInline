@@ -24,7 +24,7 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 
 [![Pressing Tab accepts a Go error check and two summary lines in VS Code.](assets/loglens.gif)](https://docs.openinline.dev/performance/#watch-openinline-in-action)
 
-[Watch the full demo (1:50)](https://docs.openinline.dev/performance/#watch-openinline-in-action) · [Still image](docs/assets/loglens-poster.png) · Live local suggestions from Go FIM 7B 4-bit on oMLX. GIF at 1.4× speed.
+[Watch the session goal demo (1:05)](https://docs.openinline.dev/performance/#watch-openinline-in-action) · [Still image](docs/assets/loglens-poster.png) · Live local suggestions from Go FIM 7B 4-bit on oMLX. GIF at 1.4× speed.
 
 - **[Go context across files](https://docs.openinline.dev/configuration/context/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
 - **[Guided completion](https://docs.openinline.dev/configuration/guidance/#complete-with-instructions).** [Set a session goal](https://docs.openinline.dev/configuration/guidance/#session-goal) for one file. Guide one suggestion in any built-in language with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/guidance/#project-guidance).
