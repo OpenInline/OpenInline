@@ -91,6 +91,13 @@ export function activate(ctx: vs.ExtensionContext) {
   const watcher = vs.workspace.createFileSystemWatcher("**/*.{go,mod,sum,work}");
   const definitionsChanged = () => provider.definitionsChanged("go");
   ctx.subscriptions.push(
+    vs.commands.registerCommand("openInline.dismissSuggestion", () => {
+      provider.dismiss();
+      return vs.commands.executeCommand("editor.action.inlineSuggest.hide");
+    }),
+    vs.window.onDidChangeWindowState((state) => {
+      if (!state.focused) provider.clearOffer();
+    }),
     vs.commands.registerCommand("openInline.dashboardAction", (action: unknown) =>
       runtime.dashboardAction(action),
     ),

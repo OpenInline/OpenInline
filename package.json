@@ -57,6 +57,13 @@
     "typescript": "6.0.3"
   },
   "contributes": {
+    "keybindings": [
+      {
+        "key": "escape",
+        "command": "openInline.dismissSuggestion",
+        "when": "editorTextFocus && inlineSuggestionVisible && openInline.hasOffer && !suggestWidgetVisible && !inSnippetMode && !editorHasSelection && !editorHasMultipleSelections"
+      }
+    ],
     "commands": [
       {
         "command": "openInline.setSessionGoal",

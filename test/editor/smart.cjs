@@ -111,9 +111,26 @@ async function quiet(test) {
   assert.ok(test.requests.length > count);
 }
 
+async function rejected(test) {
+  const { doc, editor } = await test.open("portions.go");
+  await test.focus(editor, doc.lineAt(2).range.end);
+  test.mock.reply = 'Prefix(line, "ERROR ")';
+  await test.offer(() => cmd("openInline.trigger"), "dismissal");
+  await cmd("openInline.dismissSuggestion");
+
+  const prior = test.metrics().suppressed;
+  test.mock.reply = 'refix(line, "ERROR ")';
+  await cmd("type", { text: "P" });
+  await test.until(() => test.metrics().suppressed > prior, "rejected line suppressed");
+  await test.offer(() => cmd("openInline.trigger"), "explicit retry");
+  await test.commit(doc);
+  assert.ok(doc.getText().endsWith('HasPrefix(line, "ERROR ")'));
+}
+
 module.exports = {
   fileGoal,
   checks,
   incompleteList,
   quiet,
+  rejected,
 };

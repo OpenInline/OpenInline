@@ -41,6 +41,7 @@ export class CompletionDetails {
     | "Offered"
     | "Cancelled"
     | "End of Go function"
+    | "Recently dismissed"
     | "Go scope or duplicate"
     | "Unknown Go member"
     | "No insertion"

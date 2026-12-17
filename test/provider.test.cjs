@@ -51,6 +51,7 @@ function fixture(t, settings = {}) {
   });
   Object.assign(vs.window, {
     activeTextEditor: { document: doc, selection: { active: cursor } },
+    onDidChangeWindowState: ignore,
     onDidChangeActiveTextEditor: listen("focus"),
     onDidChangeTextEditorSelection: ignore,
   });

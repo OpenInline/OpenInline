@@ -20,7 +20,7 @@ Open **View → Output** and select **OpenInline Diagnostics**. Fix the first re
 
 With valid settings, the report checks whether the active file can receive suggestions, whether VS Code can read the endpoint’s saved key, and whether the configured models appear in `GET /models`. The report omits credentials, endpoint URLs, model IDs, file paths and document text. To test generation itself, use **OpenInline: Trigger Completion** in a [saved Go sample](../getting-started/index.md#4-fill-a-gap).
 
-An **inactive** setting is saved but currently has no effect. Diagnostics flags language overrides for disabled languages, reuse options when **Completion Cache** is off and both Go context options when **Definitions** is off. You can leave them inactive.
+An **inactive** setting is saved but currently has no effect. Diagnostics flags language overrides for disabled languages, reuse options when **Completion Cache** is off and Go context options (including **Go Member Validation**) when **Definitions** is off. You can leave them inactive.
 
 ## Enabled but no suggestion
 
@@ -37,6 +37,8 @@ Run **OpenInline: Show Last Completion Details** just after a missing or unexpec
 
 - **Offered** means OpenInline returned text to VS Code. The editor can still hide it.
 - **No insertion** means there was nothing to offer. **Server returned no usable text** indicates an empty or whitespace-only response. **Overlap** means the result repeated text after the cursor.
+- **End of Go function** means OpenInline skipped a blank end-of-file request. **Recently dismissed** means the same insertion was dismissed with Escape. Use **Trigger Completion** to ask again.
+- **Go scope or duplicate** means the suggestion would repeat a declaration or put a statement in the wrong scope. **Unknown Go member** comes from optional [Go method checking](../configuration/context.md#checking-go-method-calls).
 - **Already typed or accepted** means you entered the remaining text before the stream finished. If the final suggestion changed while you were typing, you may see **Suggestion no longer matches the typed prefix** instead.
 - **Cancelled** can follow another edit or a cursor move. **Timed out** means generation reached the configured deadline.
 - **Cached suggestion** or **Reused stream** identifies where the result came from. A stopping rule can also appear on a useful offer that was shortened.

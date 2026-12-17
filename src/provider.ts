@@ -17,6 +17,7 @@ import { Instructions, askGoal } from "./instructions";
 import { allowedGoType } from "./goMethods";
 import { invalidGoOffer, quietGoEnd } from "./goPolicy";
 import { unfinishedCopy } from "./adjacent";
+import { Dismissal } from "./dismissal";
 import { MemberCheck } from "./members";
 import type { Metrics, RouteMetrics } from "./metrics";
 
@@ -97,6 +98,9 @@ export class Provider implements vs.InlineCompletionItemProvider {
   readonly runtime: Runtime;
 
   private readonly goals = new Map<vs.TextDocument, string>();
+  private readonly dismissal = new Dismissal((visible) => {
+    void vs.commands.executeCommand("setContext", "openInline.hasOffer", visible);
+  });
   private readonly members = new MemberCheck();
   private readonly reader = new DocumentReader();
   private readonly session = new Session();
@@ -134,6 +138,16 @@ export class Provider implements vs.InlineCompletionItemProvider {
         return !!doc && this.goals.has(doc);
       },
     );
+  }
+
+  clearOffer() {
+    this.dismissal.hide();
+  }
+
+  dismiss() {
+    this.guardChoices = undefined;
+    const editor = vs.window.activeTextEditor;
+    this.dismissal.reject(editor);
   }
 
   async setGoal(clear: boolean) {
@@ -177,6 +191,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   moved(editor: vs.TextEditor) {
+    this.dismissal.moved(editor);
     this.instructions.moved(editor);
 
     // Moving within the same version cannot be a typed-through edit. Some
@@ -201,6 +216,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   switchEditor() {
+    this.dismissal.reset();
     if (!this.runtime.config?.crossEditorCache) return this.invalidate();
     this.cancelPending();
     this.reader.reset();
@@ -259,7 +275,12 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
-    if (doc && changes) this.trackPrefix(doc, changes);
+    if (doc && changes) {
+      this.dismissal.hide();
+      this.trackPrefix(doc, changes);
+    } else {
+      this.dismissal.reset();
+    }
     this.prefixOffer = undefined;
     this.cancelPending();
 
@@ -301,6 +322,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const active = vs.window.activeTextEditor?.document.languageId;
     if (!active || builtInRules(active) !== builtInRules(language)) return;
     this.index.clear();
+    this.clearOffer();
     this.guardChoices = undefined;
     this.revision++;
     this.session.clear();
@@ -461,6 +483,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
     outcome: CompletionDetails["outcome"],
     reason?: StopReason,
   ): vs.InlineCompletionItem[] {
+    this.clearOffer();
     const { details, stats, route } = request;
 
     details.outcome = outcome;
@@ -477,7 +500,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   private offer(request: EditorRequest, snapshot: Snapshot, offset: number, suggestion: string) {
-    const { plan, stats, details, manual } = request;
+    const { doc, range, plan, stats, details, manual } = request;
     const selected = plan.selectedText !== undefined;
 
     details.outcome = "Offered";
@@ -497,6 +520,17 @@ export class Provider implements vs.InlineCompletionItemProvider {
     }
 
     if (!manual && items.length > 1) this.guardChoices = items;
+    const editor = vs.window.activeTextEditor;
+    if (
+      !selected &&
+      items.length === 1 &&
+      editor?.selection.isEmpty &&
+      editor.selections.length === 1
+    ) {
+      this.dismissal.track(doc, range.start, suggestion);
+    } else {
+      this.clearOffer();
+    }
     return items;
   }
 
@@ -568,6 +602,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       const prepared = await this.prepare(request, delay, cancel.signal, current);
       if (!current()) return [];
       if (!prepared) {
+        this.clearOffer();
         details.outcome = "File ineligible";
         return [];
       }
@@ -589,6 +624,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
         quietGoEnd(snapshot, scopePrefix) &&
         offset + snapshot.right.length === doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end)
       ) {
+        this.clearOffer();
         details.outcome = "End of Go function";
         return [];
       }
@@ -638,6 +674,9 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (go && invalidGoOffer(snapshot, suggestion, scopePrefix)) {
         return this.withhold(request, "Go scope or duplicate", "filter");
       }
+      if (!manual && this.dismissal.matches(doc, pos, suggestion)) {
+        return this.withhold(request, "Recently dismissed", "filter");
+      }
       if (plan.rules !== "markdown") {
         const copy = unfinishedCopy(snapshot, suggestion);
         if (copy) return this.withhold(request, "No insertion", copy);
@@ -650,6 +689,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       return this.offer(request, snapshot, offset, suggestion);
     } catch (error) {
       if (current()) {
+        this.clearOffer();
         if (stats) stats.errors++;
         result = failureStatus(error);
         details.outcome = result;

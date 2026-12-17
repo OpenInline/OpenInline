@@ -6,6 +6,7 @@ const { load } = require("./load-module.cjs");
 const { unmatchedMember } = load("members", {
   vscode: { CompletionItemKind: { Method: 1, Function: 2, Field: 4, Property: 9 } },
 });
+const { Dismissal } = require("../out/dismissal");
 const gap = (left, right = "") => ({ left: "package demo\n" + left, right });
 
 test("Go declaration identity includes the receiver but ignores its name and pointer", () => {
@@ -102,6 +103,35 @@ test("missing member checks fail open for partial, unavailable or ambiguous evid
   assert.ok(!unmatchedMember("scanner.Re", "adSlice()", list));
   assert.ok(!unmatchedMember("scanner.", "Name", list));
   assert.ok(!unmatchedMember("scanner.", "ReadSlice()", { items: [...list.items, {}] }));
+});
+
+test("Escape only hides the same resulting line, with bounded lifetime and document identity", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const d = new Dismissal(() => {});
+  let text = "return ";
+  const doc = { version: 1, lineAt: () => ({ text }) };
+  const pos = {
+    line: 4,
+    character: text.length,
+    isEqual(p) {
+      return p === this;
+    },
+  };
+  const editor = { document: doc, selection: { active: pos } };
+  d.track(doc, pos, "value");
+  d.hide();
+  assert.ok(!d.matches(doc, pos, "value"));
+  d.track(doc, pos, "value");
+  d.reject(editor);
+  assert.ok(d.matches(doc, pos, "value"));
+  assert.ok(!d.matches(doc, pos, "values"));
+  assert.ok(!d.matches({ ...doc }, pos, "value"));
+  assert.ok(!d.matches(doc, { ...pos, line: 5 }, "value"));
+  text += "v";
+  doc.version++;
+  assert.ok(d.matches(doc, { ...pos, character: text.length }, "alue"));
+  t.mock.timers.tick(8000);
+  assert.ok(!d.matches(doc, { ...pos, character: text.length }, "alue"));
 });
 
 test("scope checks honor continued initializers, comments and bounded long-file context", () => {
