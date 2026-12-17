@@ -2,6 +2,7 @@
 // completion also schedules a context invalidation through the file watcher.
 module.exports = {
   "portions.go": 'package demo\nimport "strings"\nvar matched = strings.Has|',
+  "hybrid.go": "package demo\nfunc report() {\n\t|\n}\n",
   "method-set.go": "package demo\n\ntype Sensor struct{}|\n",
   "member.go": "package demo\nfunc read(){\n\tscanner|",
   "finished.go": "package demo\n\nfunc finished() {}|",

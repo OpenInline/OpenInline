@@ -3,6 +3,89 @@ const { setTimeout: sleep } = require("node:timers/promises");
 const vs = require("vscode");
 const { cmd, mark, uri } = require("./fixture.cjs");
 
+async function portions(test) {
+  const { doc, editor } = await test.open("portions.go");
+  const end = doc.lineAt(2).range.end;
+  const before = doc.getText();
+  const text = 'Prefix(line, "ERROR ")';
+  const result = before + text;
+  const step = () => cmd("openInline.acceptPortion");
+  const back = () => cmd("openInline.undoPortion");
+  for (const mode of ["previewFirst", "acceptFirst"]) {
+    await test.change("partialAcceptance", mode);
+    await test.focus(editor, end);
+    test.mock.reply = text;
+    await test.offer(() => cmd("openInline.trigger"), mode);
+    const count = test.requests.length;
+    if (mode === "previewFirst") {
+      await step();
+      assert.equal(doc.getText(), before);
+    }
+    await step();
+    assert.equal(doc.getText(), before + "Prefix(");
+    await step();
+    assert.equal(doc.getText(), before + "Prefix(line, ");
+    await back();
+    assert.equal(doc.getText(), before + "Prefix(");
+    await back();
+    assert.equal(doc.getText(), before);
+    await step();
+    assert.equal(doc.getText(), before + "Prefix(");
+    await test.commit(doc);
+    assert.equal(doc.getText(), result);
+    await back();
+    assert.equal(doc.getText(), result);
+    assert.equal(test.requests.length, count);
+    await editor.edit((b) => b.delete(new vs.Range(end, doc.lineAt(2).range.end)));
+  }
+}
+
+async function hybrid(test) {
+  const { doc, editor } = await test.open("hybrid.go");
+  const at = doc.lineAt(2).range.end;
+  const before = doc.getText().slice(0, doc.offsetAt(at));
+  const after = doc.getText().slice(doc.offsetAt(at));
+  const parts = [
+    "total := 0\n\t",
+    "fmt.Fprintf(",
+    "out, ",
+    '"%s: %d", ',
+    "strings.ToUpper(name), ",
+    "total)\n\t",
+    "finish()",
+  ];
+  const expected = (count) =>
+    before +
+    parts
+      .slice(0, count)
+      .join("")
+      .replaceAll("\n", doc.eol === vs.EndOfLine.CRLF ? "\r\n" : "\n") +
+    after;
+  await test.focus(editor, at);
+  test.mock.reply = parts.join("");
+  await test.offer(() => cmd("openInline.trigger"), "hybrid completion");
+  const requests = test.requests.length;
+  const prior = test.metrics();
+  for (let count = 1; count < parts.length; count++) {
+    await cmd("openInline.acceptPortion");
+    assert.equal(doc.getText(), expected(count), "after step " + count);
+  }
+  // Back up over a newline and a nested call, then let Tab accept both.
+  for (const count of [5, 4]) {
+    await cmd("openInline.undoPortion");
+    assert.equal(doc.getText(), expected(count), "step back to " + count);
+  }
+  await test.commit(doc);
+  assert.equal(doc.getText(), expected(parts.length));
+  assert.equal(test.requests.length, requests);
+  await test.until(() => test.metrics().accepted > prior.accepted, "confirmed hybrid acceptance");
+  const stats = test.metrics();
+  assert.equal(stats.accepted, prior.accepted + 1);
+  assert.equal(stats.acceptedChars, prior.acceptedChars + parts.join("").length);
+  assert.equal(stats.offered, prior.offered);
+  assert.equal(stats.calls, prior.calls);
+}
+
 async function fileGoal(test) {
   const { doc, editor } = await test.open("portions.go");
   const goal = "Count only uppercase ERROR lines.";
@@ -127,10 +210,31 @@ async function rejected(test) {
   assert.ok(doc.getText().endsWith('HasPrefix(line, "ERROR ")'));
 }
 
+async function otherLanguages(test) {
+  for (const [name, prefix, first, rest] of [
+    ["portions.py", "result = ", "transform(", "data, size)"],
+    ["portions.md", "For local tests, ", "run the suite, ", "then check the report."],
+  ]) {
+    const { doc, editor } = await test.open(name, prefix);
+    await test.focus(editor, doc.lineAt(0).range.end);
+    test.mock.reply = first + rest;
+    await test.offer(() => cmd("openInline.trigger"), name);
+    await cmd("openInline.acceptPortion");
+    assert.equal(doc.getText(), prefix + first, name);
+    await cmd("openInline.undoPortion");
+    assert.equal(doc.getText(), prefix, name);
+    await test.commit(doc);
+    assert.equal(doc.getText(), prefix + first + rest, name);
+  }
+}
+
 module.exports = {
+  portions,
+  hybrid,
   fileGoal,
   checks,
   incompleteList,
   quiet,
   rejected,
+  otherLanguages,
 };

@@ -104,6 +104,8 @@ function host(storage = new Map()) {
         stats: () => calls.push("dashboard"),
         cancelPending() {},
         setGoal() {},
+        acceptPortion() {},
+        undoPortion() {},
         completeOnce() {},
         diagnostics: async () => "OK",
         ...overrides,

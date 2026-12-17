@@ -14,6 +14,43 @@ By default, OpenInline requests suggestions while you type. For explicit request
 
 **OpenInline: Trigger Completion** invokes VS Code’s inline providers, so another extension may also respond. **OpenInline: Toggle Autocomplete** changes `openInline.enabled` globally and keeps your `openInline.code` and `openInline.markdown` choices. Disabling suggestions also prevents model warm-up. Manual mode alone still permits optional warm-up.
 
+On a blank line after a finished Go function at the end of a file, OpenInline waits for you to start typing. Use **Trigger Completion** for a suggestion there. When you dismiss a single OpenInline suggestion with ++esc++, OpenInline suppresses automatic repeats of the same proposed text on that line for eight seconds. Switching editors clears this cooldown. Explicit requests bypass this cooldown.
+
+## Accept a portion
+
+To take just the start of a suggestion, VS Code already offers **Accept Next Word of Inline Suggestion** (++cmd+right++ on Mac, ++ctrl+right++ on Windows and Linux) and **Accept Next Line of Inline Suggestion** in the Command Palette. These work with OpenInline’s default settings.
+
+For larger steps, set `openInline.partialAcceptance` in **User Settings**. The default is `off`. Try the following to see each portion before inserting it.
+
+```json
+{
+  "openInline.partialAcceptance": "previewFirst"
+}
+```
+
+| Action | Windows and Linux | macOS |
+| --- | --- | --- |
+| Preview or accept the next portion | ++ctrl+alt+right++ | ++ctrl+option+right++ |
+| Undo the last portion while a remainder is visible | ++ctrl+alt+left++ | ++ctrl+option+left++ |
+| Insert the rest | ++tab++ | ++tab++ |
+| Dismiss the rest and keep earlier edits | ++esc++ | ++esc++ |
+
+With **previewFirst**, the first press highlights the next portion. Press again to accept it. With **acceptFirst**, the first press inserts it immediately. Both modes highlight the next portion after each step.
+
+The initial preview fades after 1.5 seconds. After a step, it stays visible for 3 seconds. Once it fades, preview-first shows the same portion again and accept-first inserts it. You can customize the highlight with the theme color `openInline.nextPortionBackground`.
+
+![OpenInline accepts a Go loop line by line, steps through the arguments of fmt.Fprintf, undoes the count assignment and dismisses the remaining suggestion.](../assets/accept-portions.gif)
+
+In the demo, teal marks what the **next** press will insert. The caption below the editor shows what the last press did. The demo uses a fixed suggestion in VS Code.
+
+- **Short lines** such as `total += value` take one step, including the next line’s indentation.
+- **Longer calls** can split by argument or by method in a chain. The nested call `strings.ToUpper(name)` stays together. In multiline suggestions, these smaller steps apply to lines with at least 24 suggested characters, excluding surrounding whitespace.
+- **Single-line suggestions** can split even when short. After `strings.Has`, for example, you can take `Prefix(`, then `line, ` and finally `"ERROR ")`. Markdown can split at punctuation in plain prose.
+
+**Undo Last Portion** removes a complete step only if the text, editor, cursor and document version still match. It restores the remainder without asking the model again. Regular Undo follows VS Code’s edit history, so one portion may take several undos. After Tab, Escape, another edit or leaving the editor, use regular Undo.
+
+This experimental feature works at the end of a line with a single cursor in built-in languages. It skips the first-guard picker, selected IntelliSense items and text that is difficult to highlight reliably, including very long lines and wide characters. A narrow window, soft wrapping or a proportional font can affect alignment. Use one inline provider per language. If another shortcut wins, rebind **Accept Next Portion** and **Undo Last Portion** in VS Code’s Keyboard Shortcuts editor.
+
 ## Accept the first Go guard
 
 Press ++tab++ to insert the full suggestion. When a Go suggestion starts with a simple `if` block that returns, breaks, or continues and more code follows, OpenInline also offers the first guard on its own. Press **Alt+]** (**Option+]** on Mac) for **Show Next Inline Suggestion**, or use the right arrow in the inline suggestion toolbar. Review the shorter preview and press ++tab++ to insert it. **Show Previous Inline Suggestion** takes you back.

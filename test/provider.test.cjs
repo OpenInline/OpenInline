@@ -51,6 +51,7 @@ function fixture(t, settings = {}) {
   });
   Object.assign(vs.window, {
     activeTextEditor: { document: doc, selection: { active: cursor } },
+    onDidChangeTextEditorVisibleRanges: ignore,
     onDidChangeWindowState: ignore,
     onDidChangeActiveTextEditor: listen("focus"),
     onDidChangeTextEditorSelection: ignore,
@@ -110,6 +111,7 @@ function fixture(t, settings = {}) {
     "./diagnostics": {},
     "./notifications": h.notifications,
     "./guidedSetup": h.setup,
+    "./portions": load("portions", { vscode: vs }),
     "./provider": { Provider },
   });
   const requests = [];

@@ -19,6 +19,7 @@ import { invalidGoOffer, quietGoEnd } from "./goPolicy";
 import { unfinishedCopy } from "./adjacent";
 import { Dismissal } from "./dismissal";
 import { MemberCheck } from "./members";
+import type { Portions } from "./portions";
 import type { Metrics, RouteMetrics } from "./metrics";
 
 interface EditorRequest {
@@ -125,7 +126,10 @@ export class Provider implements vs.InlineCompletionItemProvider {
     );
   }
 
-  constructor(private readonly secrets: vs.SecretStorage) {
+  constructor(
+    private readonly secrets: vs.SecretStorage,
+    private readonly portions: Portions,
+  ) {
     this.runtime = new Runtime(
       secrets,
       (reason) => {
@@ -141,13 +145,18 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   clearOffer() {
+    this.portions.clear();
     this.dismissal.hide();
   }
 
   dismiss() {
     this.guardChoices = undefined;
     const editor = vs.window.activeTextEditor;
+    const remaining = this.portions.visibleRemainder();
+    if (editor && remaining)
+      this.dismissal.track(editor.document, editor.selection.active, remaining);
     this.dismissal.reject(editor);
+    this.portions.clear();
   }
 
   async setGoal(clear: boolean) {
@@ -191,6 +200,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   moved(editor: vs.TextEditor) {
+    this.portions.moved(editor);
     this.dismissal.moved(editor);
     this.instructions.moved(editor);
 
@@ -217,6 +227,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
   switchEditor() {
     this.dismissal.reset();
+    this.portions.clear();
     if (!this.runtime.config?.crossEditorCache) return this.invalidate();
     this.cancelPending();
     this.reader.reset();
@@ -277,9 +288,11 @@ export class Provider implements vs.InlineCompletionItemProvider {
   invalidate(doc?: vs.TextDocument, changes?: readonly vs.TextDocumentContentChangeEvent[]) {
     if (doc && changes) {
       this.dismissal.hide();
+      this.portions.changed(doc, changes);
       this.trackPrefix(doc, changes);
     } else {
       this.dismissal.reset();
+      this.portions.clear();
     }
     this.prefixOffer = undefined;
     this.cancelPending();
@@ -528,6 +541,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       editor.selections.length === 1
     ) {
       this.dismissal.track(doc, range.start, suggestion);
+      this.portions.receive(editor, plan.options.partialAcceptance, suggestion, items[0]!.command);
     } else {
       this.clearOffer();
     }
@@ -543,6 +557,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const cfg = this.runtime.config;
     const manual = context.triggerKind === vs.InlineCompletionTriggerKind.Invoke;
     if (!cfg?.enabled || this.runtime.paused || (!manual && !cfg.autoTrigger)) return [];
+    const stepping = this.portions.advancing(doc);
+    if (stepping && !manual) return [];
 
     const focused = () => {
       const editor = vs.window.activeTextEditor;
@@ -588,8 +604,10 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const range = selected?.range ?? new vs.Range(pos, pos);
     const stats = cfg.metrics ? this.runtime.stats : undefined;
-    this.details = details;
-    stats?.activity.start(plan.options.model, doc.languageId, details);
+    if (!stepping) {
+      this.details = details;
+      stats?.activity.start(plan.options.model, doc.languageId, details);
+    }
     const request: EditorRequest = { doc, folder, range, plan, stats, manual, details };
     const cancel = new AbortController();
     const listener = token.onCancellationRequested(() => cancel.abort());
@@ -605,6 +623,15 @@ export class Provider implements vs.InlineCompletionItemProvider {
         this.clearOffer();
         details.outcome = "File ineligible";
         return [];
+      }
+      if (stepping) {
+        // Recheck workspace access above, but never start inference for an
+        // editor callback made while accepting or reverting a portion.
+        if (once || selected) return [];
+        const rest = this.portions.remainder(doc, pos);
+        if (!rest) return [];
+        this.dismissal.track(doc, pos, rest.text);
+        return [new vs.InlineCompletionItem(rest.text, range, rest.command)];
       }
       if (choices) {
         details.outcome = "Guard choices reused";

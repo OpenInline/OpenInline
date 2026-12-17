@@ -20,6 +20,8 @@ import { HttpError } from "./transport";
 
 interface CommandActions {
   setGoal: (clear: boolean) => Promise<void>;
+  acceptPortion: () => Promise<void>;
+  undoPortion: () => Promise<void>;
   runtime: ModelRuntime;
   setupSaved: () => void;
   stats: () => void;
@@ -214,6 +216,8 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   );
   command("setSessionGoal", () => actions.setGoal(false));
   command("clearSessionGoal", () => actions.setGoal(true));
+  command("acceptPortion", actions.acceptPortion);
+  command("undoPortion", actions.undoPortion);
   command("stats", stats);
   command("tuneLanguage", () => tuneLanguage(runtime));
   command("sortStats", () => actions.manageStats("sort"));
