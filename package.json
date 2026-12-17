@@ -59,6 +59,16 @@
   "contributes": {
     "commands": [
       {
+        "command": "openInline.setSessionGoal",
+        "title": "Set Session Goal…",
+        "category": "OpenInline"
+      },
+      {
+        "command": "openInline.clearSessionGoal",
+        "title": "Clear Session Goal",
+        "category": "OpenInline"
+      },
+      {
         "command": "openInline.quickSettings",
         "title": "Quick Settings",
         "category": "OpenInline"

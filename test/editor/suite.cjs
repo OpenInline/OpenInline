@@ -79,6 +79,10 @@ exports.run = async () => {
       await run(guardPicker, { ...manual, definitions: false, completionCache: false });
     }
 
+    if (!replay) {
+      const smart = require("./smart.cjs");
+      await run(smart.fileGoal, manual);
+    }
     await run(go, manual);
     await run(markdown, manual);
     await run(additionalLanguages, { ...manual, code: false, markdownModel: "writer" });

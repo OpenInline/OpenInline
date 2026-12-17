@@ -103,6 +103,7 @@ function host(storage = new Map()) {
         setupSaved() {},
         stats: () => calls.push("dashboard"),
         cancelPending() {},
+        setGoal() {},
         completeOnce() {},
         diagnostics: async () => "OK",
         ...overrides,

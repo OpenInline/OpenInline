@@ -260,3 +260,30 @@ test("guided requests use the language comment syntax without modifying the edit
   }
   assert.deepEqual(gap, { left: "    ", right: "end" });
 });
+
+test("file goals are isolated from one-time model and instruction requests", () => {
+  const gap = { left: "package main\n", right: "" };
+  const goal = "Summarize the log";
+  for (const apiMode of ["fim", "responses"]) {
+    const ask = (guide, override) =>
+      JSON.stringify(
+        planRequest({ ...config, apiMode }, "go", undefined, guide, override, goal).prompt(
+          gap,
+          [],
+          "main.go",
+        ),
+      );
+    assert.ok(ask().includes(goal));
+    assert.ok(!ask({ instruction: "Add a parser" }).includes(goal));
+    assert.ok(!ask(undefined, "alternate").includes(goal));
+  }
+  assert.throws(
+    () =>
+      planRequest(config, "go", undefined, undefined, undefined, "<|fim_suffix|>").prompt(
+        gap,
+        [],
+        "main.go",
+      ),
+    /Invalid guidance/,
+  );
+});

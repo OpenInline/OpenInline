@@ -57,7 +57,8 @@ export class Runtime {
 
   constructor(
     private readonly secrets: vs.SecretStorage,
-    private readonly reset: () => void,
+    private readonly reset: (reason: "configuration" | "power") => void,
+    private readonly hasGoal: () => boolean = () => false,
   ) {
     this.bar.name = "OpenInline";
     this.reload();
@@ -152,7 +153,8 @@ export class Runtime {
       icon = "$(warning)";
     }
 
-    const text = icon + " OpenInline: " + label;
+    const goal = this.hasGoal();
+    const text = icon + " OpenInline: " + label + (goal ? " $(target)" : "");
     if (this.bar.text !== text) this.bar.text = text;
     this.bar.command = this.config ? "openInline.quickSettings" : "openInline.diagnostics";
     this.bar.tooltip = this.settingsIssue
@@ -160,6 +162,7 @@ export class Runtime {
       : "OpenInline — " +
         state +
         this.modelDetail +
+        (goal ? "\nSession goal active for this file." : "") +
         "\nClick for quick settings." +
         (this.config?.allowRemote ? " Remote HTTPS is allowed." : "");
 
@@ -331,7 +334,7 @@ export class Runtime {
     this.warm = undefined;
 
     const previous = this.config;
-    this.reset();
+    this.reset("configuration");
     try {
       this.config = settings();
       this.settingsIssue = undefined;
@@ -402,7 +405,7 @@ export class Runtime {
 
       this.power = next;
       if (this.paused) {
-        this.reset();
+        this.reset("power");
         this.warm?.controller.abort();
         this.warmed.clear();
       }

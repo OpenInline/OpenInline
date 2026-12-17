@@ -18,6 +18,8 @@ Search for **OpenInline** in the Command Palette. Use the IDs when assigning key
 | Check Connection | `openInline.check` | Check the configured model IDs without sending file contents |
 | Toggle Autocomplete | `openInline.toggle` | Enable or disable suggestions |
 | Complete with Instructions | `openInline.completeWithInstructions` | [Guide one suggestion](guidance.md#complete-with-instructions) in any built-in language |
+| Set Session Goal… | `openInline.setSessionGoal` | [Guide the current file](guidance.md#session-goal) until it closes |
+| Clear Session Goal | `openInline.clearSessionGoal` | Stop using the goal in the current file |
 | Trigger Completion | `openInline.trigger` | Invoke inline suggestions immediately |
 | Show Performance Dashboard | `openInline.stats` | Inspect [session metrics](../performance/measure.md) and [recent attempts](../performance/measure.md#recent-activity) |
 | Sort Performance Dashboard… | `openInline.sortStats` | Reorder the model and language cards |

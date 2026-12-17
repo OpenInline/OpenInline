@@ -13,7 +13,7 @@ import { readCredential } from "./settings";
 import { failureStatus, type RequestResult } from "./transport";
 import { Runtime } from "./runtime";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Instructions } from "./instructions";
+import { Instructions, askGoal } from "./instructions";
 import type { Metrics, RouteMetrics } from "./metrics";
 
 interface EditorRequest {
@@ -92,6 +92,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   readonly instructions = new Instructions();
   readonly runtime: Runtime;
 
+  private readonly goals = new Map<vs.TextDocument, string>();
   private readonly reader = new DocumentReader();
   private readonly session = new Session();
   private readonly index = new ContextIndex();
@@ -116,10 +117,41 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   constructor(private readonly secrets: vs.SecretStorage) {
-    this.runtime = new Runtime(secrets, () => {
-      this.credential = undefined;
-      this.invalidate();
-    });
+    this.runtime = new Runtime(
+      secrets,
+      (reason) => {
+        this.credential = undefined;
+        if (reason === "configuration") this.goals.clear();
+        this.invalidate();
+      },
+      () => {
+        const doc = vs.window.activeTextEditor?.document;
+        return !!doc && this.goals.has(doc);
+      },
+    );
+  }
+
+  async setGoal(clear: boolean) {
+    const editor = vs.window.activeTextEditor;
+    const cfg = this.runtime.config;
+    if (!editor || !cfg) {
+      void vs.window.showInformationMessage("Open a file and check OpenInline settings first.");
+      return;
+    }
+    const doc = editor.document;
+    const goal = clear ? "" : await askGoal(editor, cfg, this.goals.get(doc));
+    if (
+      goal === undefined ||
+      editor !== vs.window.activeTextEditor ||
+      doc.isClosed ||
+      cfg !== this.runtime.config
+    )
+      return;
+    if (goal) this.goals.set(doc, goal);
+    else this.goals.delete(doc);
+    this.invalidate();
+    this.runtime.focus(false);
+    await vs.commands.executeCommand("editor.action.inlineSuggest.hide");
   }
 
   private apiKey(base: string, signal: AbortSignal) {
@@ -176,6 +208,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   closed(doc: vs.TextDocument) {
+    if (this.goals.delete(doc)) this.invalidate();
     // Closing can arrive before the focus event. A reopened document can
     // have the same URI and version, but it is a different document.
     if (
@@ -436,7 +469,14 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     const once = manual ? this.instructions.take(doc, pos, cfg) : undefined;
     const selected = context.selectedCompletionInfo;
-    const plan = planRequest(cfg, doc.languageId, selected?.text, once?.guidance, once?.model);
+    const plan = planRequest(
+      cfg,
+      doc.languageId,
+      selected?.text,
+      once?.guidance,
+      once?.model,
+      this.goals.get(doc),
+    );
     if (!plan) return [];
 
     // VS Code re-requests the alternatives when cycling an automatic offer.

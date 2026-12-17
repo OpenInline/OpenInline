@@ -78,7 +78,10 @@ function fixture(t, settings = {}) {
   const shared = { vscode: vs, "./settings": h.settings };
   const { Provider } = load("provider", {
     ...shared,
-    "./runtime": load("runtime", { ...shared, "./power": { readPower: async () => "battery" } }),
+    "./runtime": load("runtime", {
+      ...shared,
+      "./power": { readPower: async () => h.power ?? "battery" },
+    }),
     "./context": {
       ContextIndex: class {
         clear() {}
@@ -92,6 +95,7 @@ function fixture(t, settings = {}) {
       excluded: () => access.excluded,
     },
     "./instructions": {
+      askGoal: async () => h.inputs.shift(),
       Instructions: class {
         cancel() {}
       },
@@ -153,6 +157,32 @@ test("accepted suggestions keep the original route and cached offers do not star
   assert.equal(stats.cache, 1);
   assert.equal(stats.acceptedChars, first.insertText.length);
   assert.doesNotMatch(JSON.stringify(stats) + JSON.stringify(first.command), /private-model/);
+});
+
+test("a battery pause keeps the goal for this file, but changing credentials clears it", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { h, events, suggest, requests, api } = fixture(t, { pauseOnBattery: true });
+  await settle();
+  const goal = "Report totals in cents.";
+  h.inputs.push(goal);
+  await h.invoke("setSessionGoal");
+  t.mock.timers.tick(30_000);
+  await settle();
+  assert.equal(api.status(), "Paused on battery");
+  assert.deepEqual(await suggest(), []);
+  assert.equal(requests.length, 0);
+
+  h.power = "ac";
+  t.mock.timers.tick(30_000);
+  await settle();
+  await suggest();
+  assert.ok(requests.at(-1).prompt.includes(goal));
+
+  events.secret();
+  await settle();
+  await suggest();
+  assert.equal(requests.length, 2);
+  assert.ok(!requests.at(-1).prompt.includes(goal));
 });
 
 test("the provider rechecks cancellation and document freshness after reading a key", async (t) => {

@@ -19,6 +19,7 @@ import {
 import { HttpError } from "./transport";
 
 interface CommandActions {
+  setGoal: (clear: boolean) => Promise<void>;
   runtime: ModelRuntime;
   setupSaved: () => void;
   stats: () => void;
@@ -211,6 +212,8 @@ export function registerCommands(ctx: vs.ExtensionContext, actions: CommandActio
   command("settings", () =>
     vs.commands.executeCommand("workbench.action.openSettings", "@ext:" + ctx.extension.id),
   );
+  command("setSessionGoal", () => actions.setGoal(false));
+  command("clearSessionGoal", () => actions.setGoal(true));
   command("stats", stats);
   command("tuneLanguage", () => tuneLanguage(runtime));
   command("sortStats", () => actions.manageStats("sort"));

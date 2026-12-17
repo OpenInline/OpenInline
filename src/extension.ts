@@ -18,6 +18,7 @@ export function activate(ctx: vs.ExtensionContext) {
 
   registerCommands(ctx, {
     runtime,
+    setGoal: (clear) => provider.setGoal(clear),
     setupSaved: () => runtime.focus(),
     stats: () => runtime.dashboard(),
     manageStats: (action) => runtime.manageStats(action),
