@@ -20,6 +20,7 @@ node test/editor/run.cjs
 The editor test installs the VSIX into a temporary profile and opens a sample Go workspace. Leave the window alone until it closes. A local test server supplies suggestions, so you can test typing, acceptance, cancellation and the dashboard without a model.
 
 - Run `npm run test:editor` to rebuild and test in one step. For headless Linux, use `xvfb-run -a node test/editor/run.cjs` after packaging.
+- Set `OPENINLINE_EDITING=1` when running `node test/editor/run.cjs` to exercise the [Go editing suite](benchmarks/editing/README.md) with controlled replies.
 - For a separate typing replay in a POSIX shell, run `OPENINLINE_EDITOR_BENCH=1 node test/editor/run.cjs`. This replaces the guard picker scenario with four typing and debounce combinations.
 - For nonstandard installations, set `CODE_BINARY` to the editor executable and `CODE_CLI` to its CLI. On Windows, set `CODE_BINARY` to the full path to `Code.exe`.
 - To test the first suggestion with a live model, set `OPENINLINE_LIVE_PORT` and `OPENINLINE_LIVE_MODEL`. Use a warm server at `http://127.0.0.1:<port>/v1` without authentication. The test expects a space followed by `b` after `return a +`.

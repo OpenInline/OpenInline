@@ -1,5 +1,7 @@
 # Completion benchmarks
 
+The [editing suite](editing/README.md) checks incremental work on ten small Go programs, including whether OpenInline stays quiet at the end of a file.
+
 The [0.11.0 release comparison](release-0.11/README.md) covers Go, Java and Markdown with separate adapters, fused models and unadapted controls.
 
 The [0.9.0 checks](preview-0.9/README.md) compare partial completion reuse, fresh generation and Go method selection.

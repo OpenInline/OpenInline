@@ -107,6 +107,13 @@ exports.run = async () => {
       await run(smart.checks, memberSettings);
       await run(smart.incompleteList, memberSettings);
     }
+    if (!replay && process.env.OPENINLINE_EDITING === "1") {
+      await run(require("./editing.cjs"), {
+        ...manual,
+        definitions: false,
+        completionCache: false,
+      });
+    }
     await run(go, manual);
     await run(markdown, manual);
     await run(additionalLanguages, { ...manual, code: false, markdownModel: "writer" });
