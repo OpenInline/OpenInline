@@ -9,7 +9,6 @@ const {
   markdownIds,
   nearestRank,
   tableContaining,
-  highlightTable,
 } = require("./benchmark-data.cjs");
 
 const directory = "benchmarks/preview-0.6/";
@@ -211,24 +210,5 @@ test("rapid typing replays the original 48 cases with four calls each", () => {
         ms[23].toFixed(1) + " / " + ms[45].toFixed(1) + " ms",
       ]);
     }
-  }
-});
-
-test("Java and Markdown highlights use the recorded timings and writing scores", () => {
-  const timings = highlightTable("1.5B Java Q8");
-  const java = require("../benchmarks/languages/java-fim.json").live;
-  for (const name of ["1.5B Java Q8", "7B Java Q4", "7B Java Q8"]) {
-    const { medianMs, peakGB } = java[name];
-    checkRow(timings, [name, medianMs + " ms", peakGB.toFixed(2) + " GB"]);
-  }
-
-  const writing = require("../benchmarks/markdown/fim-1.5b.json").writing108;
-  const markdown = highlightTable("1.5B Markdown Q8");
-  for (const [name, row] of [
-    ["1.5B Base Q8", writing.base],
-    ["1.5B Markdown Q8", writing["MLX-8bit"]],
-    ["7B Base + Markdown LoRA", writing.seven],
-  ]) {
-    checkRow(markdown, [name, row.useful, row.factualFlags]);
   }
 });

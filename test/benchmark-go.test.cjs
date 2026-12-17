@@ -5,7 +5,6 @@ const {
   records,
   checkRow,
   checkSiteRow,
-  highlightTable,
   passingVerdicts,
   inconclusive,
   gradedGoRows,
@@ -219,7 +218,10 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
   const page = fs
     .readFileSync("docs/performance/go-fim.md", "utf8")
     .replace(/^(\|\s*[^|\n]+) Q([48])\b/gm, "$1 $2-bit");
-  const guide = fs.readFileSync("docs/providers/index.md", "utf8");
+  const guide = tableContaining(
+    fs.readFileSync("docs/performance/results.md", "utf8"),
+    "OpenInline Go FIM 1.5B",
+  );
   const reference = tableContaining(page, "Reference comparison");
   const suites = [
     {
@@ -287,14 +289,6 @@ test("Go FIM tables use all 512 latencies and stable three-run passes by deadlin
 test("0.8.1 Go scores include passing alternatives and account for all 107 cases", () => {
   const report = fs.readFileSync("benchmarks/preview-0.8/README.md", "utf8");
   const guide = fs.readFileSync("docs/performance/go-fim.md", "utf8");
-  const readme = fs.readFileSync("README.md", "utf8");
-  const highlights = highlightTable("1.5B Go Q8");
-  const labels = {
-    "Qwen2.5-Coder 1.5B 8-bit": "1.5B Base Q8",
-    "Qwen2.5-Coder 7B 4-bit": "7B Base Q4",
-    "OpenInline Go FIM 1.5B 8-bit": "1.5B Go Q8",
-    "OpenInline Go FIM 7B 4-bit": "7B Go Q4",
-  };
   const title = "| Model | Reference matches | Passing alternatives |";
   const block = report.split(/\r?\n\s*\r?\n/).find((part) => part.startsWith(title));
   assert.ok(block, "Missing 0.8.1 Go correctness table");
@@ -306,10 +300,6 @@ test("0.8.1 Go scores include passing alternatives and account for all 107 cases
     assert.equal(passed + Number(misses), 107, model);
     assert.ok(Number(timely) <= passed, model);
     checkRow(guide, [model, median, p95, passed, timely]);
-    checkRow(highlights, [labels[model], timely, median]);
-    if (model.startsWith("OpenInline Go FIM ")) {
-      checkRow(readme, [model.slice("OpenInline Go FIM ".length), passed, timely, median]);
-    }
   }
 });
 

@@ -63,7 +63,7 @@ Ordinary Markdown suggestions use the current document only. [Complete with Inst
 
 ### Use a different model for writing
 
-Download [Markdown FIM 1.5B](../providers/omlx.md#markdown-fim-15b) or [7B](../providers/omlx.md#markdown-fim-7b) alongside your coding model. In **OpenInline: Quick Settings**, turn on **Markdown** and choose the server’s ID under **Markdown model**. Leave **Default model** as it is. Keep the 24-token limit and [check facts and numbers](../performance/markdown.md#markdown-fim-15b) before accepting.
+Download [Markdown FIM 1.5B](../providers/omlx.md#markdown-fim-15b) or [7B](../providers/omlx.md#markdown-fim-7b) alongside your coding model. In **OpenInline: Quick Settings**, turn on **Markdown** and choose the server’s ID under **Markdown model**. Leave **Default model** as it is. Keep the 24-token limit and [check facts and numbers](../performance/markdown.md#when-should-the-model-stay-silent) before accepting.
 
 To use the smaller model from User Settings, add the following entries. Keep any other language IDs you already have in `openInline.languageModels`.
 

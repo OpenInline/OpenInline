@@ -6,62 +6,74 @@ Start with a model that fits your machine. Then compare how often it returns a u
 
 | Language | Start with | Other options |
 | --- | --- | --- |
-| [Go](go-fim.md) | Go FIM 1.5B 8-bit | Try 7B 4-bit if you can wait 300–400 ms. |
+| [Go](go-fim.md) | Go FIM 1.5B 8-bit | Try 7B 4-bit for more correct completions by 300 ms. |
 | [Java](java-fim.md) | Java FIM 1.5B 8-bit | 7B 4-bit matched more edits and used about 6 GB. |
-| [Markdown](markdown.md) | Markdown FIM 1.5B 8-bit | Compare 7B for longer prose. Check numbers and claims before accepting. |
+| [Markdown](markdown.md) | Markdown FIM 1.5B 8-bit | 7B 8-bit made fewer unsupported suggestions. Check facts before accepting. |
 | [Mixed](../models/index.md) | Qwen2.5-Coder 1.5B Base | Override the model for individual languages. |
 
 These models run on Apple silicon with oMLX. [Compare servers and memory needs](../providers/index.md#how-much-memory-do-i-need) or [choose a model by language](../configuration/models.md#choose-a-model-by-language).
 
 ## Benchmark highlights
 
-!!! note "OpenInline 0.11.0 · Release comparison pending"
-    The next run will compare the upcoming Go FIM v0.3.0 models, Java FIM v0.1.0 and Markdown FIM v0.2.0 with their bases. The charts below show earlier runs.
+We used the published OpenInline [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650) completion code with oMLX 0.8.5 on an M5 Ultra Mac Studio. Each language has a different test. The OpenInline models in these charts have the tuning built in. **Base** means unadapted Qwen2.5-Coder. Q4 and Q8 mean 4-bit and 8-bit weights.
 
 === "Go"
 
     **Correct within 250 ms** · Higher is better
 
     | Model | Correct out of 107 | Median wait |
-    | --- | --- | ---: |
+    | --- | ---: | ---: |
     | 1.5B Base Q8 | <meter aria-hidden="true" max="107" value="48"></meter> 48 | 91.3 ms |
-    | 1.5B Go Q8 | <meter aria-hidden="true" max="107" value="55"></meter> 55 | 81.1 ms |
-    | 7B Base Q4 | <meter aria-hidden="true" max="107" value="31"></meter> 31 | 228.7 ms |
-    | 7B Go Q4 | <meter aria-hidden="true" max="107" value="42"></meter> 42 | 214.9 ms |
+    | 1.5B Go Q8 | <meter aria-hidden="true" max="107" value="47"></meter> 47 | 82.7 ms |
+    | 7B Base Q4 | <meter aria-hidden="true" max="107" value="28"></meter> 28 | 228.5 ms |
+    | 7B Go Q4 | <meter aria-hidden="true" max="107" value="41"></meter> 41 | 216.3 ms |
 
-    Go FIM 1.5B led at 250 ms. With more time, Go FIM 7B passed 65 cases overall. We timed all 512 requests outside VS Code and graded 107, including alternative solutions.
+    We timed 512 requests and graded 107, including valid alternatives. At 250 ms, 1.5B Base Q8 and Go Q8 were one pass apart. By 300 ms, Go 7B Q4 led with 58 correct suggestions.
 
-    [Go results and deadlines](go-fim.md#fresh-requests) · OpenInline 0.8.1 · Go FIM 1.5B v0.1.0 and 7B v0.1.0-rc1
+    [Go results and deadlines](go-fim.md#fresh-requests) · Go FIM v0.3.0
 
 === "Java"
 
     **Median wait for a fresh completion** · Shorter is faster
 
     | Model | Median wait | Peak memory |
-    | --- | --- | ---: |
-    | 1.5B Java Q8 | <meter aria-hidden="true" max="250" value="78.1"></meter> 78.1 ms | 3.29 GB |
-    | 7B Java Q4 | <meter aria-hidden="true" max="250" value="184.4"></meter> 184.4 ms | 5.87 GB |
-    | 7B Java Q8 | <meter aria-hidden="true" max="250" value="229.3"></meter> 229.3 ms | 9.66 GB |
+    | --- | ---: | ---: |
+    | 1.5B Java Q8 | <meter aria-hidden="true" max="250" value="78.0"></meter> 78.0 ms | 3.26 GB |
+    | 7B Java Q4 | <meter aria-hidden="true" max="250" value="185.0"></meter> 185.0 ms | 5.87 GB |
+    | 7B Java Q8 | <meter aria-hidden="true" max="250" value="230.1"></meter> 230.1 ms | 9.65 GB |
 
-    We timed 512 requests outside VS Code and measured peak server memory. The 7B 8-bit model matched the most original edits among the standalone builds. On 160 separate executable tasks, the two 7B builds differed by one passing solution.
+    7B 8-bit matched 216 original edits out of 512. On 160 separate executable tasks, 7B 4-bit passed 147 and 7B 8-bit passed 146.
 
-    [Java timings and executable tests](java-fim.md) · OpenInline 0.11.0 preview · Java FIM v0.1.0
+    [Java timings and executable tests](java-fim.md) · Java FIM v0.1.0
 
 === "Markdown"
 
     **Useful suggestions on English writing prompts** · Higher is better
 
-    | Model | Useful out of 108 | Factual errors |
-    | --- | --- | ---: |
-    | 1.5B Base Q8 | <meter aria-hidden="true" max="108" value="45"></meter> 45 | 25 |
-    | 1.5B Markdown Q8 | <meter aria-hidden="true" max="108" value="54"></meter> 54 | 26 |
-    | 7B Base + Markdown LoRA | <meter aria-hidden="true" max="108" value="69"></meter> 69 | 18 |
+    | Model | Useful out of 72 | Factual flags |
+    | --- | ---: | ---: |
+    | 1.5B Base Q8 | <meter aria-hidden="true" max="72" value="28"></meter> 28 | 18 |
+    | 1.5B Markdown Q8 | <meter aria-hidden="true" max="72" value="35"></meter> 35 | 14 |
+    | 7B Markdown Q4 | <meter aria-hidden="true" max="72" value="46"></meter> 46 | 13 |
+    | 7B Markdown Q8 | <meter aria-hidden="true" max="72" value="50"></meter> 50 | 11 |
 
-    An AI reviewer graded anonymized suggestions in context. Useful partial answers counted. Even the strongest model here suggested unsupported facts.
+    An AI reviewer judged the visible text without model labels. Useful partial suggestions counted. In a separate test, 7B 8-bit still offered text on 57 of 192 prompts without enough evidence.
 
-    [Earlier writing results and examples](markdown.md#writing-quality-across-both-sizes) · OpenInline 0.10.0 · Markdown FIM v0.1.0-rc1
+    [Writing quality and limitations](markdown.md#writing-quality) · Markdown FIM v0.2.0
 
-All three studies used oMLX 0.8.5 on an M5 Ultra Mac Studio. **Q4** and **Q8** mean 4-bit and 8-bit weights. **Base** means unadapted Qwen2.5-Coder. Compare models within each study. The prompts, scoring rules and timing boundaries differ across languages.
+## Switching languages in VS Code
+
+[Assign a model per language](../configuration/models.md#choose-a-model-by-language) to use all three standalone models on one oMLX server. Each model loaded once. Allow memory for VS Code, macOS and your other apps in addition to the server peaks.
+
+| Models | Peak | First use | Warm median | Warm P95 |
+| --- | ---: | ---: | ---: | ---: |
+| All 1.5B Q8 | 6.10 GB | 0.90–0.97 s | 37.7 ms | 44.2 ms |
+| 1.5B Q8 Go, 7B Q4 Java and Markdown | 11.50 GB | 0.97–1.14 s | 61.9 ms | 72.7 ms |
+| All 7B Q8 | 25.52 GB | 1.51–1.65 s | 64.9 ms | 91.8 ms |
+
+We switched between the same three short examples in Go, Java and Markdown. First use includes the model load. Warm timings cover 24 subsequent triggers per setup, from the command to the extension’s offer. They exclude tab activation and rendering. These short examples measure routing and first use. Use the language tables for typical waits on longer prompts.
+
+All 81 switching requests used the expected model and token limit. We accepted and undid each insertion, including 18 through the Tab key. We also accepted one word of a longer Go suggestion in each setup. Typing interrupted nine Go requests before text arrived and nine more during streaming. No stale text was inserted.
 
 ## Explore further
 

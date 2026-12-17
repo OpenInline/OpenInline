@@ -1,7 +1,6 @@
 # Comparing VS Code extensions
 
-!!! note "OpenInline 0.11.0 · Pending"
-    We’ll test all four extensions with the same unadapted model and Go gaps in isolated VS Code profiles. The results below apply to the versions in the table.
+This comparison covers the versions in the table. For the published OpenInline 0.11.0 extension, see the [model benchmarks](index.md) and [language switching tests](index.md#switching-languages-in-vs-code).
 
 In the 0.6.0 preview, OpenInline returned the most confirmed correct suggestions within 250 ms. Twinny returned suggestions fastest at both the median and p95.
 

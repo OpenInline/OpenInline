@@ -11,16 +11,32 @@ Use the [performance overview](index.md) to choose a model. Versions group relat
 
 | Version | What we measured |
 | --- | --- |
-| 0.11.0 | [Java FIM](java-fim.md){ #java-fim-15b-and-7b } and [cross-file definitions](reuse.md#cross-file-definitions) |
+| 0.11.0 | [Go FIM](go-fim.md), [Java FIM](java-fim.md){ #java-fim-15b-and-7b }, [Markdown FIM](markdown.md) and [cross-file definitions](reuse.md#cross-file-definitions) |
 | 0.10.0 | [Markdown FIM 1.5B](markdown.md#markdown-fim-15b){ #markdown-fim-15b } and [7B](markdown.md#markdown-fim-7b){ #markdown-fim-7b } |
 | 0.9.0 | [Partial completions](reuse.md#returning-to-a-partial-suggestion) and [Go Related Types](reuse.md#go-related-types) |
-| 0.8.1 | [Go correctness with updated fixtures](go-fim.md#fresh-requests) |
+| 0.8.1 | [Go correctness with updated fixtures](go-fim.md#openinline-081) |
 | 0.8.0 | [Tab changes](reuse.md#returning-to-a-file) and [typing](reuse.md#typing-and-corrections) |
-| 0.6.0 | [Go FIM checkpoints and LoRAs](go-fim.md#how-long-can-you-wait), [four extensions](extensions.md) and [editor performance](#openinline-060) |
+| 0.6.0 | [Go FIM checkpoints and LoRAs](go-fim.md#openinline-060), [four extensions](extensions.md) and [editor performance](#openinline-060) |
 
 Expand a release for the original tables and test conditions.
 
 ## OpenInline 0.6.0
+
+<details markdown="1">
+<summary>Go model sizes and oMLX memory</summary>
+
+These [earlier Go tests](go-fim.md#openinline-060) used Go FIM 1.5B v0.1.0 and 7B v0.1.0-rc1. The server ran one model at a time with prompt caching off.
+
+| Model | Server | Weight format | Weights on disk | Peak server memory |
+| --- | --- | --- | ---: | ---: |
+| OpenInline Go FIM 1.5B | oMLX | MLX 8-bit | 1.64 GB | 3.32 GB |
+| Qwen2.5-Coder 1.5B Base | oMLX | MLX 8-bit | 1.64 GB | 3.31 GB |
+| OpenInline Go FIM 7B | oMLX | MLX 4-bit | 4.28 GB | 5.97 GB |
+| OpenInline Go FIM 7B | oMLX | MLX 8-bit | 8.09 GB | 9.67 GB |
+| Qwen2.5-Coder 7B Base | oMLX | MLX 4-bit | 4.28 GB | 5.97 GB |
+| Qwen2.5-Coder 7B Base | oMLX | MLX 8-bit | 8.09 GB | 9.66 GB |
+
+</details>
 
 <details markdown="1">
 <summary>VS Code callbacks, cancellation, CPU time and memory versus 0.5.2</summary>

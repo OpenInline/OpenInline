@@ -65,14 +65,15 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 ## Performance
 
-For Go, **1.5B 8-bit** returned more correct suggestions within 250 ms. **7B 4-bit** passed more cases overall.
+Among the standalone Go fine-tunes, **1.5B 8-bit** returned more correct suggestions by 250 ms. **7B 4-bit** led by 300 ms and tied 7B 8-bit overall.
 
 | OpenInline Go FIM (fused) | Correct / 107 | Correct ≤250 ms | Median |
 | --- | ---: | ---: | ---: |
-| 1.5B 8-bit | 55 | 55 | 81.1 ms |
-| 7B 4-bit | 65 | 42 | 214.9 ms |
+| 1.5B 8-bit | 47 | 47 | 82.7 ms |
+| 7B 4-bit | 65 | 41 | 216.3 ms |
+| 7B 8-bit | 65 | 28 | 255.1 ms |
 
-We timed 512 requests outside VS Code and graded 107 with OpenInline 0.8.1 and oMLX 0.8.5 on an M5 Ultra Mac Studio. The [Go comparison](https://docs.openinline.dev/performance/go-fim/#fresh-requests) used 1.5B v0.1.0 and 7B v0.1.0-rc1. [Browse all benchmarks](https://docs.openinline.dev/performance/) or [compare four VS Code extensions](https://docs.openinline.dev/performance/extensions/).
+We timed 512 Go gaps and graded 107 with OpenInline 0.11.0, Go FIM v0.3.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio. [Go results and methodology](https://docs.openinline.dev/performance/go-fim/#fresh-requests) · [All benchmarks](https://docs.openinline.dev/performance/) · [Compare extensions](https://docs.openinline.dev/performance/extensions/)
 
 To investigate missing suggestions, enable `openInline.metrics` and open **OpenInline: Show Performance Dashboard**. [Recent Activity](https://docs.openinline.dev/performance/measure/#recent-activity) shows the last 10 attempts by default, including timeouts and suppressed suggestions.
 
@@ -90,7 +91,7 @@ Your server receives text around the cursor, including unsaved edits, and may lo
 
 **Can I keep using GitHub Copilot?** Yes. Keep chat enabled. If suggestions compete, disable one provider’s inline completions for Go.
 
-**How much memory do I need?** In our 512-gap Go test, oMLX peaked at 3.32 GB with OpenInline Go FIM 1.5B 8-bit, 5.97 GB with 7B 4-bit and 9.67 GB with 7B 8-bit. [Compare disk space and server memory](https://docs.openinline.dev/providers/#how-much-memory-do-i-need) or [see full benchmarks for more models](https://docs.openinline.dev/performance/results/#go-correctness-and-latency).
+**How much memory do I need?** In our 512-gap Go test, oMLX peaked at 3.32 GB with OpenInline Go FIM 1.5B 8-bit, 5.97 GB with 7B 4-bit and 9.67 GB with 7B 8-bit. [Compare disk space and server memory](https://docs.openinline.dev/providers/#how-much-memory-do-i-need) or [see full benchmarks for more models](https://docs.openinline.dev/performance/#benchmark-highlights).
 
 [Full FAQ](https://docs.openinline.dev/faq/) · [Troubleshooting](https://docs.openinline.dev/troubleshooting/)
 

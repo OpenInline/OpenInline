@@ -20,23 +20,24 @@ Use the table to size a single model. **1.5B** and **7B** describe billions of p
 
 | Model | Server | Weight format | Weights on disk | Peak server memory |
 | --- | --- | --- | ---: | ---: |
+| OpenInline Go FIM 1.5B | oMLX | MLX 4-bit | 0.87 GB | 2.64 GB |
 | OpenInline Go FIM 1.5B | oMLX | MLX 8-bit | 1.64 GB | 3.32 GB |
-| Qwen2.5-Coder 1.5B Base | oMLX | MLX 8-bit | 1.64 GB | 3.31 GB |
+| Qwen2.5-Coder 1.5B Base | oMLX | MLX 8-bit | 1.64 GB | 3.33 GB |
 | OpenInline Go FIM 7B | oMLX | MLX 4-bit | 4.28 GB | 5.97 GB |
 | OpenInline Go FIM 7B | oMLX | MLX 8-bit | 8.09 GB | 9.67 GB |
 | Qwen2.5-Coder 7B Base | oMLX | MLX 4-bit | 4.28 GB | 5.97 GB |
 | Qwen2.5-Coder 7B Base | oMLX | MLX 8-bit | 8.09 GB | 9.66 GB |
 | Qwen2.5-Coder 1.5B Base | llama.cpp | GGUF Q8_0 (8-bit) | 1.65 GB | 2.07 GB |
 
-We tested one model at a time on an M5 Ultra Mac Studio with the server prompt cache off. The MLX results come from the [Go FIM 1.5B and 7B prerelease benchmarks](../performance/go-fim.md) with OpenInline 0.6.0. The llama.cpp row comes from the 0.2.0 replay. We measured the macOS physical footprint for oMLX and resident set size for llama.cpp. The two methods count memory differently, so compare peaks within the same server.
+We measured one warm model at a time on an M5 Ultra Mac Studio with prompt caching off. The [OpenInline 0.11.0 Go comparison](../performance/go-fim.md) used Go FIM v0.3.0 and oMLX 0.8.5. The [older llama.cpp measurement](../performance/results.md#base-model-comparison) used OpenInline 0.2.0. We measured physical footprint for oMLX and resident set size for llama.cpp. Compare peaks within the same server. Downloads also include tokenizer and configuration files.
 
-[Compare memory, latency and correctness across eight MLX checkpoints](../performance/results.md#go-correctness-and-latency), or see the [earlier oMLX and llama.cpp comparison](../performance/results.md#base-model-comparison).
+[Compare Java models](../performance/java-fim.md) · [Compare Markdown models](../performance/markdown.md) · [Earlier Go results](../performance/results.md#openinline-060)
 
-### Using two models
+### Keeping multiple models loaded { #using-two-models }
 
-In a short switching test, Go FIM 1.5B and Markdown FIM 1.5B (v0.1.0-rc1), both 8-bit, peaked at **4.24 GB** together. The [writing model alone](../performance/markdown.md#speed-and-memory-in-vs-code) peaked at 2.45 GB in 8-bit and 1.70 GB in 4-bit. These measurements predate Markdown FIM v0.2.0.
+In [three-language switching tests](../performance/index.md#switching-languages-in-vs-code), the combined server peak was **6.10 GB** with three 1.5B 8-bit models. Using 7B 4-bit for Java and Markdown alongside 1.5B 8-bit for Go raised it to **11.50 GB**. Three 7B 8-bit models peaked at **25.52 GB**.
 
-With unadapted models, oMLX peaked at **5.27 GB** with Qwen2.5-Coder 7B Base 4-bit alone. When we kept that model loaded alongside Qwen2.5-Coder 1.5B Base 8-bit for Go, the peak was **7.73 GB**. [See the Markdown and model-switching benchmarks](../performance/markdown.md#markdown-quality-and-latency).
+For two unadapted models, see the [earlier Go and Markdown tests](../performance/markdown.md#switching-between-go-and-markdown).
 
 If memory is tight, start with one model, try the [`compact` context preset](../configuration/reference.md#openinlinecontext) and check your server’s cache settings. In llama.cpp, [`--cache-ram 0`](llama-cpp.md#optional-server-tuning) disables the extra prompt cache. Compare [server latency and cache settings](../performance/results.md#server-comparison) before tuning further.
 

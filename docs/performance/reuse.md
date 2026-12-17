@@ -128,7 +128,7 @@ We tested partial completion timing and Go Related Types on 0.9.0 ([`b47da6f`](h
 
 We used MLX Community Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit, plus the fused OpenInline Go FIM 1.5B 8-bit v0.1.0 and 7B 4-bit v0.1.0-rc1 prereleases. Only the two stock checkpoints ran Markdown. We used an M5 Ultra Mac Studio, oMLX 0.8.5, greedy Qwen FIM and one warm model at a time. For each checkpoint, both isolated VS Code 1.148.0 profiles enabled Completion Cache, Cross Editor Cache and Stream Handoff. Only 0.9.0 enabled Resume Partial Completions.
 
-[Per-model results and methodology](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.9) · [0.8.1 fresh requests](go-fim.md#fresh-requests)
+[Per-model results and methodology](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.9) · [0.8.1 fresh requests](go-fim.md#openinline-081)
 
 </details>
 

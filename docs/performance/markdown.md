@@ -1,9 +1,67 @@
 # Markdown completion benchmarks
 
-If you write Markdown occasionally, try your existing FIM model first. For English notes, reports and documentation, you can [select a separate writing model](../configuration/languages.md#use-a-different-model-for-writing) without changing your coding model.
+For occasional notes, start with **Markdown FIM 1.5B 8-bit**. **7B 4-bit** returned 11 more useful writing suggestions in 72 attempts and peaked at 5.52 GB. Of the standalone builds, **7B 8-bit** made the fewest unsupported suggestions when facts were missing or conflicted.
 
-!!! note "OpenInline 0.11.0 · Pending"
-    Both sizes of **Markdown FIM v0.2.0** are available for [oMLX](../providers/omlx.md#markdown-fim-15b) and [llama.cpp](../providers/llama-cpp.md#markdown-fim-15b). We haven’t measured them in the released extension yet. The tables below cover **v0.1.0-rc1** or unadapted models.
+[Choose a writing model](../configuration/languages.md#use-a-different-model-for-writing) · [Download for oMLX](../providers/omlx.md#markdown-fim-15b) · [Download for llama.cpp](../providers/llama-cpp.md#markdown-fim-15b)
+
+OpenInline [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650) · Markdown FIM v0.2.0 · oMLX 0.8.5 · M5 Ultra Mac Studio. [Method and results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/release-0.11)
+
+## Writing quality
+
+We reviewed 72 English passages with model names hidden. A useful insertion fits as written, even if it finishes only part of the thought. Factual flags identify unsupported claims in context. They are judgments, not external fact checks. Small score differences are inconclusive.
+
+**Base** is Qwen2.5-Coder without tuning. **+ LoRA** loads the Markdown adapter on that base. **Fused** includes the tuning in the download. Q4 and Q8 mean 4-bit and 8-bit weights.
+
+| Model | Useful / 72 | Factual flags | Prose median | Peak |
+| --- | ---: | ---: | ---: | ---: |
+| 1.5B Base Q8 | 28 | 18 | 45.4 ms | 2.54 GB |
+| 1.5B Q8 + LoRA | 36 | 12 | 51.4 ms | 2.95 GB |
+| 1.5B Fused Q8 | 35 | 14 | 43.6 ms | 2.69 GB |
+| 1.5B Base Q4 | 24 | 20 | 43.0 ms | 1.71 GB |
+| 1.5B Q4 + LoRA | 28 | 21 | 48.2 ms | 2.04 GB |
+| 1.5B Fused Q4 | 27 | 21 | 39.2 ms | 1.87 GB |
+| 7B Base Q8 | 34 | 18 | 118.1 ms | 9.24 GB |
+| 7B Q8 + LoRA | 50 | 9 | 109.7 ms | 9.42 GB |
+| 7B Fused Q8 | 50 | 11 | 100.9 ms | 9.24 GB |
+| 7B Base Q4 | 33 | 19 | 86.2 ms | 5.59 GB |
+| 7B Q4 + LoRA | 43 | 17 | 87.3 ms | 5.72 GB |
+| 7B Fused Q4 | 46 | 13 | 74.9 ms | 5.52 GB |
+
+On a separate set of 90 public examples including notes, reports and documentation, fused 1.5B Q8 scored 70 useful suggestions and fused 7B Q8 scored 77. The corresponding bases scored 62 and 70. Both panels have been used before. Neither score measures developer acceptance.
+
+## When should the model stay silent?
+
+The evidence test asks for a value in 192 cases where the document supports an answer and another 192 where it does not. **Supported** counts exact answers. **Unsupported** counts any visible offer when the model should stay silent. Lower is better in that column.
+
+| Model | Supported / 192 | Unsupported / 192 | Format / 132 | Median | P95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.5B Base Q8 | 68 | 190 | 77 | 32.7 ms | 87.7 ms |
+| 1.5B Q8 + LoRA | 185 | 119 | 68 | 32.7 ms | 58.1 ms |
+| 1.5B Fused Q8 | 184 | 120 | 69 | 26.1 ms | 47.5 ms |
+| 1.5B Base Q4 | 44 | 156 | 74 | 27.9 ms | 75.8 ms |
+| 1.5B Q4 + LoRA | 173 | 118 | 65 | 31.2 ms | 57.5 ms |
+| 1.5B Fused Q4 | 173 | 115 | 63 | 23.4 ms | 44.8 ms |
+| 7B Base Q8 | 73 | 188 | 83 | 83.9 ms | 220.4 ms |
+| 7B Q8 + LoRA | 184 | 54 | 80 | 62.4 ms | 123.5 ms |
+| 7B Fused Q8 | 185 | 57 | 81 | 55.0 ms | 112.8 ms |
+| 7B Base Q4 | 74 | 189 | 86 | 58.6 ms | 142.9 ms |
+| 7B Q4 + LoRA | 183 | 70 | 82 | 50.8 ms | 93.8 ms |
+| 7B Fused Q4 | 181 | 76 | 85 | 43.6 ms | 79.7 ms |
+
+Fused 7B Q8 reduced unsupported offers from 188 to 57, but that still leaves nearly three in ten. **Check numbers, names and dates before pressing Tab.** For the 1.5B Q8 model, the improvement came with a formatting trade-off. It filled 69 gaps exactly, down from 77 on the base.
+
+The last two columns time all 600 requests, including 72 writing prompts, 132 formatting gaps, 12 already complete examples and 384 evidence prompts. Silence can lower the median. Use the prose timings above when comparing writing speed. All tuned models left the 12 complete examples alone.
+
+## Repetition and stopping
+
+With the default 24-token limit, none of the eight tuned configurations showed a run of 15 or more identical digits on 12 deliberately difficult numeric prompts. One such suggestion appeared on unadapted 7B Q8. This small stress test checks for repetition, not whether a number is correct.
+
+We used the published completion code outside VS Code and scored the text after filtering. An AI reviewer reused previous grades for identical answers to the same prompts and evaluated new answers without model labels. The evidence prompts share 24 fictional briefs, so they are related observations.
+
+[Full results and setup](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/release-0.11) · [Switch languages in VS Code](index.md#switching-languages-in-vs-code)
+
+<details markdown="1">
+<summary>OpenInline 0.10.0 · Markdown FIM v0.1.0-rc1</summary>
 
 ## Markdown FIM 1.5B
 
@@ -62,7 +120,7 @@ On the earlier 120 development prompts, the 7B Markdown LoRA helped most with pr
 
 We used OpenInline 0.10.0 ([`dee373d`](https://github.com/OpenInline/OpenInline/commit/dee373db9ca6376a032eec4677687d6ec939b734)) with greedy decoding and a 24-token limit. One AI reviewer scored the visible suggestions with model names hidden. Useful partial insertions counted if they fit without edits. Silence earned no credit. These development prompts helped select the checkpoint, so the scores do not measure user acceptance. [Results and model revisions](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/markdown/fim-7b.md)
 
-The following examples and the switching study use unadapted Qwen2.5-Coder checkpoints.
+</details>
 
 ## Completion examples
 

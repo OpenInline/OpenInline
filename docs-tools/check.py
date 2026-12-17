@@ -112,7 +112,7 @@ def check_performance(pages):
     overview = pages[BASE + "performance/"]
     charts = overview.select("article .tabbed-block")
     labels = overview.select("article .tabbed-labels label")
-    scales = {"Go": 107, "Java": 250, "Markdown": 108}
+    scales = {"Go": 107, "Java": 250, "Markdown": 72}
     require([label.get_text(strip=True) for label in labels] == list(scales),
             "Missing performance chart tabs")
     for (title, maximum), chart in zip(scales.items(), charts, strict=True):

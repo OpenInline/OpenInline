@@ -78,7 +78,7 @@ llama-server -m "$file" --alias markdown-1.5b \
   --host 127.0.0.1 --port 8080 -c 8192 -np 1 --cache-ram 0
 ```
 
-Keep the endpoint and `qwen` template above. In Quick Settings, turn off **Code**, enable **Markdown** and choose `markdown-1.5b` under **Markdown model**. [Review the limitations](../performance/markdown.md#markdown-fim-15b) before accepting suggestions.
+Keep the endpoint and `qwen` template above. In Quick Settings, turn off **Code**, enable **Markdown** and choose `markdown-1.5b` under **Markdown model**. [Review the limitations](../performance/markdown.md#when-should-the-model-stay-silent) before accepting suggestions.
 
 ### Markdown FIM 7B
 
@@ -94,7 +94,7 @@ llama-server -m "$file" --alias markdown-7b \
 
 This command serves only the writing model. For a writing-only session, turn off **Code** in Quick Settings, turn on **Markdown** and select `markdown-7b` under **Markdown model**. Use the endpoint and `qwen` template above. The `coder` alias belongs to the earlier example. OpenInline shares one endpoint across languages. To keep a separate coding model available at the same time, use a server that lists both IDs.
 
-[Check the limitations](../performance/markdown.md#markdown-fim-7b) before accepting facts, dates or commands.
+[Check the limitations](../performance/markdown.md#when-should-the-model-stay-silent) before accepting facts, dates or commands.
 
 </details>
 

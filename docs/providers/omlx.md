@@ -8,12 +8,12 @@ Install [oMLX](https://github.com/jundot/omlx) with its command-line tools and t
 
 ## 2. Download a model { #prepare-the-model-directory }
 
-For Go, start with [OpenInline Go FIM 1.5B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.1.0). This standalone model already includes the Go tuning. Leave the LoRA setting empty. [Compare latency and memory](../performance/go-fim.md).
+For Go, start with [OpenInline Go FIM 1.5B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.3.0). This standalone model already includes the Go tuning. Leave the LoRA setting empty. [Compare latency and memory](../performance/go-fim.md).
 
 Download it once, in its own folder outside your project. If you prefer another model, [choose an alternative](#choose-a-checkpoint) instead.
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit --revision v0.1.0 \
+hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit --revision v0.3.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit"
 ```
 
@@ -54,19 +54,19 @@ Use one folder per model. For several languages, [assign each model by its serve
 
 ### 7B checkpoints
 
-The 7B **v0.1.0-rc1** prerelease uses the same `qwen` template. Choose one command.
+The 7B **v0.3.0** prerelease uses the same `qwen` template. Choose one command.
 
-[7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.1.0-rc1) uses less memory than 8-bit. [Compare both models](../performance/go-fim.md#how-long-can-you-wait).
+[7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit/tree/v0.3.0) uses less memory than 8-bit. [Compare both models](../performance/go-fim.md#how-long-can-you-wait).
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit --revision v0.1.0-rc1 \
+hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit --revision v0.3.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Go-FIM-MLX-4bit"
 ```
 
-[7B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit/tree/v0.1.0-rc1) passed more cases overall in the same test.
+[7B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit/tree/v0.3.0) uses more memory. Check the [deadline comparison](../performance/go-fim.md#how-long-can-you-wait) before choosing.
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit --revision v0.1.0-rc1 \
+hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit --revision v0.3.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Go-FIM-MLX-8bit"
 ```
 
@@ -145,17 +145,17 @@ Match the adapter to the size of your unadapted **Qwen2.5-Coder Base**. If your 
 
 ### Go adapters
 
-**1.5B** · We tested the [7.5 MB adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.1.0) with the community 8-bit base.
+**1.5B** · We tested the [1.5B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.3.0) on 4-bit and 8-bit Qwen2.5-Coder 1.5B Base.
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA --revision v0.1.0 \
+hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA --revision v0.3.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-LoRA"
 ```
 
-**7B** · The same [17.3 MB adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA/tree/v0.1.0-rc1) works with the community [4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) and [8-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-8bit) bases.
+**7B** · The [7B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA/tree/v0.3.0) requires Qwen2.5-Coder 7B Base. [Compare it with the standalone models](../performance/go-fim.md#fresh-requests).
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA --revision v0.1.0-rc1 \
+hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA --revision v0.3.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-7B-Go-FIM-LoRA"
 ```
 
