@@ -46,6 +46,25 @@ Run **OpenInline: Check Connection** to confirm the server lists `coder`, then [
 Each example below runs a server on port 8080. Stop the first server before reusing that port. The variable assignments use a POSIX shell.
 
 <details markdown="1">
+<summary>Go FIM</summary>
+
+### Go FIM
+
+Choose a standalone Go FIM v0.3.0 model from the [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-GGUF/tree/v0.3.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Go-FIM-GGUF/tree/v0.3.0) release. Set `size` to `1.5B` or `7B`. Use `Q8_0` for 8-bit weights or `Q4_K_M` for a smaller download. Both include the Go tuning.
+
+```sh
+size=1.5B
+quant=Q8_0
+file="OpenInline-Go-${size}-FIM-${quant}.gguf"
+hf download "OpenInline/Qwen2.5-Coder-${size}-Go-FIM-GGUF" "$file" --revision v0.3.0 --local-dir .
+llama-server -m "$file" --alias go-fim --host 127.0.0.1 --port 8080 -c 8192 -np 1 --cache-ram 0
+```
+
+Keep the endpoint and `qwen` template from [step 4](#connect). Set **Default model** to `go-fim` in Quick Settings. If you already have a Go override, open a Go file and choose **Use default model** under **Model for go**. Run **OpenInline: Check Connection** and [try a completion](../getting-started/index.md#4-fill-a-gap).
+
+</details>
+
+<details markdown="1">
 <summary>Java FIM</summary>
 
 ### Java FIM

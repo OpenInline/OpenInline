@@ -109,6 +109,17 @@ def check_examples(pages):
 
 
 def check_performance(pages):
+    for url, page in pages.items():
+        if not url.startswith(BASE + "performance/"):
+            continue
+        archived = {"#" + node["id"] for node in page.select("article details [id]")}
+        sidebar = {link["href"] for link in page.select(".md-sidebar--secondary a[href]")}
+        require(not archived & sidebar, f"Archived headings in {url} navigation: {archived & sidebar}")
+
+    markdown = pages[BASE + "performance/markdown/"]
+    require(markdown.select_one('.md-sidebar--secondary a[href="#completion-examples"]'),
+            "Current Markdown examples must be visible outside the archive")
+
     overview = pages[BASE + "performance/"]
     charts = overview.select("article .tabbed-block")
     labels = overview.select("article .tabbed-labels label")

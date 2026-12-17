@@ -3,6 +3,10 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <title>Editor optimizations · OpenInline</title>
-<script>location.replace("../reuse/" + (location.hash || "#returning-to-a-partial-suggestion"))</script>
+<script>
+  const section = location.hash;
+  const overview = !section || section === "#openinline-090-benchmarks";
+  location.replace("../reuse/" + (overview ? "#returning-to-a-partial-suggestion" : section));
+</script>
 <a href="../reuse/#returning-to-a-partial-suggestion">Read the editor benchmarks</a>
 </html>

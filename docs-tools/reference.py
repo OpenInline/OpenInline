@@ -3,6 +3,7 @@ import json
 import re
 from pathlib import Path
 
+from bs4 import BeautifulSoup
 from mkdocs.structure.files import File
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,10 +100,21 @@ def on_page_markdown(markdown, page, **kwargs):
         return markdown.replace("<!-- settings -->", "\n\n".join(reference(entries)))
 
 
+def omit_archived_sections(entries, archived):
+    entries[:] = [entry for entry in entries if entry.id not in archived]
+    for entry in entries:
+        omit_archived_sections(entry.children, archived)
+
+
 def on_page_context(context, page, **kwargs):
     # Keep the sidebar short. Individual settings retain search entries and permalinks.
     if page.file.src_uri == "configuration/reference.md":
         for title in page.toc:
             for group in title.children:
                 group.children = []
+    elif page.file.src_uri.startswith("performance/") and "<details" in page.content:
+        # Keep historical headings linkable without listing them alongside current results.
+        article = BeautifulSoup(page.content, "html.parser")
+        archived = {node["id"] for node in article.select("details [id]")}
+        omit_archived_sections(page.toc.items, archived)
     return context

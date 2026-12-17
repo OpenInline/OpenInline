@@ -6,7 +6,7 @@ Start with a model that fits your machine. Then compare how often it returns a u
 
 | Language | Start with | Other options |
 | --- | --- | --- |
-| [Go](go-fim.md) | Go FIM 1.5B 8-bit | Try 7B 4-bit for more correct completions by 300 ms. |
+| [Go](go-fim.md) | Go FIM 1.5B 8-bit | Keep 1.5B Base if you already use it. Try 7B 4-bit for more correct completions by 300 ms. |
 | [Java](java-fim.md) | Java FIM 1.5B 8-bit | 7B 4-bit matched more edits and used about 6 GB. |
 | [Markdown](markdown.md) | Markdown FIM 1.5B 8-bit | 7B 8-bit made fewer unsupported suggestions. Check facts before accepting. |
 | [Mixed](../models/index.md) | Qwen2.5-Coder 1.5B Base | Override the model for individual languages. |
@@ -28,7 +28,7 @@ We used the published OpenInline [0.11.0](https://github.com/OpenInline/OpenInli
     | 7B Base Q4 | <meter aria-hidden="true" max="107" value="28"></meter> 28 | 228.5 ms |
     | 7B Go Q4 | <meter aria-hidden="true" max="107" value="41"></meter> 41 | 216.3 ms |
 
-    We timed 512 requests and graded 107, including valid alternatives. At 250 ms, 1.5B Base Q8 and Go Q8 were one pass apart. By 300 ms, Go 7B Q4 led with 58 correct suggestions.
+    On 512 requests, Go 1.5B Q8 cut the 95th percentile from 457 to 155 ms. It passed one fewer behavioral check than its base. At 300 ms, Go 7B Q4 led with 58 correct suggestions.
 
     [Go results and deadlines](go-fim.md#fresh-requests) · Go FIM v0.3.0
 
@@ -89,7 +89,9 @@ All 81 switching requests used the expected model and token limit. We accepted a
     "reuse-and-partial-edits", "manage-session-statistics", "read-the-dashboard",
     "estimate-session-cost", "tune-one-thing-at-a-time", "context-and-reuse"
   ];
-  if (location.hash === "#benchmark-results") {
+  if (location.hash === "#understand-latency") {
+    location.replace("measure/");
+  } else if (location.hash === "#benchmark-results") {
     location.replace("#benchmark-highlights");
   } else if (dashboardSections.includes(location.hash.slice(1))) {
     location.replace("measure/" + location.hash);

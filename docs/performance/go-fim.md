@@ -1,14 +1,16 @@
 # Go completion benchmarks
 
-For short pauses, **1.5B 8-bit** finished in 83 ms at the median. If you can wait about 300 ms, try **7B 4-bit**. It passed as many tests as 7B 8-bit while using 3.70 GB less peak server memory.
+<a id="openinline-go-fim-on-omlx"></a>
 
-[Set up a standalone model](../providers/omlx.md#prepare-the-model-directory) · [Attach a LoRA](../providers/omlx.md#use-the-lora-with-an-existing-base)
+If you already use **1.5B Base 8-bit**, keep it for short pauses. It passed 48 checks within 250 ms. **Go FIM 1.5B 8-bit** passed 47 and cut the longest waits substantially. If you can wait about 300 ms, try **Go FIM 7B 4-bit**. It passed as many tests overall as 7B 8-bit while using 3.70 GB less peak server memory.
+
+[Set up oMLX](../providers/omlx.md#prepare-the-model-directory) · [Set up llama.cpp](../providers/llama-cpp.md#go-fim) · [Attach a LoRA](../providers/omlx.md#use-the-lora-with-an-existing-base)
 
 OpenInline [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650) · Go FIM v0.3.0 · oMLX 0.8.5 · M5 Ultra Mac Studio. [Method and results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/release-0.11)
 
 ## Fresh requests
 
-We timed 512 Go gaps per configuration outside VS Code. We graded 107 of those gaps with [frozen behavioral checks](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior). Equivalent implementations can pass. The latency columns include silent results.
+We timed 512 Go gaps per configuration outside VS Code using MLX models on Apple silicon. The timings do not cover GGUF builds. We graded 107 of those gaps with [frozen behavioral checks](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/heldout/behavior). Equivalent implementations can pass. The latency columns include silent results.
 
 The frozen checks left 14 answers across all configurations unresolved. We restored missing source context in separate checks and credited one additional valid alternative on the 7B Q8 base. [Original counts and supplemental checks](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/release-0.11#go)
 
@@ -40,7 +42,7 @@ Each column counts correct suggestions ready by that deadline. We repeated the 1
 | 7B Fused Q8 | 5 | 28 | 41 | 60 | 64 | 65 |
 | 7B Fused Q4 | 7 | 41 | 58 | 64 | 65 | 65 |
 
-The 1.5B Q8 fine-tune reproduced 264 of 512 original edits, up from 233 on its base. It also cut the 95th percentile from 457 to 155 ms. On the behavioral checks, it passed 47 cases against 48 for the base. With a 250 ms deadline, keeping the base is reasonable if you already use it.
+The 1.5B Q8 fine-tune reproduced 264 of 512 original edits, up from 233 on its base. It also cut the 95th percentile from 457 to 155 ms. Matching more original edits didn’t improve the score on the 107 behavioral checks.
 
 Fused 7B Q4 matched 303 original edits against 275 for the base. Of its 65 passing solutions, 32 used an alternative to the reference. The separate 7B Q4 LoRA and the fused model agreed on 463 of 512 visible outcomes, including silence.
 

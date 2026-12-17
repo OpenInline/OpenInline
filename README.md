@@ -65,7 +65,7 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 ## Performance
 
-Among the standalone Go fine-tunes, **1.5B 8-bit** returned more correct suggestions by 250 ms. **7B 4-bit** led by 300 ms and tied 7B 8-bit overall.
+**Go FIM 1.5B 8-bit** cut the 95th percentile from 457 to 155 ms compared with its base, with one fewer correct suggestion. **7B 4-bit** led by 300 ms and tied 7B 8-bit overall.
 
 | OpenInline Go FIM (fused) | Correct / 107 | Correct ≤250 ms | Median |
 | --- | ---: | ---: | ---: |

@@ -17,6 +17,8 @@ In OpenInline 0.11.0 ([`3ea75d7`](https://github.com/OpenInline/OpenInline/commi
 
 The test reused 12 synthetic examples across languages and models. VS Code supplied TypeScript and JavaScript definitions. A test provider supplied locations for Java, Python and Rust. In a separate timing run on 144 targeted pairs, the median increase was **10 ms**, including changes in generation time. These cases deliberately favored lookup. [Test conditions and results](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/languages/README.md#cross-file-definitions-in-vs-code)
 
+<a id="openinline-08x-benchmarks"></a>
+
 ## Returning to a file
 
 We requested a Go completion, switched to a second editor, then returned to the same cursor. Each model saw 12 different gaps. The table shows the median time for the second request in VS Code.
@@ -134,6 +136,8 @@ We used MLX Community Qwen2.5-Coder 1.5B 8-bit and 7B 4-bit, plus the fused Open
 
 <details markdown="1">
 <summary>Tab changes, typing and corrections · 0.8.x</summary>
+
+<a id="setup"></a>
 
 The direct comparison used 0.7.1 ([`c2eae1f`](https://github.com/OpenInline/OpenInline/commit/c2eae1f6b239a73361d83281a777aa3fbab0a4d0)) and 0.8.0 ([`47c3dd8`](https://github.com/OpenInline/OpenInline/commit/47c3dd81befb4cd07690eb0aafc54e387c713cb3)). The VS Code typing and tab tests used a separate 0.8.0 package with early Rust changes (VSIX SHA-256 prefix `3a07035c2be4`). Its exact commit is unknown. The final Rust checks used [`ea621f0`](https://github.com/OpenInline/OpenInline/commit/ea621f02c9f75e29e4c85207b9c2ef51c074fdf7).
 

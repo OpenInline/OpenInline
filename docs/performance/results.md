@@ -5,6 +5,8 @@ hide:
 
 # Historical benchmarks
 
+<a id="model-benchmark-results"></a>
+
 Use the [performance overview](index.md) to choose a model. Versions group related studies. Each study links to the tested commit where the records identify it. Compare rows **within** an experiment. The models, grading fixtures, server settings and timing boundaries changed between releases.
 
 ## Recent studies

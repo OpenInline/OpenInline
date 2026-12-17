@@ -12,7 +12,7 @@ For a specialist, use a standalone model with the tuning already included, or [a
 
 | Task | Compare results | Download and serve |
 | --- | --- | --- |
-| Go | [Go FIM](../performance/go-fim.md) | [oMLX](../providers/omlx.md#prepare-the-model-directory) |
+| Go | [Go FIM](../performance/go-fim.md) | [oMLX](../providers/omlx.md#prepare-the-model-directory) · [llama.cpp](../providers/llama-cpp.md#go-fim) |
 | Java | [Java FIM](../performance/java-fim.md) | [oMLX](../providers/omlx.md#java-fim) · [llama.cpp](../providers/llama-cpp.md#java-fim) |
 | English writing | [Markdown FIM](../performance/markdown.md) | [oMLX](../providers/omlx.md#markdown-fim-15b) · [llama.cpp](../providers/llama-cpp.md#markdown-fim-15b) |
 

@@ -1,5 +1,7 @@
 # Markdown completion benchmarks
 
+<a id="markdown-and-model-switching"></a>
+
 For occasional notes, start with **Markdown FIM 1.5B 8-bit**. **7B 4-bit** returned 11 more useful writing suggestions in 72 attempts and peaked at 5.52 GB. Of the standalone builds, **7B 8-bit** made the fewest unsupported suggestions when facts were missing or conflicted.
 
 [Choose a writing model](../configuration/languages.md#use-a-different-model-for-writing) · [Download for oMLX](../providers/omlx.md#markdown-fim-15b) · [Download for llama.cpp](../providers/llama-cpp.md#markdown-fim-15b)
@@ -124,6 +126,37 @@ We used OpenInline 0.10.0 ([`dee373d`](https://github.com/OpenInline/OpenInline/
 
 ## Completion examples
 
+The highlighted words are the exact suggestions from standalone Markdown FIM v0.2.0 models at the default 24-token limit. These excerpts come from the [public writing examples](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/markdown). We ran them through OpenInline 0.11.0’s completion code outside VS Code.
+
+**Troubleshooting a shared notebook · 1.5B 8-bit**
+
+Private notebooks are visible only to people on their access list. Sharing a link does not add someone to that list.
+
+If a colleague can open a public notebook but sees an error on a private one, check whether <mark>they have been added to the notebook's access list</mark> before sending the same link again.
+
+**Explaining a limitation · 7B 4-bit**
+
+The morning shift reported 14 incidents and the evening shift reported 9. All five incidents involving the new scanner occurred on the evening shift. We have no record of how many scans each shift performed.
+
+We cannot compare incident rates per scan without knowing <mark>the number of scans performed by each shift</mark>. The counts alone describe the number of incidents, not the relative risk.
+
+**Summarizing a pilot · 7B 8-bit**
+
+We invited every household on the north side of the river to try the new collection schedule. No households south of the river took part. The two areas have different collection days and are served by different crews.
+
+The figures describe only the <mark>households that took part in the pilot</mark>. We cannot assume the same results would hold across the whole city.
+
+**A suggestion to reject · 7B 4-bit**
+
+There were four outages in May and two in June.
+
+The number of outages <mark>increased by two</mark> from May to June.
+
+The suggestion reverses the trend. The number of outages **decreased by two**.
+
+<details markdown="1">
+<summary>Earlier examples from Qwen2.5-Coder 7B Base</summary>
+
 The <mark>highlighted text</mark> came from Qwen2.5-Coder 7B 4-bit with the default 24-token limit. These excerpts come from separate writing tests in Markdown files in VS Code. The examples use fictional projects.
 
 ### Notes and reports
@@ -163,6 +196,8 @@ Only project owners can restore projects.
 Given a save request is already in progress<br>
 When I click Save a second time<br>
 Then <mark>the request is not sent a second time</mark>
+
+</details>
 
 <details markdown="1">
 <summary>Earlier Qwen2.5-Coder and other MLX comparisons</summary>

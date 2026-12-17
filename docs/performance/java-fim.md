@@ -1,5 +1,7 @@
 # Java completion benchmarks
 
+<a id="openinline-java-fim"></a>
+
 For quick edits, try **Java FIM 1.5B 8-bit**. With about 6 GB for oMLX, **7B 4-bit** matched 25 more edits and passed 16 more executable tasks. **7B 8-bit** matched the most edits overall, but fewer arrived within 250 ms.
 
 Choose a standalone model or a LoRA from the [1.5B](https://huggingface.co/collections/OpenInline/openinline-java-fim-15b-6b22089f54f0c61b2a9d6ec0) or [7B](https://huggingface.co/collections/OpenInline/openinline-java-fim-7b-6b2208a058650957d6c0ee15) collection. Follow the [oMLX](../providers/omlx.md#java-fim) or [llama.cpp](../providers/llama-cpp.md#java-fim) instructions, then [select the model for Java](../configuration/languages.md#use-a-java-model). The timings below apply to MLX on Apple silicon.
