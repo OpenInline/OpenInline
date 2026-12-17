@@ -47,6 +47,8 @@ The command shows the latest attempt across editors. If the provider never ran f
 
 Hover over **OpenInline** to check the active model. The [persistent model indicator](../configuration/models.md#check-the-active-model) is optional. The separate confirmation after **Switch to Previous Model** disappears after three seconds with either setting.
 
+The label stays **Enabled** or **Manual** while you type. The icon spins after 250 ms of generation and stays active across gaps shorter than 250 ms. Hover to see **Generating** immediately, even during a short request.
+
 Generation errors follow the active model. If you use separate models for code and Markdown, switch back to the affected file to check its status. **Check Connection** tests model discovery. A successful generation clears the model’s error.
 
 | What you see | What to check |
@@ -61,7 +63,7 @@ Generation errors follow the active model. If you use separate models for code a
 | Select model | Choose a default model or [assign a model to an enabled language](../configuration/models.md#choose-a-model-by-language). |
 | No model assigned | The default is blank and this language has no model. Other languages with a model can still receive suggestions. |
 | Paused on battery or power unknown | With `pauseOnBattery` enabled, both states block generation and warm-up. The extension host checks every 30 seconds. |
-| Warming up or Generating | Wait for the model to load or the request to finish. Check server activity if this repeats. |
+| Warming up or Generating (tooltip) | Wait for the model to load or the request to finish. Check server activity if this repeats. |
 | Timed out | The request exceeded its time limit. For a [larger model](#no-suggestions-after-switching-models), check the generation timeout. |
 | HTTP error code | The server replied with an error. Check the code and server logs. |
 | Invalid response | Check the [API format](../providers/compatible.md#api-contract) and whether the stream ended early. |
