@@ -48,8 +48,11 @@ export class Dismissal {
       this.timer = setTimeout(() => {
         this.dismissed = undefined;
       }, 8000);
+      this.hide();
+      return true;
     }
     this.hide();
+    return false;
   }
 
   matches(doc: vs.TextDocument, pos: vs.Position, text: string) {

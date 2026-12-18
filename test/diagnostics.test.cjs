@@ -40,6 +40,7 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   h.ctx.extension.packageJSON = { version: "test" };
   h.global.model = "private-model";
   h.global.serviceTier = "fast";
+  h.global.economyMode = "moderate";
   h.global.responsesWebSocket = true;
   h.global.markdown = true;
   h.global.markdownModel = "private-writer";
@@ -60,6 +61,7 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   let report = await diagnosticReport(h.ctx, rt);
   assert.match(report, /SecretStorage/);
   assert.match(report, /responsesWebSocket is inactive/);
+  assert.match(report, /Economy Mode \(moderate\).*Trigger Completion/);
   assert.match(report, /openInline.model does not support the selected service tier/);
   Object.assign(rt.config, {
     apiMode: "responses",

@@ -1,3 +1,4 @@
+import type { EconomyMode } from "./economy";
 import * as vs from "vscode";
 import type { ApiMode, ServiceTier } from "./hosted";
 import type { PortionMode } from "./portions";
@@ -248,6 +249,7 @@ export function settings() {
     warmUpModel: read<boolean>("warmUpModel"),
     lookupMs: read<number>("lookupMs"),
     timeoutMs: read<number>("timeoutMs"),
+    economyMode: read<EconomyMode>("economyMode"),
     debounceMs: read<number>("debounceMs"),
     maxTokens: read<number>("maxTokens"),
     temperature: read<number>("temperature"),

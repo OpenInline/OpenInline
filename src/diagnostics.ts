@@ -170,6 +170,12 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   lines.push(await editorCheck(cfg));
   if (cfg.enabled && !cfg.autoTrigger) {
     lines.push("Automatic suggestions are off. Use OpenInline: Trigger Completion.");
+  } else if (cfg.enabled && cfg.economyMode !== "off") {
+    lines.push(
+      "Economy Mode (" +
+        cfg.economyMode +
+        ") can skip automatic requests. Use OpenInline: Trigger Completion to bypass the delay.",
+    );
   }
 
   const current = () => runtime.config === cfg;

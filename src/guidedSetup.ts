@@ -72,7 +72,7 @@ async function rememberSetup(state: vs.Memento) {
 
 type Action = "next" | "back" | "skip" | "models";
 interface Row extends vs.QuickPickItem {
-  action: Action | Switch;
+  action: Action | Switch | "economyMode";
 }
 interface ReviewRow extends vs.QuickPickItem {
   action: "apply" | "check" | "finish" | "back" | number;
@@ -98,6 +98,15 @@ function pageRows(step: number, draft: Settings, options: Options) {
       label: (on ? "$(check) " : "$(circle-large-outline) ") + option.label,
       description: (on ? "On" : "Off") + (option.recommended ? " · Recommended" : ""),
       detail: option.detail,
+    });
+  }
+  if (step === 0) {
+    rows.push({
+      action: "economyMode",
+      label: "$(watch) Economy Mode",
+      description: draft.economyMode,
+      detail:
+        "Select to cycle through Off, Moderate and Aggressive. Higher modes delay automatic requests and allow more cached suggestions.",
     });
   }
   if (step === 2) {
@@ -183,6 +192,14 @@ function reviewRows(original: Settings, draft: Settings, options: Options) {
       detail: option.detail,
     });
   }
+  if (draft.economyMode !== original.economyMode) {
+    rows.push({
+      action: 0,
+      label: "Economy Mode",
+      description: original.economyMode + " → " + draft.economyMode,
+      detail: draft.completionCache ? options.completionCache.detail : undefined,
+    });
+  }
   if (draft.model !== original.model) {
     rows.push({
       action: 2,
@@ -247,9 +264,10 @@ async function save(original: Settings, draft: Settings, options: Options) {
   const changed = switches(options).filter((key) => original[key] !== draft[key]);
   // Disable autocomplete first or enable it last. A partial save must
   // never start requests with a model or privacy setting still pending.
-  const keys: (Switch | "model" | "languageModels")[] = [];
+  const keys: (Switch | "economyMode" | "model" | "languageModels")[] = [];
   if (original.enabled && !draft.enabled) keys.push("enabled");
   keys.push(...changed.filter((key) => key !== "enabled" && !draft[key]));
+  if (original.economyMode !== draft.economyMode) keys.push("economyMode");
   if (original.model !== draft.model) keys.push("model");
   if (!isDeepStrictEqual(original.languageModels, draft.languageModels)) {
     keys.push("languageModels");
@@ -311,7 +329,7 @@ function editStep(
     pick.ignoreFocusOut = true;
     pick.step = step + 1;
     pick.totalSteps = steps.length;
-    const refresh = (focus?: Switch) => {
+    const refresh = (focus?: Switch | "economyMode") => {
       pick.placeholder = stepHint(step, draft);
       pick.value = "";
       pick.items = pageRows(step, draft, options);
@@ -329,6 +347,12 @@ function editStep(
       if (action === "next" || action === "back" || action === "skip" || action === "models") {
         resolve(action);
         pick.hide();
+        return;
+      }
+      if (action === "economyMode") {
+        const next = { off: "moderate", moderate: "aggressive", aggressive: "off" } as const;
+        draft.economyMode = next[draft.economyMode];
+        refresh(action);
         return;
       }
       draft[action] = !draft[action];
@@ -357,7 +381,7 @@ export async function guidedSetup(
     const draft = { ...original, languageModels: { ...original.languageModels } };
     const url = new URL(original.base);
     const remote = !isLoopback(url.hostname);
-    const options: Options = setupOptions(original, remote);
+    const options: Options = setupOptions(draft, remote);
     const destination = (remote ? "Remote HTTPS" : "Loopback") + " · " + url.host;
     // Opening setup manually also counts if the invitation was deferred.
     void rememberSetup(state);
@@ -407,6 +431,7 @@ export async function guidedSetup(
         for (const key of switches(options)) {
           if (options[key].step === step) draft[key] = original[key];
         }
+        if (step === 0) draft.economyMode = original.economyMode;
         if (step === 2) {
           draft.model = original.model;
           draft.languageModels = { ...original.languageModels };

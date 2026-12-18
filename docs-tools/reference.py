@@ -48,7 +48,7 @@ GROUPS = {
         "goMemberValidation", "goMethodSignatures", "goRelatedTypes", "additionalDefinitions", "relatedContextBytes", "lookupMs",
     ],
     "Reuse and power": [
-        "completionCache", "resumePartialCompletions", "crossEditorCache", "streamHandoff", "pauseOnBattery",
+        "economyMode", "completionCache", "resumePartialCompletions", "crossEditorCache", "streamHandoff", "pauseOnBattery",
     ],
     "Status and metrics": ["showModelInStatusBar", "showWhatsNew", "metrics", "metricsHistorySize"],
     "Token prices": [

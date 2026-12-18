@@ -152,6 +152,7 @@ function diagnostics(stats: Metrics) {
   return `<h2>Cancellations and errors</h2>
     ${measures([
       ["Cancelled during typing delay", stats.debounced],
+      ["Skipped by Economy Mode", stats.economySkipped],
       ["Cancellations after eligibility checks", stats.cancelled],
       ["Eligible cancellation rate", percent(stats.cancelled, stats.calls)],
       ["Errors", stats.errors],

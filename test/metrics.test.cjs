@@ -94,9 +94,11 @@ test("session export has anonymous groups, no raw identifiers, and only aggregat
   r.offer(120);
   r.offer(350);
   m.generatedChars = 200;
+  m.economySkipped = 4;
   m.acceptOffer(50, r.id);
   const data = m.anonymized();
   assert.equal(data.totals.acceptedChars, 50);
+  assert.equal(data.totals.economySkipped, 4);
   assert.equal(data.groups[0].medianMs, 120);
   assert.deepEqual(data.groups[0].withinMs, { 150: 1, 250: 1, 500: 2 });
   assert.doesNotMatch(JSON.stringify(data), /private|secret|internal|language|samples|prompt/);

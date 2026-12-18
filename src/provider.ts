@@ -9,6 +9,7 @@ import { builtInRules } from "./languages";
 import { planRequest, snapshotFor, type RequestPlan } from "./request";
 import { DocumentReader } from "./document";
 import { permitted } from "./scope";
+import { Economy } from "./economy";
 import { Session, type Snapshot } from "./session";
 import { readCredential } from "./settings";
 import { failureStatus, type RequestResult } from "./transport";
@@ -104,7 +105,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
   });
   private readonly members = new MemberCheck();
   private readonly reader = new DocumentReader();
-  private readonly session = new Session();
+  private readonly economy = new Economy();
+  private readonly session = new Session(() => this.runtime.config?.economyMode ?? "off");
   private readonly index = new ContextIndex();
   private revision = 0;
   private credential?: ReturnType<typeof sharedCredential>;
@@ -155,7 +157,9 @@ export class Provider implements vs.InlineCompletionItemProvider {
     const remaining = this.portions.visibleRemainder();
     if (editor && remaining)
       this.dismissal.track(editor.document, editor.selection.active, remaining);
-    this.dismissal.reject(editor);
+    if (this.dismissal.reject(editor) && editor && this.runtime.config?.economyMode !== "off") {
+      this.economy.dismiss(editor.document.version, editor.selection.active);
+    }
     this.portions.clear();
   }
 
@@ -212,6 +216,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
       this.activeUri === editor.document.uri.toString() &&
       !editor.selection.active.isEqual(this.cursor.pos)
     ) {
+      this.economy.moved(editor.document.version);
       this.revision++;
       this.session.move();
       this.guardChoices = undefined;
@@ -226,6 +231,7 @@ export class Provider implements vs.InlineCompletionItemProvider {
   }
 
   switchEditor() {
+    this.economy.reset();
     this.dismissal.reset();
     this.portions.clear();
     if (!this.runtime.config?.crossEditorCache) return this.invalidate();
@@ -290,7 +296,9 @@ export class Provider implements vs.InlineCompletionItemProvider {
       this.dismissal.hide();
       this.portions.changed(doc, changes);
       this.trackPrefix(doc, changes);
+      if (this.runtime.config?.economyMode !== "off") this.economy.changed(doc.version, changes);
     } else {
+      this.economy.reset();
       this.dismissal.reset();
       this.portions.clear();
     }
@@ -334,6 +342,8 @@ export class Provider implements vs.InlineCompletionItemProvider {
     this.discardEditorHistory();
     const active = vs.window.activeTextEditor?.document.languageId;
     if (!active || builtInRules(active) !== builtInRules(language)) return;
+
+    this.economy.reset();
     this.index.clear();
     this.clearOffer();
     this.guardChoices = undefined;
@@ -346,13 +356,44 @@ export class Provider implements vs.InlineCompletionItemProvider {
     delay: number,
     signal: AbortSignal,
     current: () => boolean,
+    mayReuse = request.plan.reuse && this.session.available,
   ) {
     const { doc, folder, range, plan, stats } = request;
     const cfg = plan.options;
-    const mayReuse = plan.reuse && this.session.available;
-    const authorized = () => permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId);
+    const economy = cfg.economyMode !== "off" && !request.manual && plan.selectedText === undefined;
+    const skip = (
+      reason:
+        "Dismissal cooldown" | "Recent empty result" | "Cursor moved" | "Bulk edit or blank lines",
+    ) => {
+      request.details.outcome = reason;
+      if (stats) stats.economySkipped++;
+    };
+    if (economy) {
+      const blocked = this.economy.blocked(
+        doc.version,
+        range.start,
+        doc.offsetAt(range.start),
+        plan.reuse,
+      );
+      if (blocked) return skip(blocked);
+    }
 
-    if (delay && !mayReuse) await debounce(delay, signal, stats);
+    const authorized = () => permitted(folder.uri.fsPath, doc.uri.fsPath, doc.languageId);
+    const waitForEdit = async () => {
+      if (economy) {
+        const pause = this.economy.schedule(cfg.economyMode, doc.version, range.start.line);
+        if (typeof pause === "string") {
+          skip(pause);
+          return false;
+        }
+        // An explicit user or language delay is a floor, not an extra wait.
+        delay = Math.max(delay, pause);
+      }
+      if (delay) await debounce(delay, signal, stats);
+      return true;
+    };
+
+    if (!mayReuse && (economy || delay) && !(await waitForEdit())) return;
     if (!current() || excluded(doc, folder, cfg.exclude)) return;
 
     // Check a potential match before delaying. Even an exact hit needs a fresh
@@ -401,20 +442,30 @@ export class Provider implements vs.InlineCompletionItemProvider {
 
     if (revisitKey) snapshot.revisitKey = revisitKey;
 
+    if (
+      economy &&
+      this.economy.blankRun(cfg.economyMode, doc.version, snapshot.left) &&
+      !(mayReuse && this.session.matches(snapshot))
+    ) {
+      return skip("Bulk edit or blank lines");
+    }
+
+    let reuseOnly = false;
     if (mayReuse) {
       if (!request.manual && cfg.streamHandoff && !this.session.matches(snapshot)) {
         const pending = this.session.waitForPrefix(snapshot, signal);
         if (pending) await pending;
         if (!current()) return;
       }
-      if (!this.session.matches(snapshot)) {
+      reuseOnly = this.session.matches(snapshot);
+      if (!reuseOnly) {
         this.session.move();
-        if (delay) await debounce(delay, signal, stats);
+        if ((economy || delay) && !(await waitForEdit())) return;
       }
       if (!current() || !(await authorized())) return;
     }
 
-    return { snapshot, offset: view.cursor, version: doc.version };
+    return { snapshot, offset: view.cursor, version: doc.version, reuseOnly };
   }
 
   private async generate(
@@ -605,6 +656,11 @@ export class Provider implements vs.InlineCompletionItemProvider {
     if (!vs.workspace.isTrusted || !folder || doc.uri.scheme !== "file" || !current()) return [];
     if (selected && (!selected.range.isSingleLine || !selected.range.contains(pos))) return [];
 
+    // A selection change during debounce is navigation too. Keep the guard
+    // comparison above tied to the previous request.
+    this.activeUri = uri;
+    this.cursor = { version, pos };
+
     const details = new CompletionDetails();
     if (!choices) this.prefixOffer = undefined;
 
@@ -622,12 +678,20 @@ export class Provider implements vs.InlineCompletionItemProvider {
     let result: RequestResult | undefined;
 
     try {
+      if (manual) this.economy.retry();
       const delay = manual ? 0 : plan.options.debounceMs;
-      const prepared = await this.prepare(request, delay, cancel.signal, current);
+      let prepared = await this.prepare(request, delay, cancel.signal, current);
       if (!current()) return [];
+
+      // Authorization can outlast an expiring answer or a cancelled stream.
+      // Before falling back to generation, apply the full fresh-request policy.
+      if (prepared?.reuseOnly && !this.session.matches(prepared.snapshot)) {
+        prepared = await this.prepare(request, delay, cancel.signal, current, false);
+        if (!current()) return [];
+      }
       if (!prepared) {
         this.clearOffer();
-        details.outcome = "File ineligible";
+        if (details.outcome === "Pending") details.outcome = "File ineligible";
         return [];
       }
       if (stepping) {
@@ -679,8 +743,6 @@ export class Provider implements vs.InlineCompletionItemProvider {
             )
           : undefined;
 
-      this.activeUri = uri;
-      this.cursor = { version, pos };
       request.route = stats?.recordCall(plan.options.model, doc.languageId);
       finishRequest = this.runtime.start(plan.options.model);
 
@@ -703,16 +765,24 @@ export class Provider implements vs.InlineCompletionItemProvider {
       if (!current()) return [];
       if (details.source !== "cache") result = true;
 
-      if (!suggestion.trim()) return this.withhold(request, "No insertion");
+      const empty = (outcome: "No insertion" | "Go scope or duplicate", reason?: StopReason) => {
+        if (cfg.economyMode !== "off" && plan.reuse && !selected && details.source !== "cache") {
+          const sameGap = this.session.discardResult(snapshot);
+          if (sameGap && !manual) this.economy.rememberEmpty(version, offset);
+        }
+        return this.withhold(request, outcome, reason);
+      };
+
+      if (!suggestion.trim()) return empty("No insertion");
       if (go && invalidGoOffer(snapshot, suggestion, scopePrefix)) {
-        return this.withhold(request, "Go scope or duplicate", "filter");
+        return empty("Go scope or duplicate", "filter");
       }
       if (!manual && this.dismissal.matches(doc, pos, suggestion)) {
         return this.withhold(request, "Recently dismissed", "filter");
       }
       if (plan.rules !== "markdown") {
         const copy = unfinishedCopy(snapshot, suggestion);
-        if (copy) return this.withhold(request, "No insertion", copy);
+        if (copy) return empty("No insertion", copy);
       }
       if (unknownMember) {
         const missing = await unknownMember(suggestion);

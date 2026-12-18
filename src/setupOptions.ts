@@ -1,3 +1,4 @@
+import { cacheLimits } from "./economy";
 import type { Settings } from "./settings";
 
 export const steps = [
@@ -27,7 +28,14 @@ export function setupOptions(cfg: Settings, remote: boolean) {
     completionCache: {
       step: 0,
       label: "Completion Cache",
-      detail: "Keep up to four suggestions and nearby text in memory for up to 15 s.",
+      get detail() {
+        const { count, lifetime } = cacheLimits(cfg.economyMode);
+        const duration =
+          lifetime < 60_000 ? lifetime / 1000 + " seconds" : lifetime / 60_000 + " minutes";
+        return (
+          "Keep up to " + count + " suggestions and nearby text in memory for " + duration + "."
+        );
+      },
     },
     resumePartialCompletions: {
       step: 0,
@@ -39,7 +47,7 @@ export function setupOptions(cfg: Settings, remote: boolean) {
     crossEditorCache: {
       step: 0,
       label: "Cross Editor Cache",
-      detail: "Keep finished suggestions across tab switches for up to 15 s.",
+      detail: "Keep finished suggestions across tab switches until their cache entries expire.",
       recommended: true,
       requires: "completionCache",
     },

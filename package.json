@@ -514,6 +514,22 @@
           "maximum": 100,
           "description": "Number of recent completion attempts to keep in memory when metrics are enabled. Includes hidden cancellations."
         },
+        "openInline.economyMode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "moderate",
+            "aggressive"
+          ],
+          "enumDescriptions": [
+            "Keep normal automatic timing. Cache up to 8 suggestions for 30 seconds.",
+            "Wait briefly during typing. Cache up to 32 suggestions for 2 minutes.",
+            "Wait longer and skip large edits and repeated blank lines. Cache up to 64 suggestions for 2 minutes."
+          ],
+          "default": "off",
+          "scope": "machine",
+          "description": "Reduce automatic requests and avoid repeating empty results. Manual requests skip delays. Reuse requires Completion Cache. This does not impose a spending limit."
+        },
         "openInline.debounceMs": {
           "type": "integer",
           "default": 0,
@@ -564,7 +580,7 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Reuse a matching stream or up to four suggestions for up to 15 seconds."
+          "description": "Reuse matching streams or suggestions. By default, keep up to 8 suggestions for 30 seconds. Economy Mode can increase these limits."
         },
         "openInline.crossEditorCache": {
           "type": "boolean",
