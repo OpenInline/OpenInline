@@ -1,4 +1,5 @@
 import * as vs from "vscode";
+import type { ApiMode, ServiceTier } from "./hosted";
 import type { PortionMode } from "./portions";
 import { validateTemplate, type Multiline, type Preset, type Template } from "./fim";
 import { CredentialError, endpoint, EndpointError, validModelId } from "./transport";
@@ -161,7 +162,7 @@ export function settings() {
   const customTemplate = read<string>("customTemplate");
   const multiline = read<Multiline>("multiline");
   const context = read<Preset>("context");
-  const apiMode = read<"fim" | "responses">("apiMode");
+  const apiMode = read<ApiMode>("apiMode");
 
   if (apiMode === "fim" && template === "custom") {
     try {
@@ -207,6 +208,8 @@ export function settings() {
     languageModels,
     languageSettings: readLanguageSettings(),
     apiMode,
+    serviceTier: read<ServiceTier>("serviceTier"),
+    responsesWebSocket: read<boolean>("responsesWebSocket"),
     code: read<boolean>("code"),
     markdown: read<boolean>("markdown"),
     markdownModel: optionalModel("markdownModel"),

@@ -98,6 +98,9 @@ test("Go context lookup requires a prompt that can carry snippets", () => {
   assert.equal(plan.lookup, true);
   assert.ok(prompt.input.includes("a.go\ntype Item int"));
   assert.ok(prompt.input.includes(view.left + prompt.marker + view.right));
+  const claude = planRequest({ ...cfg, apiMode: "anthropic" }, "go");
+  assert.equal(claude.lookup, true);
+  assert.deepEqual(claude.prompt(view, [{ name: "a.go", text: "type Item int" }], "p.go"), prompt);
 });
 
 test("Markdown overrides stay local to that request and respect language switches", () => {
@@ -156,7 +159,7 @@ test("model selection uses the exact editor ID before sharing language rules", (
     typescriptreact: "tsx",
     rust: "q:rs",
   };
-  for (const apiMode of ["fim", "responses"]) {
+  for (const apiMode of ["fim", "responses", "anthropic"]) {
     const cfg = Object.freeze({
       ...config,
       apiMode,
@@ -264,7 +267,7 @@ test("guided requests use the language comment syntax without modifying the edit
 test("file goals are isolated from one-time model and instruction requests", () => {
   const gap = { left: "package main\n", right: "" };
   const goal = "Summarize the log";
-  for (const apiMode of ["fim", "responses"]) {
+  for (const apiMode of ["fim", "responses", "anthropic"]) {
     const ask = (guide, override) =>
       JSON.stringify(
         planRequest({ ...config, apiMode }, "go", undefined, guide, override, goal).prompt(

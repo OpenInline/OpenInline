@@ -1,3 +1,4 @@
+import { ResponsesSocket } from "./responsesSocket";
 import * as vs from "vscode";
 import { readPower, type Power } from "./power";
 import { read, settings, type Settings, readCredential, section, SettingError } from "./settings";
@@ -53,6 +54,7 @@ export class Runtime {
   private discoveryFailure?: ReturnType<typeof failureStatus>;
   private readonly generationFailures = new Map<string, ReturnType<typeof failureStatus>>();
   private readonly warmFailures = new Map<string, ReturnType<typeof failureStatus>>();
+  readonly socket = new ResponsesSocket();
   private configuration = new AbortController();
 
   constructor(
@@ -324,6 +326,7 @@ export class Runtime {
     this.epoch++;
     this.active = 0;
     this.resetSpinner();
+    this.socket.reset();
     this.configuration.abort();
     this.configuration = new AbortController();
     this.discoveryFailure = undefined;
@@ -436,6 +439,7 @@ export class Runtime {
       !cfg?.enabled ||
       !cfg.warmUpModel ||
       cfg.apiMode === "responses" ||
+      cfg.apiMode === "anthropic" ||
       !model ||
       this.paused ||
       this.warmed.has(model) ||
@@ -479,6 +483,7 @@ export class Runtime {
   }
 
   dispose() {
+    this.socket.reset();
     this.configuration.abort();
     this.epoch++;
     this.resetSpinner();

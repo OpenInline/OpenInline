@@ -1,3 +1,4 @@
+import { openAIBase, tierFor } from "./hosted";
 import * as vs from "vscode";
 import { excluded } from "./context";
 import { bufferFits } from "./document";
@@ -89,6 +90,30 @@ export async function diagnosticReport(ctx: vs.ExtensionContext, runtime: Runtim
   }
 
   lines.push("Settings validated. API mode: " + cfg.apiMode + ".");
+  if (cfg.responsesWebSocket) {
+    if (cfg.apiMode !== "responses" || cfg.base !== openAIBase) {
+      lines.push(
+        "openInline.responsesWebSocket is inactive. It requires Responses mode at the OpenAI API base.",
+      );
+    } else {
+      lines.push(
+        "WebSocket requested. Last generation transport: " +
+          (runtime.socket?.lastTransport ?? "none") +
+          ".",
+      );
+    }
+  }
+  if (cfg.serviceTier && cfg.serviceTier !== "standard") {
+    for (const [setting, model] of activeRoutes(cfg)) {
+      if (tierFor(model, cfg.apiMode, cfg.serviceTier) !== cfg.serviceTier) {
+        lines.push(
+          "openInline." +
+            setting +
+            " does not support the selected service tier in this mode. Using the provider default.",
+        );
+      }
+    }
+  }
   for (const [option, required] of [
     ["crossEditorCache", "completionCache"],
     ["resumePartialCompletions", "completionCache"],

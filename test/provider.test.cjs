@@ -101,6 +101,7 @@ function fixture(t, settings = {}) {
       askGoal: async () => h.inputs.shift(),
       Instructions: class {
         cancel() {}
+        moved() {}
       },
     },
     "./scope": { permitted: async () => access.allowed },
@@ -537,4 +538,41 @@ test("activity shows only the actual route and safe details, and clearing it dro
   await suggest();
   assert.deepEqual(provider.runtime.stats.activity.rows(), []);
   assert.match(await h.invoke("lastCompletion"), /Offered/);
+});
+
+test("cancelling a provider call during the handshake closes it before the handoff window", async (t) => {
+  const { h, controller, suggest, requests, provider } = fixture(t, {
+    endpoint: "https://api.openai.com/v1",
+    allowRemoteEndpoint: true,
+    apiMode: "responses",
+    model: "gpt-6-luna",
+    responsesWebSocket: true,
+    metrics: true,
+  });
+  h.keys.set(h.settings.secretName(h.settings.settings().base), "mock");
+  let closed = false;
+  let opened = false;
+  const original = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
+  class PendingSocket {
+    constructor() {
+      opened = true;
+    }
+    close() {
+      closed = true;
+    }
+  }
+  Object.defineProperty(globalThis, "WebSocket", { value: PendingSocket, configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "WebSocket", original);
+    else delete globalThis.WebSocket;
+  });
+  const result = suggest();
+  await settle();
+  assert.equal(opened, true);
+  controller.abort();
+  assert.deepEqual(await result, []);
+  await settle();
+  assert.equal(closed, true);
+  assert.equal(requests.length, 0);
+  assert.equal(provider.runtime.stats.price.pricedRequests, 0);
 });

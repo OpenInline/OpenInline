@@ -39,6 +39,8 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   h.vs.window.activeTextEditor = undefined;
   h.ctx.extension.packageJSON = { version: "test" };
   h.global.model = "private-model";
+  h.global.serviceTier = "fast";
+  h.global.responsesWebSocket = true;
   h.global.markdown = true;
   h.global.markdownModel = "private-writer";
   const rt = { ...h.runtime, config: h.settings.settings(), state: "Timed out" };
@@ -57,11 +59,20 @@ test("diagnostics distinguish secret storage, discovery errors and missing model
   };
   let report = await diagnosticReport(h.ctx, rt);
   assert.match(report, /SecretStorage/);
+  assert.match(report, /responsesWebSocket is inactive/);
+  assert.match(report, /openInline.model does not support the selected service tier/);
+  Object.assign(rt.config, {
+    apiMode: "responses",
+    base: "https://api.openai.com/v1",
+    allowRemote: true,
+  });
+  rt.socket = { lastTransport: "HTTPS" };
   assert.doesNotMatch(report, /private-/);
   assert.equal(sent.mock.callCount(), 0);
   h.ctx.secrets.get = async () => "private-key";
   report = await diagnosticReport(h.ctx, rt);
   assert.match(report, /Timed out/);
+  assert.match(report, /Last generation transport: HTTPS/);
   assert.match(report, /openInline.model is listed/);
   assert.match(report, /openInline.markdownModel is absent/);
   assert.doesNotMatch(report, /private-|127.0.0.1/);

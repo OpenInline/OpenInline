@@ -475,8 +475,14 @@ export class Provider implements vs.InlineCompletionItemProvider {
       );
     }
 
-    const server = { base: cfg.base, key, allowRemote: cfg.allowRemote };
-    markDispatched();
+    const server = {
+      base: cfg.base,
+      key,
+      allowRemote: cfg.allowRemote,
+      apiMode: cfg.apiMode,
+      socket: this.runtime.socket,
+      onDispatch: markDispatched,
+    };
     return runRequest(
       server,
       cfg,

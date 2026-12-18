@@ -37,7 +37,7 @@ GROUPS = {
         "enabled", "autoTrigger", "code", "markdown", "additionalLanguages", "genericLanguages",
     ],
     "Server and models": [
-        "endpoint", "allowRemoteEndpoint", "apiMode", "model", "languageModels",
+        "endpoint", "allowRemoteEndpoint", "apiMode", "serviceTier", "responsesWebSocket", "model", "languageModels",
         "template", "customTemplate", "timeoutMs", "warmUpModel",
     ],
     "Generation and stopping": [

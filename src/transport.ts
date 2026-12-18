@@ -1,3 +1,14 @@
+import { messageBody, messageReader } from "./anthropic";
+import {
+  quickModels,
+  solModels,
+  tierFor,
+  ResponseError,
+  type CompletionFrame,
+  type ApiMode,
+  type HostedOptions,
+} from "./hosted";
+import type { ResponsesSocket } from "./responsesSocket";
 import type { UsageObserver } from "./pricing";
 
 export class EndpointError extends Error {}
@@ -37,10 +48,13 @@ export type Prompt = string | { instructions: string; input: string; marker?: st
 export interface Server {
   base: string;
   key?: string;
+  apiMode?: ApiMode;
+  socket?: ResponsesSocket;
+  onDispatch?: () => void;
   allowRemote?: boolean;
 }
 
-export class ResponseError extends Error {}
+export { ResponseError } from "./hosted";
 export class CredentialError extends Error {}
 
 export class HttpError extends Error {
@@ -62,9 +76,15 @@ export type RequestResult = true | ReturnType<typeof failureStatus>;
 
 async function request(server: Server, path: string, signal: AbortSignal, body?: object) {
   const headers = new Headers();
-  if (server.key) headers.set("Authorization", "Bearer " + server.key);
+  if (server.apiMode === "anthropic") {
+    headers.set("anthropic-version", "2023-06-01");
+    if (server.key) headers.set("x-api-key", server.key);
+  } else if (server.key) headers.set("Authorization", "Bearer " + server.key);
   if (body) headers.set("Content-Type", "application/json");
-  const res = await fetch(endpoint(server.base, server.allowRemote) + path, {
+  const url = endpoint(server.base, server.allowRemote) + path;
+  signal.throwIfAborted();
+  if (body) server.onDispatch?.();
+  const res = await fetch(url, {
     method: body ? "POST" : "GET",
     body: JSON.stringify(body),
     headers,
@@ -81,9 +101,40 @@ async function request(server: Server, path: string, signal: AbortSignal, body?:
 
 // Bound both list responses and SSE streams, even for a misconfigured server.
 const maxResponseBytes = 1024 * 1024;
+const maxModelPages = 50;
 const receiptGraceMs = 75;
 
-async function* chunks(stream: ReadableStream<Uint8Array>) {
+interface Tail {
+  complete: boolean;
+  signal: AbortSignal;
+}
+
+// The terminal event can arrive before HTTP EOF. Let the pool recover the
+// socket without making the editor wait or continuing an unfinished response.
+async function drain(reader: ReadableStreamDefaultReader<Uint8Array>, signal: AbortSignal) {
+  const cancel = () => {
+    void reader.cancel().catch(() => {});
+  };
+  const timer = setTimeout(cancel, 75);
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    let remaining = 16384;
+    while (remaining > 0 && !signal.aborted) {
+      const chunk = await reader.read();
+      if (chunk.done) return;
+      remaining -= chunk.value.byteLength;
+    }
+    cancel();
+  } catch {
+    // The completion is already final.
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+    reader.releaseLock();
+  }
+}
+
+async function* chunks(stream: ReadableStream<Uint8Array>, tail?: Tail, limit = maxResponseBytes) {
   const reader = stream.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -101,23 +152,30 @@ async function* chunks(stream: ReadableStream<Uint8Array>) {
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.length;
-      if (bytes > maxResponseBytes) throw new ResponseError("Response too large");
+      if (bytes > limit) throw new ResponseError("Response too large");
       yield decode(value);
     }
     yield decode();
   } finally {
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
+    if (tail?.complete && !tail.signal.aborted) void drain(reader, tail.signal);
+    else {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
   }
 }
 
 // Providers send one JSON event per data line. A clean EOF may terminate
 // the last line, but the protocol parser still requires a terminal event.
-export async function* completionFrames(stream: ReadableStream<Uint8Array>, allowJson = false) {
+export async function* completionFrames(
+  stream: ReadableStream<Uint8Array>,
+  allowJson = false,
+  tail?: Tail,
+) {
   let pending = "";
   let format = allowJson ? "unknown" : "events";
 
-  for await (const chunk of chunks(stream)) {
+  for await (const chunk of chunks(stream, tail)) {
     // Some FIM servers ignore stream=true and return a single JSON object.
     if (format === "unknown") {
       const first = chunk.trimStart();
@@ -132,15 +190,20 @@ export async function* completionFrames(stream: ReadableStream<Uint8Array>, allo
     const lines = chunk.split(/\r\n?|\n/);
     lines[0] = pending + lines[0]!;
     pending = lines.pop()!;
-    for (const line of lines) {
-      if (line.startsWith("data:")) yield { data: line.slice(5).trim(), single: false };
+    let last = lines.length - 1;
+    while (last >= 0 && !lines[last]!.startsWith("data:")) last--;
+    for (let i = 0; i <= last; i++) {
+      const line = lines[i]!;
+      if (line.startsWith("data:")) {
+        yield { data: line.slice(5).trim(), single: false, lastInChunk: i === last };
+      }
     }
   }
 
   if (format === "json") {
-    yield { data: pending, single: true };
+    yield { data: pending, single: true, lastInChunk: true };
   } else if (pending.startsWith("data:")) {
-    yield { data: pending.slice(5).trim(), single: false };
+    yield { data: pending.slice(5).trim(), single: false, lastInChunk: true };
   }
 }
 
@@ -150,33 +213,49 @@ export function validModelId(id: unknown, allowEmpty = false): id is string {
 }
 
 export async function models(server: Server, signal: AbortSignal): Promise<string[]> {
-  let json = "";
-  for await (const part of chunks(await request(server, "/models", signal))) json += part;
-  const data: unknown = JSON.parse(json)?.data;
-  if (!Array.isArray(data)) throw new ResponseError("Invalid models response");
-  // Settings trim model IDs. Reject IDs that would change on save instead of
-  // silently routing requests to a different model or clearing a selection.
   const ids = new Set<string>();
-  for (const entry of data) {
-    const id = entry?.id;
-    if (validModelId(id) && id === id.trim()) {
-      ids.add(id);
-    }
-  }
-  return [...ids];
-}
+  const cursors = new Set<string>();
+  let path = "/models";
+  let remaining = maxResponseBytes;
 
-interface CompletionFrame {
-  text: string;
-  done: boolean;
-  tokenLimit?: boolean;
-  awaitUsage?: boolean;
+  while (true) {
+    const stream = await request(server, path, signal);
+    let json = "";
+    for await (const part of chunks(stream, undefined, remaining)) json += part;
+    remaining -= Buffer.byteLength(json);
+
+    const page = JSON.parse(json);
+    if (!Array.isArray(page?.data)) throw new ResponseError("Invalid models response");
+    for (const entry of page.data) {
+      const id = entry?.id;
+      if (validModelId(id) && id === id.trim()) ids.add(id);
+    }
+
+    if (server.apiMode !== "anthropic" || page.has_more !== true) return [...ids];
+
+    // Never follow a provider-supplied URL with the configured credential.
+    const cursor = page.last_id;
+    if (
+      !validModelId(cursor) ||
+      cursors.has(cursor) ||
+      cursors.size + 1 >= maxModelPages ||
+      remaining <= 0
+    ) {
+      throw new ResponseError("Invalid or excessive model pagination");
+    }
+    cursors.add(cursor);
+    path = "/models?after_id=" + encodeURIComponent(cursor);
+  }
 }
 
 function responseDelta(data: string, usage?: UsageObserver): CompletionFrame {
   const event = JSON.parse(data);
-  if (["response.completed", "response.incomplete", "response.failed"].includes(event?.type)) {
-    usage?.(event.response?.usage);
+  if (
+    ["response.completed", "response.incomplete", "response.failed", "response.cancelled"].includes(
+      event?.type,
+    )
+  ) {
+    usage?.(event.response?.usage, event.response?.service_tier);
   }
   switch (event?.type) {
     case "response.output_text.delta":
@@ -191,6 +270,7 @@ function responseDelta(data: string, usage?: UsageObserver): CompletionFrame {
       throw new ResponseError("Incomplete response");
     case "error":
     case "response.failed":
+    case "response.cancelled":
     case "response.refusal.delta":
       throw new ResponseError("Unsuccessful response");
     default:
@@ -237,49 +317,92 @@ export async function* complete(
   model: string,
   prompt: Prompt,
   signal: AbortSignal,
-  options = { maxTokens: 128, temperature: 0.1 },
+  options: HostedOptions & { maxTokens: number; temperature: number } = {
+    maxTokens: 128,
+    temperature: 0.1,
+  },
   usage?: UsageObserver,
   onTokenLimit?: () => void,
 ) {
   const responses = typeof prompt !== "string";
   const receipt = !responses && usage ? new AbortController() : undefined;
-  const stream = responses
-    ? await request(server, "/responses", signal, {
+  const mode = options.apiMode ?? server.apiMode;
+  const tier = tierFor(model, mode ?? "responses", options.serviceTier);
+  let stream: ReadableStream<Uint8Array>;
+  let parse: (data: string) => CompletionFrame;
+  if (typeof prompt === "string") {
+    stream = await request(
+      server,
+      "/completions",
+      receipt ? AbortSignal.any([signal, receipt.signal]) : signal,
+      {
         model,
-        input: prompt.input,
-        instructions: prompt.instructions,
+        prompt,
         stream: true,
-        store: false,
-        max_output_tokens: options.maxTokens,
-        ...(["gpt-6-luna", "gpt-6.1-terra"].includes(model)
-          ? { reasoning: { effort: "none" } }
-          : {}),
-      })
-    : await request(
-        server,
-        "/completions",
-        receipt ? AbortSignal.any([signal, receipt.signal]) : signal,
-        {
-          model,
-          prompt,
-          stream: true,
-          max_tokens: options.maxTokens,
-          temperature: options.temperature,
-          ...(usage ? { stream_options: { include_usage: true } } : {}),
-        },
-      );
+        max_tokens: options.maxTokens,
+        temperature: options.temperature,
+        ...(usage ? { stream_options: { include_usage: true } } : {}),
+      },
+    );
+    parse = (data) => choice(data, usage);
+  } else if (mode === "anthropic") {
+    stream = await request(
+      { ...server, apiMode: mode },
+      "/messages",
+      signal,
+      messageBody(model, prompt, options.maxTokens, tier),
+    );
+    parse = messageReader(usage);
+  } else {
+    const effort = quickModels.has(model) ? "none" : solModels.has(model) ? "low" : undefined;
+    const body = {
+      model,
+      input: prompt.input,
+      instructions: prompt.instructions,
+      store: false,
+      max_output_tokens: options.maxTokens,
+      ...(effort ? { reasoning: { effort } } : {}),
+      ...(tier !== "standard" ? { service_tier: tier } : {}),
+    };
+    const socket = options.responsesWebSocket ? server.socket : undefined;
+    const channel = await socket?.request(
+      endpoint(server.base, server.allowRemote),
+      server.key,
+      body,
+      signal,
+      server.onDispatch,
+    );
+    signal.throwIfAborted();
+    stream = channel ?? (await request(server, "/responses", signal, { ...body, stream: true }));
+    parse = (data) => responseDelta(data, usage);
+  }
+  const tail = { complete: false, signal };
   let receiptTimer: NodeJS.Timeout | undefined;
+  // Validate all Messages events already in this read before a local stop
+  // can hide a refusal. Preserve delta boundaries and never wait for more bytes.
+  const buffered: string[] | undefined = responses && mode === "anthropic" ? [] : undefined;
   try {
-    for await (const { data, single } of completionFrames(stream, !responses)) {
-      const frame = responses ? responseDelta(data, usage) : choice(data, usage, single);
-      if (frame.text && !receiptTimer) {
+    for await (const { data, single, lastInChunk } of completionFrames(stream, !responses, tail)) {
+      const frame = single ? choice(data, usage, true) : parse(data);
+      if (buffered) {
+        if (frame.text) buffered.push(frame.text);
+        if (!lastInChunk && !frame.done) continue;
+        for (const text of buffered) {
+          yield text;
+          signal.throwIfAborted();
+        }
+        buffered.length = 0;
+      } else if (frame.text && !receiptTimer) {
         yield frame.text;
         signal.throwIfAborted();
       }
 
       if (!frame.done) continue;
       if (frame.tokenLimit && !receiptTimer) onTokenLimit?.();
-      if (!receipt || !frame.awaitUsage) return;
+      if (!receipt || !frame.awaitUsage) {
+        tail.complete = responses;
+        return;
+      }
 
       // FIM generation has finished. Allow a short grace period for a
       // separate usage frame without letting accounting fail the insertion.

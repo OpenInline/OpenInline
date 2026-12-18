@@ -78,8 +78,25 @@ export async function runRequest(
   let received = false;
 
   try {
+    // FIM needs to know whether to request a receipt in the HTTP body.
+    // Hosted streams supply usage automatically, so wait for dispatch.
+    const hosted = typeof prompt !== "string";
+    let receipt: UsageObserver | undefined;
+    const target = hosted
+      ? {
+          ...server,
+          onDispatch() {
+            server.onDispatch?.();
+            receipt = stats?.price.start(options.model, true, options, route?.price);
+          },
+        }
+      : server;
+    const usage: UsageObserver | undefined = hosted
+      ? (tokens, tier) => receipt?.(tokens, tier)
+      : stats?.price.start(options.model, false, options, route?.price);
+
     const text = await generate(
-      server,
+      target,
       options,
       prompt,
       AbortSignal.any([signal, timeout.signal]),
@@ -101,7 +118,7 @@ export async function runRequest(
           onStop?.(event);
         }
       },
-      stats?.price.start(options.model, typeof prompt !== "string", options, route?.price),
+      usage,
     );
     signal.throwIfAborted();
     return text;
