@@ -1,3 +1,4 @@
+import { hostedOutput } from "./hostedOutput";
 import {
   blockEnd,
   javaTokens,
@@ -107,6 +108,7 @@ export function processCompletion(gap: Gap, raw: string, mode: Multiline, rules:
 // A benchmark may keep draining the response for usage after a local stop.
 export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker?: string) {
   const process = processor(gap, mode, rules);
+  const clean = marker ? hostedOutput(gap, rules) : undefined;
   let raw = "";
   let result: ReturnType<typeof process> = { text: "", stop: false, reason: undefined };
 
@@ -117,14 +119,18 @@ export function completionStream(gap: Gap, mode: Multiline, rules: Rules, marker
     if (marker && raw.includes(marker)) {
       result = { text: "", stop: true, reason: "marker" };
     } else {
-      result = process(raw);
+      result = process(clean ? clean(raw, false) : raw);
+      if (clean && !result.stop && raw.length > outputLimit)
+        result = { ...result, stop: true, reason: "limit" };
     }
     return result;
   };
 
   // A partial identifier or chain can still change with the next delta.
-  append.finish = (tokenLimit = false) =>
-    rules === "java" && result.text ? finishJava(gap, result, tokenLimit) : result;
+  append.finish = (tokenLimit = false) => {
+    if (clean && !result.stop) result = process(clean(raw, true));
+    return rules === "java" && result.text ? finishJava(gap, result, tokenLimit) : result;
+  };
   return append;
 }
 

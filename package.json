@@ -4,7 +4,7 @@
   "icon": "assets/open-cursor.png",
   "description": "Inline code completion for Go with local models, optional gopls context and support for oMLX, llama.cpp and other OpenAI-compatible FIM servers.",
   "publisher": "nick-rose-gh",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "license": "MIT",
   "private": true,
   "engines": {
@@ -357,20 +357,44 @@
           "type": "string",
           "enum": [
             "fim",
-            "responses"
+            "responses",
+            "anthropic"
           ],
           "enumDescriptions": [
             "Send a native fill-in-the-middle prompt to /completions.",
-            "Send a cursor-marker prompt to /responses."
+            "Send a cursor-marker prompt to /responses.",
+            "Send a cursor-marker prompt to the Anthropic Messages API at /messages."
           ],
           "default": "fim",
           "scope": "machine",
-          "description": "Use native FIM completions or a streaming Responses API with a cursor-marker prompt. Both use the configured endpoint."
+          "description": "Choose the API for the configured endpoint. Changing modes never changes the endpoint or grants remote access."
+        },
+        "openInline.serviceTier": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "fast",
+            "ultrafast"
+          ],
+          "enumDescriptions": [
+            "Use provider defaults without requesting a speed upgrade.",
+            "Request Fast for Luna, Terra, Sol and Claude Opus 5.5 at a higher price.",
+            "Request Ultrafast for Sol at a higher price."
+          ],
+          "default": "standard",
+          "scope": "machine",
+          "description": "Request a paid speed tier for supported models only. Fast supports Luna, Terra, Sol and Claude Opus 5.5. Ultrafast supports Sol. Other models retain standard speed. Higher tiers cost more."
+        },
+        "openInline.responsesWebSocket": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Experimental. Reuse a WebSocket for Responses at https://api.openai.com/v1. Use HTTPS if the connection cannot open. Does not affect FIM or Anthropic."
         },
         "openInline.template": {
           "type": "string",
           "default": "qwen",
-          "description": "Choose the markers your model expects in FIM mode. Responses mode uses a separate prompt.",
+          "description": "Choose the markers your model expects in FIM mode. Responses and Anthropic use a separate prompt.",
           "scope": "machine",
           "enum": [
             "qwen",
@@ -490,6 +514,22 @@
           "maximum": 100,
           "description": "Number of recent completion attempts to keep in memory when metrics are enabled. Includes hidden cancellations."
         },
+        "openInline.economyMode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "moderate",
+            "aggressive"
+          ],
+          "enumDescriptions": [
+            "Keep normal automatic timing. Cache up to 8 suggestions for 30 seconds.",
+            "Wait briefly during typing. Cache up to 32 suggestions for 2 minutes.",
+            "Wait longer and skip large edits and repeated blank lines. Cache up to 64 suggestions for 2 minutes."
+          ],
+          "default": "off",
+          "scope": "machine",
+          "description": "Reduce automatic requests and avoid repeating empty results. Manual requests skip delays. Reuse requires Completion Cache. This does not impose a spending limit."
+        },
         "openInline.debounceMs": {
           "type": "integer",
           "default": 0,
@@ -540,7 +580,7 @@
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Reuse a matching stream or up to four suggestions for up to 15 seconds."
+          "description": "Reuse matching streams or suggestions. By default, keep up to 8 suggestions for 30 seconds. Economy Mode can increase these limits."
         },
         "openInline.crossEditorCache": {
           "type": "boolean",
@@ -624,35 +664,35 @@
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million uncached input tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million uncached input tokens for the session estimate. Zero uses bundled tier pricing for recognized hosted models and zero otherwise."
         },
         "openInline.cachedInputPricePerMillion": {
           "type": "number",
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million cached input tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million cached input tokens for the session estimate. Zero uses bundled tier pricing for recognized hosted models and zero otherwise."
         },
         "openInline.cacheWrite30mPricePerMillion": {
           "type": "number",
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million tokens written to a 30-minute cache for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million tokens written to a 30-minute OpenAI or 5-minute Claude cache for the session estimate. Zero uses bundled tier pricing for recognized hosted models and zero otherwise."
         },
         "openInline.cacheWrite12hPricePerMillion": {
           "type": "number",
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million tokens written to a 12-hour cache for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million tokens written to a 12-hour OpenAI or 1-hour Claude cache for the session estimate. Zero uses bundled tier pricing for recognized hosted models and zero otherwise."
         },
         "openInline.outputPricePerMillion": {
           "type": "number",
           "minimum": 0,
           "default": 0,
           "scope": "machine",
-          "description": "USD per million output tokens for the session estimate. Zero uses the bundled Responses rate for Luna or Terra and zero for other models."
+          "description": "USD per million output tokens for the session estimate. Zero uses bundled tier pricing for recognized hosted models and zero otherwise."
         }
       }
     },

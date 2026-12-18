@@ -82,6 +82,7 @@ nav:
       - llama.cpp: providers/llama-cpp.md
       - oMLX: providers/omlx.md
       - Responses API: providers/responses.md
+      - Anthropic Messages: providers/anthropic.md
       - Other servers and HTTPS: providers/compatible.md
       - Models and FIM: models/index.md
   - Performance:
@@ -90,6 +91,7 @@ nav:
       - Go: performance/go-fim.md
       - Java: performance/java-fim.md
       - Markdown: performance/markdown.md
+      - Hosted models: performance/hosted.md
       - Editor optimizations: performance/reuse.md
       - Extension comparison: performance/extensions.md
       - Historical benchmarks: performance/results.md

@@ -1,3 +1,4 @@
+import { cacheLimits, type EconomyMode } from "./economy";
 import type { Gap, StopReason } from "./fim";
 
 export interface Snapshot extends Gap {
@@ -16,8 +17,6 @@ type Generate = (
   stopped: (reason: StopReason) => void,
 ) => Promise<string>;
 
-const historyLimit = 4;
-const suggestionLifetimeMs = 15_000;
 const prefixWaitMs = 8;
 const prefixCooldownMs = 300;
 const firstTextGraceMs = 12;
@@ -48,6 +47,7 @@ export type CompletionReason = StopReason | "exhausted" | "mismatch";
 // VS Code cancels the previous token before asking again. A lease lets the
 // next caller take over a compatible stream.
 export class Session {
+  constructor(private readonly mode: () => EconomyMode = () => "off") {}
   private job?: Job;
   private lease = 0;
   private recent: Job[] = [];
@@ -66,7 +66,19 @@ export class Session {
     clearTimeout(job.expiry);
   }
 
-  // Cancel the active request on movement. Keep up to four settled results
+  // A stream can change hands at the same cursor. An exhausted remainder
+  // after typing, however, says nothing about the answer at the original gap.
+  discardResult(current: Snapshot) {
+    const job = this.job;
+    if (!job?.settled) return false;
+    const { scope, left, right } = job.origin;
+    if (scope !== current.scope || left !== current.left || right !== current.right) return false;
+
+    this.remove(job);
+    return true;
+  }
+
+  // Cancel the active request on movement. Keep bounded settled results
   // for exact revisits, each with its original expiry.
   move() {
     this.lease++;
@@ -150,6 +162,7 @@ export class Session {
   }
 
   private start(origin: Snapshot, generate: Generate, reusable: boolean) {
+    const historyLimit = cacheLimits(this.mode()).count;
     if (this.recent.length >= historyLimit) this.remove(this.recent[historyLimit - 1]!);
 
     const job: Job = {
@@ -188,7 +201,7 @@ export class Session {
       job.preview = result;
       job.settled = true;
       if (this.job === job) {
-        job.expiry = setTimeout(() => this.remove(job), suggestionLifetimeMs);
+        job.expiry = setTimeout(() => this.remove(job), cacheLimits(this.mode()).lifetime);
         job.expiry.unref();
       }
       return result;

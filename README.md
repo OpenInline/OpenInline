@@ -20,7 +20,7 @@
   <a href="https://docs.openinline.dev/troubleshooting/">Troubleshooting</a>
 </p>
 
-OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle (FIM) model](https://docs.openinline.dev/models/) reads the code on both sides of the cursor to finish an expression or fill in a function body. An optional [Responses API mode](https://docs.openinline.dev/providers/responses/) supports instruction-following models.
+OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle (FIM) model](https://docs.openinline.dev/models/) reads the code on both sides of the cursor to finish an expression or fill in a function body. For instruction-following models, choose [OpenAI Responses](https://docs.openinline.dev/providers/responses/) or [Anthropic Messages](https://docs.openinline.dev/providers/anthropic/). [Compare speed, quality and cost](https://docs.openinline.dev/performance/hosted/).
 
 [![Pressing Tab accepts a Go error check and two summary lines in VS Code.](assets/loglens.gif)](https://docs.openinline.dev/performance/#watch-openinline-in-action)
 
@@ -74,11 +74,11 @@ Open a trusted folder in VS Code and use the Command Palette.
 | 7B 4-bit | 65 | 41 | 216.3 ms |
 | 7B 8-bit | 65 | 28 | 255.1 ms |
 
-We timed 512 Go gaps and graded 107 with OpenInline 0.11.0, Go FIM v0.3.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio. [Go results and methodology](https://docs.openinline.dev/performance/go-fim/#fresh-requests) · [All benchmarks](https://docs.openinline.dev/performance/) · [Compare extensions](https://docs.openinline.dev/performance/extensions/)
+We timed 512 Go gaps and graded 107 with OpenInline 0.11.0, Go FIM v0.3.0 and oMLX 0.8.5 on an M5 Ultra Mac Studio. [Go results and methodology](https://docs.openinline.dev/performance/go-fim/#fresh-requests) · [Hosted model speeds and costs](https://docs.openinline.dev/performance/hosted/) · [Compare extensions](https://docs.openinline.dev/performance/extensions/)
 
 To investigate missing suggestions, enable `openInline.metrics` and open **OpenInline: Show Performance Dashboard**. [Recent Activity](https://docs.openinline.dev/performance/measure/#recent-activity) shows the last 10 attempts by default, including timeouts and suppressed suggestions.
 
-Try `openInline.resumePartialCompletions` to pick up a suggestion after moving within a file. For a suggestion you left in another tab, try `openInline.crossEditorCache`. [See the reuse benchmarks](https://docs.openinline.dev/performance/reuse/) or [compare models on your setup](https://docs.openinline.dev/performance/measure/).
+Try `openInline.resumePartialCompletions` to pick up a suggestion after moving within a file. For a suggestion you left in another tab, try `openInline.crossEditorCache`. [Economy Mode](https://docs.openinline.dev/performance/measure/#economy-mode) increases the cache limits and reduces automatic requests. [See the reuse benchmarks](https://docs.openinline.dev/performance/reuse/) or [compare models on your setup](https://docs.openinline.dev/performance/measure/).
 
 ## Privacy
 

@@ -559,3 +559,26 @@ test("additional definitions need explicit consent and remain separate from Go d
   await h.run;
   assert.deepEqual(h.global, { definitions: false, additionalLanguages: true });
 });
+
+test("Economy Mode cycles in place and only applies after review", async () => {
+  const h = wizard({ model: "sample" });
+  const cacheDetail = () => h.picker().items.find((row) => row.action === "completionCache").detail;
+  assert.match(cacheDetail(), /8 suggestions.*30 seconds/);
+  await h.choose("economyMode");
+  assert.match(cacheDetail(), /32 suggestions.*2 minutes/);
+  await h.choose("economyMode");
+  assert.match(cacheDetail(), /64 suggestions.*2 minutes/);
+  assert.equal(h.picker().items.find((x) => x.action === "economyMode").description, "aggressive");
+  await h.choose("skip", "back");
+  assert.equal(h.picker().items.find((x) => x.action === "economyMode").description, "off");
+  assert.match(cacheDetail(), /8 suggestions.*30 seconds/);
+  h.actions.push("apply");
+  await h.choose("economyMode", "next", "next", "next", "next");
+  await h.run;
+  assert.equal(h.global.economyMode, "moderate");
+  assert.equal(h.global.crossEditorCache, undefined);
+  assert.equal(h.global.resumePartialCompletions, undefined);
+  const review = h.reviews[0].find((x) => x.label === "Economy Mode");
+  assert.match(review.description, /off → moderate/);
+  assert.match(review.detail, /32 suggestions.*2 minutes/);
+});

@@ -1,3 +1,4 @@
+import type { ApiMode } from "./hosted";
 import * as vs from "vscode";
 import { discoverModels } from "./discovery";
 import {
@@ -10,7 +11,7 @@ import {
 import { ModelHistory } from "./modelHistory";
 import { pickModel, pickModelReset } from "./quickSettings";
 import type { Runtime } from "./runtime";
-import { destination, settings, type Settings, updateUserSetting } from "./settings";
+import { destination, read, settings, type Settings, updateUserSetting } from "./settings";
 import { failureStatus } from "./transport";
 
 export type ModelRuntime = Pick<Runtime, "configurationSignal" | "connection">;
@@ -77,7 +78,7 @@ export function createModelCommands(
   const history = new ModelHistory(ctx.globalState);
 
   async function availableModels(allowReset = false): Promise<ModelList | undefined> {
-    const server = destination();
+    const server = { ...destination(), apiMode: read<ApiMode>("apiMode") };
     const signal = runtime.configurationSignal;
     const isCurrent = () => !signal.aborted && server.base === destination().base;
     const result = await discoverModels(ctx.secrets, server, signal, isCurrent);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 (preview)
+
+- Reuse up to 8 suggestions for 30 seconds by default, up from 4 for 15 seconds. Moderate and Aggressive keep up to 32 and 64 suggestions respectively for 2 minutes.
+- Reduce automatic requests with optional [Economy Mode](https://docs.openinline.dev/performance/measure/#economy-mode). Choose Moderate or Aggressive in Guided Setup.
+- Use [Anthropic Messages](https://docs.openinline.dev/providers/anthropic/) for Claude. Local FIM remains the default.
+- Select a service tier for supported hosted models. Session estimates include bundled Claude and Sol pricing. [Compare speed, quality and cost](https://docs.openinline.dev/performance/hosted/).
+- Try [persistent WebSockets](https://docs.openinline.dev/providers/responses/#persistent-connections) for OpenAI Responses. HTTP streaming also reuses connections when possible.
+- Remove complete outer code fences from instruction-based code suggestions and avoid duplicated Go keywords and closing braces.
+
 ## 0.12.0 (preview)
 
 - [Step through a suggestion](https://docs.openinline.dev/configuration/behavior/#accept-a-portion) with Ctrl+Alt+Right and back with Ctrl+Alt+Left (Control+Option on Mac). Choose preview-first or accept-first in User Settings. Both are opt-in. In multiline suggestions, short lines stay together and longer calls can split by argument.

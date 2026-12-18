@@ -174,6 +174,7 @@ export class Metrics extends SuggestionStats {
         generatedChars: this.generatedChars,
         errors: this.errors,
         debounced: this.debounced,
+        economySkipped: this.economySkipped,
       },
       stops: Object.fromEntries(this.stopCounts()),
       groups: this.routes.map((route) => ({
@@ -183,6 +184,7 @@ export class Metrics extends SuggestionStats {
     };
   }
 
+  economySkipped = 0;
   debounced = 0;
   errors = 0;
   contextMs = 0;

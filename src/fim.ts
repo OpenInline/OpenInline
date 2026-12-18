@@ -20,6 +20,7 @@ export interface Gap {
   right: string;
   // Local stopping state only. Never carry discarded source into the prompt.
   goMultiline?: boolean;
+  goToken?: ReturnType<typeof goCursorToken>;
   markdownFence?: Fence | null;
 }
 
@@ -59,7 +60,8 @@ export function windowFor(
     window.left.length < gap.left.length &&
     (gap.left.includes("`") || gap.left.includes("/*"))
   ) {
-    window.goMultiline = inGoMultilineToken(gap.left);
+    window.goToken = goCursorToken(gap.left);
+    window.goMultiline = isMultiline(window.goToken);
   }
   if (rules === "markdown") {
     window.markdownFence =
@@ -202,15 +204,25 @@ function topLevelEnd(left: string, text: string) {
 
 // Scan the fixed prefix once per stream. A closed struct tag or a backtick
 // inside a comment says nothing about whether the cursor is in a raw string.
-function inGoMultilineToken(left: string) {
-  if (!left.includes("`") && !left.includes("/*")) return false;
-  for (const match of left.matchAll(goTokens)) {
+export function goCursorToken(left: string) {
+  // The sentinel distinguishes a closed quote from an unfinished token.
+  for (const match of (left + "Z").matchAll(goTokens)) {
     const token = match[0];
-    if (match.index + token.length !== left.length) continue;
-    if (token.startsWith("`")) return token.length === 1 || !token.endsWith("`");
-    if (token.startsWith("/*")) return token.length < 4 || !token.endsWith("*/");
+    if (match.index + token.length <= left.length) continue;
+    if (token.startsWith("`")) return "raw";
+    if (token.startsWith("/*")) return "blockComment";
+    if (token.startsWith("//")) return "lineComment";
+    return "quoted";
   }
-  return false;
+  return "code";
+}
+
+function isMultiline(token: ReturnType<typeof goCursorToken>) {
+  return token === "raw" || token === "blockComment";
+}
+
+function inGoMultilineToken(left: string) {
+  return (left.includes("`") || left.includes("/*")) && isMultiline(goCursorToken(left));
 }
 
 // In the middle of an expression, favor one complete line. A fresh line,

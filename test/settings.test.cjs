@@ -23,7 +23,9 @@ test("every contributed option is machine-scoped and uses the schema default", (
     }
   }
   Object.assign(h.workspace, {
-    apiMode: "responses",
+    apiMode: "anthropic",
+    serviceTier: "ultrafast",
+    responsesWebSocket: true,
     endpoint: "https://example.invalid/v1",
     code: false,
     markdown: true,
@@ -41,6 +43,8 @@ test("every contributed option is machine-scoped and uses the schema default", (
   });
   assert.deepEqual(h.settings.settings(), cfg);
   for (const bad of [
+    { serviceTier: "turbo" },
+    { responsesWebSocket: 1 },
     { exclude: [null] },
     { markdown: "true" },
     { markdownModel: false },
@@ -137,6 +141,8 @@ test("upgrade with missing contributions uses packaged defaults and validates ex
   const h = host();
   const missing = new Set([
     "apiMode",
+    "serviceTier",
+    "responsesWebSocket",
     "code",
     "markdown",
     "markdownMaxTokens",

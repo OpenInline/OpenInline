@@ -71,7 +71,7 @@ async function tuneLanguage(runtime: ModelRuntime) {
       (key) =>
         (supportsLookup || (key !== "relatedContextBytes" && key !== "lookupMs")) &&
         !(key === "multiline" && markdown) &&
-        !(key === "temperature" && cfg.apiMode === "responses"),
+        !(key === "temperature" && cfg.apiMode !== "fim"),
     )
     .map((key) => {
       const inherited = markdown && key === "maxTokens" ? cfg.markdownMaxTokens : cfg[key];

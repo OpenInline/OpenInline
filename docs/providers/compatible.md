@@ -1,6 +1,6 @@
 # Other servers and remote HTTPS
 
-By default OpenInline uses a [FIM-compatible model](../models/index.md) and a server that accepts **text completions**. For an instruction-following model, select [Responses API mode](responses.md). If your server only supports `/chat/completions`, it cannot serve OpenInline requests.
+By default OpenInline uses a [FIM-compatible model](../models/index.md) and a server that accepts **text completions**. For an instruction-following model, select [Responses API mode](responses.md) or [Anthropic Messages](anthropic.md). If your server only supports `/chat/completions`, it cannot serve OpenInline requests.
 
 ## API contract
 
@@ -33,7 +33,7 @@ With metrics enabled and any positive token price, OpenInline adds `stream_optio
 !!! warning "Review the destination first"
     Pause **Autocomplete** before switching servers. A remote service can receive unsaved edits, code from related files and secrets in comments. Check the service’s logging, retention and billing terms and your project’s permissions. Read [Privacy](../PRIVACY.md).
 
-For remote FIM, replace the example host and model ID in **User Settings**. For an instruction-following model, use the [Responses API guide](responses.md). A LAN address outside loopback requires HTTPS and the same explicit permission.
+For remote FIM, replace the example host and model ID in **User Settings**. For an instruction-following model, see [Responses](responses.md) or [Anthropic Messages](anthropic.md). A LAN address outside loopback requires HTTPS and the same explicit permission.
 
 ```json
 {

@@ -11,7 +11,7 @@ type Discovery =
 // pending SecretStorage read. A stale result must not update status or a picker.
 export async function discoverModels(
   secrets: vs.SecretStorage,
-  server: Pick<Settings, "base" | "allowRemote">,
+  server: Pick<Settings, "base" | "allowRemote" | "apiMode">,
   signal: AbortSignal,
   isCurrent: () => boolean,
 ): Promise<Discovery | undefined> {
@@ -32,7 +32,10 @@ export async function discoverModels(
   const timeout = AbortSignal.timeout(5000);
   let ids;
   try {
-    ids = await models({ base, allowRemote, key }, AbortSignal.any([signal, timeout]));
+    ids = await models(
+      { base, allowRemote, key, apiMode: server.apiMode },
+      AbortSignal.any([signal, timeout]),
+    );
   } catch (error) {
     if (!stale()) return { kind: "failure", hasKey: !!key, error };
     return;

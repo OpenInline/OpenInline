@@ -101,6 +101,7 @@ function fixture(t, settings = {}) {
       askGoal: async () => h.inputs.shift(),
       Instructions: class {
         cancel() {}
+        moved() {}
       },
     },
     "./scope": { permitted: async () => access.allowed },
@@ -537,4 +538,232 @@ test("activity shows only the actual route and safe details, and clearing it dro
   await suggest();
   assert.deepEqual(provider.runtime.stats.activity.rows(), []);
   assert.match(await h.invoke("lastCompletion"), /Offered/);
+});
+
+test("switching Economy Mode clears old offers and applies the new expiry immediately", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { h, events, suggest, requests } = fixture(t, { economyMode: "moderate" });
+  await suggest();
+  t.mock.timers.tick(60_000);
+  await suggest();
+  assert.equal(requests.length, 1);
+
+  h.global.economyMode = "off";
+  events.config({ affectsConfiguration: () => true });
+  await suggest();
+  assert.equal(requests.length, 2);
+  t.mock.timers.tick(29_999);
+  await suggest();
+  assert.equal(requests.length, 2);
+  t.mock.timers.tick(1);
+  await suggest();
+  assert.equal(requests.length, 3);
+});
+
+test("Economy rechecks an empty answer on manual retry and forgets it on configuration changes", async (t) => {
+  const { api, h, doc, events, provider, cursor, suggest } = fixture(t, {
+    metrics: true,
+    economyMode: "moderate",
+  });
+  const calls = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ text: "", finish_reason: "stop" }] }),
+  );
+  await suggest();
+  await suggest();
+  assert.equal(calls.mock.callCount(), 1);
+  assert.match(await h.invoke("lastCompletion"), /Recent empty result/);
+  assert.equal(api.metricsSnapshot().economySkipped, 1);
+  provider.instructions.take = () => undefined;
+  await provider.provideInlineCompletionItems(
+    doc,
+    cursor,
+    { triggerKind: 1 },
+    { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) },
+  );
+  assert.equal(calls.mock.callCount(), 2);
+  await suggest();
+  assert.equal(calls.mock.callCount(), 3);
+  events.secret();
+  await suggest();
+  assert.equal(calls.mock.callCount(), 4);
+});
+
+test("Economy never caches errors or empty answers with reuse disabled", async (t) => {
+  for (const completionCache of [true, false]) {
+    const { suggest } = fixture(t, { economyMode: "aggressive", completionCache });
+    const calls = t.mock.method(globalThis, "fetch", async () => new Response("", { status: 429 }));
+    await suggest();
+    calls.mock.mockImplementation(async () =>
+      Response.json({ choices: [{ text: "", finish_reason: "stop" }] }),
+    );
+    await suggest();
+    await suggest();
+    assert.equal(calls.mock.callCount(), completionCache ? 2 : 3);
+  }
+});
+
+test("Escape prevents another paid request at the same position without completion caching", async (t) => {
+  const { api, h, provider, requests, suggest, doc } = fixture(t, {
+    metrics: true,
+    economyMode: "moderate",
+    completionCache: false,
+  });
+  const editor = h.vs.window.activeTextEditor;
+  editor.selection.isEmpty = true;
+  editor.selections = [editor.selection];
+  Object.assign(editor.selection.active, { line: 0, character: 7 });
+  doc.lineAt = () => ({ text: "return ", range: { end: 7 } });
+  await suggest();
+  provider.dismiss();
+  assert.deepEqual(await suggest(), []);
+  assert.match(await h.invoke("lastCompletion"), /Dismissal cooldown/);
+  assert.equal(api.metricsSnapshot().economySkipped, 1);
+  assert.equal(requests.length, 1);
+});
+
+test("Economy checks permissions on reuse and bypasses the automatic delay for a match", async (t) => {
+  const { requests, suggest, access, events, doc } = fixture(t, { economyMode: "aggressive" });
+  await suggest();
+  events.edit({
+    document: doc,
+    contentChanges: [{ rangeOffset: 7, rangeLength: 0, text: "x".repeat(65) }],
+  });
+  assert.equal((await suggest())[0].insertText, "value");
+  access.allowed = false;
+  assert.deepEqual(await suggest(), []);
+  assert.equal(requests.length, 1);
+});
+
+test("Economy remembers an empty stream handed to a second request at the same cursor", async (t) => {
+  const { suggest, h } = fixture(t, { economyMode: "moderate" });
+  let respond;
+  const pending = new Promise((resolve) => {
+    respond = resolve;
+  });
+  const calls = t.mock.method(globalThis, "fetch", () => pending);
+  const first = suggest();
+  await settle();
+  const second = suggest();
+  await settle();
+  respond(Response.json({ choices: [{ text: "", finish_reason: "stop" }] }));
+  await Promise.all([first, second]);
+  assert.match(await h.invoke("lastCompletion"), /Reused stream/);
+  assert.deepEqual(await suggest(), []);
+  assert.equal(calls.mock.callCount(), 1);
+  assert.match(await h.invoke("lastCompletion"), /Recent empty result/);
+});
+
+test("moving before the typing delay finishes skips the next automatic request", async (t) => {
+  const { h, provider, doc, events, controller, suggest, requests } = fixture(t, {
+    economyMode: "moderate",
+  });
+  await suggest();
+  doc.version++;
+  doc.getText = () => "return x";
+  doc.lineAt = () => ({ text: "return x", range: { end: 8 } });
+  events.edit({ document: doc, contentChanges: [{ rangeOffset: 7, rangeLength: 0, text: "x" }] });
+  const pending = suggest();
+  const destination = { line: 0, character: 3, isEqual: (other) => other === destination };
+  const editor = h.vs.window.activeTextEditor;
+  editor.selection.active = destination;
+  doc.offsetAt = (pos) => (pos === destination ? 3 : pos);
+  provider.moved(editor);
+  controller.abort();
+  await pending;
+  const result = await provider.provideInlineCompletionItems(
+    doc,
+    destination,
+    { triggerKind: 0 },
+    {
+      isCancellationRequested: false,
+      onCancellationRequested: () => ({ dispose() {} }),
+    },
+  );
+  assert.deepEqual(result, []);
+  assert.equal(requests.length, 1);
+  assert.match(await h.invoke("lastCompletion"), /Cursor moved/);
+});
+
+test("a sibling Go edit cannot clear a Python dismissal cooldown", async (t) => {
+  const { h, provider, events, doc, suggest, requests } = fixture(t, {
+    additionalLanguages: true,
+    definitions: true,
+    completionCache: false,
+    economyMode: "moderate",
+  });
+  doc.languageId = "python";
+  doc.fileName = "/mock/a.py";
+  doc.uri.fsPath = doc.fileName;
+  const editor = h.vs.window.activeTextEditor;
+  editor.selection.isEmpty = true;
+  editor.selections = [editor.selection];
+  Object.assign(editor.selection.active, { line: 0, character: 7 });
+  doc.lineAt = () => ({ text: "return ", range: { end: 7 } });
+  await suggest();
+  provider.dismiss();
+  events.edit({ document: { languageId: "go", fileName: "/mock/b.go" }, contentChanges: [{}] });
+  await suggest();
+  assert.equal(requests.length, 1);
+  assert.match(await h.invoke("lastCompletion"), /Dismissal cooldown/);
+});
+
+test("a revisit that expires during authorization cannot bypass Economy Mode", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { h, provider, access, cursor, suggest, requests } = fixture(t, {
+    economyMode: "moderate",
+  });
+  await suggest();
+  const editor = h.vs.window.activeTextEditor;
+  editor.selection.active = { isEqual: () => false };
+  provider.moved(editor);
+  editor.selection.active = cursor;
+  t.mock.timers.tick(119999);
+  let authorize;
+  access.allowed = new Promise((resolve) => {
+    authorize = resolve;
+  });
+  const pending = suggest();
+  await settle();
+  t.mock.timers.tick(2);
+  authorize(true);
+  assert.deepEqual(await pending, []);
+  assert.equal(requests.length, 1);
+  assert.match(await h.invoke("lastCompletion"), /Cursor moved/);
+});
+
+test("cancelling a provider call during the handshake closes it before the handoff window", async (t) => {
+  const { h, controller, suggest, requests, provider } = fixture(t, {
+    endpoint: "https://api.openai.com/v1",
+    allowRemoteEndpoint: true,
+    apiMode: "responses",
+    model: "gpt-6-luna",
+    responsesWebSocket: true,
+    metrics: true,
+  });
+  h.keys.set(h.settings.secretName(h.settings.settings().base), "mock");
+  let closed = false;
+  let opened = false;
+  const original = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
+  class PendingSocket {
+    constructor() {
+      opened = true;
+    }
+    close() {
+      closed = true;
+    }
+  }
+  Object.defineProperty(globalThis, "WebSocket", { value: PendingSocket, configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "WebSocket", original);
+    else delete globalThis.WebSocket;
+  });
+  const result = suggest();
+  await settle();
+  assert.equal(opened, true);
+  controller.abort();
+  assert.deepEqual(await result, []);
+  await settle();
+  assert.equal(closed, true);
+  assert.equal(requests.length, 0);
+  assert.equal(provider.runtime.stats.price.pricedRequests, 0);
 });

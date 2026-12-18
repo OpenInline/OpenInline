@@ -1,6 +1,6 @@
 # Models and fill-in-the-middle
 
-For the default local setup, choose a model trained for fill-in-the-middle (FIM). It reads both sides of the cursor and supplies the missing text. To use an instruction-following model, choose [Responses API mode](../providers/responses.md#responses-api-mode).
+For the default local setup, choose a model trained for fill-in-the-middle (FIM). It reads both sides of the cursor and supplies the missing text. To use an instruction-following model, choose [Responses API mode](../providers/responses.md#responses-api-mode) or [Anthropic Messages](../providers/anthropic.md).
 
 ## Choose a model
 

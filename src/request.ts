@@ -11,6 +11,7 @@ type View = NonNullable<ReturnType<DocumentReader["read"]>>;
 export function supportsDefinitions(cfg: Settings) {
   return (
     cfg.apiMode === "responses" ||
+    cfg.apiMode === "anthropic" ||
     cfg.template !== "custom" ||
     cfg.customTemplate.includes("{{context}}")
   );
@@ -41,7 +42,8 @@ export function planRequest(
     !overrides && model === cfg.model && maxTokens === cfg.maxTokens
       ? cfg
       : { ...cfg, ...overrides, model, maxTokens };
-  const template = cfg.apiMode === "responses" ? "responses" : cfg.template;
+  const template =
+    cfg.apiMode === "responses" || cfg.apiMode === "anthropic" ? "responses" : cfg.template;
   const selected = selectedText !== undefined;
   const definitions =
     rules === "go"

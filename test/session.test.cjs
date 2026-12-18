@@ -126,24 +126,24 @@ test("a failed worker is evicted and its error reaches the owner", async () => {
   s.clear();
 });
 
-test("only four recent positions survive, and hits refresh their order", async () => {
+test("the default cache evicts the least recently used position on the ninth insertion", async () => {
   const s = new Session();
   let count = 0;
   const ask = (left, historyVersion = 2) =>
     s.suggest({ ...gap, left, historyVersion }, fresh().signal, async () => String(++count));
-  for (const letter of "abcd") {
+  for (const letter of "abcdefgh") {
     await ask(letter);
     s.move();
   }
   assert.equal(await ask("a"), "1");
-  assert.equal(await ask("e"), "5");
-  assert.equal(await ask("b"), "6");
+  assert.equal(await ask("i"), "9");
+  assert.equal(await ask("b"), "10");
   assert.equal(await ask("a"), "1");
   s.move();
-  assert.equal(await ask("a", 3), "7");
+  assert.equal(await ask("a", 3), "11");
   s.clear();
   assert.equal(s.available, false);
-  assert.equal(await ask("a"), "8");
+  assert.equal(await ask("a"), "12");
   s.clear();
 });
 
@@ -166,7 +166,7 @@ test("history expires from generation and never matches a partial edit or change
   s.move();
   assert.equal(s.matches({ ...gap, historyVersion: 0, left: "return h" }), false);
   assert.equal(s.matches({ ...gap, historyVersion: 0, right: "changed" }), false);
-  t.mock.timers.tick(14000);
+  t.mock.timers.tick(29_000);
   await ask();
   assert.equal(calls, 1);
   s.move();
@@ -246,7 +246,7 @@ test("cross-editor history requires the same version, caret and both sides and n
   const s = new Session();
   const a = { ...gap, historyVersion: 4, revisitKey: "a-v4-at-7" };
   await s.suggest(a, fresh().signal, async () => "cached");
-  t.mock.timers.tick(14000);
+  t.mock.timers.tick(29_000);
   s.switchEditor();
   for (const patch of [
     { revisitKey: "a-v5-at-7" },
@@ -368,7 +368,7 @@ test("resume keeps only the most recently offered remainder within the original 
     session.offered(later, later.left.length);
     session.move();
     assert.equal(session.matches(part), false);
-    t.mock.timers.tick(14999);
+    t.mock.timers.tick(29_999);
     assert.equal(await ask(later), "lo");
     t.mock.timers.tick(1);
     assert.equal(session.matches(later), false);
@@ -475,7 +475,7 @@ test("a stream handoff can resume locally while only the original offer can cros
   assert.equal(session.matches(secondFile), false);
   assert.equal(await reuse(original), "hello");
   assert.deepEqual(paths, ["stream", "cache", "cache"]);
-  t.mock.timers.tick(15000);
+  t.mock.timers.tick(30_000);
   assert.equal(session.available, false);
 });
 
@@ -511,4 +511,25 @@ test("a changed final stream prefix reports why the provisional text was withdra
     assert.deepEqual(reasons, [expected]);
     session.clear();
   }
+});
+
+test("an exhausted handoff leaves the original suggestion available on undo", async () => {
+  const session = new Session(() => "moderate");
+  const original = { ...gap, historyVersion: 0 };
+  const typed = { ...original, left: original.left + "value" };
+  let finish;
+  const pending = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const first = session.suggest(original, fresh().signal, async (_, progress) => {
+    progress("value");
+    return pending;
+  });
+  const unexpected = () => assert.fail("unexpected dispatch");
+  const second = session.suggest(typed, fresh().signal, unexpected);
+  finish("value");
+  assert.deepEqual(await Promise.all([first, second]), ["", ""]);
+  assert.equal(session.discardResult(typed), false);
+  assert.equal(await session.suggest(original, fresh().signal, unexpected), "value");
+  session.clear();
 });

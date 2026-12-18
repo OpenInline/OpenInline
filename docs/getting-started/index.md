@@ -1,6 +1,6 @@
 # Your first completion
 
-This walkthrough uses desktop VS Code 1.96 or later, a folder you trust and a local server running a [fill-in-the-middle (FIM) model](../models/index.md). For an instruction-following model on a local or hosted server, see [Responses API mode](../providers/responses.md#responses-api-mode).
+This walkthrough uses desktop VS Code 1.96 or later, a folder you trust and a local server running a [fill-in-the-middle (FIM) model](../models/index.md). For an instruction-following model on a local or hosted server, see [Responses API mode](../providers/responses.md#responses-api-mode) or [Anthropic Messages](../providers/anthropic.md).
 
 ## 1. Install the preview
 

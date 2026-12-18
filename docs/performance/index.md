@@ -15,6 +15,8 @@ Start with a model that fits your machine. Then compare how often it returns a u
 
 These models run on Apple silicon with oMLX. [Compare servers and memory needs](../providers/index.md#how-much-memory-do-i-need) or [choose a model by language](../configuration/models.md#choose-a-model-by-language).
 
+For hosted inference, [compare GPT and Claude on speed, quality and estimated API cost](hosted.md).
+
 ## Benchmark highlights
 
 We used the published OpenInline [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650) completion code with oMLX 0.8.5 on an M5 Ultra Mac Studio. Each language has a different test. The OpenInline models in these charts have the tuning built in. **Base** means unadapted Qwen2.5-Coder. Q4 and Q8 mean 4-bit and 8-bit weights.

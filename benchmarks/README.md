@@ -1,5 +1,7 @@
 # Completion benchmarks
 
+The [hosted model comparison](hosted/README.md) covers OpenAI and Claude on Go and Markdown, including paired transport timings and matched token costs.
+
 The [editing suite](editing/README.md) checks incremental work on ten small Go programs, including whether OpenInline stays quiet at the end of a file.
 
 The [0.11.0 release comparison](release-0.11/README.md) covers Go, Java and Markdown with separate adapters, fused models and unadapted controls.
@@ -14,7 +16,7 @@ The [0.6.0 editor benchmarks](preview-0.6/README.md) compare two releases and fo
 
 The [0.5.0 local experiments](preview-0.5/README.md) compare context windows, alternative-language assertions, editor latency and Qwen3.5 in Responses mode.
 
-Use the [Go functional suite](go-functional/README.md) to score alternative implementations with executable tests. For repository gaps, all 512 requests contribute to performance measurements and 107 belong to the [frozen Go correctness suite](heldout/behavior/README.md). The [eight-checkpoint comparison](heldout/behavior/model-comparison.md) reports correct suggestions, latency and peak memory. The [VS Code comparison](https://docs.openinline.dev/performance/extensions/) uses the same gaps with four extensions. The original 0.4.0 [per-gap records](heldout/editor/per-gap.tsv) and [request totals](heldout/editor/summary.json) remain available. Historical reference-match counts below measure reconstruction of the original code.
+Use the [Go functional suite](go-functional/README.md) to score alternative implementations with executable tests. The full repository run times 512 gaps. The [0.13.0 hosted comparison](hosted/README.md) runs only the 107 in the [frozen Go correctness suite](heldout/behavior/README.md). The [eight-checkpoint comparison](heldout/behavior/model-comparison.md) reports correct suggestions, latency and peak memory. The [VS Code comparison](https://docs.openinline.dev/performance/extensions/) uses the same gaps with four extensions. The original 0.4.0 [per-gap records](heldout/editor/per-gap.tsv) and [request totals](heldout/editor/summary.json) remain available. Historical reference-match counts below measure reconstruction of the original code.
 
 See the [0.4.0 context experiments](context/README.md) for one-time hints, file outlines and cached summaries.
 

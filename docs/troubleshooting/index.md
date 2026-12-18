@@ -38,6 +38,7 @@ Run **OpenInline: Show Last Completion Details** just after a missing or unexpec
 - **Offered** means OpenInline returned text to VS Code. The editor can still hide it.
 - **No insertion** means there was nothing to offer. **Server returned no usable text** indicates an empty or whitespace-only response. **Overlap** means the result repeated text after the cursor.
 - **End of Go function** means OpenInline skipped a blank end-of-file request. **Recently dismissed** means the same insertion was dismissed with Escape. Use **Trigger Completion** to ask again.
+- **Cursor moved**, **Bulk edit or blank lines**, **Dismissal cooldown** and **Recent empty result** mean [Economy Mode](../performance/measure.md#economy-mode) skipped an automatic request. **Trigger Completion** bypasses these checks.
 - **Go scope or duplicate** means the suggestion would repeat a declaration or put a statement in the wrong scope. **Unknown Go member** comes from optional [Go method checking](../configuration/context.md#checking-go-method-calls).
 - **Already typed or accepted** means you entered the remaining text before the stream finished. If the final suggestion changed while you were typing, you may see **Suggestion no longer matches the typed prefix** instead.
 - **Cancelled** can follow another edit or a cursor move. **Timed out** means generation reached the configured deadline.
@@ -77,7 +78,8 @@ Generation errors follow the active model. If you use separate models for code a
 - **Cannot connect.** Check the server’s host and port from the workspace extension host. Include the API base path once. Verify remote HTTPS permission, certificate trust and the final URL. Redirects are blocked.
 - **HTTP 401 or 403.** Confirm the selected endpoint and [replace its saved key](../providers/index.md#authentication). Check whether the account can use this model. Avoid pasting tokens into settings or reports.
 - **HTTP 404 or empty model list.** Check the base path and whether the server exposes `GET /models`. An empty list can also mean no model was discovered. If only completions are available, enter the exact ID manually.
-- **Model listed but no generation.** For [Responses mode](../providers/responses.md), check the base URL and whether the model supports streaming at `POST /responses`. For FIM mode, confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/measure.md) for invalid responses, HTTP errors and timeouts.
+- **Model listed but no generation.** For [Responses mode](../providers/responses.md), check the base URL and whether the model supports streaming at `POST /responses`. For [Anthropic](../providers/anthropic.md), check `POST /messages`, the selected model and your access to any paid speed tier. Return `openInline.serviceTier` to `standard` to troubleshoot. For FIM mode, confirm `POST /completions` supports a raw prompt and returns [text choices](../providers/compatible.md#api-contract). Enable `openInline.metrics`, retry and [check the dashboard](../performance/measure.md) for invalid responses, HTTP errors and timeouts.
+- **WebSocket enabled but Diagnostics shows HTTPS.** Check that you selected Responses mode, the official OpenAI base and a saved key. A busy socket or failed handshake can send the request over HTTPS instead. If a connection fails after dispatch, OpenInline won’t resubmit the prompt. [Check the connection rules](../providers/responses.md#persistent-connections).
 
 ## No suggestions after switching models
 
@@ -104,6 +106,8 @@ Check [language settings](../configuration/models.md#tune-generation-by-language
 ## Repeated code, explanations or missing fields
 
 In FIM mode, confirm that your model supports fill-in-the-middle, [match its template](../models/index.md#match-the-template) and disable chat formatting on the server.
+
+With Responses and Anthropic Messages, OpenInline [removes a complete code fence](../providers/responses.md#cleaning-up-code-suggestions) in supported programming languages. An unfinished block, a mismatched language label or several competing blocks can leave no insertion. Check the token limit if the model frequently stops before the closing fence.
 
 A suggestion that copies adjacent text can leave the editor quiet. With metrics enabled, check **Stop · repetition** for a copy above the cursor and **Stop · suffix** for an overlap below it.
 
