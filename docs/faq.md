@@ -34,11 +34,19 @@ Check whether [Ollama](https://docs.ollama.com/api/openai-compatibility) or [LM 
 
 ### Why use a fill-in-the-middle model for local autocomplete?
 
-A FIM model sees both sides of the cursor. If the closing brace is already in your file, the model can see where to stop. [Match the template](models/index.md#match-the-template) to the model. For instruction-following models, try [Responses API mode](providers/responses.md).
+A FIM model sees both sides of the cursor. If the closing brace is already in your file, the model can see where to stop. [Match the template](models/index.md#match-the-template) to the model. For instruction-following models, try [Responses API mode](providers/responses.md) or [Anthropic Messages](providers/anthropic.md).
 
 ### Which model and quantization should I choose?
 
 For Go, start with [Go FIM 1.5B 8-bit on oMLX](providers/omlx.md) or [Qwen2.5-Coder 1.5B Q8_0 on llama.cpp](providers/llama-cpp.md). [Compare models by language](performance/index.md#choose-a-model) for Java, Markdown and mixed projects.
+
+### Can I use GPT or Claude without running a local server?
+
+Yes. Choose [OpenAI Responses](providers/responses.md#hosted-server) or [Anthropic Messages](providers/anthropic.md) and save the provider’s API key. All language models must use that same endpoint and API mode. [Compare speed and cost](performance/hosted.md) before enabling automatic suggestions.
+
+### Can I limit API spending?
+
+[Economy Mode](performance/measure.md#economy-mode) can reduce automatic requests. For more control, [request suggestions manually](#can-i-trigger-suggestions-manually). The [dashboard estimate](performance/measure.md#estimate-session-cost) can be incomplete when a stream stops early. OpenInline does not enforce a spending limit.
 
 ### Do I need both the Go model and the LoRA?
 
@@ -74,7 +82,7 @@ Yes. [Map VS Code language IDs to model IDs](configuration/models.md#choose-a-mo
 
 ### Does my code leave my computer?
 
-With a local workspace and a local server, OpenInline sends code to that server on your machine. Requests can include unsaved edits and declarations from up to two related files. Your server may log requests. Review [what gets sent and how to exclude files](PRIVACY.md#which-files-can-contribute-code).
+With a local workspace and a local server, OpenInline sends code to that server on your machine. If you enable a remote endpoint, the configured provider receives the text around your cursor. Requests can include unsaved edits and declarations from up to two related files. Your server may log requests. Review [what gets sent and how to exclude files](PRIVACY.md#which-files-can-contribute-code).
 
 ### Can I use SSH, WSL or Dev Containers?
 

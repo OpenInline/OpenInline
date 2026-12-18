@@ -48,11 +48,32 @@ To use `gpt-6.1-terra` for writing, add a `markdown` entry to [`openInline.langu
 
 ## How requests work
 
-In Responses mode OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. If a model echoes the request’s cursor marker, OpenInline discards the suggestion. Source and optional related declarations are subject to the provider’s data-handling policy. Model discovery still uses `GET /models`.
+By default, OpenInline sends a cursor-marker prompt to `POST /responses` with `stream: true` and `store: false`. It consumes `response.output_text.delta` events and applies the usual language-specific stopping rules. If a model echoes the request’s cursor marker, OpenInline discards the suggestion. Source and optional related declarations are subject to the provider’s data-handling policy. Model discovery still uses `GET /models`.
 
 If a response ends with `response.incomplete` and reason `max_output_tokens`, [Java filters](../troubleshooting/index.md#java-completion-filters) can preserve a complete statement before the cutoff.
 
-The FIM template, temperature and model warm-up settings apply only in FIM mode. Luna and Terra use reasoning effort `none` for inline suggestions. Other model IDs use the provider’s default. Set the code and Markdown token limits within the provider’s supported range. See the [Go and Markdown comparison](../performance/results.md#responses-api-results) for quality, latency and cost.
+The FIM template, temperature and model warm-up settings apply only in FIM mode. Luna and Terra use reasoning effort `none` for inline suggestions. Sol uses `low`. Other model IDs use the provider’s default. Set the code and Markdown token limits within the provider’s supported range.
+
+## Speed and cost
+
+Set `openInline.serviceTier` in User Settings. The default `standard` sends no speed override. Choose `fast` for `gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.1-sol` or `gpt-6.2-sol`. Only the two Sol models support `ultrafast` here. Unsupported combinations use the provider default. A supported tier can still fail if your account lacks access.
+
+Higher tiers cost more. The example above uses Standard. To try the [benchmarked Fast configurations](../performance/hosted.md#speed-quality-and-cost), set `openInline.serviceTier` to `fast`. [Compare results and spend](../performance/hosted.md) or [check session pricing](../performance/measure.md#estimate-session-cost).
+
+## Persistent connections
+
+Set `openInline.responsesWebSocket` to `true` to try [WebSocket mode](https://developers.openai.com/api/docs/guides/websocket-mode) with the exact OpenAI API base above and a saved key. It defaults to off. We saw [shorter waits on Terra and Sol](../performance/hosted.md#does-a-persistent-connection-help) during repeated requests. For occasional requests or Luna, start with HTTPS.
+
+- OpenInline reuses one authenticated connection for independent requests. It sends no conversation history or previous response ID.
+- A busy or unavailable socket uses HTTPS before sending the request. A failed handshake pauses new connection attempts for 30 seconds. A failure after dispatch ends that attempt without replaying the prompt.
+- Cancelling while the socket opens prevents both the prompt and its HTTPS fallback from being sent. After dispatch, a compatible edit can reuse the stream briefly before cancellation closes the socket. Idle connections close after 60 seconds. Changing settings or keys also resets the connection.
+- Run **OpenInline: Run Diagnostics** to check the last transport used. If your network blocks upgrades, turn off this setting.
+
+## Cleaning up code suggestions
+
+Both Responses and [Anthropic Messages](anthropic.md) can return code wrapped in Markdown. For supported programming languages, OpenInline waits for a complete fenced answer, removes one matching or unlabeled outer fence and applies the normal completion filters. OpenInline can withhold mixed code and explanations, incomplete fences and blocks with conflicting language labels. Markdown and native FIM keep their existing behavior.
+
+In Go, OpenInline checks for an echoed `return` or `case` and a surplus closing brace already below the cursor. For example, if you type `ret` and the model replies `return x`, OpenInline offers `urn x`. These checks require surrounding function context.
 
 ## Return to local FIM
 

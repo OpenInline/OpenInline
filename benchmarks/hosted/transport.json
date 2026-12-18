@@ -1,0 +1,146 @@
+{
+  "Sol 6.2 Fast": {
+    "http": {
+      "go": {
+        "passed": 90,
+        "by500": 53,
+        "median": 462,
+        "p95": 746,
+        "errors": 1
+      },
+      "functional": {
+        "passed": 145,
+        "by500": 119,
+        "median": 442,
+        "p95": 749,
+        "errors": 0
+      },
+      "markdown": {
+        "passed": 119,
+        "by500": 105,
+        "median": 416,
+        "p95": 584,
+        "errors": 0
+      }
+    },
+    "ws": {
+      "go": {
+        "passed": 89,
+        "by500": 66,
+        "median": 427,
+        "p95": 662,
+        "errors": 0
+      },
+      "functional": {
+        "passed": 145,
+        "by500": 125,
+        "median": 390,
+        "p95": 634,
+        "errors": 0
+      },
+      "markdown": {
+        "passed": 118,
+        "by500": 111,
+        "median": 399,
+        "p95": 501,
+        "errors": 0
+      }
+    }
+  },
+  "Sol 6.2 Ultrafast": {
+    "http": {
+      "go": {
+        "passed": 87,
+        "by500": 45,
+        "median": 515,
+        "p95": 889,
+        "errors": 0
+      },
+      "functional": {
+        "passed": 144,
+        "by500": 73,
+        "median": 497,
+        "p95": 770,
+        "errors": 0
+      },
+      "markdown": {
+        "passed": 119,
+        "by500": 57,
+        "median": 504,
+        "p95": 774,
+        "errors": 0
+      }
+    },
+    "ws": {
+      "go": {
+        "passed": 87,
+        "by500": 53,
+        "median": 465,
+        "p95": 841,
+        "errors": 0
+      },
+      "functional": {
+        "passed": 145,
+        "by500": 90,
+        "median": 449,
+        "p95": 834,
+        "errors": 0
+      },
+      "markdown": {
+        "passed": 119,
+        "by500": 81,
+        "median": 429,
+        "p95": 780,
+        "errors": 0
+      }
+    }
+  },
+  "Terra Fast": {
+    "http": {
+      "go": {
+        "passed": 85,
+        "by500": 37,
+        "median": 511,
+        "p95": 746,
+        "errors": 0
+      },
+      "functional": {
+        "passed": 145,
+        "by500": 91,
+        "median": 476,
+        "p95": 761,
+        "errors": 0
+      },
+      "markdown": {
+        "passed": 118,
+        "by500": 68,
+        "median": 486,
+        "p95": 760,
+        "errors": 0
+      }
+    },
+    "ws": {
+      "go": {
+        "passed": 84,
+        "by500": 50,
+        "median": 469,
+        "p95": 712,
+        "errors": 2
+      },
+      "functional": {
+        "passed": 144,
+        "by500": 110,
+        "median": 431,
+        "p95": 639,
+        "errors": 0
+      },
+      "markdown": {
+        "passed": 118,
+        "by500": 80,
+        "median": 456,
+        "p95": 671,
+        "errors": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "Opus 5.5 fast": {
+    "go": {
+      "passed": 22,
+      "by500": 4,
+      "median": 671,
+      "p95": 2477,
+      "errors": 1,
+      "n": 32,
+      "usd": 0.510672
+    },
+    "functional": {
+      "passed": 14,
+      "by500": 7,
+      "median": 508,
+      "p95": 654,
+      "errors": 0,
+      "n": 16,
+      "usd": 0.065384
+    },
+    "markdown": {
+      "passed": 20,
+      "by500": 14,
+      "median": 463,
+      "p95": 691,
+      "errors": 0,
+      "n": 24,
+      "usd": 0.053368
+    }
+  },
+  "Sonnet 5.5 base": {
+    "go": {
+      "passed": 27,
+      "by500": 3,
+      "median": 873,
+      "p95": 1902,
+      "errors": 0,
+      "n": 32,
+      "usd": 0.124204
+    },
+    "functional": {
+      "passed": 16,
+      "by500": 1,
+      "median": 677,
+      "p95": 1042,
+      "errors": 0,
+      "n": 16,
+      "usd": 0.016214
+    },
+    "markdown": {
+      "passed": 21,
+      "by500": 2,
+      "median": 782,
+      "p95": 1410,
+      "errors": 0,
+      "n": 24,
+      "usd": 0.013984
+    }
+  },
+  "markdown": {
+    "Haiku 5.5 base 24": {
+      "passed": 86,
+      "by500": 45,
+      "median": 496,
+      "p95": 1147,
+      "errors": 0
+    },
+    "Haiku 5.5 base 32": {
+      "passed": 97,
+      "by500": 53,
+      "median": 492,
+      "p95": 1179,
+      "errors": 0
+    },
+    "Haiku 5.5 base 48": {
+      "passed": 98,
+      "by500": 52,
+      "median": 493,
+      "p95": 887,
+      "errors": 0
+    },
+    "Sonnet 5.5 base 24": {
+      "passed": 106,
+      "by500": 8,
+      "median": 777,
+      "p95": 1410,
+      "errors": 0
+    },
+    "Sonnet 5.5 base 32": {
+      "passed": 109,
+      "by500": 9,
+      "median": 822,
+      "p95": 1387,
+      "errors": 0
+    },
+    "Sonnet 5.5 base 48": {
+      "passed": 110,
+      "by500": 11,
+      "median": 813,
+      "p95": 1543,
+      "errors": 0
+    }
+  }
+}

@@ -8,6 +8,7 @@ Choose one server and set its API base URL in VS Code. You can [select a differe
 | [oMLX](omlx.md) | MLX model directory on Apple silicon | `http://127.0.0.1:8000/v1` |
 | [Compatible FIM server](compatible.md#api-contract) | A model that accepts raw FIM prompts | Local HTTP(S) or explicitly allowed remote HTTPS |
 | [Responses API](responses.md#responses-api-mode) | An instruction-following model such as GPT-6 Luna or GPT-6.1 Terra | For OpenAI, `https://api.openai.com/v1` |
+| [Anthropic Messages](anthropic.md) | Claude Haiku, Sonnet or Opus | `https://api.anthropic.com/v1` |
 
 The oMLX guide uses [OpenInline Go FIM 1.5B](omlx.md). The llama.cpp guide uses Qwen2.5-Coder 1.5B Base. Both use [Apache 2.0](../models/index.md#model-licenses). Once you install the extension, server and model locally, completions work offline.
 
@@ -43,6 +44,6 @@ If memory is tight, start with one model, try the [`compact` context preset](../
 
 ## Authentication
 
-Choose the endpoint first. Run **OpenInline: Set or Clear API Key** and enter the key itself. OpenInline supplies the `Bearer` prefix. The key is stored separately for each normalized API base in VS Code SecretStorage.
+Choose the endpoint first. Run **OpenInline: Set or Clear API Key** and enter the key itself. OpenInline sends the key in `x-api-key` for Anthropic and supplies the `Bearer` prefix for other modes. The key is stored separately for each normalized API base in VS Code SecretStorage.
 
 Changing the host, port or base path can select a different key. To delete a key, return to its endpoint and submit an empty field. Escape cancels. Remove remote keys before turning off remote access. See [Privacy](../PRIVACY.md).

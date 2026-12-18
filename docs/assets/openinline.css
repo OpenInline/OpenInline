@@ -106,6 +106,42 @@ body { font-family: system-ui, sans-serif; }
   .md-typeset table:not([class]):has(meter) :is(th, td) { padding: .6em; }
 }
 
+/* Let the docs theme scroll wide results while keeping the model in view. */
+.md-typeset .hosted-results table:not([class]) {
+  display: table;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.md-typeset .hosted-results table:not([class]) :is(th, td) {
+  min-width: 0;
+  padding: .75em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.md-typeset .hosted-results .md-typeset__table { min-width: 100%; }
+@media (min-width: 40.01em) {
+  .md-typeset .hosted-results td:has(meter) { position: relative; width: 31%; }
+  .md-typeset .hosted-results meter {
+    position: absolute;
+    left: .75em;
+    top: 50%;
+    transform: translateY(-50%);
+    width: calc(100% - 5em);
+  }
+}
+@media (max-width: 40em) {
+  .md-typeset .hosted-results meter { display: none; }
+  .md-typeset .hosted-results table:not([class]) { overflow: visible; }
+  .md-typeset .hosted-results :is(th, td):first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    box-shadow: 1px 0 var(--line);
+  }
+  .md-typeset .hosted-results td:first-child { background: var(--md-default-bg-color); }
+  .md-typeset .hosted-results .tabbed-labels:not(.tabbed-labels--linked) > label,
+  .md-typeset .hosted-results .tabbed-labels > label > a { padding-inline: .65em; }
+}
+
 .md-typeset .request-flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

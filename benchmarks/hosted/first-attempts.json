@@ -1,0 +1,478 @@
+{
+  "Luna Standard": {
+    "model": "gpt-6-luna",
+    "tier": "standard",
+    "matched": {
+      "requests": 769,
+      "input": 218440,
+      "cached": 3212,
+      "shortWrites": 372726,
+      "longWrites": 0,
+      "output": 13470,
+      "usd": 0.07520187
+    },
+    "go": {
+      "passed": 45,
+      "by500": 24,
+      "median": 479,
+      "p95": 4361,
+      "errors": 8
+    },
+    "functional": {
+      "passed": 121,
+      "by500": 67,
+      "median": 503,
+      "p95": 8003,
+      "errors": 19
+    },
+    "markdown": {
+      "passed": 105,
+      "by500": 35,
+      "median": 627,
+      "p95": 2303,
+      "errors": 0
+    }
+  },
+  "Terra Standard": {
+    "model": "gpt-6.1-terra",
+    "tier": "standard",
+    "matched": {
+      "requests": 769,
+      "input": 218440,
+      "cached": 1615,
+      "shortWrites": 374323,
+      "longWrites": 0,
+      "output": 10431,
+      "usd": 0.7385795
+    },
+    "go": {
+      "passed": 85,
+      "by500": 0,
+      "median": 956,
+      "p95": 2010,
+      "errors": 4
+    },
+    "functional": {
+      "passed": 143,
+      "by500": 0,
+      "median": 1365,
+      "p95": 2443,
+      "errors": 1
+    },
+    "markdown": {
+      "passed": 117,
+      "by500": 0,
+      "median": 1079,
+      "p95": 1484,
+      "errors": 0
+    }
+  },
+  "Luna Fast": {
+    "model": "gpt-6-luna",
+    "tier": "fast",
+    "matched": {
+      "requests": 769,
+      "input": 218440,
+      "cached": 0,
+      "shortWrites": 375938,
+      "longWrites": 0,
+      "output": 13345,
+      "usd": 0.1510175
+    },
+    "go": {
+      "passed": 50,
+      "by500": 48,
+      "median": 318,
+      "p95": 636,
+      "errors": 0
+    },
+    "functional": {
+      "passed": 137,
+      "by500": 133,
+      "median": 287,
+      "p95": 480,
+      "errors": 1
+    },
+    "markdown": {
+      "passed": 103,
+      "by500": 100,
+      "median": 270,
+      "p95": 400,
+      "errors": 0
+    }
+  },
+  "Terra Fast": {
+    "model": "gpt-6.1-terra",
+    "tier": "fast",
+    "matched": {
+      "requests": 769,
+      "input": 218440,
+      "cached": 4452,
+      "shortWrites": 371486,
+      "longWrites": 0,
+      "output": 10539,
+      "usd": 1.4714302
+    },
+    "go": {
+      "passed": 84,
+      "by500": 18,
+      "median": 543,
+      "p95": 1062,
+      "errors": 8
+    },
+    "functional": {
+      "passed": 143,
+      "by500": 79,
+      "median": 493,
+      "p95": 891,
+      "errors": 2
+    },
+    "markdown": {
+      "passed": 118,
+      "by500": 65,
+      "median": 487,
+      "p95": 807,
+      "errors": 0
+    }
+  },
+  "Haiku 5.5": {
+    "model": "claude-haiku-5-5",
+    "tier": "standard",
+    "matched": {
+      "requests": 769,
+      "input": 991456,
+      "cached": 0,
+      "shortWrites": 0,
+      "longWrites": 0,
+      "output": 20238,
+      "usd": 0.1092646
+    },
+    "go": {
+      "passed": 43,
+      "by500": 6,
+      "median": 607,
+      "p95": 1195,
+      "errors": 0
+    },
+    "functional": {
+      "passed": 131,
+      "by500": 62,
+      "median": 515,
+      "p95": 1008,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 85,
+      "by500": 55,
+      "median": 478,
+      "p95": 861,
+      "errors": 0
+    }
+  },
+  "Sonnet 5.5": {
+    "model": "claude-sonnet-5-5",
+    "tier": "standard",
+    "matched": {
+      "requests": 769,
+      "input": 991456,
+      "cached": 0,
+      "shortWrites": 0,
+      "longWrites": 0,
+      "output": 14450,
+      "usd": 2.127412
+    },
+    "go": {
+      "passed": 88,
+      "by500": 2,
+      "median": 882,
+      "p95": 1556,
+      "errors": 9
+    },
+    "functional": {
+      "passed": 144,
+      "by500": 25,
+      "median": 695,
+      "p95": 1179,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 107,
+      "by500": 13,
+      "median": 772,
+      "p95": 1327,
+      "errors": 0
+    }
+  },
+  "Haiku 4.5": {
+    "model": "claude-haiku-4-5-20251001",
+    "tier": "standard",
+    "matched": {
+      "requests": 769,
+      "input": 752311,
+      "cached": 0,
+      "shortWrites": 0,
+      "longWrites": 0,
+      "output": 21422,
+      "usd": 0.859421
+    },
+    "go": {
+      "passed": 9,
+      "by500": 6,
+      "median": 498,
+      "p95": 1219,
+      "errors": 0
+    },
+    "functional": {
+      "passed": 59,
+      "by500": 59,
+      "median": 384,
+      "p95": 663,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 100,
+      "by500": 96,
+      "median": 347,
+      "p95": 459,
+      "errors": 0
+    }
+  },
+  "Sol 6.2 Fast": {
+    "model": "gpt-6.2-sol",
+    "tier": "fast",
+    "matched": {
+      "requests": 769,
+      "input": 283097,
+      "cached": 1154,
+      "shortWrites": 310127,
+      "longWrites": 0,
+      "output": 10431,
+      "usd": 2.8918738
+    },
+    "go": {
+      "passed": 89,
+      "by500": 52,
+      "median": 470,
+      "p95": 683,
+      "errors": 1
+    },
+    "functional": {
+      "passed": 146,
+      "by500": 117,
+      "median": 430,
+      "p95": 638,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 118,
+      "by500": 106,
+      "median": 403,
+      "p95": 546,
+      "errors": 0
+    }
+  },
+  "Sol 6.2 Ultrafast": {
+    "model": "gpt-6.2-sol",
+    "tier": "ultrafast",
+    "matched": {
+      "requests": 769,
+      "input": 283097,
+      "cached": 0,
+      "shortWrites": 311281,
+      "longWrites": 0,
+      "output": 10531,
+      "usd": 4.3491195
+    },
+    "go": {
+      "passed": 87,
+      "by500": 42,
+      "median": 508,
+      "p95": 879,
+      "errors": 0
+    },
+    "functional": {
+      "passed": 145,
+      "by500": 89,
+      "median": 470,
+      "p95": 779,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 117,
+      "by500": 64,
+      "median": 483,
+      "p95": 757,
+      "errors": 0
+    }
+  },
+  "Sol 6.2 Standard": {
+    "model": "gpt-6.2-sol",
+    "tier": "standard",
+    "matched": {
+      "requests": 769,
+      "input": 283097,
+      "cached": 1154,
+      "shortWrites": 310127,
+      "longWrites": 0,
+      "output": 10382,
+      "usd": 1.4454469
+    },
+    "go": {
+      "passed": 88,
+      "by500": 0,
+      "median": 834,
+      "p95": 1283,
+      "errors": 1
+    },
+    "functional": {
+      "passed": 146,
+      "by500": 0,
+      "median": 777,
+      "p95": 1305,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 116,
+      "by500": 0,
+      "median": 767,
+      "p95": 1129,
+      "errors": 0
+    }
+  },
+  "Sol 6.1 Ultrafast": {
+    "model": "gpt-6.1-sol",
+    "tier": "ultrafast",
+    "matched": {
+      "requests": 769,
+      "input": 218149,
+      "cached": 6033,
+      "shortWrites": 369905,
+      "longWrites": 0,
+      "output": 14307,
+      "usd": 9.0284028
+    },
+    "go": {
+      "passed": 88,
+      "by500": 51,
+      "median": 498,
+      "p95": 1040,
+      "errors": 1
+    },
+    "functional": {
+      "passed": 143,
+      "by500": 102,
+      "median": 473,
+      "p95": 756,
+      "errors": 1
+    },
+    "markdown": {
+      "passed": 109,
+      "by500": 62,
+      "median": 494,
+      "p95": 1485,
+      "errors": 1
+    }
+  },
+  "Sol 6.1 Fast": {
+    "model": "gpt-6.1-sol",
+    "tier": "fast",
+    "matched": {
+      "requests": 769,
+      "input": 217967,
+      "cached": 1261,
+      "shortWrites": 373388,
+      "longWrites": 0,
+      "output": 14516,
+      "usd": 3.0293802
+    },
+    "go": {
+      "passed": 86,
+      "by500": 0,
+      "median": 840,
+      "p95": 2113,
+      "errors": 0
+    },
+    "functional": {
+      "passed": 144,
+      "by500": 0,
+      "median": 812,
+      "p95": 1925,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 108,
+      "by500": 0,
+      "median": 772,
+      "p95": 1312,
+      "errors": 0
+    }
+  },
+  "Terra Fast control": {
+    "model": "gpt-6.1-terra",
+    "tier": "fast",
+    "matched": {
+      "requests": 769,
+      "input": 218440,
+      "cached": 0,
+      "shortWrites": 375938,
+      "longWrites": 0,
+      "output": 10600,
+      "usd": 1.482725
+    },
+    "go": {
+      "passed": 83,
+      "by500": 30,
+      "median": 515,
+      "p95": 714,
+      "errors": 0
+    },
+    "functional": {
+      "passed": 144,
+      "by500": 92,
+      "median": 479,
+      "p95": 696,
+      "errors": 0
+    },
+    "markdown": {
+      "passed": 117,
+      "by500": 59,
+      "median": 500,
+      "p95": 724,
+      "errors": 0
+    }
+  },
+  "Sol 6.1 Standard": {
+    "model": "gpt-6.1-sol",
+    "tier": "standard",
+    "matched": {
+      "requests": 769,
+      "input": 218151,
+      "cached": 1261,
+      "shortWrites": 373059,
+      "longWrites": 0,
+      "output": 14289,
+      "usd": 1.5119656
+    },
+    "go": {
+      "passed": 85,
+      "by500": 0,
+      "median": 1114,
+      "p95": 3016,
+      "errors": 0
+    },
+    "functional": {
+      "passed": 143,
+      "by500": 0,
+      "median": 1142,
+      "p95": 4149,
+      "errors": 1
+    },
+    "markdown": {
+      "passed": 108,
+      "by500": 0,
+      "median": 1112,
+      "p95": 1968,
+      "errors": 0
+    }
+  }
+}

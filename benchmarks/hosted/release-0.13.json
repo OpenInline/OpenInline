@@ -1,0 +1,1184 @@
+{
+  "date": "2026-12-18",
+  "version": "0.13.0",
+  "timeoutMs": 3000,
+  "results": {
+    "Luna Fast": {
+      "model": "gpt-6-luna",
+      "tier": "fast",
+      "transport": "HTTPS",
+      "go": {
+        "n": 107,
+        "passed": 52,
+        "by500": 42,
+        "offered": 107,
+        "median": 377,
+        "p95": 738,
+        "first": 285,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 101,
+        "received": {
+          "requests": 100,
+          "input": 31282,
+          "cached": 31626,
+          "shortWrites": 44019,
+          "longWrites": 0,
+          "output": 2283,
+          "usd": 0.02017667
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 134,
+        "by500": 129,
+        "offered": 146,
+        "median": 293,
+        "p95": 480,
+        "first": 228,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 139,
+        "received": {
+          "requests": 145,
+          "input": 48600,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1754,
+          "usd": 0.011474
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 105,
+        "by500": 103,
+        "offered": 118,
+        "median": 304,
+        "p95": 443,
+        "first": 251,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 100,
+        "received": {
+          "requests": 92,
+          "input": 14125,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 706,
+          "usd": 0.003531
+        }
+      },
+      "matched": {
+        "requests": 314,
+        "input": 89229,
+        "cached": 30323,
+        "shortWrites": 41376,
+        "longWrites": 0,
+        "output": 4464,
+        "usd": 0.03326026,
+        "byPanel": {
+          "go": {
+            "requests": 95,
+            "usd": 0.01900246
+          },
+          "functional": {
+            "requests": 145,
+            "usd": 0.011474
+          },
+          "markdown": {
+            "requests": 74,
+            "usd": 0.0027838
+          }
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 86068,
+        "cached": 30323,
+        "shortWrites": 41376,
+        "longWrites": 0,
+        "output": 4297,
+        "usd": 0.03246106
+      }
+    },
+    "Terra Fast": {
+      "model": "gpt-6.1-terra",
+      "tier": "fast",
+      "transport": "HTTPS",
+      "go": {
+        "n": 107,
+        "passed": 84,
+        "by500": 31,
+        "offered": 107,
+        "median": 521,
+        "p95": 904,
+        "first": 426,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 98,
+        "received": {
+          "requests": 107,
+          "input": 32694,
+          "cached": 46587,
+          "shortWrites": 35476,
+          "longWrites": 0,
+          "output": 1884,
+          "usd": 0.1775767
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 145,
+        "by500": 90,
+        "offered": 146,
+        "median": 480,
+        "p95": 922,
+        "first": 423,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 141,
+        "received": {
+          "requests": 146,
+          "input": 48997,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1757,
+          "usd": 0.115564
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 118,
+        "by500": 68,
+        "offered": 119,
+        "median": 471,
+        "p95": 706,
+        "first": 411,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 98,
+        "received": {
+          "requests": 117,
+          "input": 17869,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 865,
+          "usd": 0.044388
+        }
+      },
+      "matched": {
+        "requests": 314,
+        "input": 89229,
+        "cached": 41376,
+        "shortWrites": 30323,
+        "longWrites": 0,
+        "output": 3944,
+        "usd": 0.2978431,
+        "byPanel": {
+          "go": {
+            "requests": 95,
+            "usd": 0.1554651
+          },
+          "functional": {
+            "requests": 145,
+            "usd": 0.1146
+          },
+          "markdown": {
+            "requests": 74,
+            "usd": 0.027778
+          }
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 86068,
+        "cached": 41376,
+        "shortWrites": 30323,
+        "longWrites": 0,
+        "output": 3829,
+        "usd": 0.2903711
+      }
+    },
+    "Sol 6.2 Fast": {
+      "model": "gpt-6.2-sol",
+      "tier": "fast",
+      "transport": "HTTPS",
+      "go": {
+        "n": 107,
+        "passed": 91,
+        "by500": 55,
+        "offered": 107,
+        "median": 478,
+        "p95": 704,
+        "first": 388,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 99,
+        "received": {
+          "requests": 107,
+          "input": 45182,
+          "cached": 29697,
+          "shortWrites": 39878,
+          "longWrites": 0,
+          "output": 1897,
+          "usd": 0.4239974
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 144,
+        "by500": 122,
+        "offered": 146,
+        "median": 428,
+        "p95": 787,
+        "first": 380,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 140,
+        "received": {
+          "requests": 146,
+          "input": 48997,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1805,
+          "usd": 0.232088
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 117,
+        "by500": 106,
+        "offered": 120,
+        "median": 419,
+        "p95": 529,
+        "first": 376,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 98,
+        "received": {
+          "requests": 116,
+          "input": 17713,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 850,
+          "usd": 0.087852
+        }
+      },
+      "matched": {
+        "requests": 314,
+        "input": 99898,
+        "cached": 25935,
+        "shortWrites": 35095,
+        "longWrites": 0,
+        "output": 4004,
+        "usd": 0.660334,
+        "byPanel": {
+          "go": {
+            "requests": 95,
+            "usd": 0.374518
+          },
+          "functional": {
+            "requests": 145,
+            "usd": 0.23016
+          },
+          "markdown": {
+            "requests": 74,
+            "usd": 0.055656
+          }
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 96737,
+        "cached": 25935,
+        "shortWrites": 35095,
+        "longWrites": 0,
+        "output": 3890,
+        "usd": 0.64541
+      }
+    },
+    "Haiku 4.5": {
+      "model": "claude-haiku-4-5-20251001",
+      "tier": "standard",
+      "transport": "HTTPS",
+      "go": {
+        "n": 107,
+        "passed": 44,
+        "by500": 10,
+        "offered": 106,
+        "median": 564,
+        "p95": 1027,
+        "first": 321,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 102,
+        "received": {
+          "requests": 103,
+          "input": 140246,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 3192,
+          "usd": 0.156206
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 136,
+        "by500": 113,
+        "offered": 144,
+        "median": 430,
+        "p95": 644,
+        "first": 308,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 145,
+        "received": {
+          "requests": 146,
+          "input": 57180,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 2398,
+          "usd": 0.06917
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 99,
+        "by500": 92,
+        "offered": 115,
+        "median": 389,
+        "p95": 576,
+        "first": 320,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 102,
+        "received": {
+          "requests": 105,
+          "input": 17314,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 703,
+          "usd": 0.020829
+        }
+      },
+      "matched": {
+        "requests": 314,
+        "input": 197508,
+        "cached": 0,
+        "shortWrites": 0,
+        "longWrites": 0,
+        "output": 5866,
+        "usd": 0.226838,
+        "byPanel": {
+          "go": {
+            "requests": 95,
+            "usd": 0.143673
+          },
+          "functional": {
+            "requests": 145,
+            "usd": 0.068615
+          },
+          "markdown": {
+            "requests": 74,
+            "usd": 0.01455
+          }
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 193707,
+        "cached": 0,
+        "shortWrites": 0,
+        "longWrites": 0,
+        "output": 5682,
+        "usd": 0.222117
+      }
+    },
+    "Haiku 5.5": {
+      "model": "claude-haiku-5-5",
+      "tier": "standard",
+      "transport": "HTTPS",
+      "go": {
+        "n": 107,
+        "passed": 46,
+        "by500": 18,
+        "offered": 106,
+        "median": 594,
+        "p95": 1081,
+        "first": 452,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 101,
+        "received": {
+          "requests": 105,
+          "input": 187188,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 3930,
+          "usd": 0.0206838
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 132,
+        "by500": 63,
+        "offered": 146,
+        "median": 524,
+        "p95": 1057,
+        "first": 467,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 144,
+        "received": {
+          "requests": 146,
+          "input": 70053,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 2152,
+          "usd": 0.0080813
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 91,
+        "by500": 39,
+        "offered": 116,
+        "median": 515,
+        "p95": 848,
+        "first": 470,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 101,
+        "received": {
+          "requests": 103,
+          "input": 23241,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 978,
+          "usd": 0.0028131
+        }
+      },
+      "matched": {
+        "requests": 314,
+        "input": 255204,
+        "cached": 0,
+        "shortWrites": 0,
+        "longWrites": 0,
+        "output": 6396,
+        "usd": 0.0287184,
+        "byPanel": {
+          "go": {
+            "requests": 95,
+            "usd": 0.0187051
+          },
+          "functional": {
+            "requests": 145,
+            "usd": 0.0080198
+          },
+          "markdown": {
+            "requests": 74,
+            "usd": 0.0019935
+          }
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 250377,
+        "cached": 0,
+        "shortWrites": 0,
+        "longWrites": 0,
+        "output": 6154,
+        "usd": 0.0281147
+      }
+    },
+    "Sonnet 5.5": {
+      "model": "claude-sonnet-5-5",
+      "tier": "standard",
+      "transport": "HTTPS",
+      "go": {
+        "n": 107,
+        "passed": 90,
+        "by500": 1,
+        "offered": 106,
+        "median": 1034,
+        "p95": 1687,
+        "first": 908,
+        "errors": 1,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 101,
+        "received": {
+          "requests": 107,
+          "input": 192105,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 2907,
+          "usd": 0.41328
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 144,
+        "by500": 9,
+        "offered": 146,
+        "median": 829,
+        "p95": 1519,
+        "first": 770,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 143,
+        "received": {
+          "requests": 146,
+          "input": 70053,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1646,
+          "usd": 0.156566
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 100,
+        "by500": 7,
+        "offered": 117,
+        "median": 860,
+        "p95": 1411,
+        "first": 808,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 95,
+        "received": {
+          "requests": 101,
+          "input": 22561,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 948,
+          "usd": 0.054602
+        }
+      },
+      "matched": {
+        "requests": 314,
+        "input": 255204,
+        "cached": 0,
+        "shortWrites": 0,
+        "longWrites": 0,
+        "output": 5000,
+        "usd": 0.560408,
+        "byPanel": {
+          "go": {
+            "requests": 95,
+            "usd": 0.364402
+          },
+          "functional": {
+            "requests": 145,
+            "usd": 0.155276
+          },
+          "markdown": {
+            "requests": 74,
+            "usd": 0.04073
+          }
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 250377,
+        "cached": 0,
+        "shortWrites": 0,
+        "longWrites": 0,
+        "output": 4823,
+        "usd": 0.548984
+      }
+    },
+    "Luna Fast WS": {
+      "model": "gpt-6-luna",
+      "tier": "fast",
+      "transport": "WebSocket",
+      "go": {
+        "n": 107,
+        "passed": 49,
+        "by500": 44,
+        "offered": 107,
+        "median": 354,
+        "p95": 681,
+        "first": 266,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 107,
+        "reused": 99,
+        "received": {
+          "requests": 102,
+          "input": 31143,
+          "cached": 45369,
+          "shortWrites": 34191,
+          "longWrites": 0,
+          "output": 2315,
+          "usd": 0.01799873
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 134,
+        "by500": 131,
+        "offered": 146,
+        "median": 259,
+        "p95": 449,
+        "first": 191,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 146,
+        "reused": 141,
+        "received": {
+          "requests": 144,
+          "input": 48017,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1796,
+          "usd": 0.0113994
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 104,
+        "by500": 100,
+        "offered": 119,
+        "median": 309,
+        "p95": 458,
+        "first": 256,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 120,
+        "reused": 93,
+        "received": {
+          "requests": 95,
+          "input": 14444,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 733,
+          "usd": 0.0036218
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 86068,
+        "cached": 41376,
+        "shortWrites": 30323,
+        "longWrites": 0,
+        "output": 4350,
+        "usd": 0.02997187
+      }
+    },
+    "Terra Fast WS": {
+      "model": "gpt-6.1-terra",
+      "tier": "fast",
+      "transport": "WebSocket",
+      "go": {
+        "n": 107,
+        "passed": 84,
+        "by500": 57,
+        "offered": 107,
+        "median": 470,
+        "p95": 734,
+        "first": 361,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 107,
+        "reused": 104,
+        "received": {
+          "requests": 107,
+          "input": 32694,
+          "cached": 35476,
+          "shortWrites": 46587,
+          "longWrites": 0,
+          "output": 1865,
+          "usd": 0.2040531
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 146,
+        "by500": 115,
+        "offered": 146,
+        "median": 412,
+        "p95": 721,
+        "first": 362,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 146,
+        "reused": 143,
+        "received": {
+          "requests": 146,
+          "input": 48997,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1695,
+          "usd": 0.114944
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 117,
+        "by500": 77,
+        "offered": 119,
+        "median": 425,
+        "p95": 693,
+        "first": 368,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 120,
+        "reused": 115,
+        "received": {
+          "requests": 117,
+          "input": 17869,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 869,
+          "usd": 0.044428
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 86068,
+        "cached": 30323,
+        "shortWrites": 41376,
+        "longWrites": 0,
+        "output": 3751,
+        "usd": 0.3161183
+      }
+    },
+    "Sol 6.2 Fast WS": {
+      "model": "gpt-6.2-sol",
+      "tier": "fast",
+      "transport": "WebSocket",
+      "go": {
+        "n": 107,
+        "passed": 90,
+        "by500": 68,
+        "offered": 106,
+        "median": 430,
+        "p95": 705,
+        "first": 338,
+        "errors": 1,
+        "timeouts": 1,
+        "webSockets": 107,
+        "reused": 103,
+        "received": {
+          "requests": 106,
+          "input": 44552,
+          "cached": 39878,
+          "shortWrites": 29697,
+          "longWrites": 0,
+          "output": 1882,
+          "usd": 0.3723086
+        }
+      },
+      "functional": {
+        "n": 146,
+        "passed": 144,
+        "by500": 123,
+        "offered": 145,
+        "median": 395,
+        "p95": 716,
+        "first": 345,
+        "errors": 1,
+        "timeouts": 1,
+        "webSockets": 146,
+        "reused": 142,
+        "received": {
+          "requests": 145,
+          "input": 48839,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1676,
+          "usd": 0.228876
+        }
+      },
+      "markdown": {
+        "n": 120,
+        "passed": 118,
+        "by500": 108,
+        "offered": 120,
+        "median": 374,
+        "p95": 555,
+        "first": 322,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 120,
+        "reused": 115,
+        "received": {
+          "requests": 117,
+          "input": 17869,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 860,
+          "usd": 0.088676
+        }
+      },
+      "matchedTransport": {
+        "requests": 305,
+        "input": 96737,
+        "cached": 35095,
+        "shortWrites": 25935,
+        "longWrites": 0,
+        "output": 3794,
+        "usd": 0.599522
+      }
+    },
+    "Haiku 5.5 32": {
+      "model": "claude-haiku-5-5",
+      "tier": "standard",
+      "transport": "HTTPS",
+      "markdown": {
+        "n": 120,
+        "passed": 94,
+        "by500": 45,
+        "offered": 115,
+        "median": 505,
+        "p95": 872,
+        "first": 458,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 104,
+        "received": {
+          "requests": 102,
+          "input": 22870,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 965,
+          "usd": 0.0027695
+        }
+      }
+    },
+    "Sonnet 5.5 32": {
+      "model": "claude-sonnet-5-5",
+      "tier": "standard",
+      "transport": "HTTPS",
+      "markdown": {
+        "n": 120,
+        "passed": 106,
+        "by500": 6,
+        "offered": 118,
+        "median": 862,
+        "p95": 1408,
+        "first": 789,
+        "errors": 0,
+        "timeouts": 0,
+        "webSockets": 0,
+        "reused": 104,
+        "received": {
+          "requests": 100,
+          "input": 22387,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 984,
+          "usd": 0.054614
+        }
+      }
+    }
+  },
+  "pairs": {
+    "Luna Fast WS": {
+      "go": {
+        "medianSaved": 29,
+        "gained": 8,
+        "lost": 11,
+        "control": {
+          "requests": 97,
+          "input": 29737,
+          "cached": 31626,
+          "shortWrites": 44019,
+          "longWrites": 0,
+          "output": 2205,
+          "usd": 0.01978967
+        },
+        "variant": {
+          "requests": 97,
+          "input": 29737,
+          "cached": 44019,
+          "shortWrites": 31626,
+          "longWrites": 0,
+          "output": 2167,
+          "usd": 0.01690128
+        }
+      },
+      "functional": {
+        "medianSaved": 30,
+        "gained": 6,
+        "lost": 6,
+        "control": {
+          "requests": 143,
+          "input": 47620,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1703,
+          "usd": 0.011227
+        },
+        "variant": {
+          "requests": 143,
+          "input": 47620,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1778,
+          "usd": 0.011302
+        }
+      },
+      "markdown": {
+        "medianSaved": 19,
+        "gained": 4,
+        "lost": 5,
+        "control": {
+          "requests": 88,
+          "input": 13441,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 660,
+          "usd": 0.0033482
+        },
+        "variant": {
+          "requests": 88,
+          "input": 13441,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 662,
+          "usd": 0.0033502
+        }
+      }
+    },
+    "Terra Fast WS": {
+      "go": {
+        "medianSaved": 50,
+        "gained": 2,
+        "lost": 2,
+        "control": {
+          "requests": 107,
+          "input": 32694,
+          "cached": 46587,
+          "shortWrites": 35476,
+          "longWrites": 0,
+          "output": 1884,
+          "usd": 0.1775767
+        },
+        "variant": {
+          "requests": 107,
+          "input": 32694,
+          "cached": 35476,
+          "shortWrites": 46587,
+          "longWrites": 0,
+          "output": 1865,
+          "usd": 0.2040531
+        }
+      },
+      "functional": {
+        "medianSaved": 64,
+        "gained": 1,
+        "lost": 0,
+        "control": {
+          "requests": 146,
+          "input": 48997,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1757,
+          "usd": 0.115564
+        },
+        "variant": {
+          "requests": 146,
+          "input": 48997,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1695,
+          "usd": 0.114944
+        }
+      },
+      "markdown": {
+        "medianSaved": 41,
+        "gained": 0,
+        "lost": 1,
+        "control": {
+          "requests": 117,
+          "input": 17869,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 865,
+          "usd": 0.044388
+        },
+        "variant": {
+          "requests": 117,
+          "input": 17869,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 869,
+          "usd": 0.044428
+        }
+      }
+    },
+    "Sol 6.2 Fast WS": {
+      "go": {
+        "medianSaved": 40,
+        "gained": 1,
+        "lost": 2,
+        "control": {
+          "requests": 106,
+          "input": 44552,
+          "cached": 29697,
+          "shortWrites": 39878,
+          "longWrites": 0,
+          "output": 1859,
+          "usd": 0.4207174
+        },
+        "variant": {
+          "requests": 106,
+          "input": 44552,
+          "cached": 39878,
+          "shortWrites": 29697,
+          "longWrites": 0,
+          "output": 1882,
+          "usd": 0.3723086
+        }
+      },
+      "functional": {
+        "medianSaved": 39,
+        "gained": 1,
+        "lost": 1,
+        "control": {
+          "requests": 145,
+          "input": 48839,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1797,
+          "usd": 0.231296
+        },
+        "variant": {
+          "requests": 145,
+          "input": 48839,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 1676,
+          "usd": 0.228876
+        }
+      },
+      "markdown": {
+        "medianSaved": 38,
+        "gained": 1,
+        "lost": 0,
+        "control": {
+          "requests": 116,
+          "input": 17713,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 850,
+          "usd": 0.087852
+        },
+        "variant": {
+          "requests": 116,
+          "input": 17713,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 855,
+          "usd": 0.087952
+        }
+      }
+    },
+    "Haiku 5.5 32": {
+      "markdown": {
+        "medianSaved": 7,
+        "gained": 7,
+        "lost": 4,
+        "control": {
+          "requests": 98,
+          "input": 21981,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 858,
+          "usd": 0.0026271
+        },
+        "variant": {
+          "requests": 98,
+          "input": 21981,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 914,
+          "usd": 0.0026551
+        }
+      }
+    },
+    "Sonnet 5.5 32": {
+      "markdown": {
+        "medianSaved": -5,
+        "gained": 8,
+        "lost": 2,
+        "control": {
+          "requests": 98,
+          "input": 21896,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 897,
+          "usd": 0.052762
+        },
+        "variant": {
+          "requests": 98,
+          "input": 21896,
+          "cached": 0,
+          "shortWrites": 0,
+          "longWrites": 0,
+          "output": 939,
+          "usd": 0.053182
+        }
+      }
+    }
+  }
+}

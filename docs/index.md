@@ -37,7 +37,7 @@ OpenInline uses a local model to suggest Go code as you type. It reads both side
 
 -   :material-server-outline: **Connect a server**
 
-    Choose a local FIM server or connect an instruction-following model through the Responses API.
+    Choose a local FIM server or connect an instruction-following model through OpenAI Responses or Anthropic Messages.
 
     [Compare setups :material-arrow-right:](providers/index.md)
 

@@ -3,7 +3,7 @@
 | If you often… | Try | Tradeoff |
 | --- | --- | --- |
 | Switch tabs to check a detail | [Cross Editor Cache](#returning-to-a-file) | The file must stay open and unchanged. |
-| Accept a word and move away | [Resume Partial Completions](#returning-to-a-partial-suggestion) | Return within 15 seconds of the original offer. |
+| Accept a word and move away | [Resume Partial Completions](#returning-to-a-partial-suggestion) | Return before the offer expires ([30 seconds by default](measure.md#economy-mode)). |
 | Type through a slow response | [Typing delay](#typing-and-corrections) | Fewer requests, a longer wait after you pause. |
 | Call methods defined elsewhere | [Go Related Types](#go-related-types) or [Additional Language Definitions](#cross-file-definitions) | More context can help with names but can also distract the model. |
 
@@ -47,7 +47,7 @@ We compared the 0.8.1 release with the 0.9.0 preview in VS Code. Each trial inse
 
 After a cancelled request, 20 of 52 returns still needed a fresh suggestion. In these large Go files, OpenInline could only read part of the document. Deleting the typo changed its version, so OpenInline could no longer verify the saved position. None of the 104 cancelled requests across both versions returned stale text.
 
-Switching tabs clears the partial position. Returning to it never extends the original 15-second lifetime.
+Switching tabs clears the partial position. Returning to it never extends the original cache lifetime.
 
 ## Does the remainder still work?
 
@@ -75,7 +75,7 @@ We replayed 48 three-character sequences and 12 corrections with a wrong charact
 | | 8 ms handoff | 206 | 258 ms | 809 ms |
 | | 100 ms typing delay | 60 | 319 ms | 885 ms |
 
-The optional handoff gave a pending stream up to 8 ms to catch up. It rarely helped at this typing speed. A 100 ms delay cut the number of requests on 7B by 72%, but the last request started later. **Leave the delay at zero for the quickest response.** If request volume matters more, try a [language-specific delay](../configuration/models.md#tune-generation-by-language).
+The optional handoff gave a pending stream up to 8 ms to catch up. It rarely helped at this typing speed. A 100 ms delay cut the number of requests on 7B by 72%, but the last request started later. **Leave the delay at zero for the quickest response.** If request volume matters more, try [Economy Mode](measure.md#economy-mode) or a [language-specific delay](../configuration/models.md#tune-generation-by-language).
 
 Including both fused Go models, we cancelled 2,005 of 3,840 callbacks before the next edit. None returned text after cancellation. The two versions produced identical final edits on all 240 default sequences. [Full typing, CPU and memory results](https://github.com/OpenInline/OpenInline/tree/main/benchmarks/preview-0.8#typing-in-vs-code)
 
