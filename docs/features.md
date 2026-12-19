@@ -109,7 +109,7 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
 -   :material-file-tree-outline: [Additional languages](configuration/languages.md)
 
-    Enable Java, Python, [Rust](configuration/languages.md#use-a-rust-model), JavaScript and TypeScript, including JSX and TSX. Add other language IDs for basic suggestions.
+    Enable Java, Python, Rust, JavaScript and TypeScript, including JSX and TSX. Add other language IDs for basic suggestions.
 
     <span class="flag">Opt-in</span>
 
