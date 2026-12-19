@@ -120,6 +120,14 @@ def check_features(pages):
     require(url in Path("README.md").read_text(encoding="utf-8"), "README is missing the feature guide")
 
     guide = pages[url]
+    targets = [link["href"] for link in guide.select("article .categories a[href]")]
+    sections = guide.select("article .feature-list")
+    anchors = ["#" + section["aria-labelledby"] for section in sections]
+    require(targets == [*anchors, "#all-features"], "Feature categories must link to each group and All features")
+    for section in sections:
+        title = section.find("h2", id=section["aria-labelledby"], recursive=False)
+        require(title and section.select_one("li"), "Feature category needs a heading and cards")
+        require(not section.has_attr("hidden"), "All features should be readable without JavaScript")
     demos = guide.select("article .feature-demos .tabbed-block")
     cards = guide.select("article .feature-list li")
     require(demos and cards, "Feature demos or cards did not render")

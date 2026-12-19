@@ -54,19 +54,22 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
 </div>
 
-<nav class="feature-jumps" aria-label="Feature categories" markdown="1">
+## Browse by category { #all-features }
 
-[Guidance](#guide-suggestions)
-[Languages and context](#languages-and-context)
-[Models and servers](#models-and-servers)
-[Speed and reuse](#speed-and-reuse)
-[Setup and insights](#setup-and-insights)
+<nav class="categories" aria-label="Feature categories" markdown="1">
+
+[:material-message-draw: Guidance](#guide-suggestions){ .guidance }
+[:material-code-braces: Languages](#languages-and-context){ .languages }
+[:material-cube-outline: Models](#models-and-servers){ .models }
+[:material-lightning-bolt-outline: Speed](#speed-and-reuse){ .speed }
+[:material-tune-variant: Setup](#setup-and-insights){ .setup }
+[:material-view-grid-outline: All features](#all-features){ .all }
 
 </nav>
 
-## Guide suggestions
+<section class="feature-list guidance" aria-labelledby="guide-suggestions" markdown="1">
 
-<div class="feature-list" markdown="1">
+## :material-message-draw: Guide suggestions { #guide-suggestions }
 
 -   :material-message-text-outline: [One-time instructions](configuration/guidance.md#complete-with-instructions)
 
@@ -80,11 +83,11 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
     Turn off suggestions while typing and request one from the Command Palette or a shortcut when you need it.
 
-</div>
+</section>
 
-## Languages and context
+<section class="feature-list languages" aria-labelledby="languages-and-context" markdown="1">
 
-<div class="feature-list" markdown="1">
+## :material-code-braces: Languages and context { #languages-and-context }
 
 -   :material-code-braces: [Go context across files](configuration/context.md#go-context-across-files)
 
@@ -122,11 +125,11 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
     <span class="flag">On by default</span>
 
-</div>
+</section>
 
-## Models and servers
+<section class="feature-list models" aria-labelledby="models-and-servers" markdown="1">
 
-<div class="feature-list" markdown="1">
+## :material-cube-outline: Models and servers { #models-and-servers }
 
 -   :material-laptop: [Local inference](providers/index.md)
 
@@ -154,11 +157,11 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
     <span class="flag">Opt-in</span>
 
-</div>
+</section>
 
-## Speed and reuse
+<section class="feature-list speed" aria-labelledby="speed-and-reuse" markdown="1">
 
-<div class="feature-list" markdown="1">
+## :material-lightning-bolt-outline: Speed and reuse { #speed-and-reuse }
 
 -   :material-timer-outline: [Economy Mode](performance/measure.md#economy-mode)
 
@@ -194,11 +197,11 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
     Stop after one line, let OpenInline find the end of a block, or allow a longer suggestion.
 
-</div>
+</section>
 
-## Setup and insights
+<section class="feature-list setup" aria-labelledby="setup-and-insights" markdown="1">
 
-<div class="feature-list" markdown="1">
+## :material-tune-variant: Setup and insights { #setup-and-insights }
 
 -   :material-tune: [Guided Setup](configuration/index.md#guided-setup)
 
@@ -230,9 +233,11 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
     <span class="flag">Opt-in</span>
 
-</div>
+</section>
 
 [Get your first completion :material-arrow-right:](getting-started/index.md){ .md-button .md-button--primary }
 [Browse all settings](configuration/reference.md){ .md-button }
 
 </div>
+
+<script defer src="../assets/features.js"></script>
