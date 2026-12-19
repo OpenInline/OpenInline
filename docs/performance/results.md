@@ -13,6 +13,7 @@ Use the [performance overview](index.md) to choose a model. Versions group relat
 
 | Version | What we measured |
 | --- | --- |
+| 0.13.0 | [Rust FIM](rust-fim.md) and [hosted models](hosted.md) |
 | 0.11.0 | [Go FIM](go-fim.md), [Java FIM](java-fim.md){ #java-fim-15b-and-7b }, [Markdown FIM](markdown.md) and [cross-file definitions](reuse.md#cross-file-definitions) |
 | 0.10.0 | [Markdown FIM 1.5B](markdown.md#markdown-fim-15b){ #markdown-fim-15b } and [7B](markdown.md#markdown-fim-7b){ #markdown-fim-7b } |
 | 0.9.0 | [Partial completions](reuse.md#returning-to-a-partial-suggestion) and [Go Related Types](reuse.md#go-related-types) |

@@ -10,6 +10,7 @@ Start with a model that fits your machine. Then compare how often it returns a u
 | --- | --- | --- |
 | [Go](go-fim.md) | Go FIM 1.5B 8-bit | Keep 1.5B Base if you already use it. Try 7B 4-bit for more correct completions by 300 ms. |
 | [Java](java-fim.md) | Java FIM 1.5B 8-bit | 7B 4-bit matched more edits and used about 6 GB. |
+| [Rust](rust-fim.md) | Rust FIM 1.5B 8-bit | 7B 4-bit restored eight more edits overall and two more within 250 ms. |
 | [Markdown](markdown.md) | Markdown FIM 1.5B 8-bit | 7B 8-bit made fewer unsupported suggestions. Check facts before accepting. |
 | [Mixed](../models/index.md) | Qwen2.5-Coder 1.5B Base | Override the model for individual languages. |
 
@@ -19,7 +20,7 @@ For hosted inference, [compare GPT and Claude on speed, quality and estimated AP
 
 ## Benchmark highlights
 
-We used the published OpenInline [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650) completion code with oMLX 0.8.5 on an M5 Ultra Mac Studio. Each language has a different test. The OpenInline models in these charts have the tuning built in. **Base** means unadapted Qwen2.5-Coder. Q4 and Q8 mean 4-bit and 8-bit weights.
+We tested with oMLX 0.8.5 on an M5 Ultra Mac Studio. Rust used OpenInline [0.13.0](https://github.com/OpenInline/OpenInline/commit/e4f2d1032cb981400155c2d8cc4b44c1f62fa6da). Go, Java and Markdown used [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650). Each language has a different test. The OpenInline models in these charts have the tuning built in. **Base** means unadapted Qwen2.5-Coder. Q4 and Q8 mean 4-bit and 8-bit weights.
 
 === "Go"
 
@@ -49,6 +50,21 @@ We used the published OpenInline [0.11.0](https://github.com/OpenInline/OpenInli
     7B 8-bit matched 216 original edits out of 512. On 160 separate executable tasks, 7B 4-bit passed 147 and 7B 8-bit passed 146.
 
     [Java timings and executable tests](java-fim.md) · Java FIM v0.1.0
+
+=== "Rust"
+
+    **Median wait for a fresh completion** · Shorter is faster
+
+    | Model | Median wait | Peak memory |
+    | --- | ---: | ---: |
+    | 1.5B Rust Q4 | <meter aria-hidden="true" max="300" value="78.9"></meter> 78.9 ms | 2.59 GB |
+    | 1.5B Rust Q8 | <meter aria-hidden="true" max="300" value="86.1"></meter> 86.1 ms | 3.31 GB |
+    | 7B Rust Q4 | <meter aria-hidden="true" max="300" value="208.9"></meter> 208.9 ms | 5.88 GB |
+    | 7B Rust Q8 | <meter aria-hidden="true" max="300" value="263.7"></meter> 263.7 ms | 9.66 GB |
+
+    Both 7B models restored 50 of 240 original edits. The 4-bit model finished 44 of those matches within 250 ms. The 8-bit model finished 29 and stayed silent more often when the code was already complete.
+
+    [Rust timings and executable tests](rust-fim.md) · Rust FIM v0.1.0
 
 === "Markdown"
 
@@ -93,7 +109,7 @@ A script simulated typing and chose which suggestions to accept, edit or dismiss
 
 ## Switching languages in VS Code
 
-[Assign a model per language](../configuration/models.md#choose-a-model-by-language) to use all three standalone models on one oMLX server. Each model loaded once. Allow memory for VS Code, macOS and your other apps in addition to the server peaks.
+[Assign a model per language](../configuration/models.md#choose-a-model-by-language) to use separate standalone models on one oMLX server. Each model loaded once. Allow memory for VS Code, macOS and your other apps in addition to the server peaks.
 
 | Models | Peak | First use | Warm median | Warm P95 |
 | --- | ---: | ---: | ---: | ---: |
@@ -101,9 +117,11 @@ A script simulated typing and chose which suggestions to accept, edit or dismiss
 | 1.5B Q8 Go, 7B Q4 Java and Markdown | 11.50 GB | 0.97–1.14 s | 61.9 ms | 72.7 ms |
 | All 7B Q8 | 25.52 GB | 1.51–1.65 s | 64.9 ms | 91.8 ms |
 
-We switched between the same three short examples in Go, Java and Markdown. First use includes the model load. Warm timings cover 24 subsequent triggers per setup, from the command to the extension’s offer. They exclude tab activation and rendering. These short examples measure routing and first use. Use the language tables for typical waits on longer prompts.
+This OpenInline 0.11.0 test used three short examples in Go, Java and Markdown. First use includes the model load. Warm timings cover 24 subsequent triggers per setup, from the command to the extension’s offer. They exclude tab activation and rendering. These short examples measure routing and first use. Use the language tables for typical waits on longer prompts.
 
 All 81 switching requests used the expected model and token limit. We accepted and undid each insertion, including 18 through the Tab key. We also accepted one word of a longer Go suggestion in each setup. Typing interrupted nine Go requests before text arrived and nine more during streaming. No stale text was inserted.
+
+For the OpenInline 0.13.0 comparison with Go, Rust and Markdown, see [switching to Rust in VS Code](rust-fim.md#switching-to-rust-in-vs-code).
 
 ## Explore further
 

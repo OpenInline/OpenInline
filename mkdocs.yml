@@ -65,6 +65,7 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 nav:
   - Home: index.md
+  - Features: features.md
   - Get started:
       - Your first completion: getting-started/index.md
       - FAQ: faq.md
@@ -90,6 +91,7 @@ nav:
       - Measuring performance: performance/measure.md
       - Go: performance/go-fim.md
       - Java: performance/java-fim.md
+      - Rust: performance/rust-fim.md
       - Markdown: performance/markdown.md
       - Hosted models: performance/hosted.md
       - Editor optimizations: performance/reuse.md

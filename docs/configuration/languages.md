@@ -40,6 +40,20 @@ A file’s language mode must match its type. JSX and TSX use `javascriptreact` 
 
 Enable **Code** and **Additional Languages**. Serve [Java FIM on oMLX](../providers/omlx.md#java-fim) or [llama.cpp](../providers/llama-cpp.md#java-fim) and choose **Model for java** from Quick Settings with a Java file open. The model works with current-file context. Cross-file definitions are optional.
 
+## Use a Rust model
+
+1. Serve [Rust FIM on oMLX](../providers/omlx.md#rust-fim) or [llama.cpp](../providers/llama-cpp.md#rust-fim). Use the `qwen` template.
+2. Enable **Autocomplete**, **Code** and **Additional Languages**. Open a saved `.rs` file outside `target` in a trusted workspace.
+3. Click **OpenInline** in the status bar, choose **Model for rust** and select the model ID from your server. Your default still applies to other languages without an override.
+
+In this example, delete `b` after the plus sign and pause. Check that the suggestion leaves the closing brace in place.
+
+```rust
+fn sum(a: i32, b: i32) -> i32 { a + b }
+```
+
+Cross-file definitions are optional. [Compare the Rust models](../performance/rust-fim.md).
+
 ## Markdown
 
 Turn on Markdown in User Settings to get short suggestions in documentation, notes and reports. It works with `openInline.additionalLanguages` off. If you previously listed `markdown` in `openInline.genericLanguages`, remove that entry and enable the dedicated switch.

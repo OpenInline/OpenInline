@@ -2,6 +2,8 @@ const { execFileSync } = require("node:child_process");
 const { appendFileSync } = require("node:fs");
 
 const guides = new Set([
+  "mkdocs.yml",
+  "requirements-docs.txt",
   "README.md",
   "CHANGELOG.md",
   "CONTRIBUTING.md",
@@ -13,22 +15,36 @@ const guides = new Set([
 // Only list published results and Node checks that validate the documentation.
 // Other benchmark files can feed the editor harness or exercise runtime code.
 const reportFiles = new Set([
+  "benchmarks/hosted/claude.json",
+  "benchmarks/hosted/first-attempts.json",
+  "benchmarks/hosted/transport.json",
   "benchmarks/languages/java-fim.json",
   "benchmarks/markdown/fim-1.5b.json",
   "benchmarks/markdown/fim-7b.json",
   "test/benchmark-data.cjs",
   "test/benchmark-go.test.cjs",
+  "test/benchmark-hosted.test.cjs",
   "test/benchmark-languages.test.cjs",
   "test/benchmark-markdown-fim.test.cjs",
   "test/benchmark-preview.test.cjs",
+  "test/benchmark-release.test.cjs",
   "test/benchmark-servers.test.cjs",
 ]);
+
+// Match known report names across releases. New inputs or scripts in the
+// same directories must still run the editor matrix.
+const releaseReport =
+  /^benchmarks\/release-\d+\.\d+\/(?:(?:go|java|markdown|rust|editor)\.json|(?:timings|weights)\.tsv)$/;
+const hostedReport = /^benchmarks\/hosted\/release-\d+\.\d+\.json$/;
 
 function isDocumentation(file) {
   return (
     guides.has(file) ||
     reportFiles.has(file) ||
+    releaseReport.test(file) ||
+    hostedReport.test(file) ||
     file.startsWith("docs/") ||
+    file.startsWith("docs-tools/") ||
     (file.startsWith("benchmarks/") && file.endsWith(".md"))
   );
 }

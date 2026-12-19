@@ -13,6 +13,7 @@
 </p>
 <p align="center">
   <a href="https://docs.openinline.dev/">Documentation</a> ·
+  <a href="https://docs.openinline.dev/features/">Features</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#performance">Performance</a> ·
   <a href="https://docs.openinline.dev/configuration/reference/">Settings</a> ·
@@ -26,12 +27,12 @@ OpenInline suggests Go code as you type in VS Code. A local [fill-in-the-middle 
 
 [Watch the session goal demo (1:05)](https://docs.openinline.dev/performance/#watch-openinline-in-action) · [Still image](docs/assets/loglens-poster.png) · Live local suggestions from Go FIM 7B 4-bit on oMLX. GIF at 1.4× speed.
 
-- **[Go context across files](https://docs.openinline.dev/configuration/context/#go-context-across-files).** Type `user.` and OpenInline can use `gopls` or a visible Go file to find the fields on `User`.
-- **[Guided completion](https://docs.openinline.dev/configuration/guidance/#complete-with-instructions).** [Set a session goal](https://docs.openinline.dev/configuration/guidance/#session-goal) for one file. Guide one suggestion in any built-in language with **OpenInline: Complete with Instructions**. For guided requests only, save shared conventions in [`.openinline.json`](https://docs.openinline.dev/configuration/guidance/#project-guidance).
-- **[Accept a portion](https://docs.openinline.dev/configuration/behavior/#accept-a-portion).** Opt in to preview or insert one part of a suggestion at a time. Step back while the rest is visible, or press **Tab** to finish.
-- **[Suggestion reuse](https://docs.openinline.dev/performance/measure/#context-and-reuse).** As you type, OpenInline keeps matching suggestions and cancels stale requests. Press **Tab** to accept the full suggestion, [choose just the first Go guard](https://docs.openinline.dev/configuration/behavior/#accept-the-first-go-guard), or press **Esc** to dismiss.
-- **[Models by language](https://docs.openinline.dev/configuration/models/#choose-a-model-by-language).** Use a Go specialist for code and a different model for [writing Markdown](https://docs.openinline.dev/performance/markdown/#completion-examples). [See Quick Settings in action](https://docs.openinline.dev/configuration/models/#quick-settings-demos).
-- **[Local by default](https://docs.openinline.dev/PRIVACY/).** OpenInline requires no account and collects no telemetry. You choose the server and model.
+- [Smart acceptance](https://docs.openinline.dev/configuration/behavior/#accept-a-portion) lets you step through a suggestion and keep just the parts you want. It’s opt-in. **Tab** still accepts the rest.
+- [Go context](https://docs.openinline.dev/configuration/context/#go-context-across-files) can find fields with `gopls` or a visible sibling file. You can also include method signatures.
+- [Session goals](https://docs.openinline.dev/configuration/guidance/#session-goal) guide several edits in one file. [One-time instructions](https://docs.openinline.dev/configuration/guidance/#complete-with-instructions) apply to a single suggestion.
+- [Models by language](https://docs.openinline.dev/configuration/models/#choose-a-model-by-language) let you use a Go specialist for code and a different model for Markdown.
+
+**[Explore all features and demos →](https://docs.openinline.dev/features/)**
 
 ## Get started
 
@@ -58,7 +59,7 @@ Open a trusted folder in VS Code and use the Command Palette.
 
 **Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/languages/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/languages/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
 
-**Working in Java?** Compare [OpenInline Java FIM 1.5B and 7B](https://docs.openinline.dev/performance/java-fim/). Open a Java file and choose **Model for java** in Quick Settings to keep your default model for other languages.
+**Using a specialist model?** Compare [Java FIM](https://docs.openinline.dev/performance/java-fim/) or [Rust FIM](https://docs.openinline.dev/performance/rust-fim/) in 1.5B and 7B sizes. Open a file and choose **Model for java** or **Model for rust** in Quick Settings to keep your default for other languages.
 
 **Writing in English?** Try [Markdown FIM 1.5B or 7B](https://docs.openinline.dev/performance/markdown/) v0.2.0 for notes and reports. Review suggested facts before accepting.
 

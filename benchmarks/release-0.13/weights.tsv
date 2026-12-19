@@ -1,0 +1,13 @@
+configuration	source	revision	file	sha256
+1.5b-base8	Qwen/Qwen2.5-Coder-1.5B	Local affine group 64	model.safetensors	87c3faf2dafb603c355c6e375d6918d3c428ccb3a82691e957a59fa62c8e8c84
+1.5b-base4	Qwen/Qwen2.5-Coder-1.5B	Local affine group 64	model.safetensors	89f0900bb78e2510b7472334a7c0aa3d044a210e1123fd20d3126b1856065c8c
+1.5b-fused8	OpenInline/Qwen2.5-Coder-1.5B-Rust-FIM-MLX-8bit	187922e60dd4048232a68322984a3ceb2885d0d0	model.safetensors	5f473c4834c81dcc32d7eeddc943b171f6996208ba7edf886c3ef664f3c65e29
+1.5b-fused4	OpenInline/Qwen2.5-Coder-1.5B-Rust-FIM-MLX-4bit	46fa8d4e0ad05bb2074f7522218148a03dae8d2e	model.safetensors	0391e8654f66bbb421beaec7ae7d3251ea7e2c62e15cef2822c11a9a7b7ca0ce
+1.5b-lora	OpenInline/Qwen2.5-Coder-1.5B-Rust-FIM-LoRA	a2bf332ede060f3b67cb922bd92f3101d2eb598f	adapter_model.safetensors	03b3f96ffeb9fcbe865206cec8409d42459b54d18e92204fff3d0689616fd128
+7b-base8	Qwen/Qwen2.5-Coder-7B	Local affine group 64	model-00001-of-00002.safetensors	c06aa57fef207e5f68c2b63a89d9ef80e3119ecdc037fda19dcff7c423a4b216
+7b-base8	Qwen/Qwen2.5-Coder-7B	Local affine group 64	model-00002-of-00002.safetensors	6dfd4a7448d689f3e20fa1038a49bf23f25981f43e01db9fc50d45ca7901d00b
+7b-base4	Qwen/Qwen2.5-Coder-7B	Local affine group 64	model.safetensors	8ff1cf13c77098df60794498c6728c822d26cb7aa1efe65349ceb8c5da0b3f63
+7b-fused8	OpenInline/Qwen2.5-Coder-7B-Rust-FIM-MLX-8bit	b5cf81fc63b6f68576924d58eaeb90b3d4c5e9b6	model-00001-of-00002.safetensors	55c694c9503c463dde9cce0216dabe4f3033b9941b471f1f277d3a0e0987fa1f
+7b-fused8	OpenInline/Qwen2.5-Coder-7B-Rust-FIM-MLX-8bit	b5cf81fc63b6f68576924d58eaeb90b3d4c5e9b6	model-00002-of-00002.safetensors	b884255909d4fb131342abfab05b35416f2a8e38336f0a2b45076021f41f3297
+7b-fused4	OpenInline/Qwen2.5-Coder-7B-Rust-FIM-MLX-4bit	6ebb527bef964470e8036e253d0cfbab89580ed5	model.safetensors	159bc420da991aa8e27d5ac814a64f60ea979dd8582e543bf60904d9586c5568
+7b-lora	OpenInline/Qwen2.5-Coder-7B-Rust-FIM-LoRA	f215e4108494bbb2c257c8cb47961a39fbee674a	adapter_model.safetensors	bb0e2862b4634b2c9e30d48434bf368291b9d1a5bd7d99cf71bee8c1a4066586
