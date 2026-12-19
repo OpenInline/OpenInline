@@ -15,7 +15,9 @@ hide:
 OpenInline uses a local model to suggest Go code as you type. It reads both sides of the cursor and can use definitions from other Go files. Press ++tab++ to accept.
 
 [Get started :material-arrow-right:](getting-started/index.md){ .md-button .md-button--primary }
-[Marketplace :material-open-in-new:](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline){ .md-button }
+[Explore features](features.md){ .md-button }
+
+[Install from the VS Code Marketplace :material-open-in-new:](https://marketplace.visualstudio.com/items?itemName=nick-rose-gh.openinline)
 
 </div>
 <figure class="editor" markdown>

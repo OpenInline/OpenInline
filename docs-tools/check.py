@@ -113,6 +113,23 @@ def check_examples(pages):
     print(f"Verified {len(properties)} settings, {len(data['commands'])} commands and {examples} examples.")
 
 
+def check_features(pages):
+    url = BASE + "features/"
+    require(any(urljoin(BASE, link["href"]) == url for link in pages[BASE].select("article a[href]")),
+            "Homepage is missing the feature guide")
+    require(url in Path("README.md").read_text(encoding="utf-8"), "README is missing the feature guide")
+
+    guide = pages[url]
+    demos = guide.select("article .feature-demos .tabbed-block")
+    cards = guide.select("article .feature-list li")
+    require(demos and cards, "Feature demos or cards did not render")
+    for item in demos + cards:
+        require(item.select_one("p a[href]:not(:has(img))") and not item.select_one("pre"),
+                f"Missing guide link or unrendered Markdown: {item.get_text(strip=True)[:60]}")
+    for demo in demos:
+        require(demo.select_one("img[src], video[src]"), "Feature demo is missing its media")
+
+
 def check_performance(pages):
     for url, page in pages.items():
         if not url.startswith(BASE + "performance/"):
@@ -171,6 +188,9 @@ def main():
                 f"Invalid edit target: {edit}")
         for image in soup.select("article img"):
             require(image.get("alt"), f"Missing image alternative: {url}")
+        for video in soup.select("article video"):
+            require(video.get("src") and video.has_attr("controls") and video.get("aria-label"),
+                    f"Video needs a source, playback controls and an accessible name: {url}")
         require("```" not in soup.article.get_text(), f"Unrendered code fence: {url}")
 
     require(redirects <= pages.keys(), "Missing performance redirects")
@@ -182,6 +202,7 @@ def main():
     require(indexed == content, f"Search index mismatch: {indexed ^ content}")
     nav = {urljoin(BASE, a["href"]) for a in pages[BASE].select(".md-nav a[href]")}
     require(content <= nav, f"Missing from navigation: {content - nav}")
+    check_features(pages)
     check_performance(pages)
     check_examples(pages)
     print(f"Checked {len(content)} pages and {check_links(pages)} local references.")
