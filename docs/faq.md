@@ -38,7 +38,7 @@ A FIM model sees both sides of the cursor. If the closing brace is already in yo
 
 ### Which model and quantization should I choose?
 
-For Go, start with [Go FIM 1.5B 8-bit on oMLX](providers/omlx.md) or [Qwen2.5-Coder 1.5B Q8_0 on llama.cpp](providers/llama-cpp.md). [Compare models by language](performance/index.md#choose-a-model) for Java, Markdown and mixed projects.
+For Go, start with [Go FIM 1.5B 8-bit on oMLX](providers/omlx.md) or [Qwen2.5-Coder 1.5B Q8_0 on llama.cpp](providers/llama-cpp.md). [Compare models by language](performance/index.md#choose-a-model) for Java, Rust, Markdown and mixed projects.
 
 ### Can I use GPT or Claude without running a local server?
 

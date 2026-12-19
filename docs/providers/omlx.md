@@ -110,6 +110,22 @@ Once the server lists the model, enable **Code** and **Additional Languages**. O
 </details>
 
 <details markdown="1">
+<summary>Rust FIM</summary>
+
+### Rust FIM
+
+Use [1.5B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Rust-FIM-MLX-8bit/tree/v0.1.0) for a small download. To try [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Rust-FIM-MLX-4bit/tree/v0.1.0) or [7B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Rust-FIM-MLX-8bit/tree/v0.1.0), change the model name in the first line. These models already include the Rust tuning. Leave the LoRA setting empty.
+
+```sh
+model=Qwen2.5-Coder-1.5B-Rust-FIM-MLX-8bit
+hf download "OpenInline/$model" --revision v0.1.0 --local-dir "$HOME/Models/$model"
+```
+
+Once oMLX lists the model, [assign it to Rust files](../configuration/languages.md#use-a-rust-model). [Compare Rust completions, latency and memory](../performance/rust-fim.md).
+
+</details>
+
+<details markdown="1">
 <summary>Markdown FIM 1.5B and 7B</summary>
 
 ### Markdown FIM 1.5B
@@ -177,6 +193,21 @@ hf download "OpenInline/$adapter" --revision v0.1.0 --local-dir "$HOME/Models/$a
 </details>
 
 <details markdown="1">
+<summary>Rust LoRA</summary>
+
+### Rust adapters
+
+For an unadapted Qwen2.5-Coder base, choose the [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Rust-FIM-LoRA/tree/v0.1.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Rust-FIM-LoRA/tree/v0.1.0) adapter of the same size. Set `size=7B` for the larger base.
+
+```sh
+size=1.5B
+adapter="Qwen2.5-Coder-${size}-Rust-FIM-LoRA"
+hf download "OpenInline/$adapter" --revision v0.1.0 --local-dir "$HOME/Models/$adapter"
+```
+
+</details>
+
+<details markdown="1">
 <summary>Markdown LoRA</summary>
 
 ### Markdown adapters
@@ -195,9 +226,9 @@ hf download "OpenInline/$adapter" --revision v0.2.0 --local-dir "$HOME/Models/$a
 
 1. Place the adapter folder alongside the base model folder. It should contain `adapter_config.json` and `adapter_model.safetensors`.
 2. In oMLX 0.8.5, open **Advanced Settings** for the base model. Under **LoRA Adapter**, select the downloaded adapter, save and reload the model.
-3. In VS Code, select the **base model’s ID** in Quick Settings. For a writing adapter, enable **Markdown** and select that ID under **Markdown model**. For Go or Java, open the corresponding file and choose **Model for go** or **Model for java**. Java requires **Additional Languages**.
+3. In VS Code, select the **base model’s ID** in Quick Settings. For a writing adapter, enable **Markdown** and select that ID under **Markdown model**. For code, open the corresponding file and choose **Model for go**, **Model for java** or **Model for rust**. Java and Rust require **Additional Languages**.
 
-The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. For different tuning in Go, Java or Markdown, [assign a separate standalone model to each language](../configuration/models.md).
+The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. For different tuning in Go, Java, Rust or Markdown, [assign a separate standalone model to each language](../configuration/models.md).
 
 ## Optional server tuning
 

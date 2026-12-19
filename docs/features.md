@@ -109,7 +109,7 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
 -   :material-file-tree-outline: [Additional languages](configuration/languages.md)
 
-    Enable Java, Python, Rust, JavaScript and TypeScript, including JSX and TSX. Add other language IDs for basic suggestions.
+    Enable Java, Python, [Rust](configuration/languages.md#use-a-rust-model), JavaScript and TypeScript, including JSX and TSX. Add other language IDs for basic suggestions.
 
     <span class="flag">Opt-in</span>
 
@@ -137,7 +137,7 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
 -   :material-cube-outline: [OpenInline models](models/index.md#choose-a-model)
 
-    Try a model tuned for Go, Java or English Markdown. Download a standalone checkpoint or use a matching LoRA adapter.
+    Try a model tuned for Go, Java, Rust or English Markdown. Download a standalone checkpoint or use a matching LoRA adapter.
 
 -   :material-source-branch: [Models by language](configuration/models.md#choose-a-model-by-language)
 

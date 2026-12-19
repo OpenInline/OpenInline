@@ -83,6 +83,24 @@ Use the endpoint and template from [step 4](#connect). Enable **Code** and **Add
 </details>
 
 <details markdown="1">
+<summary>Rust FIM</summary>
+
+### Rust FIM
+
+Choose one standalone GGUF from [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Rust-FIM-GGUF/tree/v0.1.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Rust-FIM-GGUF/tree/v0.1.0). To serve Rust instead of the example above, set the size and quantization (`Q8_0` or `Q4_K_M`) and run the following commands.
+
+```sh
+size=1.5B
+file="OpenInline-Rust-${size}-FIM-Q8_0.gguf"
+hf download "OpenInline/Qwen2.5-Coder-${size}-Rust-FIM-GGUF" "$file" --revision v0.1.0 --local-dir .
+llama-server -m "$file" --alias rust-fim --host 127.0.0.1 --port 8080 -c 8192 -np 1 --cache-ram 0
+```
+
+[Connect VS Code](#connect), then [choose `rust-fim` for Rust](../configuration/languages.md#use-a-rust-model). If this is your only model, clear the default model to leave other languages unassigned. The [Rust benchmarks](../performance/rust-fim.md) use MLX on oMLX. GGUF timings may differ.
+
+</details>
+
+<details markdown="1">
 <summary>Markdown FIM 1.5B and 7B</summary>
 
 ### Markdown FIM 1.5B

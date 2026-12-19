@@ -32,13 +32,13 @@ Use the table to size a single model. **1.5B** and **7B** describe billions of p
 
 We measured one warm model at a time on an M5 Ultra Mac Studio with prompt caching off. The [OpenInline 0.11.0 Go comparison](../performance/go-fim.md) used Go FIM v0.3.0 and oMLX 0.8.5. The [older llama.cpp measurement](../performance/results.md#base-model-comparison) used OpenInline 0.2.0. We measured physical footprint for oMLX and resident set size for llama.cpp. Compare peaks within the same server. Downloads also include tokenizer and configuration files.
 
-[Compare Java models](../performance/java-fim.md) · [Compare Markdown models](../performance/markdown.md) · [Earlier Go results](../performance/results.md#openinline-060)
+[Compare Java models](../performance/java-fim.md) · [Compare Rust models](../performance/rust-fim.md) · [Compare Markdown models](../performance/markdown.md) · [Earlier Go results](../performance/results.md#openinline-060)
 
 ### Keeping multiple models loaded { #using-two-models }
 
 In [three-language switching tests](../performance/index.md#switching-languages-in-vs-code), the combined server peak was **6.10 GB** with three 1.5B 8-bit models. Using 7B 4-bit for Java and Markdown alongside 1.5B 8-bit for Go raised it to **11.50 GB**. Three 7B 8-bit models peaked at **25.52 GB**.
 
-For two unadapted models, see the [earlier Go and Markdown tests](../performance/markdown.md#switching-between-go-and-markdown).
+For [Go, Rust and Markdown](../performance/rust-fim.md#switching-to-rust-in-vs-code), check the combined peak for all three models. For two unadapted models, see the [earlier Go and Markdown tests](../performance/markdown.md#switching-between-go-and-markdown).
 
 If memory is tight, start with one model, try the [`compact` context preset](../configuration/reference.md#openinlinecontext) and check your server’s cache settings. In llama.cpp, [`--cache-ram 0`](llama-cpp.md#optional-server-tuning) disables the extra prompt cache. Compare [server latency and cache settings](../performance/results.md#server-comparison) before tuning further.
 
