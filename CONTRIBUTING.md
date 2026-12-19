@@ -29,7 +29,9 @@ The editor test installs the VSIX into a temporary profile and opens a sample Go
 
 CI runs the Node tests and verifies the VSIX on every pull request and push to main. The README and changelog ship in the package.
 
-CI skips opening VS Code when every change is under `docs/`, a Markdown guide under `benchmarks/`, or one of the [listed root documents, published results and documentation tests](scripts/editor-scope.cjs). Keep that list limited to files that document results or check them against the guides. Changes to benchmark inputs, editor fixtures, runtime code or CI still run the full editor matrix. Tags and incomplete diffs do too.
+CI skips opening VS Code when every change is a guide, a docs build file, a published benchmark report or a documentation check [recognized by the editor scope script](scripts/editor-scope.cjs). For example, updating `benchmarks/release-0.13/timings.tsv` with its guide skips the editor matrix. Adding a new fixture alongside it runs the full matrix.
+
+Keep new report names explicit and [test both paths](test/editor-scope.test.cjs). Benchmark inputs, graders, runtime code, CI changes, tags and incomplete diffs still run the full editor matrix.
 
 The driver allows two minutes for startup and keeps answering editor prompts for up to four minutes after the dashboard check. If a wait expires, the log identifies the expected marker and last scenario. Individual assertions and interaction timeouts still apply.
 
