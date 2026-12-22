@@ -1,0 +1,16 @@
+{
+  "openInline.endpoint": "http://127.0.0.1:8000/v1",
+  "openInline.apiMode": "fim",
+  "openInline.template": "qwen",
+  "openInline.model": "coder",
+  "openInline.markdown": true,
+  "openInline.additionalLanguages": true,
+  "openInline.languageModels": {
+    "go": "coder:go",
+    "markdown": "coder:md",
+    "java": "coder:java",
+    "rust": "coder:rust",
+    "typescript": "coder:ts",
+    "typescriptreact": "coder:ts"
+  }
+}

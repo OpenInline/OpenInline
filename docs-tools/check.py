@@ -58,11 +58,40 @@ def check_links(pages):
     return count
 
 
+def check_omlx_profiles(schema):
+    folder = SITE / "assets/omlx"
+
+    def load(name):
+        return json.loads((folder / name).read_text(encoding="utf-8"))
+
+    models = load("model_settings.json")["models"]
+    profiles = load("model_profiles.json")["profiles"]
+    settings = load("vscode-settings.json")
+    schema.validate(settings)
+
+    (base,) = models
+    require(not models[base].get("lora_adapter"), "The fallback model must be unadapted")
+    alias = models[base]["model_alias"]
+    require(alias == settings["openInline.model"], "oMLX alias differs from the VS Code default")
+    routes = settings["openInline.languageModels"]
+    require(routes["typescriptreact"] == routes["typescript"], "TSX should share the TypeScript profile")
+
+    exposed = {
+        f"{alias}:{profile['api_name']}": profile["settings"]["lora_adapter"]
+        for profile in profiles[base].values() if profile["expose_as_model"]
+    }
+    require(set(exposed) == set(routes.values()), "oMLX profiles differ from the VS Code routes")
+    for language, model in routes.items():
+        name = "typescript" if language == "typescriptreact" else language
+        require(exposed[model].lower().endswith(f"-{name}-fim-lora"), f"Wrong adapter for {language}")
+
+
 def check_examples(pages):
     data = json.loads(Path("package.json").read_text(encoding="utf-8"))["contributes"]
     properties = data["configuration"]["properties"]
     schema = Draft7Validator({"type": "object", "properties": properties,
                               "additionalProperties": False, "minProperties": 1})
+    check_omlx_profiles(schema)
     reference = pages[BASE + "configuration/reference/"]
     groups = [f"#{node['id']}" for node in reference.select("article h2[id]")]
     sidebar = [a["href"] for a in reference.select(".md-sidebar--secondary a[href]")]

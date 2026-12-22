@@ -12,7 +12,9 @@ Install [oMLX](https://github.com/jundot/omlx) with its command-line tools and t
 
 ### Share one base across languages { #language-profiles }
 
-Start with unadapted **Qwen2.5-Coder 1.5B Base** and the Go and Markdown adapters. A LoRA contains only the extra weights for a specialty. Each adapter must match the size of the base model. Never attach an adapter to a fused checkpoint, which already includes the tuning.
+For Go and Markdown, use the three downloads below. For all five languages, [use the ready-made profile files](#profile-files) instead.
+
+Start with unadapted **Qwen2.5-Coder 1.5B Base**. A LoRA contains only the extra weights for a specialty. Each adapter must match the size of the base model. Never attach an adapter to a fused checkpoint, which already includes the tuning.
 
 ```sh
 hf download mlx-community/Qwen2.5-Coder-1.5B-8bit \
@@ -23,16 +25,17 @@ hf download OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA --revision v0.2.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA"
 ```
 
-Already have a matching base? Skip the first download. Keep each adapter in its own folder alongside the base. For other languages or sizes, use the [adapter list](#use-the-lora-with-an-existing-base).
+Already have a matching base? Skip the first download. Keep each adapter in its own folder alongside the base. For other languages or sizes, use the [adapter list](#use-the-lora-with-an-existing-base). Once the downloads finish, [start the server](#launch-and-connect).
 
-<details markdown="1">
-<summary>Use 7B, switch to 4-bit or download all five adapters</summary>
+### Set up all five adapters from files { #profile-files }
 
-Use this block instead of the three downloads above. Set `size` to `1.5B` or `7B` and `bits` to `4` or `8`. Remove languages you don’t need from the loop.
+These examples use **oMLX 0.8.8** and **1.5B 8-bit**. They keep the base available as `coder` and add `coder:go`, `coder:md`, `coder:java`, `coder:rust` and `coder:ts`. TypeScript and TSX share one adapter.
+
+**Download the base and adapters** into `~/Models`. Skip the first `hf download` if you already have the base in that folder. For fewer languages or a different model size, [adjust the example](#customize-profiles) first.
 
 ```sh
-size=7B
-bits=4
+size=1.5B
+bits=8
 base="Qwen2.5-Coder-$size-${bits}bit"
 hf download "mlx-community/$base" --local-dir "$HOME/Models/$base"
 
@@ -49,7 +52,24 @@ for language in Go Markdown Java Rust TypeScript; do
 done
 ```
 
-</details>
+**For a fresh setup**, create the settings directory before starting the server. The command below stops if the folder already exists. In that case, [keep your existing settings](#customize-profiles).
+
+```sh
+mkdir "$HOME/.openinline-omlx" && open "$HOME/.openinline-omlx"
+```
+
+You can [inspect and copy all three JSON files on GitHub](https://github.com/OpenInline/OpenInline/tree/main/docs/assets/omlx) or use the downloads below. Save the two oMLX files in the folder that opens in Finder.
+
+- [Download model_settings.json](../assets/omlx/model_settings.json){ download="model_settings.json" } to name the base `coder` and leave it unadapted.
+- [Download model_profiles.json](../assets/omlx/model_profiles.json){ download="model_profiles.json" } to expose all five adapters as model IDs.
+
+[Start the server](#launch-and-connect) and skip profile creation in the dashboard. [Download vscode-settings.json](../assets/omlx/vscode-settings.json){ download="vscode-settings.json" } and merge its contents into VS Code’s **User Settings (JSON)**. The example uses the local endpoint on port 8000, the default `fim` mode and the `qwen` template. Then [verify the active model](#5-verify-a-completion).
+
+#### Customize the profile files { #customize-profiles }
+
+- **Fewer languages.** Remove unwanted languages from the download loop, the matching profile objects from `model_profiles.json` and the corresponding entries in `openInline.languageModels`. For TypeScript, remove both `typescript` and `typescriptreact`. Enabled languages without a mapping use `coder`.
+- **Different size or precision.** Set `size` to `1.5B` or `7B` and `bits` to `4` or `8` before downloading. Replace `Qwen2.5-Coder-1.5B-8bit` in **both** oMLX files with the exact base folder name. For 7B, also replace `1.5B` with `7B` in every adapter path. For a different model directory, update those paths and `--model-dir`.
+- **Existing server.** The [dashboard](#create-the-profiles) is the easiest way to preserve your settings. To edit the files directly, stop oMLX and back up its settings directory first. Merge the entries under `models` and `profiles` for your base, preserving unrelated settings and profiles. Keep the base’s **LoRA Adapter** set to **None**. If you keep another alias, replace `coder` in every VS Code model ID. Restart oMLX with the same settings directory.
 
 <details markdown="1">
 <summary>Use a single Go model instead</summary>
@@ -75,7 +95,7 @@ omlx serve --base-path "$HOME/.openinline-omlx" --model-dir "$HOME/Models" --hos
 
 ### Create the profiles
 
-Open the dashboard of the server you just started (`http://127.0.0.1:8000/admin` for the example above). If you downloaded the standalone Go model, [skip to VS Code](#connect-vs-code).
+Open the dashboard of the server you just started (`http://127.0.0.1:8000/admin` for the example above). If you installed the profile files or downloaded the standalone Go model, [skip to VS Code](#connect-vs-code).
 
 1. Open the base model’s settings. Set **Model Alias** to `coder` and save, or substitute your existing alias in the examples.
 2. Select the Go adapter under **LoRA Adapter**. Under **Profiles**, choose **+ New profile**. Use `go` as the API name, enable **Use as API model** and save the profile.
@@ -86,7 +106,7 @@ The dashboard applies each profile as you create it. Without step 4, requests fo
 
 ## 4. Connect VS Code { #connect-vs-code }
 
-If authentication is enabled, [save the server key](index.md#authentication). Run **OpenInline: Quick Settings**.
+If authentication is enabled, [save the server key](index.md#authentication). If you already merged the [five-adapter settings](#profile-files), [verify a completion](#5-verify-a-completion). Otherwise, run **OpenInline: Quick Settings**.
 
 - **Standalone Go** — Choose `Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit` under **Default model** and [verify a completion](#5-verify-a-completion).
 - **Profiles** — Choose `coder` under **Default model**. Open a Go file and choose `coder:go` under **Model for go**. Turn on **Markdown** and choose `coder:md` under **Markdown model**.
