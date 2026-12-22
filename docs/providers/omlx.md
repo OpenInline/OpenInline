@@ -1,53 +1,142 @@
 # Run oMLX on Apple silicon
 
-This setup serves one Go model on your Mac. If you already have oMLX running, [connect VS Code](#connect-vs-code) to its existing API base.
+**For multiple languages, we recommend one base model with LoRA profiles in [oMLX 0.8.8](https://github.com/jundot/omlx/releases/tag/v0.8.8) or later.** OpenInline selects the profile for the file you’re editing. The base stays loaded when you switch tabs.
+
+For Go alone, a [standalone Go model](#standalone-go) is simpler and can finish suggestions faster. [Compare memory and latency](../performance/index.md#profile-switching) before choosing.
 
 ## 1. Install the tools
 
-Install [oMLX](https://github.com/jundot/omlx) with its command-line tools and the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli). Check that `omlx serve --help` and `hf --help` work in Terminal.
+Install [oMLX](https://github.com/jundot/omlx) with its command-line tools and the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli). Check `omlx serve --help` and `hf --help` in Terminal.
 
-## 2. Download a model { #prepare-the-model-directory }
+## 2. Download the weights { #prepare-the-model-directory }
 
-For Go, start with [OpenInline Go FIM 1.5B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.3.0). This standalone model already includes the Go tuning. Leave the LoRA setting empty. [Compare latency and memory](../performance/go-fim.md).
+### Share one base across languages { #language-profiles }
 
-Download it once, in its own folder outside your project. If you prefer another model, [choose an alternative](#choose-a-checkpoint) instead.
+Start with unadapted **Qwen2.5-Coder 1.5B Base** and the Go and Markdown adapters. A LoRA contains only the extra weights for a specialty. Each adapter must match the size of the base model. Never attach an adapter to a fused checkpoint, which already includes the tuning.
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit --revision v0.3.0 \
+hf download mlx-community/Qwen2.5-Coder-1.5B-8bit \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-8bit"
+hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA --revision v0.4.0 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-LoRA"
+hf download OpenInline/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA --revision v0.2.0 \
+  --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA"
+```
+
+Already have a matching base? Skip the first download. Keep each adapter in its own folder alongside the base. For other languages or sizes, use the [adapter list](#use-the-lora-with-an-existing-base).
+
+<details markdown="1">
+<summary>Use 7B, switch to 4-bit or download all five adapters</summary>
+
+Use this block instead of the three downloads above. Set `size` to `1.5B` or `7B` and `bits` to `4` or `8`. Remove languages you don’t need from the loop.
+
+```sh
+size=7B
+bits=4
+base="Qwen2.5-Coder-$size-${bits}bit"
+hf download "mlx-community/$base" --local-dir "$HOME/Models/$base"
+
+go_version=v0.4.0
+if [ "$size" = 7B ]; then go_version=v0.3.0; fi
+for language in Go Markdown Java Rust TypeScript; do
+  case "$language" in
+    Go) version="$go_version" ;;
+    Markdown|Java) version=v0.2.0 ;;
+    Rust|TypeScript) version=v0.1.0 ;;
+  esac
+  adapter="Qwen2.5-Coder-$size-$language-FIM-LoRA"
+  hf download "OpenInline/$adapter" --revision "$version" --local-dir "$HOME/Models/$adapter"
+done
+```
+
+</details>
+
+<details markdown="1">
+<summary>Use a single Go model instead</summary>
+
+### Standalone Go { #standalone-go }
+
+Download [Go FIM 1.5B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit/tree/v0.4.0), leave **LoRA Adapter** set to **None** and skip the profile steps.
+
+```sh
+hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit --revision v0.4.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit"
 ```
 
+</details>
+
 ## 3. Start the server { #launch-and-connect }
 
-Pass the **parent** directory of the model folder to `--model-dir`.
+If oMLX is already serving your models, add the folders to its model directory and rescan. Otherwise, pass the **parent** directory to the CLI and leave the terminal running.
 
 ```sh
 omlx serve --base-path "$HOME/.openinline-omlx" --model-dir "$HOME/Models" --host 127.0.0.1 --port 8000
 ```
 
-Leave this terminal running. To restart the server later, repeat just the launch command.
+### Create the profiles
+
+Open the dashboard of the server you just started (`http://127.0.0.1:8000/admin` for the example above). If you downloaded the standalone Go model, [skip to VS Code](#connect-vs-code).
+
+1. Open the base model’s settings. Set **Model Alias** to `coder` and save, or substitute your existing alias in the examples.
+2. Select the Go adapter under **LoRA Adapter**. Under **Profiles**, choose **+ New profile**. Use `go` as the API name, enable **Use as API model** and save the profile.
+3. Repeat for Markdown with the API name `md`. Keep engine settings such as KV cache quantization identical across profiles so oMLX can share the loaded model.
+4. **Restore the base model.** Set **LoRA Adapter** to **None** and save the model settings. Reload the model once.
+
+The dashboard applies each profile as you create it. Without step 4, requests for plain `coder` can get the last adapter you selected. If you edit a profile later, check the base setting again.
 
 ## 4. Connect VS Code { #connect-vs-code }
 
-Run **OpenInline: Open Settings** and check the endpoint and template in **User** settings. These values are the defaults for local FIM.
+If authentication is enabled, [save the server key](index.md#authentication). Run **OpenInline: Quick Settings**.
+
+- **Standalone Go** — Choose `Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit` under **Default model** and [verify a completion](#5-verify-a-completion).
+- **Profiles** — Choose `coder` under **Default model**. Open a Go file and choose `coder:go` under **Model for go**. Turn on **Markdown** and choose `coder:md` under **Markdown model**.
+
+The equivalent **User Settings (JSON)** are below. Keep the default `fim` API mode and `qwen` template.
 
 ```json
 {
-  "openInline.apiMode": "fim",
   "openInline.endpoint": "http://127.0.0.1:8000/v1",
-  "openInline.template": "qwen"
+  "openInline.model": "coder",
+  "openInline.markdown": true,
+  "openInline.languageModels": {
+    "go": "coder:go",
+    "markdown": "coder:md"
+  }
 }
 ```
 
-If authentication is enabled, [save the server key](index.md#authentication). Run **OpenInline: Select Model** and choose the ID the server lists. For this download, look for `Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit`.
+<details markdown="1">
+<summary>Add Java, Rust and TypeScript</summary>
+
+Create profiles with API names `java`, `rust` and `ts`. Enable **Additional Languages** and merge these entries into your settings. TSX uses the separate VS Code language ID `typescriptreact`. Python and other enabled languages without an override use the base.
+
+```json
+{
+  "openInline.additionalLanguages": true,
+  "openInline.languageModels": {
+    "go": "coder:go",
+    "markdown": "coder:md",
+    "java": "coder:java",
+    "rust": "coder:rust",
+    "typescript": "coder:ts",
+    "typescriptreact": "coder:ts"
+  }
+}
+```
+
+</details>
 
 ## 5. Verify a completion
 
-Run **OpenInline: Check Connection** to confirm model discovery. Then [fill a gap in a saved Go file](../getting-started/index.md#4-fill-a-gap). If the model appears in the list but returns nothing, [check the active language and timeout](../troubleshooting/index.md#no-suggestions-after-switching-models).
+Run **OpenInline: Check Connection** to verify the model IDs, then [try a Go completion](../getting-started/index.md#4-fill-a-gap).
+
+If you set up profiles, switch to a README and trigger another completion. Hover over **OpenInline** to check that the active ID changes from `coder:go` to `coder:md`.
+
+The first request loads the base and compatible exposed adapters. Requests using different adapters can queue behind one another. If a listed profile fails or the default looks wrong, [check the profile settings](../troubleshooting/index.md#profile-routing).
 
 ## Choose a checkpoint
 
-Use one folder per model. For several languages, [assign each model by its server ID](../configuration/models.md). If you already have an unadapted base, you can [load a matching LoRA](#use-the-lora-with-an-existing-base).
+Use one folder per model. Use a standalone model if you want one specialty or need to mix different base sizes. A 1.5B adapter and a 7B adapter require separate bases.
 
 <details markdown="1">
 <summary>Go FIM 7B</summary>
@@ -83,7 +172,7 @@ For general code and writing, or to use the separate LoRA, download the [unadapt
 hf download mlx-community/Qwen2.5-Coder-1.5B-8bit --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-8bit"
 ```
 
-To use the fused model for Go only, download the unadapted base alongside it. In [User Settings](../configuration/models.md#choose-a-model-by-language), set the base as the default and assign the fused model to `go`. This works with the standard oMLX 0.8.5 release and two model folders.
+If you already have a fused Go model and want general completions in other languages, keep both model folders. In [User Settings](../configuration/models.md#choose-a-model-by-language), set the base as the default and assign the fused model to `go`.
 
 For [Markdown with an unadapted model](../configuration/languages.md#two-base-models-on-omlx), download [7B Base 4-bit](https://huggingface.co/mlx-community/Qwen2.5-Coder-7B-4bit) alongside your chosen 1.5B model. The same server can serve both folders.
 
@@ -98,14 +187,14 @@ hf download mlx-community/Qwen2.5-Coder-7B-4bit --local-dir "$HOME/Models/Qwen2.
 
 ### Java FIM
 
-Start with the [1.5B 8-bit checkpoint](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Java-FIM-MLX-8bit/tree/v0.1.0) for fast suggestions. For [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-MLX-4bit/tree/v0.1.0) or [7B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-MLX-8bit/tree/v0.1.0), change the first line to the corresponding folder name. These standalone models already include the Java tuning.
+Start with the [1.5B 8-bit checkpoint](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Java-FIM-MLX-8bit/tree/v0.2.0) for fast suggestions. For [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-MLX-4bit/tree/v0.2.0) or [7B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-MLX-8bit/tree/v0.2.0), change the first line to the corresponding folder name. These standalone models already include the Java tuning.
 
 ```sh
 model=Qwen2.5-Coder-1.5B-Java-FIM-MLX-8bit
-hf download "OpenInline/$model" --revision v0.1.0 --local-dir "$HOME/Models/$model"
+hf download "OpenInline/$model" --revision v0.2.0 --local-dir "$HOME/Models/$model"
 ```
 
-Once the server lists the model, enable **Code** and **Additional Languages**. Open a Java file, click OpenInline in the status bar and choose **Model for java**. Pick the Java model ID. [Compare speed, memory and completion quality](../performance/java-fim.md).
+Once the server lists the model, enable **Code** and **Additional Languages**. Open a Java file, click OpenInline in the status bar and choose **Model for java**. Pick the Java model ID. The [Java benchmark](../performance/java-fim.md) measured v0.1.0. The [profile comparison](../performance/index.md#profile-switching) used v0.2.0.
 
 </details>
 
@@ -154,6 +243,8 @@ Both builds already include the adapter. Leave the LoRA unset. Once the server l
 
 ## Use the LoRA with an existing base
 
+With [language profiles](#language-profiles), you can assign an adapter to a single language. If you prefer the same adapter on every request, [set it on the base model](#enable-an-adapter).
+
 Match the adapter to the size of your unadapted **Qwen2.5-Coder Base**. If your model directory differs, replace `$HOME/Models` in the command.
 
 <details markdown="1">
@@ -161,10 +252,10 @@ Match the adapter to the size of your unadapted **Qwen2.5-Coder Base**. If your 
 
 ### Go adapters
 
-**1.5B** · We tested the [1.5B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.3.0) on 4-bit and 8-bit Qwen2.5-Coder 1.5B Base.
+**1.5B** · We tested the [1.5B adapter](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA/tree/v0.4.0) on 4-bit and 8-bit Qwen2.5-Coder 1.5B Base.
 
 ```sh
-hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA --revision v0.3.0 \
+hf download OpenInline/Qwen2.5-Coder-1.5B-Go-FIM-LoRA --revision v0.4.0 \
   --local-dir "$HOME/Models/Qwen2.5-Coder-1.5B-Go-FIM-LoRA"
 ```
 
@@ -182,12 +273,12 @@ hf download OpenInline/Qwen2.5-Coder-7B-Go-FIM-LoRA --revision v0.3.0 \
 
 ### Java adapters
 
-For an unadapted Qwen2.5-Coder base, choose the [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Java-FIM-LoRA/tree/v0.1.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-LoRA/tree/v0.1.0) adapter of the same size. Set `size=7B` for the larger base.
+For an unadapted Qwen2.5-Coder base, choose the [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-Java-FIM-LoRA/tree/v0.2.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-Java-FIM-LoRA/tree/v0.2.0) adapter of the same size. Set `size=7B` for the larger base.
 
 ```sh
 size=1.5B
 adapter="Qwen2.5-Coder-${size}-Java-FIM-LoRA"
-hf download "OpenInline/$adapter" --revision v0.1.0 --local-dir "$HOME/Models/$adapter"
+hf download "OpenInline/$adapter" --revision v0.2.0 --local-dir "$HOME/Models/$adapter"
 ```
 
 </details>
@@ -222,13 +313,28 @@ hf download "OpenInline/$adapter" --revision v0.2.0 --local-dir "$HOME/Models/$a
 
 </details>
 
-### Enable an adapter
+<details markdown="1">
+<summary>TypeScript LoRA</summary>
+
+### TypeScript adapters
+
+Choose [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-TypeScript-FIM-LoRA/tree/v0.1.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-TypeScript-FIM-LoRA/tree/v0.1.0) to match your base. For 7B, change the first line.
+
+```sh
+size=1.5B
+adapter="Qwen2.5-Coder-${size}-TypeScript-FIM-LoRA"
+hf download "OpenInline/$adapter" --revision v0.1.0 --local-dir "$HOME/Models/$adapter"
+```
+
+</details>
+
+### Enable one adapter for every request { #enable-an-adapter }
 
 1. Place the adapter folder alongside the base model folder. It should contain `adapter_config.json` and `adapter_model.safetensors`.
-2. In oMLX 0.8.5, open **Advanced Settings** for the base model. Under **LoRA Adapter**, select the downloaded adapter, save and reload the model.
-3. In VS Code, select the **base model’s ID** in Quick Settings. For a writing adapter, enable **Markdown** and select that ID under **Markdown model**. For code, open the corresponding file and choose **Model for go**, **Model for java** or **Model for rust**. Java and Rust require **Additional Languages**.
+2. Open the base model’s settings. Under **LoRA Adapter**, select the downloaded adapter, save and reload the model.
+3. In VS Code, choose the base model’s ID in **OpenInline: Quick Settings**.
 
-The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload. For different tuning in Go, Java, Rust or Markdown, [assign a separate standalone model to each language](../configuration/models.md).
+The adapter applies to every request for that model, including requests from other clients. To return to the original weights, choose **None** under **LoRA Adapter** and reload.
 
 ## Optional server tuning
 
@@ -237,7 +343,7 @@ The adapter applies to every request for that model, including requests from oth
 
 ### Prompt caching
 
-For one editor that sends a different prompt on most keystrokes, try disabling the server’s prefix cache. Stop the example server first. Use a separate base path because oMLX 0.8.5 saves these options.
+For one editor that sends a different prompt on most keystrokes, try disabling the server’s prefix cache. Stop the example server first. This command uses a separate settings directory. To test profiles there, recreate the alias and profiles in that server’s dashboard.
 
 ```sh
 omlx serve --base-path "$HOME/.openinline-omlx-editor" --model-dir "$HOME/Models" \

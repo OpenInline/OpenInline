@@ -4,6 +4,8 @@ The [hosted model comparison](hosted/README.md) covers OpenAI and Claude on Go a
 
 The [editing suite](editing/README.md) checks incremental work on ten small Go programs, including whether OpenInline stays quiet at the end of a file.
 
+The [oMLX 0.8.8 profile comparison](release-0.13/profiles.md) measures memory and latency when switching among five language adapters and the base model.
+
 The [0.13.0 Rust comparison](release-0.13/README.md) covers Rust FIM v0.1.0, matched base models and live VS Code checks.
 
 The [0.11.0 release comparison](release-0.11/README.md) covers Go, Java and Markdown with separate adapters, fused models and unadapted controls.

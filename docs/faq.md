@@ -50,7 +50,7 @@ Yes. Choose [OpenAI Responses](providers/responses.md#hosted-server) or [Anthrop
 
 ### Do I need both the Go model and the LoRA?
 
-No. A standalone fused model already contains the tuning. If you have an unadapted base, you can [load its matching LoRA in oMLX](providers/omlx.md#use-the-lora-with-an-existing-base) instead. In oMLX 0.8.5 the adapter applies to every request for that model.
+No. A fused model already includes the tuning. To switch between specialties on oMLX 0.8.8 or later, [use LoRA profiles](providers/omlx.md#language-profiles) with one unadapted Qwen2.5-Coder Base of the same size. For a single language, a fused model is simpler.
 
 ### Can I use a different model for Markdown?
 
@@ -76,7 +76,7 @@ Yes. Enable **Markdown** for writing or turn on **Code** and **Additional Langua
 
 ### Can I use a different model for each language?
 
-Yes. [Map VS Code language IDs to model IDs](configuration/models.md#choose-a-model-by-language) in `openInline.languageModels`. Set `openInline.model` for the remaining languages. Two standalone models on the [same server](providers/index.md) are enough. No LoRA is required.
+Yes. [Map VS Code language IDs to model IDs](configuration/models.md#choose-a-model-by-language) in `openInline.languageModels`. Set `openInline.model` for the remaining languages. The IDs can point to profiles or standalone models on the same server.
 
 ## Privacy and remote work
 
