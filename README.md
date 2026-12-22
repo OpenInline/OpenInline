@@ -46,20 +46,18 @@ OpenInline connects to a model server. Start one with either guide below, or [us
 
 | Setup guide | Example model | API endpoint |
 | --- | --- | --- |
-| [oMLX on Apple silicon](https://docs.openinline.dev/providers/omlx/) | OpenInline Go FIM 1.5B | `http://127.0.0.1:8000/v1` (default) |
+| [oMLX on Apple silicon](https://docs.openinline.dev/providers/omlx/) | Qwen2.5-Coder 1.5B with Go and Markdown LoRAs | `http://127.0.0.1:8000/v1` (default) |
 | [llama.cpp on Windows, Linux or macOS](https://docs.openinline.dev/providers/llama-cpp/) | Qwen2.5-Coder 1.5B | `http://127.0.0.1:8080/v1` |
 
 Open a trusted folder in VS Code and use the Command Palette.
 
 1. **Connect.** Run **OpenInline: Open Settings** and check that **Endpoint** matches your server. If it requires a key, run **OpenInline: Set or Clear API Key**.
-2. **Choose a default model.** Run **OpenInline: Quick Settings** and select **Default model**. Pick your model, then run **OpenInline: Check Connection**.
+2. **Choose a default model.** Run **OpenInline: Quick Settings** and select **Default model**. Pick your model. For the [oMLX 0.8.8 profile setup](https://docs.openinline.dev/providers/omlx/#language-profiles), choose `coder`, then open a Go file and set **Model for go** to `coder:go`. Run **OpenInline: Check Connection**.
 3. **Try a suggestion.** Go is enabled by default. Start typing in a saved Go file or [try this short example](https://docs.openinline.dev/getting-started/#4-fill-a-gap). Press **Tab** to accept.
 
 **OpenInline: Guided Setup…** lets you [review performance, privacy and language options](https://docs.openinline.dev/configuration/#guided-setup) even with autocomplete off. You can also check your server’s model list when you save.
 
-**Using more than one language?** Turn on [Markdown](https://docs.openinline.dev/configuration/languages/#markdown) in Quick Settings or [Additional Languages](https://docs.openinline.dev/configuration/languages/#languages-and-file-types) in Guided Setup for Rust, Python, Java, JavaScript and TypeScript. To give Go its own model, open a Go file and choose **Model for go** in Quick Settings.
-
-**Using a specialist model?** Compare [Java FIM](https://docs.openinline.dev/performance/java-fim/) or [Rust FIM](https://docs.openinline.dev/performance/rust-fim/) in 1.5B and 7B sizes. Open a file and choose **Model for java** or **Model for rust** in Quick Settings to keep your default for other languages.
+**Using more than one language?** Enable [Markdown](https://docs.openinline.dev/configuration/languages/#markdown) in Quick Settings and choose **Markdown model** (`coder:md` in the oMLX example). For Rust, Python, Java, JavaScript and TypeScript, enable [Additional Languages](https://docs.openinline.dev/configuration/languages/#languages-and-file-types) in Guided Setup. You can [choose a different model for each language](https://docs.openinline.dev/configuration/models/).
 
 **Writing in English?** Try [Markdown FIM 1.5B or 7B](https://docs.openinline.dev/performance/markdown/) v0.2.0 for notes and reports. Review suggested facts before accepting.
 

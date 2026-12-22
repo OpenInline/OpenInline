@@ -17,7 +17,7 @@ For an offline install, [download and verify the VSIX](../releases.md#verify-a-d
 Before downloading a model, [compare server options and memory use](../providers/index.md) and check the [model license](../models/index.md#model-licenses).
 
 - **New to local models?** Follow the [llama.cpp setup](../providers/llama-cpp.md) to download one model and give it the short name `coder`.
-- **Using Apple silicon?** The [oMLX setup](../providers/omlx.md) uses OpenInline Go FIM 1.5B, a single 8-bit download tuned for Go.
+- **Using Apple silicon?** With [oMLX 0.8.8 or later](../providers/omlx.md), use one base and switch LoRA adapters as you move between files. For Go alone, try a [standalone model](../providers/omlx.md#standalone-go).
 - **Already serving a model?** Check the [FIM template](../models/index.md#match-the-template) and [server API requirements](../providers/compatible.md).
 
 ## 3. Connect VS Code
@@ -26,8 +26,9 @@ Open a trusted folder. Use ++ctrl+shift+p++ (macOS ++cmd+shift+p++) to open the 
 
 1. Run **OpenInline: Open Settings**. In **User** settings, check **Endpoint**. The oMLX example uses the default `http://127.0.0.1:8000/v1`. The llama.cpp example uses `http://127.0.0.1:8080/v1`. For other servers, include `/v1` and leave off `/completions`.
 2. If your server requires a key, run **OpenInline: Set or Clear API Key** for this address.
-3. Run **OpenInline: Quick Settings** and choose **Default model**. Pick the ID your server lists, such as `coder` for the llama.cpp example. **OpenInline: Select Model** opens the same picker. Both examples use the default `qwen` template.
-4. Run **OpenInline: Check Connection**. A listed model confirms discovery works. The next step tests generation.
+3. Run **OpenInline: Quick Settings** and choose **Default model**. Pick the ID your server lists. The llama.cpp and oMLX profile examples both use `coder` and the default `qwen` template.
+4. **Using oMLX profiles?** Open a Go file and set **Model for go** to `coder:go` in Quick Settings. For writing, enable **Markdown** and set **Markdown model** to `coder:md`. Languages without an override use the default model.
+5. Run **OpenInline: Check Connection**. A listed model confirms discovery works. The next step tests generation.
 
 If your server has no `/models` route, skip model selection and the connection check. Enter the exact ID in `openInline.model` instead.
 

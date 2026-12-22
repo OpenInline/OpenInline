@@ -89,6 +89,14 @@ Generation errors follow the active model. If you use separate models for code a
 - **Return to the default.** Choose **Reset language model…** in Quick Settings. This works offline. For Markdown, a [legacy selection](#migrating-a-markdown-selection) can still take precedence.
 - **No previous model.** Select two different models with the same picker. [History](../configuration/models.md#compare-two-models) is separate for each endpoint and API mode.
 
+### Wrong adapter or HTTP 409 in oMLX { #profile-routing }
+
+If the default model returns specialized completions, clear **LoRA Adapter** on the base model, save and reload. Applying a profile in the dashboard also changes the base settings. A profile with no adapter set inherits the base selection.
+
+If only one profile fails with HTTP 409, check the oMLX error for that adapter. Verify its folder and base size, then unload the model after correcting the problem. Other profiles can keep working while one adapter is unavailable.
+
+If a misspelled ID still generates text, check whether oMLX has model fallback enabled. Turn it off when verifying routes. Use the exact IDs shown by **OpenInline: Select Model** and [check the profile setup](../providers/omlx.md#language-profiles).
+
 ## Slow or disappearing suggestions
 
 A listed model can still take longer than the default 3,000 ms to generate a suggestion. OpenInline discards a timed-out response even if some text has arrived.

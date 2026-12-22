@@ -10,7 +10,7 @@ Choose one server and set its API base URL in VS Code. You can [select a differe
 | [Responses API](responses.md#responses-api-mode) | An instruction-following model such as GPT-6 Luna or GPT-6.1 Terra | For OpenAI, `https://api.openai.com/v1` |
 | [Anthropic Messages](anthropic.md) | Claude Haiku, Sonnet or Opus | `https://api.anthropic.com/v1` |
 
-The oMLX guide uses [OpenInline Go FIM 1.5B](omlx.md). The llama.cpp guide uses Qwen2.5-Coder 1.5B Base. Both use [Apache 2.0](../models/index.md#model-licenses). Once you install the extension, server and model locally, completions work offline.
+The [oMLX guide](omlx.md) uses Qwen2.5-Coder 1.5B Base with Go and Markdown adapters. The llama.cpp guide uses Qwen2.5-Coder 1.5B Base. Both use [Apache 2.0](../models/index.md#model-licenses). Once you install the extension, server and model locally, completions work offline.
 
 !!! note "Working in SSH, a container or WSL?"
     Loopback points to the machine or environment running the workspace extension host. Confirm where the request will go, including any proxy or tunnel, before sending code.
@@ -35,6 +35,8 @@ We measured one warm model at a time on an M5 Ultra Mac Studio with prompt cachi
 [Compare Java models](../performance/java-fim.md) · [Compare Rust models](../performance/rust-fim.md) · [Compare Markdown models](../performance/markdown.md) · [Earlier Go results](../performance/results.md#openinline-060)
 
 ### Keeping multiple models loaded { #using-two-models }
+
+For several specialties on the same base, [use LoRA profiles](omlx.md#language-profiles) in oMLX 0.8.8 or later. [Compare measured peaks for five adapters and separate models](../performance/index.md#profile-switching).
 
 In [three-language switching tests](../performance/index.md#switching-languages-in-vs-code), the combined server peak was **6.10 GB** with three 1.5B 8-bit models. Using 7B 4-bit for Java and Markdown alongside 1.5B 8-bit for Go raised it to **11.50 GB**. Three 7B 8-bit models peaked at **25.52 GB**.
 

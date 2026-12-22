@@ -137,7 +137,7 @@ Choose how much to accept, guide suggestions and switch models without leaving V
 
 -   :material-cube-outline: [OpenInline models](models/index.md#choose-a-model)
 
-    Try a model tuned for Go, Java, Rust or English Markdown. Download a standalone checkpoint or use a matching LoRA adapter.
+    Use Go, Java, Rust, TypeScript or Markdown adapters with [one base in oMLX](providers/omlx.md#language-profiles). Standalone models work too.
 
 -   :material-source-branch: [Models by language](configuration/models.md#choose-a-model-by-language)
 

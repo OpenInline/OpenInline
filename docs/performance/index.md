@@ -12,7 +12,7 @@ Start with a model that fits your machine. Then compare how often it returns a u
 | [Java](java-fim.md) | Java FIM 1.5B 8-bit | 7B 4-bit matched more edits and used about 6 GB. |
 | [Rust](rust-fim.md) | Rust FIM 1.5B 8-bit | 7B 4-bit restored eight more edits overall and two more within 250 ms. |
 | [Markdown](markdown.md) | Markdown FIM 1.5B 8-bit | 7B 8-bit made fewer unsupported suggestions. Check facts before accepting. |
-| [Mixed](../models/index.md) | Qwen2.5-Coder 1.5B Base | Override the model for individual languages. |
+| [Mixed](../models/index.md) | Qwen2.5-Coder 1.5B Base | On Apple silicon, [share one base across languages](#profile-switching). |
 
 These models run on Apple silicon with oMLX. [Compare servers and memory needs](../providers/index.md#how-much-memory-do-i-need) or [choose a model by language](../configuration/models.md#choose-a-model-by-language).
 
@@ -108,6 +108,50 @@ A script simulated typing and chose which suggestions to accept, edit or dismiss
 [Compare the same task with and without a session goal](../configuration/guidance.md#with-and-without-a-session-goal).
 
 ## Switching languages in VS Code
+
+### One base with five adapters { #profile-switching }
+
+For several languages on Apple silicon, we recommend [oMLX 0.8.8 profiles](../providers/omlx.md#language-profiles). Start with **1.5B 8-bit** for short waits or **7B 4-bit** if you have more memory. For one specialty, a fused model is simpler and was faster once loaded.
+
+We switched between Go, Markdown, Java, Rust, TypeScript and the unadapted base for Python. Profiles loaded the base once. The separate setup kept all five fused models and the base in memory.
+
+| Qwen2.5-Coder | Profiles peak | Separate peak | Profiles median | Separate median |
+| --- | ---: | ---: | ---: | ---: |
+| 1.5B 4-bit | 1.71 GiB | 6.49 GiB | 31.5 ms | 22.6 ms |
+| 1.5B 8-bit | 2.43 GiB | 10.83 GiB | 32.4 ms | 25.4 ms |
+| 7B 4-bit | 5.21 GiB | 25.71 GiB | 45.8 ms | 40.6 ms |
+| 7B 8-bit | 8.75 GiB | 46.96 GiB | 62.3 ms | 56.8 ms |
+
+Profiles used **74–81% less peak server memory** in this six-route comparison. Once warm, they took **5–9 ms longer** at the median. You’ll save less if you normally keep fewer models loaded. Allow extra memory for macOS, VS Code, longer prompts and server caching.
+
+<details markdown="1">
+<summary>What changed in the suggestions?</summary>
+
+We compared the text OpenInline would offer with one reference answer per gap. Different wording and equivalent code can both miss this check.
+
+| Base | Profiles matching / 225 | Fused setup matching / 225 |
+| --- | ---: | ---: |
+| 1.5B 4-bit | 126 | 134 |
+| 1.5B 8-bit | 134 | 135 |
+| 7B 4-bit | 150 | 149 |
+| 7B 8-bit | 147 | 148 |
+
+The 1.5B 8-bit profiles matched eight more references than 1.5B 4-bit for less than 1 ms of additional median wait. These short examples include 72 Markdown gaps and only 12 Go gaps. The profile and fused packages can produce different answers even when they use the same adapter release. Use the individual language benchmarks to judge performance on larger tasks.
+
+</details>
+
+<details markdown="1">
+<summary>How we measured profiles</summary>
+
+We used OpenInline 0.13.0 and the [official oMLX 0.8.8 Mac app](https://github.com/jundot/omlx/releases/tag/v0.8.8) on an M5 Ultra Mac Studio with 256 GB of memory. We tested MLX Community Qwen2.5-Coder Base with Go v0.4.0 (1.5B) or v0.3.0 (7B), Markdown and Java v0.2.0, and Rust and TypeScript v0.1.0.
+
+Each setup received the same 225 short prompts after one warmup per route. Times include local streaming and OpenInline’s filtering through the final offer or silence. They exclude VS Code rendering and typing delay. We used temperature zero, four available slots, one request at a time, and no server prompt cache or burst decoding. Peak memory includes loading.
+
+All 900 profile decisions matched the same adapters loaded on separate copies of the base. In fresh VS Code profiles we verified 56 Tab acceptances and eight cancellations. See [the complete comparison and verification steps](https://github.com/OpenInline/OpenInline/blob/main/benchmarks/release-0.13/profiles.md).
+
+</details>
+
+### Separate models in OpenInline 0.11.0
 
 [Assign a model per language](../configuration/models.md#choose-a-model-by-language) to use separate standalone models on one oMLX server. Each model loaded once. Allow memory for VS Code, macOS and your other apps in addition to the server peaks.
 

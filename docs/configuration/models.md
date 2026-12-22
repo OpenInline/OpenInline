@@ -1,6 +1,6 @@
 # Models by language { #choose-a-model-by-language }
 
-Set a default model and override it for individual languages. OpenInline sends one model ID with each request. Your server must offer every selected model on the same endpoint.
+Set a default model and override it for individual languages. OpenInline sends one model ID with each request. Your server must offer every selected model on the same endpoint. On oMLX 0.8.8 or later, we recommend [one base with LoRA profiles](../providers/omlx.md#language-profiles) for multiple languages.
 
 1. In **OpenInline: Quick Settings**, choose **Default model** and select the model to use for most files. **OpenInline: Select Model** opens the same picker.
 2. Open a Go file, click **OpenInline** in the status bar and choose **Model for go**. For writing, turn on **Markdown** and choose **Markdown model**.
@@ -8,19 +8,20 @@ Set a default model and override it for individual languages. OpenInline sends o
 
 You can save a model before enabling suggestions. For example, open a Python file and run **OpenInline: Quick Settings** from the Command Palette even if the status bar item is hidden. Choose **Model for python**. If Additional Languages is off, choose **Enable Additional Languages** to turn on the whole group, or **Dismiss** to keep the selection inactive. When several settings need attention, choose **Open Settings**. [Run Diagnostics](../troubleshooting/index.md#no-suggestions-after-switching-models) lists inactive selections, including those entered in JSON.
 
-In **User Settings (JSON)**, put the default ID in `openInline.model` and any overrides in `openInline.languageModels`. This example uses [two standalone models on oMLX](../providers/omlx.md#optional-alternatives). OpenInline Go FIM handles Go files. Qwen2.5-Coder handles Markdown and other enabled languages. Both use the default `qwen` template.
+In **User Settings (JSON)**, put the default ID in `openInline.model` and any overrides in `openInline.languageModels`. With the oMLX profiles below, Go files use the Go adapter and Markdown files use the writing adapter. Other enabled languages use unadapted `coder`.
 
 ```json
 {
-  "openInline.model": "Qwen2.5-Coder-1.5B-8bit",
+  "openInline.model": "coder",
   "openInline.markdown": true,
   "openInline.languageModels": {
-    "go": "Qwen2.5-Coder-1.5B-Go-FIM-MLX-8bit"
+    "go": "coder:go",
+    "markdown": "coder:md"
   }
 }
 ```
 
-Use the exact model IDs from your server. If it has no `/models` endpoint, enter the IDs manually and skip the connection check. All models share the endpoint, credentials and API mode. In FIM mode they also share a template. If a selected model is unavailable, OpenInline reports the error without retrying on another model.
+Standalone models work too. Use the exact model IDs from your server. If it has no `/models` endpoint, enter the IDs manually and skip the connection check. All models share the endpoint, credentials and API mode. In FIM mode they also share a template. If a selected model is unavailable, OpenInline reports the error without retrying on another model.
 
 - **Language IDs** come from VS Code. For example, `typescriptreact` (TSX) and `typescript` are separate entries. A mapping never [enables a language](languages.md#languages-and-file-types).
 - **Fallback** uses `openInline.model` for languages without a selection. Leave it blank to limit suggestions to languages with a model assigned. **Check Connection** checks IDs for enabled languages and lists enabled languages without a model. You can leave those languages unassigned.
