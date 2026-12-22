@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "profiles": {
+    "Qwen2.5-Coder-1.5B-8bit": {
+      "go": {
+        "name": "go",
+        "display_name": "Go",
+        "api_name": "go",
+        "expose_as_model": true,
+        "settings": {
+          "lora_adapter": "~/Models/Qwen2.5-Coder-1.5B-Go-FIM-LoRA"
+        }
+      },
+      "md": {
+        "name": "md",
+        "display_name": "Markdown",
+        "api_name": "md",
+        "expose_as_model": true,
+        "settings": {
+          "lora_adapter": "~/Models/Qwen2.5-Coder-1.5B-Markdown-FIM-LoRA"
+        }
+      },
+      "java": {
+        "name": "java",
+        "display_name": "Java",
+        "api_name": "java",
+        "expose_as_model": true,
+        "settings": {
+          "lora_adapter": "~/Models/Qwen2.5-Coder-1.5B-Java-FIM-LoRA"
+        }
+      },
+      "rust": {
+        "name": "rust",
+        "display_name": "Rust",
+        "api_name": "rust",
+        "expose_as_model": true,
+        "settings": {
+          "lora_adapter": "~/Models/Qwen2.5-Coder-1.5B-Rust-FIM-LoRA"
+        }
+      },
+      "ts": {
+        "name": "ts",
+        "display_name": "TypeScript",
+        "api_name": "ts",
+        "expose_as_model": true,
+        "settings": {
+          "lora_adapter": "~/Models/Qwen2.5-Coder-1.5B-TypeScript-FIM-LoRA"
+        }
+      }
+    }
+  }
+}

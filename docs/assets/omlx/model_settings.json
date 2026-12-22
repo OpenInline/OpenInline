@@ -1,0 +1,8 @@
+{
+  "version": 4,
+  "models": {
+    "Qwen2.5-Coder-1.5B-8bit": {
+      "model_alias": "coder"
+    }
+  }
+}
