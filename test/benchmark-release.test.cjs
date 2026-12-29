@@ -108,6 +108,47 @@ test("0.11.0 Java source matches and executable passes use separate denominators
   }
 });
 
+test("0.13.0 TypeScript benchmarks separate edit matches, TSX and passing alternatives", () => {
+  const results = require("../benchmarks/release-0.13/typescript.json");
+  const page = guide("typescript-fim");
+  const overview = highlightTable("1.5B TypeScript Q8");
+  assert.equal(Object.keys(results).length, 12);
+
+  for (const [key, { natural, functions, context, peakGB }] of Object.entries(results)) {
+    assert.equal(natural.n, 512);
+    assert.equal(natural.typescript + natural.tsx, natural.exact);
+    assert.equal(functions.n, 160);
+    assert.equal(functions.exact + functions.alternatives, functions.passed);
+
+    const base = results[key.replace(/lora|fused/, "base")];
+    assert.equal(natural.exact - base.natural.exact, natural.gained - natural.lost);
+    checkRow(page, [
+      label(key),
+      natural.exact,
+      natural.by250,
+      ms(natural.medianMs),
+      ms(natural.p95Ms),
+      gb(peakGB),
+    ]);
+    checkRow(page, [
+      label(key),
+      natural.typescript,
+      natural.tsx,
+      functions.passed,
+      functions.alternatives,
+    ]);
+    checkRow(page, [
+      label(key),
+      context.before + context.after,
+      context.intactStops,
+      context.missingStops,
+    ]);
+    if (["1.5b-base8", "1.5b-fused8", "7b-base4", "7b-fused4"].includes(key)) {
+      checkRow(overview, [label(key, "TypeScript"), functions.passed, ms(natural.medianMs)]);
+    }
+  }
+});
+
 test("0.11.0 Markdown prose, evidence, formatting and public cases stay distinct", () => {
   const page = guide("markdown");
   const overview = highlightTable("1.5B Markdown Q8");

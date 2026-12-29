@@ -235,6 +235,22 @@ Once oMLX lists the model, [assign it to Rust files](../configuration/languages.
 </details>
 
 <details markdown="1">
+<summary>TypeScript FIM for TypeScript and TSX</summary>
+
+### TypeScript FIM
+
+For quick suggestions, download [1.5B 8-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-TypeScript-FIM-MLX-8bit/tree/v0.1.0). To try [7B 4-bit](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-TypeScript-FIM-MLX-4bit/tree/v0.1.0), change the first line to `model=Qwen2.5-Coder-7B-TypeScript-FIM-MLX-4bit`. Both include the tuning. Leave **LoRA Adapter** set to **None**.
+
+```sh
+model=Qwen2.5-Coder-1.5B-TypeScript-FIM-MLX-8bit
+hf download "OpenInline/$model" --revision v0.1.0 --local-dir "$HOME/Models/$model"
+```
+
+Enable **Code** and **Additional Languages**. In Quick Settings, choose **Model for typescript** with a TypeScript file open. Open a TSX file and choose the same model under **Model for typescriptreact**. [Compare TypeScript and TSX results](../performance/typescript-fim.md).
+
+</details>
+
+<details markdown="1">
 <summary>Markdown FIM 1.5B and 7B</summary>
 
 ### Markdown FIM 1.5B
@@ -337,6 +353,8 @@ hf download "OpenInline/$adapter" --revision v0.2.0 --local-dir "$HOME/Models/$a
 <summary>TypeScript LoRA</summary>
 
 ### TypeScript adapters
+
+[Compare speed and quality on TypeScript and TSX](../performance/typescript-fim.md).
 
 Choose [1.5B](https://huggingface.co/OpenInline/Qwen2.5-Coder-1.5B-TypeScript-FIM-LoRA/tree/v0.1.0) or [7B](https://huggingface.co/OpenInline/Qwen2.5-Coder-7B-TypeScript-FIM-LoRA/tree/v0.1.0) to match your base. For 7B, change the first line.
 

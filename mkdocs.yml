@@ -92,6 +92,7 @@ nav:
       - Go: performance/go-fim.md
       - Java: performance/java-fim.md
       - Rust: performance/rust-fim.md
+      - TypeScript: performance/typescript-fim.md
       - Markdown: performance/markdown.md
       - Hosted models: performance/hosted.md
       - Editor optimizations: performance/reuse.md
