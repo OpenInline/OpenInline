@@ -11,6 +11,7 @@ Start with a model that fits your machine. Then compare how often it returns a u
 | [Go](go-fim.md) | Go FIM 1.5B 8-bit | Keep 1.5B Base if you already use it. Try 7B 4-bit for more correct completions by 300 ms. |
 | [Java](java-fim.md) | Java FIM 1.5B 8-bit | 7B 4-bit matched more edits and used about 6 GB. |
 | [Rust](rust-fim.md) | Rust FIM 1.5B 8-bit | 7B 4-bit restored eight more edits overall and two more within 250 ms. |
+| [TypeScript and TSX](typescript-fim.md) | TypeScript FIM 1.5B 8-bit | 7B 4-bit restored nine more edits within 250 ms. It also passed 22 more function tests. |
 | [Markdown](markdown.md) | Markdown FIM 1.5B 8-bit | 7B 8-bit made fewer unsupported suggestions. Check facts before accepting. |
 | [Mixed](../models/index.md) | Qwen2.5-Coder 1.5B Base | On Apple silicon, [share one base across languages](#profile-switching). |
 
@@ -20,7 +21,7 @@ For hosted inference, [compare GPT and Claude on speed, quality and estimated AP
 
 ## Benchmark highlights
 
-We tested with oMLX 0.8.5 on an M5 Ultra Mac Studio. Rust used OpenInline [0.13.0](https://github.com/OpenInline/OpenInline/commit/e4f2d1032cb981400155c2d8cc4b44c1f62fa6da). Go, Java and Markdown used [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650). Each language has a different test. The OpenInline models in these charts have the tuning built in. **Base** means unadapted Qwen2.5-Coder. Q4 and Q8 mean 4-bit and 8-bit weights.
+We tested with oMLX 0.8.5 on an M5 Ultra Mac Studio. Rust and TypeScript used OpenInline [0.13.0](https://github.com/OpenInline/OpenInline/commit/e4f2d1032cb981400155c2d8cc4b44c1f62fa6da). Go, Java and Markdown used [0.11.0](https://github.com/OpenInline/OpenInline/commit/7644123fe6d8d316a00c2440c6c2c662bc500650). Each language has a different test. The OpenInline models in these charts have the tuning built in. **Base** means unadapted Qwen2.5-Coder. Q4 and Q8 mean 4-bit and 8-bit weights.
 
 === "Go"
 
@@ -65,6 +66,21 @@ We tested with oMLX 0.8.5 on an M5 Ultra Mac Studio. Rust used OpenInline [0.13.
     Both 7B models restored 50 of 240 original edits. The 4-bit model finished 44 of those matches within 250 ms. The 8-bit model finished 29 and stayed silent more often when the code was already complete.
 
     [Rust timings and executable tests](rust-fim.md) · Rust FIM v0.1.0
+
+=== "TypeScript"
+
+    **Functions passing tests** · Higher is better
+
+    | Model | Passed out of 160 | Median wait |
+    | --- | ---: | ---: |
+    | 1.5B Base Q8 | <meter aria-hidden="true" max="160" value="66"></meter> 66 | 83.7 ms |
+    | 1.5B TypeScript Q8 | <meter aria-hidden="true" max="160" value="81"></meter> 81 | 77.0 ms |
+    | 7B Base Q4 | <meter aria-hidden="true" max="160" value="92"></meter> 92 | 181.1 ms |
+    | 7B TypeScript Q4 | <meter aria-hidden="true" max="160" value="103"></meter> 103 | 174.4 ms |
+
+    The function tests include 40 TSX tasks. Median waits cover 512 separate edits. At 150 ms, TypeScript 1.5B Q8 restored 150 edits. At 250 ms, TypeScript 7B Q4 led with 163.
+
+    [TypeScript and TSX results](typescript-fim.md) · TypeScript FIM v0.1.0
 
 === "Markdown"
 

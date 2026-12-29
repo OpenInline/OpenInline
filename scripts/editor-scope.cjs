@@ -34,7 +34,7 @@ const reportFiles = new Set([
 // Match known report names across releases. New inputs or scripts in the
 // same directories must still run the editor matrix.
 const releaseReport =
-  /^benchmarks\/release-\d+\.\d+\/(?:(?:go|java|markdown|rust|editor)\.json|(?:timings|weights)\.tsv)$/;
+  /^benchmarks\/release-\d+\.\d+\/(?:(?:go|java|markdown|rust|typescript|editor)\.json|(?:timings|weights)\.tsv)$/;
 const hostedReport = /^benchmarks\/hosted\/release-\d+\.\d+\.json$/;
 
 function isDocumentation(file) {

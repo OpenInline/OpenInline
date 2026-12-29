@@ -15,7 +15,7 @@ On Apple silicon, we recommend [oMLX 0.8.8 or later with LoRA profiles](../provi
 | Go | [Go FIM](../performance/go-fim.md) | [oMLX](../providers/omlx.md#prepare-the-model-directory) · [llama.cpp](../providers/llama-cpp.md#go-fim) |
 | Java | [Java FIM](../performance/java-fim.md) | [oMLX](../providers/omlx.md#java-fim) · [llama.cpp](../providers/llama-cpp.md#java-fim) |
 | Rust | [Rust FIM](../performance/rust-fim.md) | [oMLX](../providers/omlx.md#rust-fim) · [llama.cpp](../providers/llama-cpp.md#rust-fim) |
-| TypeScript and TSX | [Switching profiles](../performance/index.md#profile-switching) | [oMLX](../providers/omlx.md#typescript-adapters) |
+| TypeScript and TSX | [TypeScript FIM](../performance/typescript-fim.md) | [oMLX](../providers/omlx.md#typescript-fim) · [LoRA](../providers/omlx.md#typescript-adapters) |
 | English writing | [Markdown FIM](../performance/markdown.md) | [oMLX](../providers/omlx.md#markdown-fim-15b) · [llama.cpp](../providers/llama-cpp.md#markdown-fim-15b) |
 
 [Assign a specialist to one language](../configuration/models.md) to keep the default model for everything else. All of these Qwen-based models use the `qwen` template. Check factual claims in writing suggestions before accepting.

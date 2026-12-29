@@ -77,6 +77,7 @@ test("release reports can ship with the guides without starting VS Code", () => 
     "benchmarks/release-0.11/java.json",
     "benchmarks/release-0.11/markdown.json",
     "benchmarks/release-0.13/rust.json",
+    "benchmarks/release-0.13/typescript.json",
     "benchmarks/release-0.13/editor.json",
     "benchmarks/release-0.13/timings.tsv",
     "benchmarks/release-0.13/weights.tsv",

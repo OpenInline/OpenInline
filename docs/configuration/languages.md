@@ -12,7 +12,7 @@ OpenInline starts with Go. To change which files receive suggestions, click **Op
 | --- | --- | --- |
 | Go (default) | `.go` | Current file and optional Go declarations |
 | [Markdown](#markdown) | `.md`, `.markdown`, `.mkd`, `.mkdn`, `.mdwn`, `.mdown`, `.markdn`, `.mdtxt`, `.mdtext` | Current file |
-| TypeScript, TSX | `.ts`, `.cts`, `.mts`, `.tsx` | Current file and [optional definitions](context.md#definitions-for-additional-languages) |
+| [TypeScript, TSX](../performance/typescript-fim.md) | `.ts`, `.cts`, `.mts`, `.tsx` | Current file and [optional definitions](context.md#definitions-for-additional-languages) |
 | JavaScript (including Node.js), JSX | `.js`, `.cjs`, `.mjs`, `.jsx` | Current file and [optional definitions](context.md#definitions-for-additional-languages) |
 | Python | `.py`, `.pyi`, `.pyw` | Current file and [optional definitions](context.md#definitions-for-additional-languages) |
 | Java | `.java` | Current file and [optional definitions](context.md#definitions-for-additional-languages) |
